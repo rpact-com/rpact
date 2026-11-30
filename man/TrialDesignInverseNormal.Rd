@@ -43,7 +43,13 @@ with suitable arguments to create a inverse normal design.
 
 \item{\code{deltaPT0}}{Delta0 for Pampallona & Tsiatis class rejecting H1 (accepting H0) boundaries. Is a single numeric value.}
 
-\item{\code{futilityBounds}}{The futility bounds for each stage of the trial. Is a numeric vector of length \code{kMax}.}
+\item{\code{directionUpper}}{Specifies the direction of the alternative, only applicable for one-sided testing. Default is \code{TRUE} which means that larger values of the test statistics yield smaller p-values. Is a single logical value.}
+
+\item{\code{futilityBounds}}{Interim futility bounds in stage order on the scale specified by \code{futilityBoundsScale}. Automatically calculated bounds use the Z scale.}
+
+\item{\code{futilityBoundsScale}}{Scale used for \code{futilityBounds}. Defaults to \code{"zValue"}. Is a single character value.}
+
+\item{\code{futilityBoundsZValue}}{Operative Z boundaries in design direction, one per interim stage. Includes the design-specific values for disabled futility stops.}
 
 \item{\code{gammaA}}{The parameter for the alpha spending function. Is a single numeric value.}
 

@@ -68,6 +68,8 @@ C_PARAMETER_ORDER_DESIGN_GS_AND_IN <- c(
     "deltaPT1",
     "deltaPT0",
     "futilityBounds",
+    "futilityBoundsScale",
+    "futilityBoundsZValue",
     "bindingFutility",
     "directionUpper",
     "constantBoundsHP",

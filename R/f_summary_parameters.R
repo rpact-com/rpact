@@ -226,12 +226,24 @@ NULL
             futilityBoundsDigits <- digitSettings$digitsProbabilities - ifelse(
                 digitSettings$digitsProbabilities > 1, 1, 0
             )
+            boundaryField <- "futilityBounds"
+            if (!is.null(design$futilityBoundsZValue) && design$isApplicableParameter("futilityBoundsZValue")) {
+                summaryFactory$addParameter(design, parameterName = "futilityBounds",
+                    parameterCaption = .getParameterCaption("futilityBounds", design))
+                summaryFactory$addParameter(design, parameterName = "futilityBoundsScale",
+                    parameterCaption = .getParameterCaption("futilityBoundsScale", design))
+                boundaryField <- "futilityBoundsZValue"
+            }
             summaryFactory$addParameter(design,
-                parameterName = "futilityBounds",
-                values = .getDesignBoundaryValuesForSummary(design, "futilityBounds",
+                parameterName = boundaryField,
+                values = .getDesignBoundaryValuesForSummary(design, boundaryField,
                     directionUpperForDisplay, futilityBoundsDigits
                 ),
-                parameterCaption = .getSummaryParameterCaptionFutilityBounds(design),
+                parameterCaption = if (boundaryField == "futilityBoundsZValue") {
+                    .getParameterCaption(boundaryField, design)
+                } else {
+                    .getSummaryParameterCaptionFutilityBounds(design)
+                },
                 roundDigits = futilityBoundsDigits,
                 smoothedZeroFormat = TRUE
             )

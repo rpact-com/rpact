@@ -11,6 +11,7 @@
 * Fixed the sign of critical values and futility bounds in console and Markdown output from `print()` and `summary()` for one-sided trial design plans and simulation results when `directionUpper = FALSE` is specified in the planning or simulation call and left unspecified in the design. In `print()` output, default futility bounds on the z-value scale are displayed as `Inf` for a lower alternative and `-Inf` for an upper alternative. The design object is unchanged.
 * Corrected treatment-effect-scale futility bounds for lower alternatives so that stages without a futility stopping rule do not report a finite boundary. Power summaries for means also omit these stage values in previously calculated plans.
 * Fixed Markdown output for Fisher information. Both `print()` and `summary()` now support Markdown tables by stage and planning situation.
+* Group sequential and inverse normal designs now retain supplied futility bounds on their input scale in `futilityBounds`. Read `futilityBoundsScale` for that scale and `futilityBoundsZValue` for the operative Z boundaries.
 
 # rpact 5.0.0
 

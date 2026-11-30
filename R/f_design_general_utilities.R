@@ -150,7 +150,11 @@ NULL
         kMaxLowerBound,
         writeToDesign,
         twoSidedWarningForDefaultValues = TRUE) {
-    parameterValues <- design[[parameterName]]
+    parameterValues <- if (parameterName == "futilityBounds") {
+        .getFutilityBoundsZValue(design)
+    } else {
+        design[[parameterName]]
+    }
 
     if (length(parameterValues) > 1) {
         parameterValues <- .assertIsNumericVector(parameterValues, parameterName, naAllowed = TRUE)
@@ -1307,7 +1311,8 @@ getMedianByPi <- function(
             if (.isTrialDesignFisher(design)) {
                 designParametersToShow <- c(designParametersToShow, ".design$alpha0Vec")
             } else {
-                designParametersToShow <- c(designParametersToShow, ".design$futilityBounds")
+                designParametersToShow <- c(designParametersToShow, ".design$futilityBounds",
+                    ".design$futilityBoundsScale", ".design$futilityBoundsZValue")
             }
             designParametersToShow <- c(designParametersToShow, ".design$alphaSpent")
             designParametersToShow <- c(designParametersToShow, ".design$stageLevels")

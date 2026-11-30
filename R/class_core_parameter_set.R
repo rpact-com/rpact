@@ -1329,8 +1329,9 @@ ParameterSet <- R6::R6Class("ParameterSet",
                     parameterCaption <- parameterName
                 }
                 parameterValues <- parameterSet[[parameterName]]
-                if (parameterName == "futilityBounds") {
-                    parameterValues <- .getFormattedFutilityBounds(parameterSet)
+                if (parameterName == "futilityBoundsZValue" || (parameterName == "futilityBounds" &&
+                        (is.null(parameterSet$futilityBoundsScale) || parameterSet$futilityBoundsScale == "zValue"))) {
+                    parameterValues <- .getFormattedFutilityBounds(parameterSet, futilityBounds = parameterValues)
                 }
                 if (length(parameterValues) == 1) {
                     parameterValues <- rep(parameterValues, numberOfStages)

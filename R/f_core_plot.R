@@ -780,7 +780,7 @@ getAvailablePlotTypes <- function(
 
     if (all(c("futilityBounds", "criticalValues") %in% yParameterNames)) {
         yParameterNames[1] <- paste0(
-            "c(", objectName, "$futilityBounds, ",
+            "c(", objectName, "$futilityBoundsZValue, ",
             objectName, "$criticalValues[length(", objectName, "$criticalValues)])"
         )
     } else if (identical(yParameterNames, c("futilityBoundsEffectScale", "criticalValuesEffectScale"))) {
@@ -911,6 +911,9 @@ getAvailablePlotTypes <- function(
         ))
     }
 
+    if ("futilityBounds" %in% yParameterNames && "futilityBoundsZValue" %in% names(data)) {
+        data$futilityBounds <- data$futilityBoundsZValue
+    }
     if (!.isTrialDesignSet(parameterSet)) {
         variedParameters <- logical(0)
         if ("stages" %in% colnames(data)) {

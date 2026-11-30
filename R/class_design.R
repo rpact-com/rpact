@@ -628,7 +628,10 @@ TrialDesignFisher <- R6::R6Class("TrialDesignFisher",
 #' @template field_deltaWT
 #' @template field_deltaPT1
 #' @template field_deltaPT0
-#' @template field_futilityBounds
+#' @template field_directionUpper
+#' @template field_futilityBounds_design
+#' @template field_futilityBoundsScale
+#' @template field_futilityBoundsZValue
 #' @template field_gammaA
 #' @template field_gammaB
 #' @template field_optimizationCriterion
@@ -663,6 +666,8 @@ TrialDesignFisher <- R6::R6Class("TrialDesignFisher",
 TrialDesignInverseNormal <- R6::R6Class("TrialDesignInverseNormal",
     inherit = TrialDesign,
     public = list(
+        futilityBoundsScale = "zValue",
+        futilityBoundsZValue = NULL,
         typeOfDesign = NULL,
         beta = NULL,
         deltaWT = NULL,
@@ -711,6 +716,7 @@ TrialDesignInverseNormal <- R6::R6Class("TrialDesignInverseNormal",
             self$betaSpent <- betaSpent
             self$sided <- sided
             self$futilityBounds <- futilityBounds
+            self$futilityBoundsZValue <- futilityBounds
             self$typeOfDesign <- typeOfDesign
             self$deltaWT <- deltaWT
             self$deltaPT1 <- deltaPT1
@@ -779,7 +785,11 @@ TrialDesignInverseNormal <- R6::R6Class("TrialDesignInverseNormal",
                 twoSidedPower,
                 constantBoundsHP,
                 betaAdjustment = TRUE,
-                delayedInformation = NA_real_) {
+                delayedInformation = NA_real_,
+                futilityBoundsScale = "zValue") {
+            if (!identical(futilityBoundsScale, self$futilityBoundsScale)) {
+                return(self$.pasteComparisonResult("futilityBoundsScale", futilityBoundsScale, self$futilityBoundsScale))
+            }
             informationRatesTemp <- informationRates
             if (anyNA(informationRatesTemp)) {
                 informationRatesTemp <- .getInformationRatesDefault(kMax)
@@ -953,7 +963,10 @@ TrialDesignInverseNormal <- R6::R6Class("TrialDesignInverseNormal",
 #' @template field_deltaWT
 #' @template field_deltaPT1
 #' @template field_deltaPT0
-#' @template field_futilityBounds
+#' @template field_directionUpper
+#' @template field_futilityBounds_design
+#' @template field_futilityBoundsScale
+#' @template field_futilityBoundsZValue
 #' @template field_gammaA
 #' @template field_gammaB
 #' @template field_optimizationCriterion

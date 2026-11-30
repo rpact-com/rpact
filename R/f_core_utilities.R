@@ -1969,6 +1969,10 @@ getParameterName <- function(obj, parameterCaption) {
 
 # Return the stored Z bounds with their original sign and length.
 .getFutilityBoundsZValue <- function(design) {
+    if (!is.null(design$futilityBoundsZValue)) {
+        return(design$futilityBoundsZValue)
+    }
+    # Fixed designs and objects saved before the separate Z field.
     return(design$futilityBounds)
 }
 

@@ -148,7 +148,8 @@ NULL
                         }
                     }
                 } else if (!is.null(parameterName) && length(parameterName) == 1 && !is.na(parameterName)) {
-                    if (parameterName == "futilityBounds") {
+                    if (parameterName == "futilityBoundsZValue" || (parameterName == "futilityBounds" &&
+                            (is.null(fieldSet$futilityBoundsScale) || fieldSet$futilityBoundsScale == "zValue"))) {
                         if (is.null(directionUpper)) {
                             directionUpper <- fieldSet$directionUpper
                         }

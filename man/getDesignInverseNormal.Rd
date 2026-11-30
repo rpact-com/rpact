@@ -60,7 +60,9 @@ through w_1 = sqrt(t_1), and w_k = sqrt(t_k - t_(k-1)). For the weighted Fisher'
 weights (scales) are w_k = sqrt((t_k - t_(k-1)) / t_1) (see the documentation).}
 
 \item{futilityBounds}{The futility bounds, defined on the scale defined by \code{futilityBoundsScale}.
-(numeric vector of length \code{kMax - 1}).}
+(numeric vector of length \code{kMax - 1}). The returned design retains the
+supplied scale and values. Use \code{design$futilityBoundsZValue} for the
+operative Z boundaries. Automatically generated boundaries use the Z scale.}
 
 \item{typeOfDesign}{The type of design. Type of design is one of the following:
 O'Brien & Fleming (\code{"OF"}), Pocock (\code{"P"}), Wang & Tsiatis Delta class (\code{"WT"}),

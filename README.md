@@ -141,7 +141,7 @@ getSampleSizeMeans(
     summary()
 ```
 
-*Sample size calculation for a continuous endpoint*
+#### Sample size calculation for a continuous endpoint
 
 Fixed sample analysis, two-sided significance level 5%, power 80%. The
 results were calculated for a two-sample t-test, H0: mu(1) - mu(2) = 0,
@@ -205,7 +205,7 @@ getDesignGroupSequential(
     summary()
 ```
 
-*Sample size calculation for a continuous endpoint*
+#### Sample size calculation for a continuous endpoint
 
 Sequential analysis with a maximum of two looks (group sequential
 design), one-sided overall significance level 2.5%, power 80%. The

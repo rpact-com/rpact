@@ -58,6 +58,8 @@ C_PARAMETER_NAMES <- createDictionary("C_PARAMETER_NAMES", list(
     betaSpent = "Cumulative beta spending",
     sided = "Test",
     futilityBounds = "Futility bounds (binding)",
+    futilityBoundsScale = "Futility bounds scale",
+    futilityBoundsZValue = "Futility bounds (Z scale)",
     futilityBoundsNonBinding = "Futility bounds (non-binding)",
     futilityBoundsDelayedInformation = "Lower bounds of continuation (binding)",
     futilityBoundsDelayedInformationNonBinding = "Lower bounds of continuation (non-binding)",

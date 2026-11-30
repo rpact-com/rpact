@@ -302,7 +302,7 @@ getGroupSequentialProbabilities <- function(decisionMatrix, informationRates) {
     .setKmaxBasedOnAlphaSpendingDefintion(design)
 
     design$informationRates <- .getValidatedInformationRates(design)
-    design$futilityBounds <- .getValidatedFutilityBounds(design,
+    design$futilityBoundsZValue <- .getValidatedFutilityBounds(design,
         twoSidedWarningForDefaultValues = twoSidedWarningForDefaultValues
     )
 
@@ -424,6 +424,7 @@ getGroupSequentialProbabilities <- function(decisionMatrix, informationRates) {
     design$optimizationCriterion <- optimizationCriterion
     design$typeBetaSpending <- typeBetaSpending
     design$futilityBounds <- futilityBounds
+    design$futilityBoundsZValue <- futilityBounds
     design$informationRates <- informationRates
     design$userAlphaSpending <- userAlphaSpending
     design$userBetaSpending <- userBetaSpending
@@ -580,14 +581,14 @@ getGroupSequentialProbabilities <- function(decisionMatrix, informationRates) {
     design$.setParameterType("betaSpent", C_PARAM_GENERATED)
     design$.setParameterType("power", C_PARAM_GENERATED)
 
-    design$futilityBounds <- futilityBounds[1:(design$kMax - 1)]
+    design$futilityBoundsZValue <- futilityBounds[1:(design$kMax - 1)]
     design$criticalValues <- criticalValues
     design$.setParameterType("futilityBounds", C_PARAM_GENERATED)
     design$.setParameterType("criticalValues", C_PARAM_GENERATED)
 
     .calculateAlphaSpent(design)
 
-    design$futilityBounds[.getFutilityBoundsZValue(design) == 0] <- NA_real_
+    design$futilityBoundsZValue[.getFutilityBoundsZValue(design) == 0] <- NA_real_
 
     .assertIsValidBetaSpent(design)
 
@@ -881,8 +882,8 @@ getGroupSequentialProbabilities <- function(decisionMatrix, informationRates) {
         design$twoSidedPower
     )
 
-    design$futilityBounds <- cppResult$futilityBounds
-    design$futilityBounds <- .applyDirectionOfAlternative(.getFutilityBoundsZValue(design),
+    design$futilityBoundsZValue <- cppResult$futilityBounds
+    design$futilityBoundsZValue <- .applyDirectionOfAlternative(.getFutilityBoundsZValue(design),
         design$directionUpper,
         type = "negateIfLower", phase = "design"
     )
@@ -936,8 +937,8 @@ getGroupSequentialProbabilities <- function(decisionMatrix, informationRates) {
         design$twoSidedPower
     )
 
-    design$futilityBounds <- cppResult$futilityBounds
-    design$futilityBounds <- .applyDirectionOfAlternative(.getFutilityBoundsZValue(design),
+    design$futilityBoundsZValue <- cppResult$futilityBounds
+    design$futilityBoundsZValue <- .applyDirectionOfAlternative(.getFutilityBoundsZValue(design),
         design$directionUpper,
         type = "negateIfLower", phase = "design"
     )
@@ -1224,7 +1225,7 @@ getDesignInverseNormal <- function(
         ...
     )
 
-    return(.getDesignGroupSequentialOrWithInterimStops(
+    design <- .getDesignGroupSequentialOrWithInterimStops(
         designClass = designClass,
         kMax = kMax,
         alpha = alpha,
@@ -1251,7 +1252,37 @@ getDesignInverseNormal <- function(
         tolerance = tolerance,
         efficacyStops = efficacyStops,
         futilityStops = futilityStops
-    ))
+    )
+    .setDesignFutilityBoundsFields(design, futilityBounds, futilityBoundsScale)
+    return(design)
+}
+
+.setDesignFutilityBoundsFields <- function(design, bounds, scale = "zValue") {
+    boundsType <- design$.getParameterType("futilityBounds")
+    if (boundsType == C_PARAM_USER_DEFINED && !all(is.na(bounds))) {
+        if (scale != "zValue" && identical(attr(bounds, "sourceScale")$value, scale)) {
+            design$futilityBounds <- attr(bounds, "sourceValue")$value
+        } else {
+            scale <- "zValue"
+            design$futilityBounds <- as.numeric(bounds)
+        }
+    } else {
+        scale <- "zValue"
+        design$futilityBounds <- design$futilityBoundsZValue
+    }
+    design$futilityBoundsScale <- scale
+    if (boundsType == C_PARAM_NOT_APPLICABLE) {
+        design$.setParameterType("futilityBoundsScale", C_PARAM_NOT_APPLICABLE)
+    } else if (scale == "zValue") {
+        design$.setParameterType("futilityBoundsScale", C_PARAM_DEFAULT_VALUE)
+    } else {
+        design$.setParameterType("futilityBoundsScale", C_PARAM_USER_DEFINED)
+    }
+    if (scale == "zValue" && identical(as.numeric(design$futilityBounds), as.numeric(design$futilityBoundsZValue))) {
+        design$.setParameterType("futilityBoundsZValue", C_PARAM_NOT_APPLICABLE)
+    } else {
+        design$.setParameterType("futilityBoundsZValue", C_PARAM_DERIVED)
+    }
 }
 
 .isBoundaryStoppingActivated <- function(boundaryStops) {
@@ -1427,6 +1458,7 @@ getDesignInverseNormal <- function(
         kMax = NA_integer_,
         alpha = NA_real_,
         beta = NA_real_,
+        power = NA_real_,
         sided = C_SIDED_DEFAULT,
         informationRates = NA_real_,
         futilityBounds = NA_real_,
@@ -1601,15 +1633,15 @@ getDesignInverseNormal <- function(
 
     newDesign <- do.call(.getDesignGroupSequential, args)
     newDesign$criticalValues[which(!efficacyStops)] <- Inf
-    newDesign$futilityBounds[which(!futilityStops)] <- .getFutilityBoundsDefaultValue(newDesign)
+    newDesign$futilityBoundsZValue[which(!futilityStops)] <- .getFutilityBoundsDefaultValue(newDesign)
 
     newDesign$efficacyStops <- efficacyStops
     newDesign$.setParameterType("efficacyStops", C_PARAM_USER_DEFINED)
 
-    if (betaSpendingEnabled) {
-        if (coreDesign$sided == 2) {
-            newDesign$futilityBounds[which(!futilityStops)] <- 0
-        }
+    if (betaSpendingEnabled && coreDesign$sided == 2) {
+        newDesign$futilityBoundsZValue[which(!futilityStops)] <- 0
+    }
+    if (betaSpendingEnabled || .isBoundaryStoppingActivated(futilityStops)) {
         newDesign$futilityStops <- futilityStops
         newDesign$.setParameterType("futilityStops", C_PARAM_USER_DEFINED)
     }
@@ -1644,6 +1676,7 @@ getDesignInverseNormal <- function(
         newDesign$stageLevels[indices] <- 0
     }
 
+    .setDesignFutilityBoundsFields(newDesign, futilityBounds)
     return(newDesign)
 }
 
@@ -1964,8 +1997,10 @@ getDesignInverseNormal <- function(
         type = "negateIfLower", phase = "design"
     )
 
-    design$futilityBounds[!is.na(.getFutilityBoundsZValue(design)) & .getFutilityBounds(design) <=
+    design$futilityBoundsZValue[!is.na(.getFutilityBoundsZValue(design)) & .getFutilityBounds(design) <=
         C_FUTILITY_BOUNDS_DEFAULT] <- .getFutilityBoundsDefaultValue(design)
+
+    .setDesignFutilityBoundsFields(design, futilityBounds)
 
     if (design$kMax == 1) {
         if (!identical(design$informationRates, 1)) {
@@ -2253,7 +2288,9 @@ getDesignInverseNormal <- function(
 #' @inheritParams param_typeOfDesign
 #' @inheritParams param_informationRates
 #' @param futilityBounds The futility bounds, defined on the scale defined by \code{futilityBoundsScale}.
-#'        (numeric vector of length \code{kMax - 1}).
+#'        (numeric vector of length \code{kMax - 1}). The returned design retains the
+#'        supplied scale and values. Use \code{design$futilityBoundsZValue} for the
+#'        operative Z boundaries. Automatically generated boundaries use the Z scale.
 #' @param futilityBoundsScale Character. The scale of the futility bounds.
 #'        Must be one of \code{"zValue"}, \code{"pValue"}, \code{"reverseCondPower"},
 #'        \code{"condPowerAtObserved"}, or \code{"predictivePower"}.
@@ -2419,7 +2456,7 @@ getDesignGroupSequential <- function(
         ...
     )
 
-    return(.getDesignGroupSequentialOrWithInterimStops(
+    design <- .getDesignGroupSequentialOrWithInterimStops(
         designClass = designClass,
         kMax = kMax,
         alpha = alpha,
@@ -2446,7 +2483,9 @@ getDesignGroupSequential <- function(
         tolerance = tolerance,
         efficacyStops = efficacyStops,
         futilityStops = futilityStops
-    ))
+    )
+    .setDesignFutilityBoundsFields(design, futilityBounds, futilityBoundsScale)
+    return(design)
 }
 
 .getFixedSampleSize <- function(..., alpha, beta, sided, twoSidedPower) {
@@ -2546,13 +2585,18 @@ getDesignCharacteristics <- function(design = NULL, ...) {
         }
 
         design$informationRates <- .getValidatedInformationRates(design, writeToDesign = FALSE)
+        boundsField <- if (is.null(design$futilityBoundsZValue)) {
+            "futilityBounds"
+        } else {
+            "futilityBoundsZValue"
+        }
 
         if ((design$typeOfDesign == C_TYPE_OF_DESIGN_PT ||
                 .isBetaSpendingDesignType(design$typeBetaSpending)) && design$sided == 2 && design$kMax == 2) {
-            design$futilityBounds[is.na(.getFutilityBoundsZValue(design))] <- 0
+            design[[boundsField]][is.na(.getFutilityBoundsZValue(design))] <- 0
         }
 
-        design$futilityBounds <- .getValidatedFutilityBounds(design,
+        design[[boundsField]] <- .getValidatedFutilityBounds(design,
             writeToDesign = FALSE, twoSidedWarningForDefaultValues = FALSE
         )
     }

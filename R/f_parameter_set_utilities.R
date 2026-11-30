@@ -101,7 +101,9 @@ NULL
 .getParameterValueFormatted <- function(obj, parameterName, directionUpperForDisplay = NULL) {
     tryCatch(
         {
-            isDesignFutilityBounds <- identical(parameterName, ".design$futilityBounds")
+            isDesignFutilityBounds <- identical(parameterName, ".design$futilityBoundsZValue") ||
+                (identical(parameterName, ".design$futilityBounds") &&
+                    (is.null(obj$.design$futilityBoundsScale) || obj$.design$futilityBoundsScale == "zValue"))
             useLowerDirection <- isFALSE(directionUpperForDisplay) &&
                 (isDesignFutilityBounds || identical(parameterName, ".design$criticalValues"))
             result <- obj$.extractParameterNameAndValue(parameterName)
