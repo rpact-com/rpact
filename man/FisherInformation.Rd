@@ -36,7 +36,7 @@
 
 rownames.FisherInformation(x)
 
-\method{print}{FisherInformation}(x, ...)
+\method{print}{FisherInformation}(x, ..., markdown = NA)
 
 \method{[}{FisherInformation}(x, i, j, ..., drop = TRUE)
 }
@@ -48,6 +48,9 @@ rownames.FisherInformation(x)
 \item{row.names}{Ignored.}
 
 \item{optional}{Ignored.}
+
+\item{markdown}{Whether to return Markdown output. The default uses the rpact
+Markdown output setting.}
 }
 \description{
 An R6 result class containing Fisher information calculated by
@@ -71,6 +74,9 @@ vector (column by column, i.e., all stages within each situation),
 \code{is.finite()}, \code{is.infinite()}, \code{is.nan()}, and \code{is.na()}
 to check the information values for finiteness, infiniteness, NaN, and NA,
 respectively, and \code{length()} to obtain the number of information values.
+
+Use \code{print(x, markdown = TRUE)} or
+\code{print(summary(x), markdown = TRUE)} to obtain Markdown tables.
 }
 \section{Fields}{
 
