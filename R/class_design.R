@@ -886,7 +886,7 @@ TrialDesignInverseNormal <- R6::R6Class("TrialDesignInverseNormal",
                     (!identical(bindingFutility, self$bindingFutility) &&
                         self$isApplicableParameter("futilityBounds") &&
                         (sided == 1 || !grepl("^as.*", typeOfDesign) || typeBetaSpending == C_TYPE_OF_DESIGN_BS_NONE) &&
-                        (any(na.omit(futilityBounds) > -6) || any(na.omit(self$futilityBounds) > -6))
+                        (any(na.omit(futilityBounds) > -6) || any(na.omit(.getFutilityBoundsZValue(self)) > -6))
                     )) {
                 return(self$.pasteComparisonResult(
                     "bindingFutility",

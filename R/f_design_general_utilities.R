@@ -316,7 +316,7 @@ NULL
     if (.isTrialDesignFisher(design)) {
         futilityBounds <- design$alpha0Vec
     } else {
-        futilityBounds <- design$futilityBounds
+        futilityBounds <- .getFutilityBoundsZValue(design)
     }
 
     if (.isUndefinedArgument(design$informationRates) && .isUndefinedArgument(futilityBounds)) {
@@ -593,7 +593,7 @@ NULL
             return(invisible())
         }
     } else {
-        if (.isDefinedArgument(design$futilityBounds)) {
+        if (.isDefinedArgument(.getFutilityBoundsZValue(design))) {
             return(invisible())
         }
     }

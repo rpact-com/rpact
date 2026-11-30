@@ -2216,7 +2216,7 @@ NULL
 }
 
 .hasApplicableFutilityBounds <- function(design) {
-    return(.anyFutilityBoundsAreInvalid(design$futilityBounds, design$directionUpper))
+    return(.anyFutilityBoundsAreInvalid(.getFutilityBoundsZValue(design), design$directionUpper))
 }
 
 .isTrialDesignWithValidAlpha0Vec <- function(design) {

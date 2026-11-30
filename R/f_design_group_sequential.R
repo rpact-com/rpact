@@ -287,9 +287,9 @@ getGroupSequentialProbabilities <- function(decisionMatrix, informationRates) {
             .assertAreValidInformationRates(design$informationRates, design$kMax)
         }
 
-        if (.isDefinedArgument(design$futilityBounds)) {
+        if (.isDefinedArgument(.getFutilityBoundsZValue(design))) {
             .assertAreValidFutilityBounds(
-                futilityBounds = design$futilityBounds,
+                futilityBounds = .getFutilityBoundsZValue(design),
                 kMax = design$kMax,
                 directionUpper = design$directionUpper
             )
@@ -587,7 +587,7 @@ getGroupSequentialProbabilities <- function(decisionMatrix, informationRates) {
 
     .calculateAlphaSpent(design)
 
-    design$futilityBounds[design$futilityBounds == 0] <- NA_real_
+    design$futilityBounds[.getFutilityBoundsZValue(design) == 0] <- NA_real_
 
     .assertIsValidBetaSpent(design)
 
@@ -882,7 +882,7 @@ getGroupSequentialProbabilities <- function(decisionMatrix, informationRates) {
     )
 
     design$futilityBounds <- cppResult$futilityBounds
-    design$futilityBounds <- .applyDirectionOfAlternative(design$futilityBounds,
+    design$futilityBounds <- .applyDirectionOfAlternative(.getFutilityBoundsZValue(design),
         design$directionUpper,
         type = "negateIfLower", phase = "design"
     )
@@ -937,7 +937,7 @@ getGroupSequentialProbabilities <- function(decisionMatrix, informationRates) {
     )
 
     design$futilityBounds <- cppResult$futilityBounds
-    design$futilityBounds <- .applyDirectionOfAlternative(design$futilityBounds,
+    design$futilityBounds <- .applyDirectionOfAlternative(.getFutilityBoundsZValue(design),
         design$directionUpper,
         type = "negateIfLower", phase = "design"
     )
@@ -1936,16 +1936,16 @@ getDesignInverseNormal <- function(
     }
 
     if (.hasApplicableFutilityBounds(design)) {
-        if (length(design$futilityBounds) == 0 || all(.getFutilityBounds(design) == C_FUTILITY_BOUNDS_DEFAULT)) {
+        if (length(.getFutilityBoundsZValue(design)) == 0 || all(.getFutilityBounds(design) == C_FUTILITY_BOUNDS_DEFAULT)) {
             design$.setParameterType("bindingFutility", C_PARAM_NOT_APPLICABLE)
             design$.setParameterType("futilityBounds", C_PARAM_NOT_APPLICABLE)
         } else if (userFunctionCallEnabled &&
                 any(.getFutilityBounds(design) > .getCriticalValues(design, 1:(design$kMax - 1)) - 0.01, na.rm = TRUE)) {
             stopIllegalArgument(
-                "'futilityBounds' (", .arrayToString(design$futilityBounds), ") ",
+                "'futilityBounds' (", .arrayToString(.getFutilityBoundsZValue(design)), ") ",
                 "too extreme for this situation",
                 functionName = ".getDesignGroupSequential",
-                parameter = "futilityBounds", value = design$futilityBounds,
+                parameter = "futilityBounds", value = .getFutilityBoundsZValue(design),
                 diagnosticId = "design.futility_bounds_too_extreme"
             )
         }
@@ -1964,7 +1964,7 @@ getDesignInverseNormal <- function(
         type = "negateIfLower", phase = "design"
     )
 
-    design$futilityBounds[!is.na(design$futilityBounds) & .getFutilityBounds(design) <=
+    design$futilityBounds[!is.na(.getFutilityBoundsZValue(design)) & .getFutilityBounds(design) <=
         C_FUTILITY_BOUNDS_DEFAULT] <- .getFutilityBoundsDefaultValue(design)
 
     if (design$kMax == 1) {
@@ -2549,7 +2549,7 @@ getDesignCharacteristics <- function(design = NULL, ...) {
 
         if ((design$typeOfDesign == C_TYPE_OF_DESIGN_PT ||
                 .isBetaSpendingDesignType(design$typeBetaSpending)) && design$sided == 2 && design$kMax == 2) {
-            design$futilityBounds[is.na(design$futilityBounds)] <- 0
+            design$futilityBounds[is.na(.getFutilityBoundsZValue(design))] <- 0
         }
 
         design$futilityBounds <- .getValidatedFutilityBounds(design,
@@ -2604,7 +2604,7 @@ getDesignCharacteristics <- function(design = NULL, ...) {
     }
 
     informationRates <- design$informationRates
-    futilityBounds <- design$futilityBounds
+    futilityBounds <- .getFutilityBoundsZValue(design)
     futilityBounds <- .applyDirectionOfAlternative(futilityBounds, design$directionUpper,
         type = "negateIfLower", phase = "design", syncLength = TRUE
     )

@@ -1967,6 +1967,11 @@ getParameterName <- function(obj, parameterCaption) {
     return(criticalValues)
 }
 
+# Return the stored Z bounds with their original sign and length.
+.getFutilityBoundsZValue <- function(design) {
+    return(design$futilityBounds)
+}
+
 .getFutilityBounds <- function(
         design,
         indices = NULL,
@@ -1974,7 +1979,7 @@ getParameterName <- function(obj, parameterCaption) {
         phase = c("unknown", "design", "planning", "analysis"),
         adjustLengthToKMax = FALSE) {
     phase <- match.arg(phase)
-    futilityBounds <- .applyDirectionOfAlternative(design$futilityBounds,
+    futilityBounds <- .applyDirectionOfAlternative(.getFutilityBoundsZValue(design),
         design$directionUpper,
         type = "negateIfLower", phase = phase
     )
@@ -2011,7 +2016,7 @@ getParameterName <- function(obj, parameterCaption) {
 
 .getFormattedFutilityBounds <- function(
         design,
-        futilityBounds = design$futilityBounds,
+        futilityBounds = .getFutilityBoundsZValue(design),
         directionUpper = design$directionUpper) {
     if (is.null(futilityBounds) || length(futilityBounds) == 0 || all(is.na(futilityBounds))) {
         return(futilityBounds)
@@ -2028,7 +2033,7 @@ getParameterName <- function(obj, parameterCaption) {
     return(futilityBoundsFormatted)
 }
 
-.getHarmonizedFutilityBounds <- function(design, futilityBounds = design$futilityBounds) {
+.getHarmonizedFutilityBounds <- function(design, futilityBounds = .getFutilityBoundsZValue(design)) {
     if (is.null(futilityBounds) || length(futilityBounds) == 0 || all(is.na(futilityBounds))) {
         return(futilityBounds)
     }

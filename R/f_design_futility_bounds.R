@@ -596,7 +596,7 @@ summary.FutilityBounds <- function(object, ...) {
     }
     defaultFutilityBounds <- targetScale == "reverseCondPower" &&
         .isTrialDesignInverseNormalOrGroupSequential(design) &&
-        !.anyFutilityBoundsAreInvalid(design$futilityBounds, design$directionUpper)
+        !.anyFutilityBoundsAreInvalid(.getFutilityBoundsZValue(design), design$directionUpper)
     if (defaultFutilityBounds) {
         result <- withCallingHandlers(
             calculateBounds(),
@@ -867,7 +867,7 @@ summary.FutilityBounds <- function(object, ...) {
     probabilityScalesRequiringDesign <- c(powerScales, "reverseCondPower")
     defaultFutilityBounds <-
         .isTrialDesignInverseNormalOrGroupSequential(design) &&
-        !.anyFutilityBoundsAreInvalid(design$futilityBounds, design$directionUpper)
+        !.anyFutilityBoundsAreInvalid(.getFutilityBoundsZValue(design), design$directionUpper)
 
     if (defaultFutilityBounds && targetScale %in% probabilityScalesRequiringDesign) {
         result[,] <- 0

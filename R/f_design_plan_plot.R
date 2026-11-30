@@ -338,7 +338,7 @@
                     cumulativeEventsPerStage = designPlan$cumulativeEventsPerStage[, 1],
                     criticalValues = designMaster$criticalValues,
                     futilityBounds = c(
-                        designMaster$futilityBounds,
+                        .getFutilityBoundsZValue(designMaster),
                         designMaster$criticalValues[designMaster$kMax]
                     )
                 )
@@ -352,7 +352,7 @@
 
             xParameterName <- "cumulativeEventsPerStage"
             if (designMaster$sided == 1) {
-                if (!all(is.na(designMaster$futilityBounds))) {
+                if (!all(is.na(.getFutilityBoundsZValue(designMaster)))) {
                     yParameterNames <- c("futilityBounds", "criticalValues")
                 } else {
                     yParameterNames <- "criticalValues"
@@ -434,7 +434,7 @@
         groupedPlotEnabled <- FALSE
         yParameterNamesSrc <- c()
         if (designMaster$sided == 1) {
-            if (!all(is.na(designMaster$futilityBounds))) {
+            if (!all(is.na(.getFutilityBoundsZValue(designMaster)))) {
                 data <- data.frame(
                     criticalValuesEffectScale = designPlan$criticalValuesEffectScale[, 1],
                     futilityBoundsEffectScale = c(
@@ -499,7 +499,7 @@
             data <- cbind(data.frame(informationRates = designMaster$informationRates), data)
         }
         if (designMaster$sided == 1 || designMaster$typeOfDesign == C_TYPE_OF_DESIGN_PT) {
-            if (!all(is.na(designMaster$futilityBounds))) {
+            if (!all(is.na(.getFutilityBoundsZValue(designMaster)))) {
                 yParameterNames <- c("futilityBoundsEffectScale", "criticalValuesEffectScale")
             } else {
                 yParameterNames <- "criticalValuesEffectScale"
