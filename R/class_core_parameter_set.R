@@ -1709,7 +1709,8 @@ summary.ParameterSet <- function(
                 inherits(object, "SimulationResults") ||
                 inherits(object, "AnalysisResults") ||
                 inherits(object, "TrialDesignCharacteristics") ||
-                inherits(object, "PerformanceScore"))) {
+                inherits(object, "PerformanceScore") ||
+                inherits(object, "FisherInformation"))) {
         output <- match.arg(output)
         return(.createSummary(object, digits = digits, output = output))
     }
@@ -1745,17 +1746,16 @@ summary.ParameterSet <- function(
 }
 
 .isPrintCall <- function(sysCalls) {
-    if (is.null(sysCalls) || length(sysCalls) == 0) {
-        return(TRUE)
-    }
-
-    for (i in length(sysCalls):1) {
-        callObj <- sysCalls[[i]]
-        if (!is.null(callObj) && is.call(callObj)) {
-            callText <- capture.output(print(callObj))
-            if (any(grepl("(plot|summary)\\(", callText))) {
-                return(FALSE)
-            }
+    for (call in rev(sysCalls)) {
+        if (!is.call(call)) {
+            next
+        }
+        name <- call[[1L]]
+        if (is.call(name) && is.symbol(name[[1L]]) && as.character(name[[1L]]) %in% c("::", ":::")) {
+            name <- name[[3L]]
+        }
+        if (is.symbol(name) && as.character(name) %in% c("plot", "summary")) {
+            return(FALSE)
         }
     }
     return(TRUE)

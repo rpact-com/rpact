@@ -1997,10 +1997,7 @@ getParameterName <- function(obj, parameterCaption) {
         return(integer(0))
     }
 
-    if (isFALSE(design$directionUpper)) {
-        return(which(futilityBounds >= C_FUTILITY_BOUNDS_MAX_VALUE))
-    }
-
+    # .getFutilityBounds() normalizes the bounds to the upper direction.
     return(which(futilityBounds <= C_FUTILITY_BOUNDS_MIN_VALUE))
 }
 

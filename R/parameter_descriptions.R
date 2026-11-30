@@ -853,8 +853,7 @@ NULL
 #' @param effectList List of subsets, prevalences, and effect sizes with columns
 #'   and number of rows reflecting the different situations to consider (see
 #'   examples). For a piecewise exponential patient-wise survival simulation,
-#'   specify
-#'   \code{subGroups}, \code{prevalences}, and \code{piecewiseSurvivalTime},
+#'   specify \code{subGroups}, \code{prevalences}, and \code{piecewiseSurvivalTime},
 #'   where the latter is a \code{PiecewiseSurvivalTimeEnrichment} object created
 #'   by \code{getPiecewiseSurvivalTimeEnrichment()}. Its subgroup names and the
 #'   order of \code{subGroups} must agree. In this case, do not also specify

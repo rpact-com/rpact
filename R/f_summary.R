@@ -170,6 +170,14 @@ NULL
         markdown <- FALSE
     }
 
+    if (inherits(object, "FisherInformation")) {
+        result <- SummaryFactory$new(object = object, output = output, markdown = markdown)
+        result$title <- object$.toString(startWithUpperCase = TRUE)
+        attr(result, "printObject") <- attr(object, "printObject")
+        attr(result, "summaryDigits") <- .getSummaryDigits(digits)$digitsGeneral
+        return(result)
+    }
+
     if (inherits(object, "TrialDesignCharacteristics")) {
         return(.createSummaryDesignPlan(object,
             digits = digits,
@@ -712,8 +720,14 @@ NULL
         if (!is.null(designPlan[["futilityBoundsEffectScale"]]) &&
                 ncol(designPlan$futilityBoundsEffectScale) > 0 &&
                 !all(is.na(designPlan$futilityBoundsEffectScale))) {
+            futilityBoundsEffectScale <- designPlan$futilityBoundsEffectScale
+            if (.isTrialDesignPlanMeans(designPlan) && isFALSE(design$directionUpper)) {
+                # Older plans can contain a converted value for a stage without a futility bound.
+                futilityBoundsEffectScale[.getInvalidFutilityBoundsIndices(design), ] <- NA_real_
+            }
             summaryFactory$addParameter(designPlan,
                 parameterName = "futilityBoundsEffectScale",
+                values = futilityBoundsEffectScale,
                 parameterCaption = ifelse(.isDelayedInformationEnabled(design = design),
                     "Lower bounds of continuation (t)", "Futility boundary (t)"
                 ),

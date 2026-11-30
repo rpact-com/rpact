@@ -120,7 +120,8 @@ NULL
         smoothedZeroFormat = FALSE,
         formatRepeatedPValues = FALSE,
         roundDigitsAsInformation = FALSE,
-        showNA = FALSE) {
+        showNA = FALSE,
+        directionUpper = NULL) {
     if (!is.numeric(values)) {
         return(values)
     }
@@ -148,7 +149,12 @@ NULL
                     }
                 } else if (!is.null(parameterName) && length(parameterName) == 1 && !is.na(parameterName)) {
                     if (parameterName == "futilityBounds") {
-                        values <- .getFormattedFutilityBounds(design = fieldSet, futilityBounds = values)
+                        if (is.null(directionUpper)) {
+                            directionUpper <- fieldSet$directionUpper
+                        }
+                        values <- .getFormattedFutilityBounds(
+                            design = fieldSet, futilityBounds = values, directionUpper = directionUpper
+                        )
                     } else if (parameterName %in% c(
                             "criticalValues",
                             "decisionCriticalValue", "overallAdjustedTestStatistics"
@@ -171,7 +177,7 @@ NULL
 
                 if (!is.null(formatFunctionName)) {
                     values <- .getParameterValueFormattedByFormatFunctionName(
-                        formatFunctionName, values, fieldSet
+                        formatFunctionName, values, fieldSet, directionUpper = directionUpper
                     )
                 } else {
                     values <- .formatSummaryValues(values,
@@ -417,7 +423,9 @@ print.SummaryFactory <- function(
     }
 
     if (markdown || isTRUE(x[["markdown"]])) {
-        .addObjectToPipeOperatorQueue(x$object)
+        if (!inherits(x$object, "FisherInformation") || isTRUE(attr(x, "printObject"))) {
+            .addObjectToPipeOperatorQueue(x$object)
+        }
         return(.knitPrintQueue(x, sep = sep))
     }
 
@@ -525,7 +533,7 @@ print.SummaryFactory <- function(
 
     tryCatch(
         {
-            return(getDesignCharacteristics(design))
+            return(getDesignCharacteristics(design$clone()))
         },
         error = function(e) {
             .logError("Cannot add design characteristics to summary: ", e$message)

@@ -18,7 +18,8 @@
 ## |
 
 #'
-#' @title Fisher Information
+#' @title
+#' Fisher Information
 #'
 #' @description
 #' An R6 result class containing Fisher information calculated by
@@ -39,9 +40,12 @@
 #' vector (column by column, i.e., all stages within each situation),
 #' \code{as.matrix()} to obtain a stage-by-situation matrix, and
 #' \code{as.data.frame()} to obtain a long-format data frame;
-#' \code{is.finite()}, \code{is.infinite()}, \code{is.nan()}, and \code{is.na()} 
+#' \code{is.finite()}, \code{is.infinite()}, \code{is.nan()}, and \code{is.na()}
 #' to check the information values for finiteness, infiniteness, NaN, and NA,
 #' respectively, and \code{length()} to obtain the number of information values.
+#'
+#' Use \code{print(x, markdown = TRUE)} or
+#' \code{print(summary(x), markdown = TRUE)} to obtain Markdown tables.
 #'
 #' @field information A numeric value, vector, or matrix with the calculated
 #'   Fisher information.
@@ -53,6 +57,8 @@
 #' @param ... Additional arguments passed to the respective method.
 #' @param row.names Ignored.
 #' @param optional Ignored.
+#' @param markdown Whether to return Markdown output. The default uses the rpact
+#'   Markdown output setting.
 #'
 #' @include class_core_parameter_set.R
 #' @include f_core_utilities.R
@@ -87,7 +93,22 @@ FisherInformation <- R6::R6Class(
             return(private$designPlan)
         },
         show = function(...) {
-            print.FisherInformation(self, ...)
+            return(self$.show(..., consoleOutputEnabled = TRUE))
+        },
+        .show = function(..., showType = 1, consoleOutputEnabled = FALSE) {
+            self$.resetCat()
+            if (showType == 2) {
+                return(super$.show(..., showType = showType, consoleOutputEnabled = consoleOutputEnabled))
+            }
+            if (consoleOutputEnabled) {
+                return(.showFisherInformationConsole(self, ...))
+            }
+
+            informationMatrix <- as.matrix(self)
+            self$.cat(.getFisherInformationHeading(self, informationMatrix), ":\n\n",
+                heading = 1, consoleOutputEnabled = FALSE
+            )
+            .showFisherInformationTable(self, informationMatrix, consoleOutputEnabled = FALSE)
         },
         .toString = function(startWithUpperCase = FALSE) {
             return("Fisher information")
@@ -245,14 +266,11 @@ rownames.FisherInformation <- function(x) {
     return(rownames(x$information))
 }
 
-#' @rdname FisherInformation
-#' @export
-print.FisherInformation <- function(x, ...) {
+.getFisherInformationHeading <- function(x, informationMatrix) {
     typeDescription <- paste(
         .firstCharacterToUpperCase(.formatCamelCaseSingleWord(x$type, sep = "-")),
         "Fisher information"
     )
-    informationMatrix <- as.matrix(x)
     nStages <- length(x$stage)
     nSituations <- ncol(informationMatrix)
 
@@ -271,7 +289,34 @@ print.FisherInformation <- function(x, ...) {
             heading <- paste0(heading, " and situation")
         }
     }
-    cat(heading, ":\n", sep = "")
+    return(heading)
+}
+
+.showFisherInformationTable <- function(object, informationMatrix, digits = NULL, consoleOutputEnabled) {
+    if (is.null(colnames(informationMatrix))) {
+        if (ncol(informationMatrix) == 1L) {
+            colnames(informationMatrix) <- "Fisher information"
+        } else {
+            colnames(informationMatrix) <- paste("Situation", seq_len(ncol(informationMatrix)))
+        }
+    }
+    if (!is.null(digits)) {
+        informationMatrix[] <- .formatSummaryValues(as.numeric(informationMatrix), digits = digits)
+    }
+    if (consoleOutputEnabled) {
+        print(informationMatrix, quote = FALSE)
+        return(invisible())
+    }
+    .showMatrix(object, informationMatrix, digits = NA_integer_,
+        consoleOutputEnabled = FALSE, rowLabel = "Stage", escapeMarkdown = TRUE
+    )
+}
+
+.showFisherInformationConsole <- function(x, ...) {
+    informationMatrix <- as.matrix(x)
+    nStages <- nrow(informationMatrix)
+    nSituations <- ncol(informationMatrix)
+    cat(.getFisherInformationHeading(x, informationMatrix), ":\n", sep = "")
 
     if (nStages == 1L && nSituations > 1L) {
         output <- data.frame(
@@ -294,6 +339,44 @@ print.FisherInformation <- function(x, ...) {
     }
 
     return(invisible(x))
+}
+
+#'
+#' @rdname FisherInformation
+#'
+#' @export
+#'
+print.FisherInformation <- function(x, ..., markdown = NA) {
+    if (is.na(markdown)) {
+        markdown <- .isMarkdownEnabled("print")
+    }
+    if (isTRUE(markdown)) {
+        return(print.ParameterSet(x, ..., markdown = markdown))
+    }
+    return(x$show(...))
+}
+
+.showFisherInformationSummary <- function(summaryFactory, digits, consoleOutputEnabled) {
+    summaryFactory$.resetCat()
+    if (summaryFactory$output %in% c("all", "title")) {
+        summaryFactory$.cat(summaryFactory$title, "\n\n",
+            heading = 1, consoleOutputEnabled = consoleOutputEnabled
+        )
+    }
+    if (summaryFactory$output %in% c("all", "overview")) {
+        informationType <- .formatCamelCaseSingleWord(summaryFactory$object$type, sep = "-")
+        summaryFactory$.cat("Information type: ", informationType, "\n\n",
+            consoleOutputEnabled = consoleOutputEnabled
+        )
+        if (!consoleOutputEnabled) {
+            summaryFactory$.cat("\n", consoleOutputEnabled = FALSE)
+        }
+    }
+    if (summaryFactory$output %in% c("all", "body")) {
+        .showFisherInformationTable(summaryFactory, as.matrix(summaryFactory$object),
+            digits = digits, consoleOutputEnabled = consoleOutputEnabled
+        )
+    }
 }
 
 #' @rdname FisherInformation
