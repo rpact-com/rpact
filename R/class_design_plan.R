@@ -192,7 +192,9 @@ TrialDesignPlan <- R6::R6Class("TrialDesignPlan",
 
                 self$.showParametersOfOneGroup(.getDesignParametersToShow(self),
                     "Design parameters",
-                    orderByParameterName = FALSE, consoleOutputEnabled = consoleOutputEnabled
+                    orderByParameterName = FALSE,
+                    consoleOutputEnabled = consoleOutputEnabled,
+                    directionUpperForDisplay = .getDesignDirectionUpperForDisplay(self)
                 )
 
                 self$.showParametersOfOneGroup(self$.getUserDefinedParameters(),

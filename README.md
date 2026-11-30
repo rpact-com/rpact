@@ -93,6 +93,10 @@ the development version of `rpact` from
 pak::pak("rpact-com/rpact")
 ```
 
+## Cheatsheet
+
+<a href="https://cheatsheets.rpact.org/pdf/rpact-cheatsheet.pdf"><img src="https://www.rpact.org/figures/rpact-cheatsheet.png" width="691" height="220"/></a>
+
 ## Documentation
 
 Package information and tutorials are available at

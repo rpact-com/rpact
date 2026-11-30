@@ -83,20 +83,36 @@ NULL
     ))
 }
 
-.getParameterValueFormattedByFormatFunctionName <- function(formatFunctionName, paramValue, parameterSet) {
-    if (identical(formatFunctionName, ".formatCriticalValues") && .isTrialDesign(parameterSet)) {
-        return(.formatCriticalValues(paramValue, design = parameterSet))
+.getParameterValueFormattedByFormatFunctionName <- function(
+        formatFunctionName,
+        paramValue,
+        parameterSet,
+        directionUpper = NULL) {
+    if (identical(formatFunctionName, ".formatCriticalValues")) {
+        if (is.null(directionUpper) && .isTrialDesign(parameterSet)) {
+            directionUpper <- parameterSet$directionUpper
+        }
+        return(.formatCriticalValues(paramValue, directionUpper = directionUpper))
     }
 
     return(eval(call(formatFunctionName, paramValue)))
 }
 
-.getParameterValueFormatted <- function(obj, parameterName) {
+.getParameterValueFormatted <- function(obj, parameterName, directionUpperForDisplay = NULL) {
     tryCatch(
         {
+            isDesignFutilityBounds <- identical(parameterName, ".design$futilityBounds")
+            useLowerDirection <- isFALSE(directionUpperForDisplay) &&
+                (isDesignFutilityBounds || identical(parameterName, ".design$criticalValues"))
             result <- obj$.extractParameterNameAndValue(parameterName)
             parameterName <- result$parameterName
             paramValue <- result$paramValue
+            if (useLowerDirection) {
+                paramValue <- .applyDirectionOfAlternative(paramValue,
+                    directionUpperForDisplay,
+                    type = "negateIfLower", phase = "design"
+                )
+            }
 
             if (.isResultObjectBaseClass(paramValue)) {
                 return(NULL)
@@ -151,9 +167,20 @@ NULL
             } else {
                 formatFunctionName <- .getParameterFormatFunction(parameterName, obj)
                 if (!is.null(formatFunctionName) && !is.null(paramValueFormatted)) {
+                    directionUpper <- NULL
+                    if (isDesignFutilityBounds) {
+                        if (useLowerDirection) {
+                            directionUpper <- directionUpperForDisplay
+                        } else {
+                            directionUpper <- obj$.design$directionUpper
+                        }
+                    }
+
                     tryCatch(
                         {
-                            paramValueFormatted <- .getParameterValueFormattedByFormatFunctionName(formatFunctionName, paramValueFormatted, obj)
+                            paramValueFormatted <- .getParameterValueFormattedByFormatFunctionName(
+                                formatFunctionName, paramValueFormatted, obj, directionUpper = directionUpper
+                            )
                         },
                         error = function(e) {
                             warnRuntimeIssue("Failed to format value ", sQuote(parameterName), " with function ",

@@ -165,7 +165,8 @@ SimulationResults <- R6::R6Class(
                         .getDesignParametersToShow(self),
                         "Design parameters",
                         orderByParameterName = FALSE,
-                        consoleOutputEnabled = consoleOutputEnabled
+                        consoleOutputEnabled = consoleOutputEnabled,
+                        directionUpperForDisplay = .getDesignDirectionUpperForDisplay(self)
                     )
 
                     userDefinedParameters <- self$.getUserDefinedParameters()

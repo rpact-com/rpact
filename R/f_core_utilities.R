@@ -2012,13 +2012,16 @@ getParameterName <- function(obj, parameterCaption) {
     return(C_FUTILITY_BOUNDS_MIN_VALUE)
 }
 
-.getFormattedFutilityBounds <- function(design, futilityBounds = design$futilityBounds) {
+.getFormattedFutilityBounds <- function(
+        design,
+        futilityBounds = design$futilityBounds,
+        directionUpper = design$directionUpper) {
     if (is.null(futilityBounds) || length(futilityBounds) == 0 || all(is.na(futilityBounds))) {
         return(futilityBounds)
     }
 
     futilityBoundsFormatted <- futilityBounds
-    if (!is.null(design) && isFALSE(design$directionUpper)) {
+    if (isFALSE(directionUpper)) {
         futilityBoundsFormatted[!is.na(futilityBounds) &
             futilityBounds >= C_FUTILITY_BOUNDS_MAX_VALUE] <- Inf
     } else {

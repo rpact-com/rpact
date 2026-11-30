@@ -440,7 +440,8 @@ ParameterSet <- R6::R6Class("ParameterSet",
                 parameters,
                 title,
                 orderByParameterName = TRUE,
-                consoleOutputEnabled = TRUE) {
+                consoleOutputEnabled = TRUE,
+                directionUpperForDisplay = NULL) {
             output <- ""
             if (is.null(parameters) || length(parameters) == 0 || all(is.na(parameters))) {
                 if (!missing(title) && !is.null(title) && !is.na(title) && consoleOutputEnabled) {
@@ -459,7 +460,8 @@ ParameterSet <- R6::R6Class("ParameterSet",
                 }
                 for (parameterName in parameters) {
                     output <- paste0(output, self$.showParameter(parameterName,
-                        consoleOutputEnabled = consoleOutputEnabled
+                        consoleOutputEnabled = consoleOutputEnabled,
+                        directionUpperForDisplay = directionUpperForDisplay
                     ))
                 }
                 self$.cat("\n", consoleOutputEnabled = consoleOutputEnabled)
@@ -467,10 +469,18 @@ ParameterSet <- R6::R6Class("ParameterSet",
                 invisible(output)
             }
         },
-        .showParameter = function(parameterName, showParameterType = FALSE, consoleOutputEnabled = TRUE) {
+        .showParameter = function(
+                parameterName,
+                showParameterType = FALSE,
+                consoleOutputEnabled = TRUE,
+                directionUpperForDisplay = NULL) {
             tryCatch(
                 {
-                    params <- .getParameterValueFormatted(obj = self, parameterName = parameterName)
+                    params <- .getParameterValueFormatted(
+                        obj = self,
+                        parameterName = parameterName,
+                        directionUpperForDisplay = directionUpperForDisplay
+                    )
                     if (is.null(params) || !is.list(params)) {
                         return(invisible(""))
                     }

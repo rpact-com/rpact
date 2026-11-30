@@ -1330,6 +1330,16 @@ getMedianByPi <- function(
     return(designParametersToShow)
 }
 
+.getDesignDirectionUpperForDisplay <- function(parameterSet) {
+    design <- parameterSet$.design
+    if (design$sided == 1 && !.isTrialDesignFisher(design) &&
+            isFALSE(parameterSet[["directionUpper"]]) && is.na(design$directionUpper)) {
+        return(FALSE)
+    }
+
+    return(NULL)
+}
+
 .isNoEarlyEfficacy <- function(design) {
     if (.isTrialDesignFixed(design)) {
         return(FALSE)

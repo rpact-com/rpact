@@ -880,6 +880,19 @@ print.SummaryFactory <- function(
                     )
                 }
                 variedParameterCaption <- tolower(variedParameterCaption)
+
+                if (inherits(parameterSet, "SimulationResultsMultiArmSurvival") &&
+                        numberOfVariants == 1 &&
+                        is.matrix(values) && nrow(values) == 1 && ncol(values) > 1 &&
+                        parameterName %in% c(
+                            "numberOfSubjects",
+                            "numberOfSelectedArms",
+                            "analysisTime",
+                            "conditionalPowerAchieved"
+                        )) {
+                    # The columns of this single situation are analysis stages.
+                    values <- values[1, ]
+                }
             } else if (summaryFactory$.isEnrichmentObject(parameterSet)) {
                 transposed <- TRUE
                 variedParameterCaption <- "populations"

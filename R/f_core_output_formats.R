@@ -537,8 +537,10 @@ C_OUTPUT_FORMAT_DEFAULT_VALUES <- pairlist(
 # @details
 # Digits = 3, nsmall = 3
 #
-.formatCriticalValues <- function(value, design = NULL) {
-    value <- .getFormattedFutilityBounds(design = design, futilityBounds = value)
+.formatCriticalValues <- function(value, design = NULL, directionUpper = design$directionUpper) {
+    value <- .getFormattedFutilityBounds(
+        design = design, futilityBounds = value, directionUpper = directionUpper
+    )
     x <- .getOptionBasedFormattedValue("rpact.output.format.critical.value",
         value = value, digits = 3, nsmall = 3
     )
