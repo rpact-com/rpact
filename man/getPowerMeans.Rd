@@ -107,6 +107,12 @@ or \code{thetaH0 != 1} for testing the ratio of two means can be specified.
 For the specified sample size, critical bounds and stopping for futility
 bounds are provided at the effect scale (mean, mean difference, or
 mean ratio, respectively)
+
+With normal approximation and one-sided, non-binding futility, a design can
+supply interim boundaries on the treatment-effect or effect-estimate scale.
+The plan converts these to Z values using cumulative Fisher information
+at each look. All alternative means in one power calculation share these
+boundaries. The design can be reused with different planning assumptions.
 }
 \section{How to get help for generic functions}{
 

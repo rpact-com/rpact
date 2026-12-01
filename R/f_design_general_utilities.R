@@ -1312,7 +1312,10 @@ getMedianByPi <- function(
                 designParametersToShow <- c(designParametersToShow, ".design$alpha0Vec")
             } else {
                 designParametersToShow <- c(designParametersToShow, ".design$futilityBounds",
-                    ".design$futilityBoundsScale", ".design$futilityBoundsZValue")
+                    ".design$futilityBoundsScale")
+                if (!is.null(design$futilityBoundsZValue) && design$isApplicableParameter("futilityBoundsZValue")) {
+                    designParametersToShow <- c(designParametersToShow, ".design$futilityBoundsZValue")
+                }
             }
             designParametersToShow <- c(designParametersToShow, ".design$alphaSpent")
             designParametersToShow <- c(designParametersToShow, ".design$stageLevels")

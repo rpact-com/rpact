@@ -128,6 +128,12 @@ TrialDesign <- R6::R6Class("TrialDesign",
                 self$.showParametersOfOneGroup(self$.getDefaultParameters(), "Default parameters",
                     orderByParameterName = FALSE, consoleOutputEnabled = consoleOutputEnabled
                 )
+                planDependentParameters <- self$.getParametersOfOneGroup(C_PARAM_PLAN_DEPENDENT)
+                if (length(planDependentParameters) > 0) {
+                    self$.showParametersOfOneGroup(planDependentParameters, "Parameters calculated in the plan",
+                        orderByParameterName = FALSE, consoleOutputEnabled = consoleOutputEnabled
+                    )
+                }
                 derivedParameters <- self$.getDerivedParameters()
                 if (length(derivedParameters) > 0) {
                     self$.showParametersOfOneGroup(

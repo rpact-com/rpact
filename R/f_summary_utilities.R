@@ -524,7 +524,7 @@ print.SummaryFactory <- function(
 }
 
 .getSummaryDesignCharacteristics <- function(design, kMaxMin = 2) {
-    if (design$kMax < kMaxMin) {
+    if (design$kMax < kMaxMin || .isPlanDependentFutilityDesign(design)) {
         return(NULL)
     }
 

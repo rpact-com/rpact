@@ -988,7 +988,9 @@ summary.FutilityBounds <- function(object, ...) {
 #' design; these conversions require a supported one-sided two-stage design.
 #' Conversion from or to \code{"treatmentEffect"} requires a trial design plan,
 #' rather than only its contained trial design, because endpoint-specific
-#' planning parameters are needed.
+#' planning parameters are needed. For conversion from \code{"effectEstimate"} to
+#' \code{"zValue"}, a means power plan supplies cumulative Fisher information at
+#' the requested interim stages when information is omitted.
 #' @inheritParams param_directionUpper
 #' @param theta Numeric. The assumed treatment effect under the alternative
 #'   hypothesis on the unstandardized analysis scale. For example, in a
@@ -1006,7 +1008,8 @@ summary.FutilityBounds <- function(object, ...) {
 #'   numeric \code{sourceValue} when converting from or to the
 #'   \code{"treatmentEffect"} scale. It is inferred automatically from piped
 #'   \code{FutilityBounds} or \code{FisherInformation} objects. If omitted
-#'   otherwise, all interim stages are used.
+#'   otherwise, all interim stages are used. This argument also selects interim
+#'   stages for \code{"effectEstimate"} to \code{"zValue"} conversion using a means power plan.
 #' @param naAllowed Logical. Indicates if \code{NA} \code{sourceValue} are permitted. Default is \code{FALSE}.
 #' @inheritParams param_three_dots
 #'
@@ -1414,6 +1417,9 @@ getFutilityBounds <- function(
         sourceValue <- as.numeric(sourceValue)
     }
 
+    useMeansPlanInformation <- sourceScale == "effectEstimate" && targetScale == "zValue" &&
+        .isTrialDesignPlanMeans(design) && design$.isPowerObject() && missing(information) &&
+        !any(c("information1", "information2") %in% names(list(...)))
     if (is(design, "TrialDesignPlan") || is(design, "SimulationResults")) {
         sourceDesignPlan <- design
         design <- design$.design
@@ -1438,7 +1444,7 @@ getFutilityBounds <- function(
         return(.addFutilityBoundParameterTypes(sourceValue, args))
     }
 
-    if (sourceScale == "treatmentEffect" || targetScale == "treatmentEffect") {
+    if (sourceScale == "treatmentEffect" || targetScale == "treatmentEffect" || useMeansPlanInformation) {
         .assertIsNumericVector(as.vector(sourceValue), "sourceValue", naAllowed = naAllowed)
         if (is.null(sourceDesignPlan)) {
             stopMissingArgument(
@@ -1485,11 +1491,19 @@ getFutilityBounds <- function(
             ))
         }
 
-        zValues <- .getFutilityBoundsTreatmentEffectScaleToZValue(
-            sourceDesignPlan,
-            treatmentEffects = sourceValue,
-            stages = stage
-        )
+        plannedInformation <- NULL
+        zValues <- if (useMeansPlanInformation) {
+            plannedInformation <- as.matrix(getFisherInformation(sourceDesignPlan, stage = stage, type = "cumulative"))
+            .convertFutilityBoundsScaleWithDesignPlan(
+                designPlan = sourceDesignPlan, values = sourceValue, stages = stage,
+                sourceScale = sourceScale, targetScale = targetScale, theta = theta, naAllowed = naAllowed,
+                information = plannedInformation
+            )
+        } else {
+            .getFutilityBoundsTreatmentEffectScaleToZValue(
+                sourceDesignPlan, treatmentEffects = sourceValue, stages = stage
+            )
+        }
         result <- if (targetScale == "zValue") {
             zValues
         } else {
@@ -1505,21 +1519,29 @@ getFutilityBounds <- function(
         }
         situations <- .getFisherInformationSituationLabels(sourceDesignPlan, ncol(result))
         dimnames(result) <- list(paste0("stage ", stage), situations)
-        if (nrow(result) == 1L) result <- as.numeric(result[1L, ])
-        if (!is.null(dim(result)) && ncol(result) == 1L) result <- as.numeric(result[, 1L])
+        if (nrow(result) == 1L) {
+            result <- as.numeric(result[1L, ])
+        }
+        if (!is.null(dim(result)) && ncol(result) == 1L) {
+            result <- as.numeric(result[, 1L])
+        }
         args <- list(
             sourceValue = list(value = sourceValue, type = C_PARAM_USER_DEFINED),
-            sourceScale = list(value = "treatmentEffect", type = C_PARAM_USER_DEFINED),
+            sourceScale = list(value = sourceScale, type = C_PARAM_USER_DEFINED),
             targetScale = list(value = targetScale, type = C_PARAM_USER_DEFINED),
             theta = list(value = NA_real_, type = C_PARAM_NOT_APPLICABLE),
-            information = list(value = NA_real_, type = C_PARAM_NOT_APPLICABLE),
+            information = if (useMeansPlanInformation) {
+                list(value = plannedInformation, type = C_PARAM_DERIVED)
+            } else {
+                list(value = NA_real_, type = C_PARAM_NOT_APPLICABLE)
+            },
             design = list(value = sourceDesignPlan$.design, type = C_PARAM_DERIVED)
         )
         result <- .addFutilityBoundParameterTypes(result, args)
         attr(result, "stage") <- stage
         attr(result, "situations") <- situations
         attr(result, "designPlan") <- sourceDesignPlan
-        informationType <- .getRequiredFutilityBoundsInformationType("zValue", targetScale)
+        informationType <- .getRequiredFutilityBoundsInformationType(sourceScale, targetScale)
         if (is.null(informationType)) {
             attr(result, "conversionDescription") <-
                 .getFutilityBoundsTreatmentEffectConversionDescription(
@@ -1528,7 +1550,7 @@ getFutilityBounds <- function(
                 )
         } else {
             attr(result, "informationType") <- informationType
-            if (targetScale == "effectEstimate") {
+            if (sourceScale == "effectEstimate" || targetScale == "effectEstimate") {
                 attr(result, "informationContext") <- "planningAssumptions"
             }
         }
@@ -3063,8 +3085,7 @@ getFisherInformation <- function(
         ))
     }
 
-    reference <- .getFutilityBoundsTreatmentEffectScale(designPlan)
-    nSituations <- ncol(reference)
+    nSituations <- .getNumberOfTreatmentEffectSituations(designPlan)
     nStages <- length(stages)
     if (is.null(dim(zValues))) {
         if (length(zValues) == 1L) {
@@ -3109,13 +3130,28 @@ getFisherInformation <- function(
     return(result)
 }
 
+.getNumberOfTreatmentEffectSituations <- function(designPlan) {
+    if (.isTrialDesignPlanMeans(designPlan) && designPlan$.isPowerObject()) {
+        return(1L)
+    }
+    if (.isTrialDesignPlanCountData(designPlan)) {
+        if (designPlan$.isPowerObject()) {
+            return(1L)
+        }
+        return(length(designPlan$lambda1))
+    }
+    if (.isTrialDesignPlanRates(designPlan) && designPlan$groups == 2) {
+        return(length(designPlan$maxNumberOfSubjects))
+    }
+    return(length(as.numeric(getFisherInformation(designPlan, stage = 1L))))
+}
+
 .getFutilityBoundsTreatmentEffectScaleToZValue <- function(
         designPlan,
         treatmentEffects,
         stages) {
     design <- designPlan$.design
-    reference <- .getFutilityBoundsTreatmentEffectScale(designPlan)
-    nSituations <- ncol(reference)
+    nSituations <- .getNumberOfTreatmentEffectSituations(designPlan)
     nStages <- length(stages)
     treatmentEffects <- .getFutilityBoundsValuesMatrix(
         treatmentEffects,
@@ -3265,13 +3301,17 @@ getFisherInformation <- function(
         sourceScale,
         targetScale,
         theta,
-        naAllowed) {
-    nSituations <- ncol(.getFutilityBoundsTreatmentEffectScale(designPlan))
+        naAllowed,
+        information = NULL) {
+    nSituations <- if (is.null(information)) {
+        .getNumberOfTreatmentEffectSituations(designPlan)
+    } else {
+        ncol(information)
+    }
     values <- .getFutilityBoundsValuesMatrix(values, length(stages), nSituations)
     result <- matrix(NA_real_, nrow = length(stages), ncol = nSituations)
     informationType <- .getRequiredFutilityBoundsInformationType(sourceScale, targetScale)
-    information <- NULL
-    if (!is.null(informationType)) {
+    if (is.null(information) && !is.null(informationType)) {
         informationStages <- if (informationType == "stageWise") {
             seq_len(designPlan$.design$kMax)
         } else {

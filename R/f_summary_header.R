@@ -93,7 +93,7 @@ NULL
             }
         }
         if (!.isDelayedInformationEnabled(design = design) &&
-                (.isTrialDesignWithValidFutilityBounds(design) ||
+                (.isPlanDependentFutilityDesign(design) || .isTrialDesignWithValidFutilityBounds(design) ||
                     (.isTrialDesignFisher(design) && any(design$alpha0Vec < 1, na.rm = TRUE)))) {
             header <- .concatenateSummaryText(
                 header,

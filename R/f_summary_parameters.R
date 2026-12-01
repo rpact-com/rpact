@@ -222,17 +222,29 @@ NULL
             )
         }
     } else {
-        if (.isTrialDesignWithValidFutilityBounds(design)) {
+        if (.isPlanDependentFutilityDesign(design)) {
+            summaryFactory$addParameter(design, parameterName = "futilityBounds",
+                parameterCaption = paste0("Futility boundary (", design$futilityBoundsScale, ")"))
+        } else if (.isTrialDesignWithValidFutilityBounds(design)) {
             futilityBoundsDigits <- digitSettings$digitsProbabilities - ifelse(
                 digitSettings$digitsProbabilities > 1, 1, 0
             )
             boundaryField <- "futilityBounds"
-            if (!is.null(design$futilityBoundsZValue) && design$isApplicableParameter("futilityBoundsZValue")) {
+            plannedZBounds <- .isTrialDesignPlanMeans(designPlan) &&
+                designPlan$isGeneratedParameter("futilityBoundsZValueScale")
+            if (plannedZBounds || (!is.null(design$futilityBoundsZValue) && design$isApplicableParameter("futilityBoundsZValue"))) {
                 summaryFactory$addParameter(design, parameterName = "futilityBounds",
                     parameterCaption = .getParameterCaption("futilityBounds", design))
                 summaryFactory$addParameter(design, parameterName = "futilityBoundsScale",
                     parameterCaption = .getParameterCaption("futilityBoundsScale", design))
                 boundaryField <- "futilityBoundsZValue"
+            }
+            if (plannedZBounds) {
+                summaryFactory$addParameter(designPlan, parameterName = "futilityBoundsZValueScale",
+                    parameterCaption = .getParameterCaption("futilityBoundsZValueScale", designPlan),
+                    roundDigits = futilityBoundsDigits
+                )
+                return(invisible(summaryFactory))
             }
             summaryFactory$addParameter(design,
                 parameterName = boundaryField,

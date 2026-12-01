@@ -380,6 +380,7 @@ as.data.frame.TrialDesignPlan <- function(
 #' @template field_futilityBoundsEffectScaleLower
 #' @template field_futilityBoundsEffectScaleUpper
 #' @template field_futilityBoundsPValueScale
+#' @template field_futilityBoundsZValueScale
 #'
 #' @details
 #' This object cannot be created directly; use \code{\link[=getSampleSizeMeans]{getSampleSizeMeans()}}
@@ -433,6 +434,7 @@ TrialDesignPlanMeans <- R6::R6Class("TrialDesignPlanMeans",
         futilityBoundsEffectScale = NULL,
         futilityBoundsEffectScaleLower = NULL,
         futilityBoundsEffectScaleUpper = NULL,
+        futilityBoundsZValueScale = NULL,
         futilityBoundsPValueScale = NULL,
         initialize = function(
                 ...,
@@ -445,6 +447,7 @@ TrialDesignPlanMeans <- R6::R6Class("TrialDesignPlanMeans",
                 allocationRatioPlanned = C_TRIAL_DESIGN_PLAN_DEFAULT_VALUES_MEANS[["allocationRatioPlanned"]]) {
             super$initialize(...)
 
+            self$.setParameterType("futilityBoundsZValueScale", C_PARAM_NOT_APPLICABLE)
             self$normalApproximation <- normalApproximation
             self$meanRatio <- meanRatio
             self$thetaH0 <- thetaH0

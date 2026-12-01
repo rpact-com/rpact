@@ -1969,6 +1969,13 @@ getParameterName <- function(obj, parameterCaption) {
 
 # Return the stored Z bounds with their original sign and length.
 .getFutilityBoundsZValue <- function(design) {
+    if (.isPlanDependentFutilityDesign(design)) {
+        stopIllegalArgument("Futility bounds on the ", .vQuote(design$futilityBoundsScale),
+            " scale require a plan. Use getPowerMeans() with normalApproximation = TRUE.",
+            functionName = ".getFutilityBoundsZValue", parameter = "futilityBoundsScale", value = design$futilityBoundsScale,
+            constraint = "operative Z boundaries required", diagnosticId = "futility.plan_required"
+        )
+    }
     if (!is.null(design$futilityBoundsZValue)) {
         return(design$futilityBoundsZValue)
     }

@@ -273,7 +273,7 @@ ParameterSet <- R6::R6Class("ParameterSet",
 
             if (!all(parameterType %in% c(
                     C_PARAM_USER_DEFINED, C_PARAM_DEFAULT_VALUE,
-                    C_PARAM_GENERATED, C_PARAM_DERIVED, C_PARAM_NOT_APPLICABLE
+                    C_PARAM_GENERATED, C_PARAM_DERIVED, C_PARAM_NOT_APPLICABLE, C_PARAM_PLAN_DEPENDENT
                 ))) {
                 stopIllegalArgument("'parameterType' (", .pQuote(parameterType), ") is invalid",
                     functionName = ".setParameterType",
@@ -302,6 +302,9 @@ ParameterSet <- R6::R6Class("ParameterSet",
         },
         isGeneratedOrDerivedParameter = function(parameterName) {
             return(self$.getParameterType(parameterName) %in% c(C_PARAM_GENERATED, C_PARAM_DERIVED))
+        },
+        isPlanDependentParameter = function(parameterName) {
+            return(self$.getParameterType(parameterName) == C_PARAM_PLAN_DEPENDENT)
         },
         isDerivedParameter = function(parameterName) {
             return(self$.getParameterType(parameterName) == C_PARAM_DERIVED)
@@ -735,6 +738,7 @@ ParameterSet <- R6::R6Class("ParameterSet",
             self$.cat("\n", consoleOutputEnabled = consoleOutputEnabled)
             self$.cat("Legend:\n", heading = 2, consoleOutputEnabled = consoleOutputEnabled)
             self$.cat("  ", C_PARAM_USER_DEFINED, ": user defined\n", consoleOutputEnabled = consoleOutputEnabled)
+            self$.cat("  ", C_PARAM_PLAN_DEPENDENT, ": calculated in the plan\n", consoleOutputEnabled = consoleOutputEnabled)
             self$.cat("  ", C_PARAM_DERIVED, ": derived value\n", consoleOutputEnabled = consoleOutputEnabled)
             self$.cat("  ", C_PARAM_DEFAULT_VALUE, ": default value\n", consoleOutputEnabled = consoleOutputEnabled)
             self$.cat("  ", C_PARAM_GENERATED, ": generated/calculated value\n", consoleOutputEnabled = consoleOutputEnabled)

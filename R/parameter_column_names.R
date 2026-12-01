@@ -234,6 +234,7 @@ C_TABLE_COLUMN_NAMES <- createDictionary("C_TABLE_COLUMN_NAMES", list(
     futilityBoundsEffectScaleDelayedInformation = "Lower bounds of continuation (treatment effect scale)",
     futilityBoundsEffectScaleLower = "Lower futility bound (treatment effect scale)",
     futilityBoundsEffectScaleUpper = "Upper futility bound (treatment effect scale)",
+    futilityBoundsZValueScale = "Planned futility bounds (Z scale)",
     futilityBoundsPValueScale = "Futility bound (one-sided p-value scale)",
     futilityBoundsPValueScaleDelayedInformation = "Lower bound of continuation (one-sided p-value scale)",
     delayedResponseAllowed = "Delayed response allowed",

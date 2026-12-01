@@ -398,6 +398,43 @@ NULL
     }
 }
 
+.resolvePowerMeansFutility <- function(plan) {
+    design <- plan$.design
+    if (!isTRUE(plan$normalApproximation)) {
+        stopConflictingArguments("Plan-dependent futility bounds for means require normalApproximation = TRUE.",
+            functionName = "getPowerMeans", parameter = "normalApproximation", value = plan$normalApproximation,
+            relatedParameter = "futilityBoundsScale", relatedValue = design$futilityBoundsScale,
+            constraint = "normal approximation required", diagnosticId = "futility.means_normal_required")
+    }
+    stages <- seq_len(design$kMax - 1L)
+    directed <- as.numeric(getFutilityBounds(
+        sourceValue = design$futilityBounds,
+        sourceScale = design$futilityBoundsScale,
+        targetScale = "zValue",
+        design = plan,
+        stage = stages
+    ))
+    if (!anyNA(design$futilityStops)) {
+        directed[!design$futilityStops] <- C_FUTILITY_BOUNDS_DEFAULT
+    }
+    stored <- .applyDirectionOfAlternative(directed, design$directionUpper, type = "negateIfLower", phase = "design")
+    .assertAreValidFutilityBounds(stored, kMax = design$kMax, directionUpper = design$directionUpper)
+    if (any(directed > .getCriticalValues(design, stages) - 0.01)) {
+        stopIllegalArgument("Converted futility bounds are too close to or above the efficacy boundary.",
+            functionName = "getPowerMeans", parameter = "futilityBounds", value = design$futilityBounds,
+            constraint = "valid continuation region at every interim analysis",
+            relatedParameter = "criticalValues", relatedValue = design$criticalValues,
+            context = list(zValues = stored), diagnosticId = "futility.means_continuation_region")
+    }
+    design$futilityBoundsZValue <- stored
+    # The numerical routines read this copy. The reportable boundary belongs to the plan.
+    design$.setParameterType("futilityBoundsZValue", C_PARAM_NOT_APPLICABLE)
+    plan$futilityBoundsZValueScale <- matrix(directed, ncol = 1L)
+    plan$.setParameterType("futilityBoundsZValueScale", C_PARAM_GENERATED)
+    plan$futilityBoundsPValueScale <- matrix(stats::pnorm(-directed), ncol = 1L)
+    plan$.setParameterType("futilityBoundsPValueScale", C_PARAM_GENERATED)
+}
+
 # 'maxNumberOfSubjects' is only applicable for 'objectType' = "power"
 .createDesignPlanMeans <- function(
         ...,
@@ -476,7 +513,7 @@ NULL
     }
     designPlan$.setParameterType("criticalValuesPValueScale", C_PARAM_NOT_APPLICABLE)
 
-    if (.hasApplicableFutilityBounds(design)) {
+    if (!(objectType == "power" && .isPlanDependentFutilityDesign(design)) && .hasApplicableFutilityBounds(design)) {
         designPlan$futilityBoundsPValueScale <- matrix(1 - stats::pnorm(.getFutilityBounds(design)), ncol = 1)
         designPlan$.setParameterType("futilityBoundsPValueScale", C_PARAM_GENERATED)
     }
@@ -698,6 +735,12 @@ getSampleSizeMeans <- function(
 #' bounds are provided at the effect scale (mean, mean difference, or
 #' mean ratio, respectively)
 #'
+#' With normal approximation and one-sided, non-binding futility, a design can
+#' supply interim boundaries on the treatment-effect or effect-estimate scale.
+#' The plan converts these to Z values using cumulative Fisher information
+#' at each look. All alternative means in one power calculation share these
+#' boundaries. The design can be reused with different planning assumptions.
+#'
 #' @template return_object_trial_design_plan
 #' @template how_to_get_help_for_generics
 #'
@@ -742,6 +785,13 @@ getPowerMeans <- function(
         design <- .resetPipeOperatorQueue(design)
     }
 
+    # Isolate all plan-specific calculations from the reusable source design.
+    resolveFutilityBounds <- !is.null(design$futilityBoundsScale) &&
+        design$futilityBoundsScale %in% C_PLAN_DEPENDENT_FUTILITY_SCALES
+    if (resolveFutilityBounds) {
+        design <- design$clone(deep = TRUE)
+    }
+
     designPlan <- .createDesignPlanMeans(
         objectType = "power",
         design = design,
@@ -757,6 +807,9 @@ getPowerMeans <- function(
         ...
     )
 
+    if (resolveFutilityBounds) {
+        .resolvePowerMeansFutility(designPlan)
+    }
     if (designPlan$groups == 1) {
         theta <- (designPlan$alternative - designPlan$thetaH0) / designPlan$stDev
         if (!is.na(designPlan$directionUpper) && !designPlan$directionUpper) {

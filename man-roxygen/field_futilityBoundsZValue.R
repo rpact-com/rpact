@@ -18,5 +18,5 @@
 ## |
 
 #' Field description: futility bounds on the Z scale
-#' @field futilityBoundsZValue Operative Z boundaries in design direction, one per interim stage. Includes the design-specific values for disabled futility stops.
+#' @field futilityBoundsZValue Operative Z boundaries in design direction, one per interim stage. Includes the design-specific values for disabled futility stops. Entries are \code{NA} when planned Fisher information is required.
 #' @keywords internal
