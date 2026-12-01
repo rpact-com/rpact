@@ -161,6 +161,17 @@ group sizes and null-restricted rates directly. For Count Data, the design and
 stages are reused without recalculating Fisher information, while the exact
 negative-binomial inversion evaluates its variance at each candidate rate
 ratio from the design-specific sample-size and exposure assumptions.
+
+For a means simulation with normal approximation and group sequential or
+inverse normal testing, cumulative information describes the planned combined
+Z statistic. Its square root is the weighted sum of the stage-specific square
+roots of information, using the normalized weights of the simulation test.
+
+For group sequential rates simulations, information uses the cumulative
+per-arm sample sizes after stage-specific allocation and rounding. For
+inverse normal rates simulations, it uses the normalized combination weights
+and the information from each planned stage. Survival simulations likewise use
+planned event counts and allocation, with normalized stage weights for inverse normal tests.
 }
 \examples{
 \dontrun{

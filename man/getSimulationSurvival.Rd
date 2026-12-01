@@ -233,6 +233,13 @@ subject is assigned to the other group. For example, the arguments \code{allocat
 control. (Caveat: Do not use \code{allocation1 = 200}, \code{allocation2 = 100}, \code{maxNumberOfSubjects = 300}
 as this would imply that the 200 intervention subjects are enrolled prior to enrollment of any control subjects.)
 
+For one-sided designs with manual, non-binding futility, \code{getFutilityBounds()}
+converts a positive hazard ratio (\code{"treatmentEffect"}) or a null-centered
+log hazard ratio in the direction of rejection (\code{"effectEstimate"}) to
+Z boundaries using the planned interim events, allocation and test weights.
+All simulated alternatives share one column of \code{futilityBoundsZValueScale}.
+The planned boundaries also apply after an event-number reassessment.
+
 \code{conditionalPower}\cr
 The definition of \code{thetaH1} makes only sense if \code{kMax} > 1
 and if \code{conditionalPower}, \code{minNumberOfEventsPerStage}, and

@@ -707,7 +707,19 @@ List getSimulationRatesCpp(
 	NumericVector overallRate;
 
 	int index = 1;
+	NumericMatrix scenarioBounds;
+	if (futilityBounds.hasAttribute("dim")) {
+		scenarioBounds = as<NumericMatrix>(futilityBounds);
+		if (scenarioBounds.nrow() != kMax - 1 ||
+				(scenarioBounds.ncol() != 1 && scenarioBounds.ncol() != cols)) {
+			Rcpp::stop("Invalid dimensions for the scenario-specific futility bounds");
+		}
+	}
 	for (int i = 1; i <= pi1.size(); i++) {
+		NumericVector bounds = futilityBounds;
+		if (scenarioBounds.ncol() > 0) {
+			bounds = scenarioBounds(_, scenarioBounds.ncol() == 1 ? 0 : i - 1);
+		}
 		NumericVector simulatedSubjects(kMax);
 		NumericVector simulatedRejections(kMax);
 		NumericVector simulatedFutilityStop(kMax - 1);
@@ -728,7 +740,7 @@ List getSimulationRatesCpp(
 						kMax,
 						designNumber,
 						informationRates,
-						futilityBounds,
+						bounds,
 						alpha0Vec,
 						criticalValues,
 						riskRatio,

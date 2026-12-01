@@ -1971,7 +1971,7 @@ getParameterName <- function(obj, parameterCaption) {
 .getFutilityBoundsZValue <- function(design) {
     if (.isPlanDependentFutilityDesign(design)) {
         stopIllegalArgument("Futility bounds on the ", .vQuote(design$futilityBoundsScale),
-            " scale require a plan. Use getPowerMeans() with normalApproximation = TRUE, getPowerRates(), or getPowerSurvival().",
+            " scale require a plan. Use getPowerMeans() or getSimulationMeans() with normalApproximation = TRUE, getPowerRates(), getPowerSurvival(), getSimulationRates(), or getSimulationSurvival().",
             functionName = ".getFutilityBoundsZValue", parameter = "futilityBoundsScale", value = design$futilityBoundsScale,
             constraint = "operative Z boundaries required", diagnosticId = "futility.plan_required"
         )

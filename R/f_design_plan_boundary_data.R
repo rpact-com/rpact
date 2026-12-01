@@ -171,27 +171,27 @@
     return(boundaries)
 }
 
+.getRatesScoreAtBoundary <- function(pi1, pi2, thetaH0, n1, n2, allocationRatio, method) {
+    fm <- .getFarringtonManningValues(rate1 = pi1, rate2 = pi2, theta = thetaH0,
+        allocation = allocationRatio, method = method)
+    ratio <- method == "ratio"
+    numerator <- if (ratio) {
+        pi1 - thetaH0 * pi2
+    } else {
+        pi1 - pi2 - thetaH0
+    }
+    variance <- fm$ml1 * (1 - fm$ml1) / n1 +
+        ifelse(ratio, thetaH0^2, 1) * fm$ml2 * (1 - fm$ml2) / n2
+    return(numerator / sqrt(variance))
+}
+
 .getEffectScaleBoundaryDataRatesPi <- function(boundary, pi2, thetaH0, n1, n2, allocationRatio, directionUpper, method) {
     tryCatch(
         {
             pi1Bound <- stats::uniroot(
                 function(x) {
-                    fm <- .getFarringtonManningValues(
-                        rate1 = x,
-                        rate2 = pi2,
-                        theta = thetaH0,
-                        allocation = allocationRatio,
-                        method = method
-                    )
-                    if (method == "diff") {
-                        (x - pi2 - thetaH0) /
-                            sqrt(fm$ml1 * (1 - fm$ml1) / n1 + fm$ml2 * (1 - fm$ml2) / n2) -
-                            (2 * directionUpper - 1) * boundary
-                    } else {
-                        (x - thetaH0 * pi2) /
-                            sqrt(fm$ml1 * (1 - fm$ml1) / n1 + thetaH0^2 * fm$ml2 * (1 - fm$ml2) / n2) -
-                            (2 * directionUpper - 1) * boundary
-                    }
+                    .getRatesScoreAtBoundary(x, pi2, thetaH0, n1, n2, allocationRatio, method) -
+                        (2 * directionUpper - 1) * boundary
                 },
                 lower = 0,
                 upper = 1,

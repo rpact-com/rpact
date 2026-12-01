@@ -681,6 +681,7 @@ SimulationResultsBaseMeans <- R6::R6Class(
 #' @template field_effect
 #' @template field_expectedNumberOfSubjects
 #' @template field_futilityPerStage
+#' @template field_futilityBoundsZValueScale
 #' @template field_futilityStop
 #' @template field_groups
 #' @template field_iterations
@@ -729,6 +730,7 @@ SimulationResultsMeans <- R6::R6Class(
         directionUpper = NULL,
         earlyStop = NULL,
         effect = NULL,
+        futilityBoundsZValueScale = NULL,
         groups = NULL,
         meanRatio = NULL,
         normalApproximation = NULL,
@@ -738,6 +740,7 @@ SimulationResultsMeans <- R6::R6Class(
         thetaH0 = NULL,
         initialize = function(design, ...) {
             super$initialize(design = design, ...)
+            self$.setParameterType("futilityBoundsZValueScale", C_PARAM_NOT_APPLICABLE)
             self$.setParameterType("earlyStop", C_PARAM_NOT_APPLICABLE)
         }
     )
@@ -900,12 +903,14 @@ SimulationResultsBaseRates <- R6::R6Class(
 #' @template field_earlyStop
 #' @template field_effect
 #' @template field_expectedNumberOfSubjects
+#' @template field_futilityBoundsZValueScale_rates
 #' @template field_futilityPerStage
 #' @template field_futilityStop
 #' @template field_groups
 #' @template field_iterations
 #' @template field_maxNumberOfIterations
-#' @template field_maxNumberOfSubjects
+#' @template field_maxNumberOfSubjectsPerStage
+#' @template field_minNumberOfSubjectsPerStage
 #' @template field_normalApproximation
 #' @template field_overallReject
 #' @template field_pi1
@@ -949,6 +954,7 @@ SimulationResultsRates <- R6::R6Class(
         earlyStop = NULL,
         effect = NULL,
         expectedNumberOfSubjects = NULL,
+        futilityBoundsZValueScale = NULL,
         groups = NULL,
         normalApproximation = NULL,
         overallReject = NULL,
@@ -962,6 +968,7 @@ SimulationResultsRates <- R6::R6Class(
         thetaH0 = NULL,
         initialize = function(design, ...) {
             super$initialize(design = design, ...)
+            self$.setParameterType("futilityBoundsZValueScale", C_PARAM_NOT_APPLICABLE)
             self$.setParameterType("earlyStop", C_PARAM_NOT_APPLICABLE)
             generatedParams <- c(
                 "effect",
@@ -1233,6 +1240,7 @@ SimulationResultsBaseSurvival <- R6::R6Class(
 #' @template field_eventTime
 #' @template field_expectedNumberOfEvents
 #' @template field_expectedNumberOfSubjects
+#' @template field_futilityBoundsZValueScale
 #' @template field_futilityPerStage
 #' @template field_futilityStop
 #' @template field_hazardRatio
@@ -1311,6 +1319,7 @@ SimulationResultsSurvival <- R6::R6Class(
         expectedNumberOfSubjects = NULL,
         maxNumberOfSubjects = NULL,
         kappa = NULL,
+        futilityBoundsZValueScale = NULL,
         hazardRatio = NULL,
         lambda1 = NULL,
         lambda2 = NULL,
@@ -1331,6 +1340,7 @@ SimulationResultsSurvival <- R6::R6Class(
             for (notApplicableParam in c(
                 "earlyStop",
                 "futilityStop",
+                "futilityBoundsZValueScale",
                 "numberOfSubjects1",
                 "numberOfSubjects2",
                 "median1",

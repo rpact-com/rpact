@@ -36,6 +36,8 @@ to create an object of this type.
 
 \item{\code{expectedNumberOfSubjects}}{The expected number of subjects under specified alternative.}
 
+\item{\code{futilityBoundsZValueScale}}{Operative Z boundaries in the direction of rejection for power calculations and simulations with rates. Rows correspond to interim analyses. A common rule has one column. Two-group effect-estimate limits have one column per alternative in the order of \code{pi1}. NULL for bounds determined in the design.}
+
 \item{\code{futilityPerStage}}{The per-stage probabilities of stopping the trial for futility. Is a numeric matrix.}
 
 \item{\code{futilityStop}}{In simulation results data set: indicates whether trial is stopped for futility or not.}
@@ -46,7 +48,9 @@ to create an object of this type.
 
 \item{\code{maxNumberOfIterations}}{The number of simulation iterations. Is a single numeric value representing a  whole number.}
 
-\item{\code{maxNumberOfSubjects}}{The maximum number of subjects for power calculations. Is a numeric vector.}
+\item{\code{maxNumberOfSubjectsPerStage}}{Determines the maximum number of subjects per stage for data-driven sample size recalculation. For two treatment arms, is the number of subjects for both treatment arms. For multi-arm designs, is the minimum number of subjects per selected active arm. Is a numeric vector of length \code{kMax} containing whole numbers.}
+
+\item{\code{minNumberOfSubjectsPerStage}}{Determines the minimum number of subjects per stage for data-driven sample size recalculation. For two treatment arms, is the number of subjects for both treatment arms. For multi-arm designs, is the minimum number of subjects per selected active arm. Is a numeric vector of length \code{kMax} containing whole numbers.}
 
 \item{\code{normalApproximation}}{Describes if a normal approximation was used when calculating p-values. Default for means is \code{FALSE} and \code{TRUE} for rates and hazard ratio. Is a single logical value.}
 

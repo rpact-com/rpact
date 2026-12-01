@@ -45,10 +45,10 @@ be converted. Must be one of \code{"zValue"}, \code{"pValue"},
 \code{targetScale} is \code{"reverseCondPower"} or if the conversion
 involves conditional or predictive power in a group sequential or Fisher
 design; these conversions require a supported one-sided two-stage design.
-Conversion from or to \code{"treatmentEffect"} requires a trial design plan,
-rather than only its contained trial design, because endpoint-specific
+Conversion from or to \code{"treatmentEffect"} requires a trial design plan or a
+one-sided group sequential or inverse normal simulation for survival, rates, or means with normal approximation, because endpoint-specific
 planning parameters are needed. For conversion from \code{"effectEstimate"} to
-\code{"zValue"}, a means, rates, or survival power plan supplies cumulative Fisher information at
+\code{"zValue"}, a survival or rates simulation, a means simulation with normal approximation, or a means, rates, or survival power plan supplies cumulative Fisher information at
 the requested interim stages when information is omitted.}
 
 \item{directionUpper}{Logical. Specifies the direction of the alternative,
@@ -78,7 +78,7 @@ numeric \code{sourceValue} when converting from or to the
 \code{"treatmentEffect"} scale. It is inferred automatically from piped
 \code{FutilityBounds} or \code{FisherInformation} objects. If omitted
 otherwise, all interim stages are used. This argument also selects interim
-stages for \code{"effectEstimate"} to \code{"zValue"} conversion using a means, rates, or survival power plan.}
+stages for \code{"effectEstimate"} to \code{"zValue"} conversion using a survival or rates simulation, a means simulation with normal approximation, or a means, rates, or survival power plan.}
 
 \item{naAllowed}{Logical. Indicates if \code{NA} \code{sourceValue} are permitted. Default is \code{FALSE}.}
 }

@@ -64,6 +64,8 @@ to create an object of this type.
 
 \item{\code{expectedNumberOfSubjects}}{The expected number of subjects under specified alternative.}
 
+\item{\code{futilityBoundsZValueScale}}{Operative interim Z boundaries in the direction of rejection, calculated from planned Fisher information. A matrix with one row per interim analysis and one column shared by all alternatives in the power calculation or simulation. NULL for bounds determined in the design.}
+
 \item{\code{futilityPerStage}}{The per-stage probabilities of stopping the trial for futility. Is a numeric matrix.}
 
 \item{\code{futilityStop}}{In simulation results data set: indicates whether trial is stopped for futility or not.}

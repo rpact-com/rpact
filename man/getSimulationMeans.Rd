@@ -157,6 +157,12 @@ sample size at given number of subjects and parameter configuration.
 Additionally, an allocation ratio = n1/n2 can be specified where n1 and n2 are the number
 of subjects in the two treatment groups.
 
+For one-sided designs with manual, non-binding futility and normal approximation,
+limits on the \code{"treatmentEffect"} or \code{"effectEstimate"} scale are
+converted using the planned cumulative Fisher information at each interim.
+The resulting \code{futilityBoundsZValueScale} applies to every alternative
+and iteration, including after a sample size reassessment.
+
 The definition of \code{thetaH1} makes only sense if \code{kMax} > 1
 and if \code{conditionalPower}, \code{minNumberOfSubjectsPerStage}, and
 \code{maxNumberOfSubjectsPerStage} (or \code{calcSubjectsFunction}) are defined.

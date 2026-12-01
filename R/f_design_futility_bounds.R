@@ -740,12 +740,21 @@ summary.FutilityBounds <- function(object, ...) {
     return(result)
 }
 
+.assertFutilityConversionPlan <- function(designPlan) {
+    if ((inherits(designPlan, c("SimulationResultsRates", "SimulationResultsSurvival")) ||
+            (inherits(designPlan, "SimulationResultsMeans") && isTRUE(designPlan$normalApproximation))) &&
+            .isTrialDesignInverseNormalOrGroupSequential(designPlan$.design)) {
+        return(invisible(TRUE))
+    }
+    .assertIsTrialDesignPlan(designPlan)
+}
+
 .getFutilityBoundsOnTreatmentEffectScale <- function(
         designPlan,
         stages = NULL,
         zValues = NULL,
         fisherInformation = NULL) {
-    .assertIsTrialDesignPlan(designPlan)
+    .assertFutilityConversionPlan(designPlan)
     design <- designPlan$.design
     if (is.null(stages)) {
         stages <- seq_len(max(design$kMax - 1L, 0L))
@@ -1012,10 +1021,10 @@ summary.FutilityBounds <- function(object, ...) {
 #' \code{targetScale} is \code{"reverseCondPower"} or if the conversion
 #' involves conditional or predictive power in a group sequential or Fisher
 #' design; these conversions require a supported one-sided two-stage design.
-#' Conversion from or to \code{"treatmentEffect"} requires a trial design plan,
-#' rather than only its contained trial design, because endpoint-specific
+#' Conversion from or to \code{"treatmentEffect"} requires a trial design plan or a
+#' one-sided group sequential or inverse normal simulation for survival, rates, or means with normal approximation, because endpoint-specific
 #' planning parameters are needed. For conversion from \code{"effectEstimate"} to
-#' \code{"zValue"}, a means, rates, or survival power plan supplies cumulative Fisher information at
+#' \code{"zValue"}, a survival or rates simulation, a means simulation with normal approximation, or a means, rates, or survival power plan supplies cumulative Fisher information at
 #' the requested interim stages when information is omitted.
 #' @inheritParams param_directionUpper
 #' @param theta Numeric. The assumed treatment effect under the alternative
@@ -1035,7 +1044,7 @@ summary.FutilityBounds <- function(object, ...) {
 #'   \code{"treatmentEffect"} scale. It is inferred automatically from piped
 #'   \code{FutilityBounds} or \code{FisherInformation} objects. If omitted
 #'   otherwise, all interim stages are used. This argument also selects interim
-#'   stages for \code{"effectEstimate"} to \code{"zValue"} conversion using a means, rates, or survival power plan.
+#'   stages for \code{"effectEstimate"} to \code{"zValue"} conversion using a survival or rates simulation, a means simulation with normal approximation, or a means, rates, or survival power plan.
 #' @param naAllowed Logical. Indicates if \code{NA} \code{sourceValue} are permitted. Default is \code{FALSE}.
 #' @inheritParams param_three_dots
 #'
@@ -1444,8 +1453,9 @@ getFutilityBounds <- function(
     }
 
     usePlanInformation <- sourceScale == "effectEstimate" && targetScale == "zValue" &&
-        (.isTrialDesignPlanMeans(design) || .isTrialDesignPlanRates(design) || .isTrialDesignPlanSurvival(design)) &&
-        design$.isPowerObject() && missing(information) &&
+        (inherits(design, c("SimulationResultsMeans", "SimulationResultsRates", "SimulationResultsSurvival")) ||
+            ((.isTrialDesignPlanMeans(design) || .isTrialDesignPlanRates(design) || .isTrialDesignPlanSurvival(design)) &&
+                design$.isPowerObject())) && missing(information) &&
         !any(c("information1", "information2") %in% names(list(...)))
     if (is(design, "TrialDesignPlan") || is(design, "SimulationResults")) {
         sourceDesignPlan <- design
@@ -1482,7 +1492,7 @@ getFutilityBounds <- function(
                 diagnosticId = "futility.treatment_effect_requires_plan"
             )
         }
-        .assertIsTrialDesignPlan(sourceDesignPlan)
+        .assertFutilityConversionPlan(sourceDesignPlan)
         if (length(stage) == 1L && is.na(stage)) {
             stage <- sourceStages
         }
@@ -2026,6 +2036,28 @@ getFutilityBounds <- function(
     nTotal <- .getNumberOfSubjects(designPlan, stage)
     stDev <- designPlan$stDev
 
+    if (inherits(designPlan, "SimulationResultsMeans") && isTRUE(designPlan$normalApproximation) &&
+            (.isTrialDesignInverseNormal(designPlan$.design) ||
+                (.isTrialDesignGroupSequential(designPlan$.design) && length(designPlan$allocationRatioPlanned) > 1L))) {
+        # The simulated Z statistic combines independent stage statistics with normalized weights.
+        subjects <- diff(c(0, designPlan$plannedSubjects))
+        if (designPlan$groups == 1L) {
+            information <- subjects / stDev[1L]^2
+        } else {
+            ratios <- rep_len(designPlan$allocationRatioPlanned, designPlan$.design$kMax)
+            n <- .getNumberOfSubjectsTwoSample(subjects, ratios)
+            thetaMult <- ifelse(designPlan$meanRatio, designPlan$thetaH0^2, 1)
+            information <- .getFisherInformationMeansTwoSample(rep_len(stDev, 2L), n$n1, n$n2, thetaMult)
+        }
+        weightsSquared <- if (.isTrialDesignInverseNormal(designPlan$.design)) {
+            diff(c(0, designPlan$.design$informationRates))
+        } else {
+            subjects
+        }
+        combinedInformation <- cumsum(sqrt(weightsSquared * information))^2 / cumsum(weightsSquared)
+        return(.getFisherInformationByStage(combinedInformation, stage))
+    }
+
     # one group case
     if ((.isTrialDesignPlanMeans(designPlan) || is(designPlan, "SimulationResultsMeans")) && designPlan$groups == 1) {
         return(nTotal / stDev[1]^2)
@@ -2052,7 +2084,42 @@ getFutilityBounds <- function(
     return(1 / (pi1 * (1 - pi1) / n1 + pi2 * (1 - pi2) / n2))
 }
 
+.getSimulationRatesStageWeights <- function(plan, stage) {
+    stages <- seq_len(stage)
+    total <- diff(c(0, plan$plannedSubjects[stages]))
+    sizes <- list(n1 = total)
+    if (plan$groups == 2L) {
+        allocation <- rep_len(plan$allocationRatioPlanned, plan$.design$kMax)[stages]
+        sizes$n1 <- ceiling(allocation * total / (1 + allocation))
+        sizes$n2 <- total - sizes$n1
+    }
+    if (.isTrialDesignInverseNormal(plan$.design)) {
+        rates <- plan$.design$informationRates[stages]
+        sizes$weights <- sqrt(diff(c(0, rates)) / rates[stage])
+    } else {
+        sizes <- lapply(sizes, sum)
+        sizes$weights <- 1
+    }
+    return(sizes)
+}
+
+.getSimulationRatesInformation <- function(plan, stage) {
+    sizes <- .getSimulationRatesStageWeights(plan, stage)
+    if (plan$groups == 1L) {
+        information <- matrix(sizes$n1 / (plan$thetaH0 * (1 - plan$thetaH0)), ncol = 1L)
+    } else {
+        information <- matrix(vapply(plan$pi1, function(pi1) {
+            return(.getFisherInformationRatesTwoSample(pi1, plan$pi2, sizes$n1, sizes$n2))
+        }, numeric(length(sizes$n1))), nrow = length(sizes$n1))
+    }
+    return(as.numeric(crossprod(sizes$weights, sqrt(information)))^2)
+}
+
 .getFisherInformationRates <- function(designPlan, stage = NA_integer_) {
+    if (inherits(designPlan, "SimulationResultsRates") && !is.na(stage) &&
+            .isTrialDesignInverseNormalOrGroupSequential(designPlan$.design)) {
+        return(.getSimulationRatesInformation(designPlan, stage))
+    }
     nTotal <- .getNumberOfSubjects(designPlan, stage)
 
     # one group case
@@ -2106,6 +2173,14 @@ getFutilityBounds <- function(
             allocationRatio / (1 + allocationRatio)^2 *
                 cumulativeEventsPerComparison
         )
+    }
+
+    if (inherits(designPlan, "SimulationResultsSurvival") && .isTrialDesignInverseNormal(designPlan$.design)) {
+        rates <- designPlan$.design$informationRates
+        stageEvents <- diff(c(0, designPlan$plannedEvents))
+        # Match the normalized weights applied to independent log-rank increments.
+        weightedEvents <- cumsum(sqrt(diff(c(0, rates)) * stageEvents))^2 / rates
+        cumulativeEvents <- .getFisherInformationByStage(weightedEvents, stage)
     }
 
     # two group case
@@ -2607,6 +2682,17 @@ getFutilityBounds <- function(
 #' negative-binomial inversion evaluates its variance at each candidate rate
 #' ratio from the design-specific sample-size and exposure assumptions.
 #'
+#' For a means simulation with normal approximation and group sequential or
+#' inverse normal testing, cumulative information describes the planned combined
+#' Z statistic. Its square root is the weighted sum of the stage-specific square
+#' roots of information, using the normalized weights of the simulation test.
+#'
+#' For group sequential rates simulations, information uses the cumulative
+#' per-arm sample sizes after stage-specific allocation and rounding. For
+#' inverse normal rates simulations, it uses the normalized combination weights
+#' and the information from each planned stage. Survival simulations likewise use
+#' planned event counts and allocation, with normalized stage weights for inverse normal tests.
+#'
 #' @return
 #' A \code{FisherInformation} R6 object. Its public fields are
 #' \code{information} (the calculated numeric value, vector, or matrix),
@@ -2942,7 +3028,7 @@ getFisherInformation <- function(
         futilityBounds = NULL,
         stages = NULL,
         fisherInformation = NULL) {
-    .assertIsTrialDesignPlan(designPlan)
+    .assertFutilityConversionPlan(designPlan)
     boundary <- match.arg(boundary)
 
     design <- designPlan$.design
@@ -3017,6 +3103,8 @@ getFisherInformation <- function(
     if (!is.null(suppliedInformation)) {
         # Reuse the validated cumulative values for the requested stages.
         stageInformation <- suppliedInformation
+    } else if (inherits(designPlan, c("SimulationResultsMeans", "SimulationResultsRates", "SimulationResultsSurvival"))) {
+        stageInformation <- as.matrix(getFisherInformation(designPlan, stage = stages))
     } else if (grepl("CountData", .getClassName(designPlan))) {
         stageInformation <- NULL
         for (stage in stages) {
@@ -3061,7 +3149,7 @@ getFisherInformation <- function(
                 information1 = stageInformation[stage, index],
                 naAllowed = TRUE
             ))
-            if (.isTrialDesignPlanSurvival(designPlan)) {
+            if (.isTrialDesignPlanSurvival(designPlan) || inherits(designPlan, "SimulationResultsSurvival")) {
                 result[stage, index] <- designPlan$thetaH0 * exp(directionSign[index] * effectEstimate)
             } else {
                 result[stage, index] <- designPlan$thetaH0 + directionSign[index] * effectEstimate
@@ -3069,7 +3157,7 @@ getFisherInformation <- function(
         }
     }
 
-    if (.isTrialDesignPlanRates(designPlan) && designPlan$groups == 1) {
+    if ((.isTrialDesignPlanRates(designPlan) || inherits(designPlan, "SimulationResultsRates")) && designPlan$groups == 1) {
         result[!is.na(result) & (result < 0 | result > 1)] <- NA_real_
     }
     if ((.isTrialDesignPlanMeans(designPlan) && designPlan$meanRatio) ||
@@ -3084,7 +3172,7 @@ getFisherInformation <- function(
         designPlan,
         direction = c("toTreatmentEffect", "fromTreatmentEffect")) {
     direction <- match.arg(direction)
-    if (.isTrialDesignPlanRates(designPlan) && designPlan$groups == 2) {
+    if ((.isTrialDesignPlanRates(designPlan) || inherits(designPlan, "SimulationResultsRates")) && designPlan$groups == 2) {
         return(ifelse(
             direction == "toTreatmentEffect",
             "design-specific Farrington-Manning inversion",
@@ -3113,6 +3201,10 @@ getFisherInformation <- function(
         stages,
         zValues = NULL,
         fisherInformation = NULL) {
+    if (is.null(zValues) && inherits(designPlan, c("SimulationResultsRates", "SimulationResultsSurvival"))) {
+        zValues <- .getPlanFutilityZValues(designPlan, stages)
+        zValues[zValues <= C_FUTILITY_BOUNDS_MIN_VALUE] <- NA_real_
+    }
     if (is.null(zValues)) {
         return(.getFutilityBoundsTreatmentEffectScale(
             designPlan,
@@ -3154,6 +3246,9 @@ getFisherInformation <- function(
         )
     }
 
+    if (inherits(designPlan, "SimulationResultsRates") && designPlan$groups == 2L) {
+        return(.getSimulationRatesTreatmentBounds(designPlan, stages, zValues, toZ = FALSE))
+    }
     if (.isTrialDesignPlanRates(designPlan) && designPlan$.isPowerObject() && designPlan$groups == 2) {
         return(.getFutilityBoundsTreatmentEffectScaleRatesTwoGroups(
             designPlan, boundary = "directed", nStages = nStages, futilityBounds = zValues, stages = stages
@@ -3172,6 +3267,12 @@ getFisherInformation <- function(
 }
 
 .getNumberOfTreatmentEffectSituations <- function(designPlan) {
+    if (inherits(designPlan, "SimulationResultsRates")) {
+        if (.hasPlannedFutilityBounds(designPlan)) {
+            return(ncol(designPlan$futilityBoundsZValueScale))
+        }
+        return(1L)
+    }
     if (.isTrialDesignPlanMeans(designPlan) && designPlan$.isPowerObject()) {
         return(1L)
     }
@@ -3190,6 +3291,43 @@ getFisherInformation <- function(
     return(length(as.numeric(getFisherInformation(designPlan, stage = 1L))))
 }
 
+.getSimulationRatesBoundary <- function(plan, stage, value, toZ) {
+    sizes <- .getSimulationRatesStageWeights(plan, stage)
+    weights <- sizes$weights
+    method <- ifelse(plan$riskRatio, "ratio", "diff")
+    sign <- ifelse(.getDirectionUpper(plan), 1, -1)
+    score <- function(pi1) {
+        scores <- vapply(seq_along(weights), function(i) {
+            return(.getRatesScoreAtBoundary(pi1, plan$pi2, plan$thetaH0, sizes$n1[i], sizes$n2[i],
+                sizes$n1[i] / sizes$n2[i], method))
+        }, numeric(1L))
+        return(sign * sum(weights * scores))
+    }
+    if (is.na(value)) {
+        return(NA_real_)
+    }
+    if (toZ) {
+        pi1 <- ifelse(plan$riskRatio, value * plan$pi2, value + plan$pi2)
+        .assertIsInClosedInterval(pi1, "implied pi1", lower = 0, upper = 1)
+        return(score(pi1))
+    }
+    pi1 <- tryCatch(stats::uniroot(function(x) {
+        return(score(x) - value)
+    }, interval = c(0, 1), tol = sqrt(.Machine$double.eps))$root, error = function(e) {
+        return(NA_real_)
+    })
+    return(ifelse(plan$riskRatio, pi1 / plan$pi2, pi1 - plan$pi2))
+}
+
+.getSimulationRatesTreatmentBounds <- function(plan, stages, values, toZ) {
+    for (column in seq_len(ncol(values))) {
+        for (row in seq_along(stages)) {
+            values[row, column] <- .getSimulationRatesBoundary(plan, stages[row], values[row, column], toZ)
+        }
+    }
+    return(values)
+}
+
 .getFutilityBoundsTreatmentEffectScaleToZValue <- function(
         designPlan,
         treatmentEffects,
@@ -3204,8 +3342,11 @@ getFisherInformation <- function(
     )
     directionUpper <- .getDirectionUpper(designPlan, nSituations)
     directionSign <- ifelse(directionUpper, 1, -1)
+    if (inherits(designPlan, "SimulationResultsRates") && designPlan$groups == 2L) {
+        return(.getSimulationRatesTreatmentBounds(designPlan, stages, treatmentEffects, toZ = TRUE))
+    }
 
-    if (.isTrialDesignPlanRates(designPlan) && designPlan$groups == 1L) {
+    if ((.isTrialDesignPlanRates(designPlan) || inherits(designPlan, "SimulationResultsRates")) && designPlan$groups == 1L) {
         .assertIsInClosedInterval(as.numeric(treatmentEffects), "sourceValue", lower = 0, upper = 1, naAllowed = TRUE)
     }
     if (.isTrialDesignPlanRates(designPlan) && designPlan$groups == 2) {
@@ -3233,25 +3374,9 @@ getFisherInformation <- function(
                     treatmentEffects[stageIndex, situationIndex] + pi2
                 }
                 .assertIsInClosedInterval(pi1, "implied pi1", lower = 0, upper = 1, naAllowed = TRUE)
-                fm <- .getFarringtonManningValues(
-                    rate1 = pi1,
-                    rate2 = pi2,
-                    theta = designPlan$thetaH0,
-                    allocation = allocationRatio[situationIndex],
-                    method = method
-                )
-                numerator <- if (designPlan$riskRatio) {
-                    pi1 - designPlan$thetaH0 * pi2
-                } else {
-                    pi1 - pi2 - designPlan$thetaH0
-                }
-                standardError <- sqrt(
-                    fm$ml1 * (1 - fm$ml1) / n1[stageIndex] +
-                        ifelse(designPlan$riskRatio, designPlan$thetaH0^2, 1) *
-                            fm$ml2 * (1 - fm$ml2) / n2[stageIndex]
-                )
-                result[stageIndex, situationIndex] <-
-                    directionSign[situationIndex] * numerator / standardError
+                result[stageIndex, situationIndex] <- directionSign[situationIndex] *
+                    .getRatesScoreAtBoundary(pi1, pi2, designPlan$thetaH0, n1[stageIndex],
+                        n2[stageIndex], allocationRatio[situationIndex], method)
             }
         }
         return(result)
@@ -3289,7 +3414,9 @@ getFisherInformation <- function(
 
     informationStage1 <- as.numeric(getFisherInformation(designPlan, stage = 1L))
     informationRates <- design$informationRates[stages]
-    if (grepl("CountData", .getClassName(designPlan))) {
+    if (inherits(designPlan, c("SimulationResultsMeans", "SimulationResultsRates", "SimulationResultsSurvival"))) {
+        stageInformation <- as.matrix(getFisherInformation(designPlan, stage = stages))
+    } else if (grepl("CountData", .getClassName(designPlan))) {
         stageInformation <- do.call(rbind, lapply(stages, function(stage) {
             as.numeric(getFisherInformation(designPlan, stage = stage))
         }))
@@ -3298,7 +3425,7 @@ getFisherInformation <- function(
     }
 
     centeredEffect <- treatmentEffects - designPlan$thetaH0
-    if (.isTrialDesignPlanSurvival(designPlan)) {
+    if (.isTrialDesignPlanSurvival(designPlan) || inherits(designPlan, "SimulationResultsSurvival")) {
         .assertIsInOpenInterval(as.numeric(treatmentEffects), "sourceValue", lower = 0, upper = Inf, naAllowed = TRUE)
         centeredEffect <- log(treatmentEffects / designPlan$thetaH0)
     }

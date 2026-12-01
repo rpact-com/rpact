@@ -21,10 +21,16 @@
 NULL
 
 .resolvePowerFutility <- function(plan, functionName) {
+    .resolvePlanFutility(plan, functionName)
+    plan$futilityBoundsPValueScale <- stats::pnorm(-plan$futilityBoundsZValueScale)
+    plan$.setParameterType("futilityBoundsPValueScale", C_PARAM_GENERATED)
+}
+
+.resolvePlanFutility <- function(plan, functionName) {
     design <- plan$.design
-    if (.isTrialDesignPlanMeans(plan) && !isTRUE(plan$normalApproximation)) {
+    if ((.isTrialDesignPlanMeans(plan) || inherits(plan, "SimulationResultsMeans")) && !isTRUE(plan$normalApproximation)) {
         stopConflictingArguments("Plan-dependent futility bounds for means require normalApproximation = TRUE.",
-            functionName = "getPowerMeans", parameter = "normalApproximation", value = plan$normalApproximation,
+            functionName = functionName, parameter = "normalApproximation", value = plan$normalApproximation,
             relatedParameter = "futilityBoundsScale", relatedValue = design$futilityBoundsScale,
             constraint = "normal approximation required", diagnosticId = "futility.means_normal_required")
     }
@@ -58,8 +64,6 @@ NULL
     }
     plan$futilityBoundsZValueScale <- directed
     plan$.setParameterType("futilityBoundsZValueScale", C_PARAM_GENERATED)
-    plan$futilityBoundsPValueScale <- stats::pnorm(-directed)
-    plan$.setParameterType("futilityBoundsPValueScale", C_PARAM_GENERATED)
 }
 
 .setPowerFutilityScenario <- function(design, directed) {
