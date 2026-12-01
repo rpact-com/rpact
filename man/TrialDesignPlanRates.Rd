@@ -89,6 +89,8 @@ with suitable arguments to create a design plan for a dataset of rates.
 \item{\code{futilityBoundsEffectScaleUpper}}{The upper futility bounds for each stage of the trial on the effect size scale. Is a numeric matrix.}
 
 \item{\code{futilityBoundsPValueScale}}{The futility bounds for each stage of the trial on the p-value scale. Is a numeric matrix.}
+
+\item{\code{futilityBoundsZValueScale}}{Operative Z boundaries in the direction of rejection for power calculations with rates. Rows correspond to interim analyses. A common rule has one column. Two-group effect-estimate limits have one column per alternative in the order of \code{pi1}. NULL for bounds determined in the design.}
 }}
 
 \keyword{internal}

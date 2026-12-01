@@ -1764,8 +1764,8 @@ getAvailablePlotTypes <- function(
         return(C_POSITION_OUTSIDE_PLOT)
     }
 
-    if (.isTrialDesignWithValidFutilityBounds(designMaster) &&
-            yParameterName1 == "futilityBounds" && yParameterName2 == "criticalValues") {
+    if (yParameterName1 == "futilityBounds" && yParameterName2 == "criticalValues" &&
+            .isTrialDesignWithValidFutilityBounds(designMaster)) {
         return(C_POSITION_RIGHT_BOTTOM)
     }
 

@@ -1229,7 +1229,7 @@ NULL
         }
         if (!is.null(designPlan[["rejectPerStage"]])) {
             probsH1 <- list(
-                earlyStop = designPlan$rejectPerStage[1:(design$kMax - 1), ] +
+                earlyStop = designPlan$rejectPerStage[seq_len(design$kMax - 1L), , drop = FALSE] +
                     as.vector(designPlan$futilityPerStage),
                 rejectPerStage = designPlan$rejectPerStage,
                 futilityPerStage = designPlan$futilityPerStage
@@ -1291,7 +1291,7 @@ NULL
                 probsH1$rejectPerStage <- probsH1$rejectPerStage[1:(design$kMax - 1)]
             }
 
-            if (.isTrialDesignWithValidFutilityBounds(design)) {
+            if (.hasValidPlanFutilityBounds(designPlan)) {
                 if (is.matrix(probsH1$earlyStop)) {
                     probsH1$earlyStop <- matrix(
                         probsH1$earlyStop[1:(design$kMax - 1), ],
@@ -1347,7 +1347,7 @@ NULL
                 )
             }
 
-            if (.isTrialDesignWithValidFutilityBounds(design)) {
+            if (.hasValidPlanFutilityBounds(designPlan)) {
                 if (!is.null(probsH0)) {
                     summaryFactory$addParameter(probsH0,
                         parameterName = "futilityPerStage",
@@ -1409,7 +1409,7 @@ NULL
             )
         }
 
-        if (.isTrialDesignWithValidFutilityBounds(design) &&
+        if (.hasValidPlanFutilityBounds(designPlan) &&
                 !is.null(designPlan[["futilityPerStage"]]) &&
                 !anyNA(designPlan[["futilityPerStage"]]) &&
                 any(designPlan$futilityPerStage != 0) &&

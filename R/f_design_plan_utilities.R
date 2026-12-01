@@ -20,8 +20,68 @@
 #' @include f_core_utilities.R
 NULL
 
+.resolvePowerFutility <- function(plan, functionName) {
+    design <- plan$.design
+    if (.isTrialDesignPlanMeans(plan) && !isTRUE(plan$normalApproximation)) {
+        stopConflictingArguments("Plan-dependent futility bounds for means require normalApproximation = TRUE.",
+            functionName = "getPowerMeans", parameter = "normalApproximation", value = plan$normalApproximation,
+            relatedParameter = "futilityBoundsScale", relatedValue = design$futilityBoundsScale,
+            constraint = "normal approximation required", diagnosticId = "futility.means_normal_required")
+    }
+    stages <- seq_len(design$kMax - 1L)
+    converted <- getFutilityBounds(
+        sourceValue = design$futilityBounds,
+        sourceScale = design$futilityBoundsScale,
+        targetScale = "zValue",
+        design = plan,
+        stage = stages
+    )
+    directed <- matrix(as.numeric(converted), nrow = length(stages))
+    if (!anyNA(design$futilityStops)) {
+        directed[!design$futilityStops, ] <- C_FUTILITY_BOUNDS_DEFAULT
+    }
+    if (any(!is.finite(directed)) || any(directed > .getCriticalValues(design, stages) - 0.01)) {
+        stopIllegalArgument("Converted futility bounds must be finite and below the efficacy boundary.",
+            functionName = functionName, parameter = "futilityBounds", value = design$futilityBounds,
+            constraint = "finite Z boundaries and a valid continuation region at every interim analysis",
+            relatedParameter = "criticalValues", relatedValue = design$criticalValues,
+            context = list(zValues = directed),
+            diagnosticId = if (.isTrialDesignPlanMeans(plan)) {
+                "futility.means_continuation_region"
+            } else {
+                "futility.plan_continuation_region"
+            }
+        )
+    }
+    if (ncol(directed) == 1L) {
+        .setPowerFutilityScenario(design, directed[, 1L])
+    }
+    plan$futilityBoundsZValueScale <- directed
+    plan$.setParameterType("futilityBoundsZValueScale", C_PARAM_GENERATED)
+    plan$futilityBoundsPValueScale <- stats::pnorm(-directed)
+    plan$.setParameterType("futilityBoundsPValueScale", C_PARAM_GENERATED)
+}
+
+.setPowerFutilityScenario <- function(design, directed) {
+    stored <- .applyDirectionOfAlternative(directed, design$directionUpper, type = "negateIfLower", phase = "design")
+    .assertAreValidFutilityBounds(stored, kMax = design$kMax, directionUpper = design$directionUpper)
+    design$futilityBoundsZValue <- stored
+    design$.setParameterType("futilityBoundsZValue", C_PARAM_NOT_APPLICABLE)
+}
+
+.hasPlannedFutilityBounds <- function(plan) {
+    return(!is.null(plan$futilityBoundsZValueScale) && plan$isGeneratedParameter("futilityBoundsZValueScale"))
+}
+
+.hasValidPlanFutilityBounds <- function(plan) {
+    if (.hasPlannedFutilityBounds(plan)) {
+        return(any(plan$futilityBoundsZValueScale > C_FUTILITY_BOUNDS_MIN_VALUE))
+    }
+    return(.isTrialDesignWithValidFutilityBounds(plan$.design))
+}
+
 .hideFutilityStopsIfNotApplicable <- function(designPlan) {
-    if (!.isTrialDesignWithValidFutilityBounds(designPlan$.design)) {
+    if (!.hasValidPlanFutilityBounds(designPlan)) {
         designPlan$.setParameterType("futilityStop", C_PARAM_NOT_APPLICABLE)
         designPlan$.setParameterType("futilityPerStage", C_PARAM_NOT_APPLICABLE)
     }

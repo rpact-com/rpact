@@ -222,16 +222,15 @@ NULL
             )
         }
     } else {
-        if (.isPlanDependentFutilityDesign(design)) {
+        plannedZBounds <- .hasPlannedFutilityBounds(designPlan)
+        if (.isPlanDependentFutilityDesign(design) && !plannedZBounds) {
             summaryFactory$addParameter(design, parameterName = "futilityBounds",
                 parameterCaption = paste0("Futility boundary (", design$futilityBoundsScale, ")"))
-        } else if (.isTrialDesignWithValidFutilityBounds(design)) {
+        } else if (plannedZBounds || .isTrialDesignWithValidFutilityBounds(design)) {
             futilityBoundsDigits <- digitSettings$digitsProbabilities - ifelse(
                 digitSettings$digitsProbabilities > 1, 1, 0
             )
             boundaryField <- "futilityBounds"
-            plannedZBounds <- .isTrialDesignPlanMeans(designPlan) &&
-                designPlan$isGeneratedParameter("futilityBoundsZValueScale")
             if (plannedZBounds || (!is.null(design$futilityBoundsZValue) && design$isApplicableParameter("futilityBoundsZValue"))) {
                 summaryFactory$addParameter(design, parameterName = "futilityBounds",
                     parameterCaption = .getParameterCaption("futilityBounds", design))

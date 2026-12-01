@@ -102,7 +102,12 @@ formulas according to Farrington & Manning (Statistics in Medicine, 1990) are us
 Critical bounds and stopping for futility bounds are provided at the effect scale
 (rate, rate difference, or rate ratio, respectively).
 For the two-sample case, the calculation here is performed at fixed pi2 as given as argument in the function.
-Note that the power calculation for rates is always based on the normal approximation.
+The power calculation for rates uses the normal approximation. For one-sided designs
+with manual, non-binding futility, the plan converts treatment-effect or effect-estimate
+limits to interim Z boundaries. A natural rate, difference, or ratio limit is shared
+across alternatives for fixed control rate and allocation. Two-group Wald effect
+estimates use the Fisher information for each alternative. The columns of
+\code{futilityBoundsZValueScale} then follow the order of \code{pi1}.
 }
 \section{How to get help for generic functions}{
 

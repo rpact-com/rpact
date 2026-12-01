@@ -398,43 +398,6 @@ NULL
     }
 }
 
-.resolvePowerMeansFutility <- function(plan) {
-    design <- plan$.design
-    if (!isTRUE(plan$normalApproximation)) {
-        stopConflictingArguments("Plan-dependent futility bounds for means require normalApproximation = TRUE.",
-            functionName = "getPowerMeans", parameter = "normalApproximation", value = plan$normalApproximation,
-            relatedParameter = "futilityBoundsScale", relatedValue = design$futilityBoundsScale,
-            constraint = "normal approximation required", diagnosticId = "futility.means_normal_required")
-    }
-    stages <- seq_len(design$kMax - 1L)
-    directed <- as.numeric(getFutilityBounds(
-        sourceValue = design$futilityBounds,
-        sourceScale = design$futilityBoundsScale,
-        targetScale = "zValue",
-        design = plan,
-        stage = stages
-    ))
-    if (!anyNA(design$futilityStops)) {
-        directed[!design$futilityStops] <- C_FUTILITY_BOUNDS_DEFAULT
-    }
-    stored <- .applyDirectionOfAlternative(directed, design$directionUpper, type = "negateIfLower", phase = "design")
-    .assertAreValidFutilityBounds(stored, kMax = design$kMax, directionUpper = design$directionUpper)
-    if (any(directed > .getCriticalValues(design, stages) - 0.01)) {
-        stopIllegalArgument("Converted futility bounds are too close to or above the efficacy boundary.",
-            functionName = "getPowerMeans", parameter = "futilityBounds", value = design$futilityBounds,
-            constraint = "valid continuation region at every interim analysis",
-            relatedParameter = "criticalValues", relatedValue = design$criticalValues,
-            context = list(zValues = stored), diagnosticId = "futility.means_continuation_region")
-    }
-    design$futilityBoundsZValue <- stored
-    # The numerical routines read this copy. The reportable boundary belongs to the plan.
-    design$.setParameterType("futilityBoundsZValue", C_PARAM_NOT_APPLICABLE)
-    plan$futilityBoundsZValueScale <- matrix(directed, ncol = 1L)
-    plan$.setParameterType("futilityBoundsZValueScale", C_PARAM_GENERATED)
-    plan$futilityBoundsPValueScale <- matrix(stats::pnorm(-directed), ncol = 1L)
-    plan$.setParameterType("futilityBoundsPValueScale", C_PARAM_GENERATED)
-}
-
 # 'maxNumberOfSubjects' is only applicable for 'objectType' = "power"
 .createDesignPlanMeans <- function(
         ...,
@@ -808,7 +771,7 @@ getPowerMeans <- function(
     )
 
     if (resolveFutilityBounds) {
-        .resolvePowerMeansFutility(designPlan)
+        .resolvePowerFutility(designPlan, "getPowerMeans")
     }
     if (designPlan$groups == 1) {
         theta <- (designPlan$alternative - designPlan$thetaH0) / designPlan$stDev

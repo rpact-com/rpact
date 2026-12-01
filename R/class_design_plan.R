@@ -556,6 +556,7 @@ TrialDesignPlanMeans <- R6::R6Class("TrialDesignPlanMeans",
 #' @template field_futilityBoundsEffectScaleLower
 #' @template field_futilityBoundsEffectScaleUpper
 #' @template field_futilityBoundsPValueScale
+#' @template field_futilityBoundsZValueScale_rates
 #'
 #' @details
 #' This object cannot be created directly;
@@ -611,6 +612,7 @@ TrialDesignPlanRates <- R6::R6Class("TrialDesignPlanRates",
         futilityBoundsEffectScale = NULL,
         futilityBoundsEffectScaleLower = NULL,
         futilityBoundsEffectScaleUpper = NULL,
+        futilityBoundsZValueScale = NULL,
         futilityBoundsPValueScale = NULL,
         initialize = function(
                 ...,
@@ -622,6 +624,7 @@ TrialDesignPlanRates <- R6::R6Class("TrialDesignPlanRates",
                 groups = C_TRIAL_DESIGN_PLAN_DEFAULT_VALUES_RATES[["groups"]],
                 allocationRatioPlanned = C_TRIAL_DESIGN_PLAN_DEFAULT_VALUES_RATES[["allocationRatioPlanned"]]) {
             super$initialize(...)
+            self$.setParameterType("futilityBoundsZValueScale", C_PARAM_NOT_APPLICABLE)
             self$normalApproximation <- normalApproximation
             self$riskRatio <- riskRatio
             self$thetaH0 <- thetaH0

@@ -290,6 +290,10 @@
     }
 
     designMaster <- designPlan$.design
+    if (type %in% 1:4 && NCOL(designPlan$futilityBoundsZValueScale) > 1L) {
+        designMaster <- designMaster$clone(deep = TRUE)
+        .setPowerFutilityScenario(designMaster, designPlan$futilityBoundsZValueScale[, 1L])
+    }
 
     if (is.na(plotPointsEnabled)) {
         plotPointsEnabled <- type < 4
@@ -545,6 +549,10 @@
             .addPlotSubTitleItems(designPlan, designMaster, main, type, warningEnabled = TRUE)
         }
 
+        futilityPValues <- designPlan$futilityBoundsPValueScale
+        if (is.matrix(futilityPValues)) {
+            futilityPValues <- futilityPValues[, 1L]
+        }
         df <- NULL
         if (survivalDesignPlanEnabled) {
             xParameterName <- "cumulativeEventsPerStage"
@@ -560,7 +568,7 @@
                 numberOfSubjects = designPlan$numberOfSubjects[, 1],
                 criticalValuesPValueScale = designPlan$criticalValuesPValueScale,
                 futilityBoundsPValueScale = c(
-                    designPlan$futilityBoundsPValueScale,
+                    futilityPValues,
                     designPlan$criticalValuesPValueScale[length(designPlan$criticalValuesPValueScale)]
                 )
             )
@@ -576,7 +584,7 @@
         if (futilityBoundsPValueScaleEnabled && .isTrialDesignWithValidFutilityBounds(designMaster)) {
             yParameterNames <- c(yParameterNames, "futilityBoundsPValueScale")
             df$futilityBoundsPValueScale <- c(
-                designPlan$futilityBoundsPValueScale,
+                futilityPValues,
                 designPlan$criticalValuesPValueScale[length(designPlan$criticalValuesPValueScale)]
             )
         }
@@ -1515,7 +1523,7 @@
     if (.isTrialDesignPlanMeans(designPlan) && designPlan$.isSampleSizeObject()) {
         return(.warnInCaseOfUnusedValuesForPlottingMeans(designPlan$alternative))
     }
-    if (.isTrialDesignPlanRates(designPlan) && designPlan$.isSampleSizeObject()) {
+    if (.isTrialDesignPlanRates(designPlan) && (designPlan$.isSampleSizeObject() || NCOL(designPlan$futilityBoundsZValueScale) > 1L)) {
         return(.warnInCaseOfUnusedValuesForPlottingRates(designPlan$pi1))
     }
     if (.isTrialDesignPlanSurvival(designPlan) && designPlan$.isSampleSizeObject()) {

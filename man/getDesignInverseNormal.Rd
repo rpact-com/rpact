@@ -117,7 +117,7 @@ Must be one of \code{"zValue"}, \code{"pValue"}, \code{"reverseCondPower"},
 \code{"condPowerAtObserved"}, \code{"predictivePower"}, \code{"treatmentEffect"},
 or \code{"effectEstimate"}. The last two scales require manual, non-binding
 futility in a one-sided design. Their Z boundaries are calculated by
-\code{getPowerMeans(normalApproximation = TRUE)} using planned information.
+\code{getPowerMeans(normalApproximation = TRUE)} or \code{getPowerRates()} using the plan assumptions.
 Default is \code{"zValue"}.}
 
 \item{directionUpper}{Logical. Specifies the direction of the alternative,

@@ -324,7 +324,7 @@
         }
     }
 
-    if (design$kMax > 1 && !.isTrialDesignFisher(design) && .hasApplicableFutilityBounds(design)) {
+    if (design$kMax > 1 && .hasValidPlanFutilityBounds(designPlan)) {
         if (design$sided == 1) {
             futilityBoundsEffectScaleUpper <- .getFutilityBoundsTreatmentEffectScale(designPlan)
         } else {
@@ -842,7 +842,7 @@
         designPlan$.setParameterType("criticalValuesEffectScaleLower", C_PARAM_GENERATED)
     }
 
-    if (.hasApplicableFutilityBounds(design)) {
+    if (.hasValidPlanFutilityBounds(designPlan)) {
         if (design$sided == 1) {
             designPlan$futilityBoundsEffectScale <- round(boundaries$futilityBoundsEffectScaleUpper, 8)
             designPlan$.setParameterType("futilityBoundsEffectScale", C_PARAM_GENERATED)

@@ -506,7 +506,7 @@ NULL
     }
     designPlan$.setParameterType("criticalValuesPValueScale", C_PARAM_NOT_APPLICABLE)
 
-    if (.hasApplicableFutilityBounds(design)) {
+    if (!(objectType == "power" && .isPlanDependentFutilityDesign(design)) && .hasApplicableFutilityBounds(design)) {
         designPlan$futilityBoundsPValueScale <-
             matrix(1 - stats::pnorm(.getFutilityBounds(design)), ncol = 1)
         designPlan$.setParameterType("futilityBoundsPValueScale", C_PARAM_GENERATED)
@@ -619,7 +619,12 @@ NULL
 #' Critical bounds and stopping for futility bounds are provided at the effect scale
 #' (rate, rate difference, or rate ratio, respectively).
 #' For the two-sample case, the calculation here is performed at fixed pi2 as given as argument in the function.
-#' Note that the power calculation for rates is always based on the normal approximation.
+#' The power calculation for rates uses the normal approximation. For one-sided designs
+#' with manual, non-binding futility, the plan converts treatment-effect or effect-estimate
+#' limits to interim Z boundaries. A natural rate, difference, or ratio limit is shared
+#' across alternatives for fixed control rate and allocation. Two-group Wald effect
+#' estimates use the Fisher information for each alternative. The columns of
+#' \code{futilityBoundsZValueScale} then follow the order of \code{pi1}.
 #'
 #' @template return_object_trial_design_plan
 #' @template how_to_get_help_for_generics
@@ -657,6 +662,13 @@ getPowerRates <- function(
         .warnInCaseOfTwoSidedPowerArgument(...)
         .warnInCaseOfTwoSidedPowerIsDisabled(design)
         design <- .resetPipeOperatorQueue(design)
+    }
+
+    planFutility <- !is.null(design$futilityBoundsScale) && design$futilityBoundsScale %in% C_PLAN_DEPENDENT_FUTILITY_SCALES
+    if (planFutility) {
+        design <- design$clone(deep = TRUE)
+        design$futilityBoundsZValue <- rep(NA_real_, design$kMax - 1L)
+        design$.setParameterType("futilityBoundsZValue", C_PARAM_PLAN_DEPENDENT)
     }
 
     designPlan <- .createDesignPlanRates(
@@ -751,11 +763,29 @@ getPowerRates <- function(
         type = "negateIfLower", phase = "planning"
     )
 
-    powerAndAverageSampleNumber <- getPowerAndAverageSampleNumber(
-        design,
-        theta = theta,
-        nMax = maxNumberOfSubjects
-    )
+    if (planFutility) {
+        .resolvePowerFutility(designPlan, "getPowerRates")
+    }
+    if (NCOL(designPlan$futilityBoundsZValueScale) > 1L) {
+        calculationDesign <- design$clone(deep = TRUE)
+        scenarios <- lapply(seq_along(theta), function(i) {
+            .setPowerFutilityScenario(calculationDesign, designPlan$futilityBoundsZValueScale[, i])
+            return(getPowerAndAverageSampleNumber(calculationDesign, theta = theta[i], nMax = maxNumberOfSubjects))
+        })
+        powerAndAverageSampleNumber <- list()
+        for (field in c("averageSampleNumber", "overallReject", "overallFutility", "overallEarlyStop")) {
+            powerAndAverageSampleNumber[[field]] <- vapply(scenarios, function(result) {
+                return(result[[field]])
+            }, numeric(1L))
+        }
+        for (field in c("rejectPerStage", "futilityPerStage")) {
+            powerAndAverageSampleNumber[[field]] <- do.call(cbind, lapply(scenarios, function(result) {
+                return(result[[field]])
+            }))
+        }
+    } else {
+        powerAndAverageSampleNumber <- getPowerAndAverageSampleNumber(design, theta = theta, nMax = maxNumberOfSubjects)
+    }
 
     designPlan$expectedNumberOfSubjects <- powerAndAverageSampleNumber$averageSampleNumber
     designPlan$overallReject <- powerAndAverageSampleNumber$overallReject
