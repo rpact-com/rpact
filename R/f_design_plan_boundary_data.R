@@ -328,7 +328,11 @@
         }
     }
 
-    if (design$kMax > 1 && .hasValidPlanFutilityBounds(designPlan)) {
+    if (designPlan$.isSampleSizeObject() && .hasPlannedFutilityBounds(designPlan)) {
+        futilityBoundsEffectScaleUpper <- .getFutilityBoundsTreatmentEffectMatrix(
+            designPlan, stages = seq_len(design$kMax - 1L)
+        )
+    } else if (design$kMax > 1 && .hasValidPlanFutilityBounds(designPlan)) {
         if (design$sided == 1) {
             futilityBoundsEffectScaleUpper <- .getFutilityBoundsTreatmentEffectScale(designPlan)
         } else {

@@ -675,7 +675,7 @@ getSampleSizeMeans <- function(
     )
 
     if (.isPlanDependentFutilityDesign(design)) {
-        .assertSampleSizeMeansFutilitySupported(designPlan)
+        .assertSampleSizeFutilitySupported(designPlan, "getSampleSizeMeans")
         .setDirectionUpperDesignPlan(designPlan)
     }
     return(.calculateSampleSizeMeansAndRates(designPlan))

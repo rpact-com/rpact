@@ -506,7 +506,7 @@ NULL
     }
     designPlan$.setParameterType("criticalValuesPValueScale", C_PARAM_NOT_APPLICABLE)
 
-    if (!(objectType == "power" && .isPlanDependentFutilityDesign(design)) && .hasApplicableFutilityBounds(design)) {
+    if (!.isPlanDependentFutilityDesign(design) && .hasApplicableFutilityBounds(design)) {
         designPlan$futilityBoundsPValueScale <-
             matrix(1 - stats::pnorm(.getFutilityBounds(design)), ncol = 1)
         designPlan$.setParameterType("futilityBoundsPValueScale", C_PARAM_GENERATED)
@@ -586,6 +586,44 @@ NULL
     .setValueAndParameterType(designPlan, "groups", groups, 2)
 
     return(designPlan)
+}
+
+# The final standardized drift is slope * sqrt(N) + correction. The
+# variance correction is constant in N and therefore drops out of the
+# monotonicity check when solving for sample size.
+.getRatesPowerDrift <- function(plan) {
+    pi1 <- plan$pi1
+    null <- plan$thetaH0
+    effect <- pi1 - null
+    contrast <- effect
+    variance <- pi1 * (1 - pi1)
+    nullVariance <- null * (1 - null)
+    if (plan$groups == 2L) {
+        pi2 <- plan$pi2
+        allocation <- plan$allocationRatioPlanned
+        method <- "diff"
+        weight <- 1
+        effect <- pi1 - pi2 - null
+        contrast <- effect
+        if (plan$riskRatio) {
+            method <- "ratio"
+            weight <- null
+            effect <- pi1 / pi2 - null
+            contrast <- pi1 - null * pi2
+        }
+        variance <- (1 + allocation) * (variance / allocation + weight^2 * pi2 * (1 - pi2))
+        nullVariance <- numeric(length(pi1))
+        for (i in seq_along(pi1)) {
+            fm <- .getFarringtonManningValues(pi1[i], pi2, null, allocation, method)
+            nullVariance[i] <- (1 + allocation) * (fm$ml1 * (1 - fm$ml1) / allocation +
+                weight^2 * fm$ml2 * (1 - fm$ml2))
+        }
+    }
+    directed <- .applyDirectionOfAlternative(contrast, plan$directionUpper,
+        type = "negateIfLower", phase = "planning")
+    correction <- sign(directed) * .getOneMinusQNorm(plan$getAlpha() / plan$getSided()) *
+        (1 - sqrt(nullVariance / variance))
+    return(list(effect = effect, slope = directed / sqrt(variance), correction = correction))
 }
 
 #' @title
@@ -691,77 +729,9 @@ getPowerRates <- function(
         )
     }
 
-    pi1 <- designPlan$pi1
-    pi2 <- designPlan$pi2
-    allocationRatioPlanned <- designPlan$allocationRatioPlanned
-
-    theta <- rep(NA_real_, length(pi1))
-    if (groups == 1) {
-        designPlan$effect <- pi1 - thetaH0
-        theta <- (pi1 - thetaH0) /
-            sqrt(pi1 * (1 - pi1)) +
-            sign(pi1 - thetaH0) *
-                .getOneMinusQNorm(design$alpha / design$sided) *
-                (1 - sqrt(thetaH0 * (1 - thetaH0) / (pi1 * (1 - pi1)))) /
-                sqrt(maxNumberOfSubjects)
-    } else {
-        if (!riskRatio) {
-            designPlan$effect <- pi1 - pi2 - thetaH0
-            for (i in seq_len(length(pi1))) {
-                fm <- .getFarringtonManningValues(
-                    rate1 = pi1[i],
-                    rate2 = pi2,
-                    theta = thetaH0,
-                    allocation = allocationRatioPlanned,
-                    method = "diff"
-                )
-                theta[i] <- sqrt(allocationRatioPlanned) /
-                    (1 + allocationRatioPlanned) *
-                    (pi1[i] - pi2 - thetaH0) *
-                    sqrt(1 + allocationRatioPlanned) /
-                    sqrt(pi1[i] * (1 - pi1[i]) + allocationRatioPlanned * pi2 * (1 - pi2)) +
-                    sign(pi1[i] - pi2 - thetaH0) *
-                        .getOneMinusQNorm(design$alpha / design$sided) *
-                        (1 -
-                            sqrt(fm$ml1 * (1 - fm$ml1) + allocationRatioPlanned * fm$ml2 * (1 - fm$ml2)) /
-                                sqrt(pi1[i] * (1 - pi1[i]) + allocationRatioPlanned * pi2 * (1 - pi2))) /
-                        sqrt(maxNumberOfSubjects)
-            }
-        } else {
-            designPlan$effect <- pi1 / pi2 - thetaH0
-            for (i in seq_len(length(pi1))) {
-                fm <- .getFarringtonManningValues(
-                    rate1 = pi1[i],
-                    rate2 = pi2,
-                    theta = thetaH0,
-                    allocation = allocationRatioPlanned,
-                    method = "ratio"
-                )
-                theta[i] <- sqrt(allocationRatioPlanned) /
-                    (1 + allocationRatioPlanned) *
-                    (pi1[i] - thetaH0 * pi2) *
-                    sqrt(1 + allocationRatioPlanned) /
-                    sqrt(pi1[i] * (1 - pi1[i]) + allocationRatioPlanned * thetaH0^2 * pi2 * (1 - pi2)) +
-                    sign(pi1[i] - thetaH0 * pi2) *
-                        .getOneMinusQNorm(design$alpha / design$sided) *
-                        (1 -
-                            sqrt(fm$ml1 * (1 - fm$ml1) + allocationRatioPlanned * thetaH0^2 * fm$ml2 * (1 - fm$ml2)) /
-                                sqrt(
-                                    pi1[i] *
-                                        (1 - pi1[i]) +
-                                        allocationRatioPlanned *
-                                            thetaH0^2 *
-                                            pi2 *
-                                            (1 - pi2)
-                                )) /
-                        sqrt(maxNumberOfSubjects)
-            }
-        }
-    }
-
-    theta <- .applyDirectionOfAlternative(theta, designPlan$directionUpper,
-        type = "negateIfLower", phase = "planning"
-    )
+    drift <- .getRatesPowerDrift(designPlan)
+    designPlan$effect <- drift$effect
+    theta <- drift$slope + drift$correction / sqrt(maxNumberOfSubjects)
 
     if (planFutility) {
         .resolvePowerFutility(designPlan, "getPowerRates")
@@ -851,6 +821,10 @@ getPowerRates <- function(
 #' (rate, rate difference, or rate ratio, respectively) for each sample size calculation separately.
 #' For the two-sample case, the calculation here is performed at fixed pi2 as given as argument
 #' in the function.
+#' With normal approximation and one-sided, non-binding futility on the \code{treatmentEffect}
+#' or \code{effectEstimate} scale, the sample size is solved separately for each \code{pi1}.
+#' The calculation requires a monotone rule and, for two groups, a fixed positive allocation ratio.
+#' Columns of \code{futilityBoundsZValueScale} contain the interim Z limits at the corresponding sample sizes.
 #'
 #' @template return_object_trial_design_plan
 #' @template how_to_get_help_for_generics
@@ -890,6 +864,11 @@ getSampleSizeRates <- function(
         design <- .resetPipeOperatorQueue(design)
     }
 
+    if (!is.null(design$futilityBoundsScale) && design$futilityBoundsScale %in% C_PLAN_DEPENDENT_FUTILITY_SCALES) {
+        design <- design$clone(deep = TRUE)
+        design$futilityBoundsZValue <- rep(NA_real_, design$kMax - 1L)
+        design$.setParameterType("futilityBoundsZValue", C_PARAM_PLAN_DEPENDENT)
+    }
     designPlan <- .createDesignPlanRates(
         objectType = "sampleSize",
         design = design,
@@ -905,5 +884,9 @@ getSampleSizeRates <- function(
         ...
     )
 
+    if (.isPlanDependentFutilityDesign(design)) {
+        .assertSampleSizeFutilitySupported(designPlan, "getSampleSizeRates")
+        .setDirectionUpperDesignPlan(designPlan)
+    }
     return(.calculateSampleSizeMeansAndRates(designPlan))
 }

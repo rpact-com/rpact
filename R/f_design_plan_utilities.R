@@ -174,8 +174,8 @@ NULL
 
     # Sequential
     if (designPlan$.design$kMax > 1) {
-        if (.isTrialDesignPlanMeans(designPlan) && .isPlanDependentFutilityDesign(designPlan$.design)) {
-            sampleSizeSequential <- .getSampleSizeMeansWithPlannedFutility(designPlan, sampleSizeFixed)
+        if (.isPlanDependentFutilityDesign(designPlan$.design)) {
+            sampleSizeSequential <- .getSampleSizeWithPlannedFutility(designPlan, sampleSizeFixed)
         } else if (.isTrialDesignPlanMeans(designPlan)) {
             sampleSizeSequential <- .getSampleSizeSequentialMeans(
                 sampleSizeFixed,

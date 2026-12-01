@@ -18,5 +18,5 @@
 ## |
 
 #' Field description: planned futility bounds on the Z scale
-#' @field futilityBoundsZValueScale Operative Z boundaries in the direction of rejection for power calculations and simulations with rates. Rows correspond to interim analyses. A common rule has one column. Two-group effect-estimate limits have one column per alternative in the order of \code{pi1}. NULL for bounds determined in the design.
+#' @field futilityBoundsZValueScale Operative Z boundaries in the direction of rejection for plans and simulations with rates. Rows correspond to interim analyses. Sample size plans have one column per alternative at its calculated sample size. Power calculations and simulations use one common column or, for two-group effect-estimate limits, one column per alternative in the order of \code{pi1}. NULL for bounds determined in the design.
 #' @keywords internal
