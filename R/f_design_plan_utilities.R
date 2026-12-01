@@ -35,17 +35,7 @@ NULL
             constraint = "normal approximation required", diagnosticId = "futility.means_normal_required")
     }
     stages <- seq_len(design$kMax - 1L)
-    converted <- getFutilityBounds(
-        sourceValue = design$futilityBounds,
-        sourceScale = design$futilityBoundsScale,
-        targetScale = "zValue",
-        design = plan,
-        stage = stages
-    )
-    directed <- matrix(as.numeric(converted), nrow = length(stages))
-    if (!anyNA(design$futilityStops)) {
-        directed[!design$futilityStops, ] <- C_FUTILITY_BOUNDS_DEFAULT
-    }
+    directed <- .getDirectedPlanFutilityBounds(plan)
     if (any(!is.finite(directed)) || any(directed > .getCriticalValues(design, stages) - 0.01)) {
         stopIllegalArgument("Converted futility bounds must be finite and below the efficacy boundary.",
             functionName = functionName, parameter = "futilityBounds", value = design$futilityBounds,
@@ -64,6 +54,23 @@ NULL
     }
     plan$futilityBoundsZValueScale <- directed
     plan$.setParameterType("futilityBoundsZValueScale", C_PARAM_GENERATED)
+}
+
+.getDirectedPlanFutilityBounds <- function(plan) {
+    design <- plan$.design
+    stages <- seq_len(design$kMax - 1L)
+    converted <- getFutilityBounds(
+        sourceValue = design$futilityBounds,
+        sourceScale = design$futilityBoundsScale,
+        targetScale = "zValue",
+        design = plan,
+        stage = stages
+    )
+    directed <- matrix(as.numeric(converted), nrow = length(stages))
+    if (!anyNA(design$futilityStops)) {
+        directed[!design$futilityStops, ] <- C_FUTILITY_BOUNDS_DEFAULT
+    }
+    return(directed)
 }
 
 .setPowerFutilityScenario <- function(design, directed) {
@@ -167,16 +174,17 @@ NULL
 
     # Sequential
     if (designPlan$.design$kMax > 1) {
-        designCharacteristics <- getDesignCharacteristics(designPlan$.design)
-        if (.isTrialDesignPlanMeans(designPlan)) {
+        if (.isTrialDesignPlanMeans(designPlan) && .isPlanDependentFutilityDesign(designPlan$.design)) {
+            sampleSizeSequential <- .getSampleSizeMeansWithPlannedFutility(designPlan, sampleSizeFixed)
+        } else if (.isTrialDesignPlanMeans(designPlan)) {
             sampleSizeSequential <- .getSampleSizeSequentialMeans(
                 sampleSizeFixed,
-                designCharacteristics
+                getDesignCharacteristics(designPlan$.design)
             )
         } else {
             sampleSizeSequential <- .getSampleSizeSequentialRates(
                 sampleSizeFixed,
-                designCharacteristics
+                getDesignCharacteristics(designPlan$.design)
             )
         }
 
@@ -236,23 +244,26 @@ NULL
             designPlan$rejectPerStage <- matrix(sampleSizeSequential$rejectPerStage, nrow = designPlan$.design$kMax)
             designPlan$.setParameterType("rejectPerStage", C_PARAM_GENERATED)
 
-            designPlan$earlyStop <- sum(designPlan$rejectPerStage[1:(designPlan$.design$kMax - 1), ])
+            designPlan$earlyStop <- unname(colSums(designPlan$rejectPerStage[-designPlan$.design$kMax, , drop = FALSE]))
             designPlan$.setParameterType("earlyStop", C_PARAM_GENERATED)
         }
-        if (
+        hasFutility <- if (.hasPlannedFutilityBounds(designPlan)) {
+            .hasValidPlanFutilityBounds(designPlan)
+        } else {
             !is.null(sampleSizeSequential$futilityPerStage) &&
                 any(.getFutilityBounds(designPlan$.design) != C_FUTILITY_BOUNDS_DEFAULT, na.rm = TRUE)
-            ) {
+        }
+        if (hasFutility) {
             designPlan$futilityPerStage <- matrix(
                 sampleSizeSequential$futilityPerStage,
                 nrow = designPlan$.design$kMax - 1
             )
             designPlan$.setParameterType("futilityPerStage", C_PARAM_GENERATED)
 
-            designPlan$futilityStop <- sum(designPlan$futilityPerStage)
+            designPlan$futilityStop <- unname(colSums(designPlan$futilityPerStage))
             designPlan$.setParameterType("futilityStop", C_PARAM_GENERATED)
 
-            designPlan$earlyStop <- designPlan$earlyStop + sum(designPlan$futilityPerStage)
+            designPlan$earlyStop <- designPlan$earlyStop + designPlan$futilityStop
             designPlan$.setParameterType("earlyStop", C_PARAM_GENERATED)
         }
     }

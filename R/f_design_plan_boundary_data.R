@@ -112,7 +112,11 @@
             (sqrt(design$informationRates %*% t(maxNumberOfSubjects)))
     }
 
-    if (design$kMax > 1 && !.isTrialDesignFisher(design) && .hasApplicableFutilityBounds(design)) {
+    if (designPlan$.isSampleSizeObject() && .hasPlannedFutilityBounds(designPlan)) {
+        futilityBoundsEffectScaleUpper <- .getFutilityBoundsTreatmentEffectMatrix(
+            designPlan, stages = seq_len(design$kMax - 1L)
+        )
+    } else if (design$kMax > 1 && !.isTrialDesignFisher(design) && .hasApplicableFutilityBounds(design)) {
         if (design$sided == 1) {
             futilityBoundsEffectScaleUpper <- .getFutilityBoundsTreatmentEffectScale(designPlan)
         } else {

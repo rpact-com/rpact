@@ -183,6 +183,7 @@ Collate:
     'f_design_plan_boundary_data.R'
     'f_design_plan_counts.R'
     'f_design_plan_means.R'
+    'f_design_plan_sample_size_futility.R'
     'f_design_plan_plot.R'
     'f_design_plan_rates.R'
     'f_design_plan_survival.R'

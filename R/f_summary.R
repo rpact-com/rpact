@@ -1279,7 +1279,7 @@ NULL
             }
 
             if (is.matrix(probsH1$rejectPerStage)) {
-                if (design$kMax > 1 && designPlan$.isSampleSizeObject()) {
+                if (design$kMax > 1 && designPlan$.isSampleSizeObject() && !.hasPlannedFutilityBounds(designPlan)) {
                     probsH1$rejectPerStage <- probsH1$rejectPerStage[1:(design$kMax - 1), 1]
                 } else {
                     probsH1$rejectPerStage <- matrix(
@@ -1330,7 +1330,7 @@ NULL
                     smoothedZeroFormat = TRUE
                 )
             }
-            if (designPlan$.isPowerObject()) {
+            if (designPlan$.isPowerObject() || .hasPlannedFutilityBounds(designPlan)) {
                 summaryFactory$addParameter(designPlan,
                     parameterName = "rejectPerStage",
                     values = probsH1$rejectPerStage,
@@ -1357,7 +1357,7 @@ NULL
                     )
                 }
                 futilityPerStage <- probsH1$futilityPerStage
-                if (designPlan$.isSampleSizeObject() && ncol(futilityPerStage) > 1) {
+                if (designPlan$.isSampleSizeObject() && !.hasPlannedFutilityBounds(designPlan) && ncol(futilityPerStage) > 1) {
                     futilityPerStage <- futilityPerStage[, 1]
                 }
                 summaryFactory$addParameter(designPlan,

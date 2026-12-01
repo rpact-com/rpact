@@ -290,7 +290,7 @@
     }
 
     designMaster <- designPlan$.design
-    if (type %in% 1:4 && NCOL(designPlan$futilityBoundsZValueScale) > 1L) {
+    if (type %in% 1:4 && .hasPlannedFutilityBounds(designPlan)) {
         designMaster <- designMaster$clone(deep = TRUE)
         .setPowerFutilityScenario(designMaster, designPlan$futilityBoundsZValueScale[, 1L])
     }

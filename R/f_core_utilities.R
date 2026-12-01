@@ -726,13 +726,13 @@ getTestLabel <- function(x) {
     }
 
     if (is.null(unirootResult)) {
-        direction <- ifelse(fun(lower) < fun(upper), 1, -1)
+        direction <- ifelse(fun(lower, ...) < fun(upper, ...), 1, -1)
         if (is.na(direction)) {
             return(NA_real_)
         }
 
         return(.getOneDimensionalRootBisectionMethod(
-            fun = fun,
+            fun = fun, ...,
             lower = lower, upper = upper, tolerance = tolerance,
             acceptResultsOutOfTolerance = acceptResultsOutOfTolerance, direction = direction,
             suppressWarnings = suppressWarnings, callingFunctionInformation = callingFunctionInformation
@@ -803,7 +803,7 @@ getTestLabel <- function(x) {
     upperStart <- upper
 
     if (direction == 0) {
-        direction <- ifelse(fun(lower) < fun(upper), 1, -1)
+        direction <- ifelse(fun(lower, ...) < fun(upper, ...), 1, -1)
     }
 
     .logTrace(
@@ -814,7 +814,7 @@ getTestLabel <- function(x) {
     precision <- 1
     while (!is.na(precision) && precision > tolerance) {
         argument <- (lower + upper) / 2
-        result <- fun(argument)
+        result <- fun(argument, ...)
 
         .logTrace(
             "Root search step: f(%s, lower = %s, upper = %s, direction = %s) = %s",
@@ -832,7 +832,7 @@ getTestLabel <- function(x) {
                     diagnosticId = "numerical.root_search_failed"
                 )
             }
-            .plotMonotoneFunctionRootSearch(fun, lowerStart, upperStart)
+            .plotMonotoneFunctionRootSearch(fun, lowerStart, upperStart, ...)
             return(NA_real_)
         }
 
@@ -840,7 +840,7 @@ getTestLabel <- function(x) {
     }
 
     if (is.infinite(result) || abs(result) > max(tolerance * 100, 1e-07)) { # 0.01) { # tolerance * 20
-        .plotMonotoneFunctionRootSearch(fun, lowerStart, upperStart)
+        .plotMonotoneFunctionRootSearch(fun, lowerStart, upperStart, ...)
 
         if (!acceptResultsOutOfTolerance) {
             if (!suppressWarnings) {
@@ -865,7 +865,7 @@ getTestLabel <- function(x) {
     return(argument)
 }
 
-.plotMonotoneFunctionRootSearch <- function(f, lowerStart, upperStart) {
+.plotMonotoneFunctionRootSearch <- function(f, lowerStart, upperStart, ...) {
     if (getLogLevel() != C_LOG_LEVEL_TRACE) {
         return(invisible())
     }
@@ -873,7 +873,7 @@ getTestLabel <- function(x) {
     values <- c()
     params <- seq(from = lowerStart, to = upperStart, by = (upperStart - lowerStart) / 20)
     for (i in params) {
-        values <- c(values, f(i))
+        values <- c(values, f(i, ...))
     }
     graphics::plot(params, values)
 }
@@ -1971,7 +1971,7 @@ getParameterName <- function(obj, parameterCaption) {
 .getFutilityBoundsZValue <- function(design) {
     if (.isPlanDependentFutilityDesign(design)) {
         stopIllegalArgument("Futility bounds on the ", .vQuote(design$futilityBoundsScale),
-            " scale require a plan. Use getPowerMeans() or getSimulationMeans() with normalApproximation = TRUE, getPowerRates(), getPowerSurvival(), getSimulationRates(), or getSimulationSurvival().",
+            " scale require a plan. Use getSampleSizeMeans(), getPowerMeans(), or getSimulationMeans() with normalApproximation = TRUE, getPowerRates(), getPowerSurvival(), getSimulationRates(), or getSimulationSurvival().",
             functionName = ".getFutilityBoundsZValue", parameter = "futilityBoundsScale", value = design$futilityBoundsScale,
             constraint = "operative Z boundaries required", diagnosticId = "futility.plan_required"
         )

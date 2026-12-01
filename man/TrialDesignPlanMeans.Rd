@@ -87,7 +87,7 @@ with suitable arguments to create a design plan for a dataset of means.
 
 \item{\code{futilityBoundsPValueScale}}{The futility bounds for each stage of the trial on the p-value scale. Is a numeric matrix.}
 
-\item{\code{futilityBoundsZValueScale}}{Operative interim Z boundaries in the direction of rejection, calculated from planned Fisher information. A matrix with one row per interim analysis and one column shared by all alternatives in the power calculation or simulation. NULL for bounds determined in the design.}
+\item{\code{futilityBoundsZValueScale}}{Operative interim Z boundaries in the direction of rejection, calculated from planned Fisher information. A matrix with one row per interim analysis and one column shared by all alternatives in a power calculation or simulation. In a means sample size plan, each column corresponds to the sample size determined for that alternative, in input order. NULL for bounds determined in the design.}
 }}
 
 \keyword{internal}

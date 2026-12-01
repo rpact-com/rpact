@@ -96,6 +96,15 @@ A null hypothesis value thetaH0 != 0 for testing the difference of two means or
 thetaH0 != 1 for testing the ratio of two means can be specified.
 Critical bounds and stopping for futility bounds are provided at the effect scale
 (mean, mean difference, or mean ratio, respectively) for each sample size calculation separately.
+
+With normal approximation, one-sided designs with manual, non-binding futility
+can specify limits on the treatment-effect or null-centered effect-estimate scale.
+For each alternative, the calculation finds the continuous maximum sample size
+attaining the design power (minimum 1). The active limits in the direction
+of rejection must not exceed the planning effect. Two groups require a fixed
+positive allocation ratio. Each column of \code{futilityBoundsZValueScale}
+corresponds to one alternative, in input order. Expected sample sizes under
+the null, intermediate and alternative effects use the same stopping rule.
 }
 \section{How to get help for generic functions}{
 

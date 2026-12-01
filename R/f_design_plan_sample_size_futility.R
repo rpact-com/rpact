@@ -1,0 +1,172 @@
+## |
+## |  rpact: Confirmatory Adaptive Clinical Trial Design and Analysis
+## |  This file is part of the rpact R package.
+## |
+## |  RPACT — Statistical Tools for Drug Development
+## |
+## |  Authors: Gernot Wassmer, PhD, and Friedrich Pahlke, PhD
+## |  SPDX-FileCopyrightText: RPACT GmbH, Germany <info@rpact.com>
+## |  SPDX-License-Identifier: LGPL-3.0-only
+## |
+## |  Licensed under the GNU Lesser General Public License, version 3.
+## |  License text: https://www.gnu.org/licenses/lgpl-3.0.html
+## |
+## |  Package documentation: https://www.rpact.org
+## |  Resources and customer portal: https://connect.rpact.app
+## |  Consulting and services: https://www.rpact.com
+## |  Contact: info@rpact.com
+## |
+
+#' @include f_design_plan_means.R
+NULL
+
+.assertSampleSizeMeansFutilitySupported <- function(plan) {
+    if (!isTRUE(plan$normalApproximation)) {
+        stopConflictingArguments("These futility bounds require a plan with normalApproximation = TRUE.",
+            functionName = "getSampleSizeMeans", parameter = "normalApproximation", value = plan$normalApproximation,
+            relatedParameter = "futilityBoundsScale", relatedValue = plan$.design$futilityBoundsScale,
+            constraint = "normal approximation required", diagnosticId = "futility.means_normal_required")
+    }
+    if (plan$groups == 2L && plan$allocationRatioPlanned == 0) {
+        stopConflictingArguments("Specify a positive allocation ratio for plan-dependent futility.",
+            functionName = "getSampleSizeMeans", parameter = "allocationRatioPlanned", value = plan$allocationRatioPlanned,
+            relatedParameter = "futilityBoundsScale", relatedValue = plan$.design$futilityBoundsScale,
+            constraint = "fixed positive allocation ratio", diagnosticId = "futility.fixed_allocation_required")
+    }
+}
+
+# All candidate evaluations use a private, single-alternative planning object.
+.setSampleSizeFutilityCandidate <- function(plan, nMax) {
+    plan$maxNumberOfSubjects <- nMax
+    plan$numberOfSubjects <- matrix(nMax * plan$.design$informationRates, ncol = 1L)
+    .resolvePlanFutility(plan, "getSampleSizeMeans")
+}
+
+.getSampleSizePowerResidual <- function(logN, plan, theta, target) {
+    nMax <- exp(logN)
+    .setSampleSizeFutilityCandidate(plan, nMax)
+    result <- getPowerAndAverageSampleNumber(plan$.design, theta = theta, nMax = nMax)
+    if (!is.finite(result$overallReject)) {
+        stopRuntimeIssue("Power evaluation failed for alternative ", plan$alternative, " at N = ", nMax, ".",
+            functionName = "getSampleSizeMeans", parameter = "alternative", value = plan$alternative,
+            constraint = "finite rejection probability",
+            context = list(maximumN = nMax, targetPower = target), diagnosticId = "futility.sample_size_power_evaluation")
+    }
+    return(result$overallReject - target)
+}
+
+.getSampleSizeFutilityLimit <- function(plan, unitBounds) {
+    # Under normal approximation each active Z boundary grows with sqrt(N).
+    # Both the efficacy gap and the design's upper Z limit must be respected.
+    critical <- .getCriticalValues(plan$.design, seq_along(unitBounds))
+    limits <- rep(Inf, length(unitBounds))
+    positive <- unitBounds > 0
+    limits[positive] <- (pmin(C_FUTILITY_BOUNDS_MAX_VALUE, critical[positive] - 0.01) / unitBounds[positive])^2
+    stage <- which.min(limits)
+    return(list(maximum = limits[stage], stage = stage))
+}
+
+.stopUnreachableSampleSizePower <- function(plan, limit, target, power) {
+    stopConflictingArguments("Target power ", target, " cannot be reached for alternative ", plan$alternative,
+        " within the continuation region at stage ", limit$stage, ".",
+        functionName = "getSampleSizeMeans", parameter = "futilityBounds", value = plan$.design$futilityBounds,
+        relatedParameter = "alternative", relatedValue = plan$alternative,
+        constraint = "target power attainable before a futility boundary reaches its upper limit",
+        context = list(stage = limit$stage, maximumN = limit$maximum, targetPower = target, achievedPower = power),
+        diagnosticId = "futility.sample_size_target_unreachable")
+}
+
+.solveSampleSizeWithFutility <- function(plan, theta, initialN, limit, target) {
+    # Stay just inside the boundary when converting back from log(N).
+    maximum <- max(1, limit$maximum * (1 - 16 * .Machine$double.eps))
+    if (limit$maximum < 1) {
+        .stopUnreachableSampleSizePower(plan, limit, target, NA_real_)
+    }
+    lower <- 0
+    if (.getSampleSizePowerResidual(lower, plan, theta, target) >= 0) {
+        return(1)
+    }
+    upper <- log(min(max(2, initialN), maximum))
+    repeat {
+        residual <- .getSampleSizePowerResidual(upper, plan, theta, target)
+        if (residual >= -1e-10) {
+            break
+        }
+        if (upper >= log(maximum)) {
+            .stopUnreachableSampleSizePower(plan, limit, target, target + residual)
+        }
+        lower <- upper
+        upper <- min(upper + log(2), log(maximum))
+    }
+    root <- .getOneDimensionalRoot(.getSampleSizePowerResidual, plan = plan, theta = theta, target = target,
+        lower = lower, upper = upper, tolerance = 1e-10, callingFunctionInformation = "getSampleSizeMeans")
+    return(exp(root))
+}
+
+.getSampleSizeMeansFutilityScenario <- function(plan, alternative, initialN) {
+    plan$alternative <- alternative
+    rates <- plan$.design$informationRates
+    plan$numberOfSubjects <- matrix(rates, ncol = 1L)
+    unitBounds <- as.numeric(.getDirectedPlanFutilityBounds(plan))
+    unitInformation <- as.numeric(getFisherInformation(plan, stage = plan$.design$kMax))
+    theta <- abs(alternative - plan$thetaH0) * sqrt(unitInformation)
+    interimRates <- rates[-length(rates)]
+    # Compare in the rejection direction; disabled stages already have the default negative boundary.
+    drift <- theta * sqrt(interimRates)
+    invalid <- which(unitBounds > drift + 8 * .Machine$double.eps * abs(drift))
+    if (length(invalid) > 0L) {
+        stopConflictingArguments("Futility exceeds the planning alternative ", alternative,
+            " at stage ", invalid[1L], "; monotone sample size planning is required.",
+            functionName = "getSampleSizeMeans", parameter = "futilityBounds", value = plan$.design$futilityBounds,
+            relatedParameter = "alternative", relatedValue = alternative,
+            constraint = "each active directed futility effect at or below the planning effect",
+            context = list(stages = invalid), diagnosticId = "futility.sample_size_nonmonotone")
+    }
+
+    target <- 1 - plan$getBeta()
+    limit <- .getSampleSizeFutilityLimit(plan, unitBounds)
+    nMax <- .solveSampleSizeWithFutility(plan, theta, initialN, limit, target)
+    if (is.finite(nMax)) {
+        .setSampleSizeFutilityCandidate(plan, nMax)
+        # Hold this scenario's final stopping rule fixed under H0, H01, and H1.
+        power <- getPowerAndAverageSampleNumber(plan$.design, theta = c(0, theta / 2, theta), nMax = nMax)
+        achieved <- power$overallReject[3L]
+        if (is.finite(achieved) && (abs(achieved - target) <= 1e-7 || (nMax == 1 && achieved >= target))) {
+            return(list(nMax = nMax, asn = power$averageSampleNumber, reject = power$rejectPerStage[, 3L],
+                futility = power$futilityPerStage[, 3L], bounds = as.numeric(plan$futilityBoundsZValueScale)))
+        }
+    } else {
+        achieved <- NA_real_
+    }
+    stopRuntimeIssue("Could not verify the sample size for alternative ", alternative, ".",
+        functionName = "getSampleSizeMeans", parameter = "alternative", value = alternative,
+        constraint = "calculated power within tolerance of target power",
+        context = list(maximumN = nMax, achievedPower = achieved, targetPower = target),
+        diagnosticId = "futility.sample_size_power_verification")
+}
+
+.getSampleSizeMeansWithPlannedFutility <- function(plan, fixed) {
+    candidate <- plan$clone(deep = TRUE)
+    candidate$.design <- plan$.design$clone(deep = TRUE)
+    scenarios <- Map(.getSampleSizeMeansFutilityScenario, alternative = plan$alternative,
+        initialN = fixed$nFixed, MoreArgs = list(plan = candidate))
+    nMax <- vapply(scenarios, "[[", numeric(1L), "nMax")
+    asn <- do.call(cbind, lapply(scenarios, "[[", "asn"))
+    plan$futilityBoundsZValueScale <- do.call(cbind, lapply(scenarios, "[[", "bounds"))
+    plan$futilityBoundsPValueScale <- stats::pnorm(-plan$futilityBoundsZValueScale)
+    plan$.setParameterType("futilityBoundsZValueScale", C_PARAM_GENERATED)
+    plan$.setParameterType("futilityBoundsPValueScale", C_PARAM_GENERATED)
+
+    rates <- plan$.design$informationRates
+    subjects <- outer(rates, nMax)
+    result <- list(informationRates = matrix(rates, ncol = 1L), maxNumberOfSubjects = nMax,
+        numberOfSubjects = subjects, expectedNumberOfSubjectsH0 = asn[1L, ],
+        expectedNumberOfSubjectsH01 = asn[2L, ], expectedNumberOfSubjectsH1 = asn[3L, ],
+        rejectPerStage = do.call(cbind, lapply(scenarios, "[[", "reject")),
+        futilityPerStage = do.call(cbind, lapply(scenarios, "[[", "futility")))
+    if (plan$groups == 2L) {
+        result$numberOfSubjects1 <- .getNumberOfSubjects1(subjects, plan$allocationRatioPlanned)
+        result$numberOfSubjects2 <- .getNumberOfSubjects2(subjects, plan$allocationRatioPlanned)
+    }
+    return(result)
+}

@@ -476,7 +476,7 @@ NULL
     }
     designPlan$.setParameterType("criticalValuesPValueScale", C_PARAM_NOT_APPLICABLE)
 
-    if (!(objectType == "power" && .isPlanDependentFutilityDesign(design)) && .hasApplicableFutilityBounds(design)) {
+    if (!.isPlanDependentFutilityDesign(design) && .hasApplicableFutilityBounds(design)) {
         designPlan$futilityBoundsPValueScale <- matrix(1 - stats::pnorm(.getFutilityBounds(design)), ncol = 1)
         designPlan$.setParameterType("futilityBoundsPValueScale", C_PARAM_GENERATED)
     }
@@ -610,6 +610,15 @@ NULL
 #' Critical bounds and stopping for futility bounds are provided at the effect scale
 #' (mean, mean difference, or mean ratio, respectively) for each sample size calculation separately.
 #'
+#' With normal approximation, one-sided designs with manual, non-binding futility
+#' can specify limits on the treatment-effect or null-centered effect-estimate scale.
+#' For each alternative, the calculation finds the continuous maximum sample size
+#' attaining the design power (minimum 1). The active limits in the direction
+#' of rejection must not exceed the planning effect. Two groups require a fixed
+#' positive allocation ratio. Each column of \code{futilityBoundsZValueScale}
+#' corresponds to one alternative, in input order. Expected sample sizes under
+#' the null, intermediate and alternative effects use the same stopping rule.
+#'
 #' @template return_object_trial_design_plan
 #' @template how_to_get_help_for_generics
 #'
@@ -646,6 +655,11 @@ getSampleSizeMeans <- function(
         design <- .resetPipeOperatorQueue(design)
     }
 
+    if (!is.null(design$futilityBoundsScale) && design$futilityBoundsScale %in% C_PLAN_DEPENDENT_FUTILITY_SCALES) {
+        design <- design$clone(deep = TRUE)
+        design$futilityBoundsZValue <- rep(NA_real_, design$kMax - 1L)
+        design$.setParameterType("futilityBoundsZValue", C_PARAM_PLAN_DEPENDENT)
+    }
     designPlan <- .createDesignPlanMeans(
         objectType = "sampleSize",
         design = design,
@@ -660,6 +674,10 @@ getSampleSizeMeans <- function(
         ...
     )
 
+    if (.isPlanDependentFutilityDesign(design)) {
+        .assertSampleSizeMeansFutilitySupported(designPlan)
+        .setDirectionUpperDesignPlan(designPlan)
+    }
     return(.calculateSampleSizeMeansAndRates(designPlan))
 }
 

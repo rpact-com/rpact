@@ -1024,7 +1024,7 @@ summary.FutilityBounds <- function(object, ...) {
 #' Conversion from or to \code{"treatmentEffect"} requires a trial design plan or a
 #' one-sided group sequential or inverse normal simulation for survival, rates, or means with normal approximation, because endpoint-specific
 #' planning parameters are needed. For conversion from \code{"effectEstimate"} to
-#' \code{"zValue"}, a survival or rates simulation, a means simulation with normal approximation, or a means, rates, or survival power plan supplies cumulative Fisher information at
+#' \code{"zValue"}, a means sample size plan with normal approximation, a supported simulation, or a means, rates, or survival power plan supplies cumulative Fisher information at
 #' the requested interim stages when information is omitted.
 #' @inheritParams param_directionUpper
 #' @param theta Numeric. The assumed treatment effect under the alternative
@@ -1044,7 +1044,7 @@ summary.FutilityBounds <- function(object, ...) {
 #'   \code{"treatmentEffect"} scale. It is inferred automatically from piped
 #'   \code{FutilityBounds} or \code{FisherInformation} objects. If omitted
 #'   otherwise, all interim stages are used. This argument also selects interim
-#'   stages for \code{"effectEstimate"} to \code{"zValue"} conversion using a survival or rates simulation, a means simulation with normal approximation, or a means, rates, or survival power plan.
+#'   stages for \code{"effectEstimate"} to \code{"zValue"} conversion using a supported means sample size plan, simulation, or power plan.
 #' @param naAllowed Logical. Indicates if \code{NA} \code{sourceValue} are permitted. Default is \code{FALSE}.
 #' @inheritParams param_three_dots
 #'
@@ -1454,6 +1454,7 @@ getFutilityBounds <- function(
 
     usePlanInformation <- sourceScale == "effectEstimate" && targetScale == "zValue" &&
         (inherits(design, c("SimulationResultsMeans", "SimulationResultsRates", "SimulationResultsSurvival")) ||
+            (.isTrialDesignPlanMeans(design) && design$.isSampleSizeObject() && isTRUE(design$normalApproximation)) ||
             ((.isTrialDesignPlanMeans(design) || .isTrialDesignPlanRates(design) || .isTrialDesignPlanSurvival(design)) &&
                 design$.isPowerObject())) && missing(information) &&
         !any(c("information1", "information2") %in% names(list(...)))
@@ -3201,7 +3202,8 @@ getFisherInformation <- function(
         stages,
         zValues = NULL,
         fisherInformation = NULL) {
-    if (is.null(zValues) && inherits(designPlan, c("SimulationResultsRates", "SimulationResultsSurvival"))) {
+    if (is.null(zValues) && (inherits(designPlan, c("SimulationResultsRates", "SimulationResultsSurvival")) ||
+            (.isTrialDesignPlanMeans(designPlan) && designPlan$.isSampleSizeObject() && .hasPlannedFutilityBounds(designPlan)))) {
         zValues <- .getPlanFutilityZValues(designPlan, stages)
         zValues[zValues <= C_FUTILITY_BOUNDS_MIN_VALUE] <- NA_real_
     }
