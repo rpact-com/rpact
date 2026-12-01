@@ -759,6 +759,7 @@ TrialDesignPlanRates <- R6::R6Class("TrialDesignPlanRates",
 #' @template field_futilityBoundsEffectScaleLower
 #' @template field_futilityBoundsEffectScaleUpper
 #' @template field_futilityBoundsPValueScale
+#' @template field_futilityBoundsZValueScale
 #'
 #' @details
 #' This object cannot be created directly;
@@ -850,6 +851,7 @@ TrialDesignPlanSurvival <- R6::R6Class("TrialDesignPlanSurvival",
         futilityBoundsEffectScale = NULL,
         futilityBoundsEffectScaleLower = NULL,
         futilityBoundsEffectScaleUpper = NULL,
+        futilityBoundsZValueScale = NULL,
         futilityBoundsPValueScale = NULL,
         initialize = function(
                 ...,
@@ -905,6 +907,7 @@ TrialDesignPlanSurvival <- R6::R6Class("TrialDesignPlanSurvival",
             self$.setParameterType("criticalValuesEffectScaleLower", C_PARAM_NOT_APPLICABLE)
             self$.setParameterType("criticalValuesEffectScaleUpper", C_PARAM_NOT_APPLICABLE)
 
+            self$.setParameterType("futilityBoundsZValueScale", C_PARAM_NOT_APPLICABLE)
             self$.setParameterType("futilityBoundsEffectScale", C_PARAM_NOT_APPLICABLE)
             self$.setParameterType("futilityBoundsEffectScaleLower", C_PARAM_NOT_APPLICABLE)
             self$.setParameterType("futilityBoundsEffectScaleUpper", C_PARAM_NOT_APPLICABLE)

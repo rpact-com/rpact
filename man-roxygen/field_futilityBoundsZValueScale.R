@@ -18,5 +18,5 @@
 ## |
 
 #' Field description: planned futility bounds on the Z scale
-#' @field futilityBoundsZValueScale Operative interim Z boundaries in the direction of rejection, calculated from planned Fisher information. A matrix with one row per interim analysis and one column shared by all alternative means. NULL for bounds determined in the design.
+#' @field futilityBoundsZValueScale Operative interim Z boundaries in the direction of rejection, calculated from planned Fisher information. A matrix with one row per interim analysis and one column shared by all alternatives in the power plan. NULL for bounds determined in the design.
 #' @keywords internal

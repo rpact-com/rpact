@@ -180,6 +180,13 @@ and constant or non-constant piecewise accrual).
 Additionally, an allocation ratio = \code{n1 / n2} can be specified where \code{n1} and \code{n2} are the number
 of subjects in the two treatment groups.
 
+For one-sided designs with manual, non-binding futility, \code{"treatmentEffect"}
+specifies a positive hazard ratio and \code{"effectEstimate"} a null-centered
+log hazard ratio in the direction of rejection. The plan converts both scales
+using the cumulative planned events and allocation at each interim analysis.
+All alternative hazard ratios share the resulting column of \code{futilityBoundsZValueScale}.
+The same boundary conversion applies to all three power approximations.
+
 The formula of Kim & Tsiatis (Biometrics, 1990)
 is used to calculate the expected number of events under the alternative
 (see also Lakatos & Lan, Statistics in Medicine, 1992). These formulas are generalized to piecewise survival times and

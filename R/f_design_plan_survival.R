@@ -962,7 +962,7 @@ NULL
     }
     designPlan$.setParameterType("criticalValuesPValueScale", C_PARAM_NOT_APPLICABLE)
 
-    if (.hasApplicableFutilityBounds(design)) {
+    if (!(objectType == "power" && .isPlanDependentFutilityDesign(design)) && .hasApplicableFutilityBounds(design)) {
         designPlan$futilityBoundsPValueScale <- matrix(1 - stats::pnorm(.getFutilityBounds(design)), ncol = 1)
         designPlan$.setParameterType("futilityBoundsPValueScale", C_PARAM_GENERATED)
     }
@@ -2795,6 +2795,13 @@ getSampleSizeSurvival <- function(
 #' Additionally, an allocation ratio = \code{n1 / n2} can be specified where \code{n1} and \code{n2} are the number
 #' of subjects in the two treatment groups.
 #'
+#' For one-sided designs with manual, non-binding futility, \code{"treatmentEffect"}
+#' specifies a positive hazard ratio and \code{"effectEstimate"} a null-centered
+#' log hazard ratio in the direction of rejection. The plan converts both scales
+#' using the cumulative planned events and allocation at each interim analysis.
+#' All alternative hazard ratios share the resulting column of \code{futilityBoundsZValueScale}.
+#' The same boundary conversion applies to all three power approximations.
+#'
 #' The formula of Kim & Tsiatis (Biometrics, 1990)
 #' is used to calculate the expected number of events under the alternative
 #' (see also Lakatos & Lan, Statistics in Medicine, 1992). These formulas are generalized to piecewise survival times and
@@ -2854,6 +2861,12 @@ getPowerSurvival <- function(
         design <- .resetPipeOperatorQueue(design)
     }
 
+    resolveFutilityBounds <- !is.null(design$futilityBoundsScale) &&
+        design$futilityBoundsScale %in% C_PLAN_DEPENDENT_FUTILITY_SCALES
+    if (resolveFutilityBounds) {
+        design <- design$clone(deep = TRUE)
+    }
+
     designPlan <- .createDesignPlanSurvival(
         objectType = "power",
         design = design,
@@ -2886,6 +2899,10 @@ getPowerSurvival <- function(
     .assertIsInOpenInterval(allocationRatioPlanned, "allocationRatioPlanned",
         lower = 0, upper = C_ALLOCATION_RATIO_MAXIMUM
     )
+
+    if (resolveFutilityBounds) {
+        .resolvePowerFutility(designPlan, "getPowerSurvival")
+    }
 
     if (designPlan$typeOfComputation == "Schoenfeld") {
         theta <- sqrt(allocationRatioPlanned) / (1 + allocationRatioPlanned) *

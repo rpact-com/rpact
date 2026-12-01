@@ -48,7 +48,7 @@ design; these conversions require a supported one-sided two-stage design.
 Conversion from or to \code{"treatmentEffect"} requires a trial design plan,
 rather than only its contained trial design, because endpoint-specific
 planning parameters are needed. For conversion from \code{"effectEstimate"} to
-\code{"zValue"}, a means or rates power plan supplies cumulative Fisher information at
+\code{"zValue"}, a means, rates, or survival power plan supplies cumulative Fisher information at
 the requested interim stages when information is omitted.}
 
 \item{directionUpper}{Logical. Specifies the direction of the alternative,
@@ -78,7 +78,7 @@ numeric \code{sourceValue} when converting from or to the
 \code{"treatmentEffect"} scale. It is inferred automatically from piped
 \code{FutilityBounds} or \code{FisherInformation} objects. If omitted
 otherwise, all interim stages are used. This argument also selects interim
-stages for \code{"effectEstimate"} to \code{"zValue"} conversion using a means or rates power plan.}
+stages for \code{"effectEstimate"} to \code{"zValue"} conversion using a means, rates, or survival power plan.}
 
 \item{naAllowed}{Logical. Indicates if \code{NA} \code{sourceValue} are permitted. Default is \code{FALSE}.}
 }

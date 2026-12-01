@@ -2361,7 +2361,7 @@ C_PLAN_DEPENDENT_FUTILITY_SCALES <- c("treatmentEffect", "effectEstimate")
 #'        \code{"condPowerAtObserved"}, \code{"predictivePower"}, \code{"treatmentEffect"},
 #'        or \code{"effectEstimate"}. The last two scales require manual, non-binding
 #'        futility in a one-sided design. Their Z boundaries are calculated by
-#'        \code{getPowerMeans(normalApproximation = TRUE)} or \code{getPowerRates()} using the plan assumptions.
+#'        \code{getPowerMeans(normalApproximation = TRUE)}, \code{getPowerRates()}, or \code{getPowerSurvival()} using the plan assumptions.
 #'        Default is \code{"zValue"}.
 #' @inheritParams param_bindingFutility
 #' @inheritParams param_directionUpper

@@ -1015,7 +1015,7 @@ summary.FutilityBounds <- function(object, ...) {
 #' Conversion from or to \code{"treatmentEffect"} requires a trial design plan,
 #' rather than only its contained trial design, because endpoint-specific
 #' planning parameters are needed. For conversion from \code{"effectEstimate"} to
-#' \code{"zValue"}, a means or rates power plan supplies cumulative Fisher information at
+#' \code{"zValue"}, a means, rates, or survival power plan supplies cumulative Fisher information at
 #' the requested interim stages when information is omitted.
 #' @inheritParams param_directionUpper
 #' @param theta Numeric. The assumed treatment effect under the alternative
@@ -1035,7 +1035,7 @@ summary.FutilityBounds <- function(object, ...) {
 #'   \code{"treatmentEffect"} scale. It is inferred automatically from piped
 #'   \code{FutilityBounds} or \code{FisherInformation} objects. If omitted
 #'   otherwise, all interim stages are used. This argument also selects interim
-#'   stages for \code{"effectEstimate"} to \code{"zValue"} conversion using a means or rates power plan.
+#'   stages for \code{"effectEstimate"} to \code{"zValue"} conversion using a means, rates, or survival power plan.
 #' @param naAllowed Logical. Indicates if \code{NA} \code{sourceValue} are permitted. Default is \code{FALSE}.
 #' @inheritParams param_three_dots
 #'
@@ -1444,7 +1444,8 @@ getFutilityBounds <- function(
     }
 
     usePlanInformation <- sourceScale == "effectEstimate" && targetScale == "zValue" &&
-        (.isTrialDesignPlanMeans(design) || .isTrialDesignPlanRates(design)) && design$.isPowerObject() && missing(information) &&
+        (.isTrialDesignPlanMeans(design) || .isTrialDesignPlanRates(design) || .isTrialDesignPlanSurvival(design)) &&
+        design$.isPowerObject() && missing(information) &&
         !any(c("information1", "information2") %in% names(list(...)))
     if (is(design, "TrialDesignPlan") || is(design, "SimulationResults")) {
         sourceDesignPlan <- design
@@ -3298,6 +3299,7 @@ getFisherInformation <- function(
 
     centeredEffect <- treatmentEffects - designPlan$thetaH0
     if (.isTrialDesignPlanSurvival(designPlan)) {
+        .assertIsInOpenInterval(as.numeric(treatmentEffects), "sourceValue", lower = 0, upper = Inf, naAllowed = TRUE)
         centeredEffect <- log(treatmentEffects / designPlan$thetaH0)
     }
     standardizedBounds <- sweep(centeredEffect, 2L, directionSign, FUN = "/") * sqrt(stageInformation)
