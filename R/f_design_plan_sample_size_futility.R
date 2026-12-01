@@ -41,9 +41,18 @@ NULL
 }
 
 # All candidate evaluations use a private, single-alternative planning object.
+.setSampleSizeFutilityInformation <- function(plan, nMax) {
+    cumulative <- matrix(nMax * plan$.design$informationRates, ncol = 1L)
+    if (.isTrialDesignPlanSurvival(plan)) {
+        plan$cumulativeEventsPerStage <- cumulative
+    } else {
+        plan$maxNumberOfSubjects <- nMax
+        plan$numberOfSubjects <- cumulative
+    }
+}
+
 .setSampleSizeFutilityCandidate <- function(plan, nMax, functionName) {
-    plan$maxNumberOfSubjects <- nMax
-    plan$numberOfSubjects <- matrix(nMax * plan$.design$informationRates, ncol = 1L)
+    .setSampleSizeFutilityInformation(plan, nMax)
     .resolvePlanFutility(plan, functionName)
 }
 
@@ -112,11 +121,12 @@ NULL
 .getSampleSizeFutilityScenario <- function(plan, alternative, initialN, parameter, functionName) {
     plan[[parameter]] <- alternative
     rates <- plan$.design$informationRates
-    plan$maxNumberOfSubjects <- 1
-    plan$numberOfSubjects <- matrix(rates, ncol = 1L)
+    .setSampleSizeFutilityInformation(plan, 1)
     unitBounds <- as.numeric(.getDirectedPlanFutilityBounds(plan))
     if (.isTrialDesignPlanRates(plan)) {
         scenario <- .getRatesPowerDrift(plan)
+    } else if (.isTrialDesignPlanSurvival(plan)) {
+        scenario <- list(slope = .getSurvivalPowerDrift(plan, .getDirectionUpper(plan)), correction = 0)
     } else {
         information <- as.numeric(getFisherInformation(plan, stage = plan$.design$kMax))
         scenario <- list(slope = abs(alternative - plan$thetaH0) * sqrt(information), correction = 0)
@@ -166,24 +176,27 @@ NULL
         diagnosticId = "futility.sample_size_power_verification")
 }
 
-.getSampleSizeWithPlannedFutility <- function(plan, fixed) {
+.getSampleSizeFutilityScenarios <- function(plan, parameter, initialN, functionName) {
     candidate <- plan$clone(deep = TRUE)
     candidate$.design <- plan$.design$clone(deep = TRUE)
-    parameter <- "alternative"
-    functionName <- "getSampleSizeMeans"
-    if (.isTrialDesignPlanRates(plan)) {
-        parameter <- "pi1"
-        functionName <- "getSampleSizeRates"
-    }
     scenarios <- Map(.getSampleSizeFutilityScenario, alternative = plan[[parameter]],
-        initialN = fixed$nFixed, MoreArgs = list(plan = candidate, parameter = parameter, functionName = functionName))
-    nMax <- vapply(scenarios, "[[", numeric(1L), "nMax")
-    asn <- do.call(cbind, lapply(scenarios, "[[", "asn"))
+        initialN = initialN, MoreArgs = list(plan = candidate, parameter = parameter, functionName = functionName))
     plan$futilityBoundsZValueScale <- do.call(cbind, lapply(scenarios, "[[", "bounds"))
     plan$futilityBoundsPValueScale <- stats::pnorm(-plan$futilityBoundsZValueScale)
     plan$.setParameterType("futilityBoundsZValueScale", C_PARAM_GENERATED)
     plan$.setParameterType("futilityBoundsPValueScale", C_PARAM_GENERATED)
 
+    return(scenarios)
+}
+
+.getSampleSizeWithPlannedFutility <- function(plan, fixed) {
+    if (.isTrialDesignPlanRates(plan)) {
+        scenarios <- .getSampleSizeFutilityScenarios(plan, "pi1", fixed$nFixed, "getSampleSizeRates")
+    } else {
+        scenarios <- .getSampleSizeFutilityScenarios(plan, "alternative", fixed$nFixed, "getSampleSizeMeans")
+    }
+    nMax <- vapply(scenarios, "[[", numeric(1L), "nMax")
+    asn <- do.call(cbind, lapply(scenarios, "[[", "asn"))
     rates <- plan$.design$informationRates
     subjects <- outer(rates, nMax)
     result <- list(informationRates = matrix(rates, ncol = 1L), maxNumberOfSubjects = nMax,

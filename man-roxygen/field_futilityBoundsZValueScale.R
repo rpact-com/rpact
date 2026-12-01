@@ -18,5 +18,5 @@
 ## |
 
 #' Field description: planned futility bounds on the Z scale
-#' @field futilityBoundsZValueScale Operative interim Z boundaries in the direction of rejection, calculated from planned Fisher information. A matrix with one row per interim analysis and one column shared by all alternatives in a power calculation or simulation. In a means sample size plan, each column corresponds to the sample size determined for that alternative, in input order. NULL for bounds determined in the design.
+#' @field futilityBoundsZValueScale Operative interim Z boundaries in the direction of rejection, calculated from planned Fisher information. A matrix with one row per interim analysis and one column shared by all alternatives in a power calculation or simulation. In a sample size plan, each column corresponds to the sample size (means) or event count (survival) determined for that alternative, in input order. NULL for bounds determined in the design.
 #' @keywords internal

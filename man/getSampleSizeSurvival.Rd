@@ -170,6 +170,10 @@ Weibull event times with nonzero dropout remains in place.
 \details{
 At given design the function calculates the number of events and an estimate for the
 necessary number of subjects for testing the hazard ratio in a survival design.
+With one-sided, non-binding futility on the \code{treatmentEffect} or \code{effectEstimate}
+scale, the required number of events is solved separately for each alternative hazard ratio.
+This requires a monotone rule and a fixed positive allocation ratio. Each column of
+\code{futilityBoundsZValueScale} contains the interim Z limits at the event counts for that alternative.
 It also calculates the time when the required events are expected under the given
 assumptions (exponentially, piecewise exponentially, or Weibull distributed survival times
 and constant or non-constant piecewise accrual).
