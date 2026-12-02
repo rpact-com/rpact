@@ -740,7 +740,8 @@ getSampleSizeMeans <- function(
 #' With one-sided, non-binding futility, a design can supply interim boundaries
 #' on the \code{treatmentEffect} or \code{effectEstimate} scale. With unknown
 #' variance this supports one-sample means and two-sample mean differences with
-#' a common planned standard deviation and fixed positive allocation ratio.
+#' a fixed positive allocation ratio. Unequal planned standard deviations use
+#' Welch-Satterthwaite degrees of freedom at each analysis.
 #' At each look, \code{treatmentEffect} uses the directed effect standardized
 #' by planned Fisher information and, with unknown variance, its Student t to Z
 #' transformation. The null-centered \code{effectEstimate} uses the Wald
@@ -855,6 +856,32 @@ getPowerMeans <- function(
     return(designPlan)
 }
 
+.usesWelchDegreesOfFreedom <- function(plan) {
+    return(plan$groups == 2L && length(unique(plan$stDev)) == 2L)
+}
+
+.getMeansTDegreesOfFreedom <- function(plan, n) {
+    if (!.usesWelchDegreesOfFreedom(plan)) {
+        return(n - plan$groups)
+    }
+    sizes <- .getNumberOfSubjectsTwoSample(n, plan$allocationRatioPlanned)
+    v1 <- plan$stDev[1L]^2 / sizes$n1
+    v2 <- plan$stDev[2L]^2 / sizes$n2
+    weight <- v1 / (v1 + v2)
+    df <- 1 / (weight^2 / (sizes$n1 - 1) + (1 - weight)^2 / (sizes$n2 - 1))
+    df[sizes$n1 <= 1 | sizes$n2 <= 1] <- NA_real_
+    return(df)
+}
+
+.getMeansTBoundaryDegreesOfFreedom <- function(plan, informationRates) {
+    n <- informationRates %*% t(plan$maxNumberOfSubjects)
+    if (plan$.isPowerObject() && !plan$meanRatio && .usesWelchDegreesOfFreedom(plan)) {
+        return(.getMeansTDegreesOfFreedom(plan, n))
+    }
+    # Preserve the existing boundary convention for pooled, ratio and sample size plans.
+    return(pmax(n - plan$groups, 1e-04))
+}
+
 .getMeansPowerDrift <- function(plan, alternative = plan$alternative) {
     stDev <- rep_len(plan$stDev, plan$groups)
     effect <- alternative - plan$thetaH0
@@ -876,13 +903,7 @@ getPowerMeans <- function(
     }
 
     n <- plan$maxNumberOfSubjects
-    df <- n - plan$groups
-    if (plan$groups == 2L && stDev[1L] != stDev[2L]) {
-        n2 <- n / (1 + ratio)
-        n1 <- ratio * n2
-        u <- (stDev[1L]^2 / n1) / (stDev[1L]^2 / n1 + stDev[2L]^2 / n2)
-        df <- 1 / (u^2 / (n1 - 1) + (1 - u)^2 / (n2 - 1))
-    }
+    df <- .getMeansTDegreesOfFreedom(plan, n)
 
     # Match the final fixed-design t-test power on the canonical Z scale.
     alpha <- plan$.design$alpha / plan$.design$sided
@@ -893,7 +914,13 @@ getPowerMeans <- function(
 
 .assertMeansTFutilityModel <- function(plan, functionName) {
     if (plan$groups == 2L) {
-        if (plan$meanRatio || length(unique(plan$stDev)) != 1L) {
+        if (plan$meanRatio) {
+            stopConflictingArguments("Plan-dependent futility for the two-sample t-test requires a mean difference.",
+                functionName = functionName, parameter = "meanRatio", value = plan$meanRatio,
+                relatedParameter = "futilityBoundsScale", relatedValue = plan$.design$futilityBoundsScale,
+                constraint = "mean difference", diagnosticId = "futility.means_t_difference_required")
+        }
+        if (plan$.isSampleSizeObject() && .usesWelchDegreesOfFreedom(plan)) {
             stopConflictingArguments("Plan-dependent futility for the two-sample t-test requires ",
                 "a mean difference and equal planned standard deviations.",
                 functionName = functionName, parameter = c("meanRatio", "stDev"),
@@ -923,6 +950,15 @@ getPowerMeans <- function(
     n <- plan$maxNumberOfSubjects * design$informationRates[stage]
     if (plan$groups == 2L) {
         counts <- .getNumberOfSubjectsTwoSample(n, plan$allocationRatioPlanned)
+        if (.usesWelchDegreesOfFreedom(plan) && min(counts$n1, counts$n2) <= 1) {
+            stopConflictingArguments("Welch degrees of freedom require more than one subject per group ",
+                "at the first active analysis.",
+                functionName = "getPowerMeans", parameter = "maxNumberOfSubjects", value = plan$maxNumberOfSubjects,
+                relatedParameter = "allocationRatioPlanned", relatedValue = plan$allocationRatioPlanned,
+                constraint = "both planned group sizes strictly greater than one at the first active analysis",
+                context = list(stage = stage, subjects1 = counts$n1, subjects2 = counts$n2),
+                diagnosticId = "futility.means_welch_group_sizes")
+        }
         if (min(counts$n1, counts$n2) < 1) {
             stopConflictingArguments("The first active t analysis requires at least one subject per group.",
                 functionName = "getPowerMeans", parameter = "maxNumberOfSubjects", value = plan$maxNumberOfSubjects,

@@ -111,7 +111,8 @@ mean ratio, respectively)
 With one-sided, non-binding futility, a design can supply interim boundaries
 on the \code{treatmentEffect} or \code{effectEstimate} scale. With unknown
 variance this supports one-sample means and two-sample mean differences with
-a common planned standard deviation and fixed positive allocation ratio.
+a fixed positive allocation ratio. Unequal planned standard deviations use
+Welch-Satterthwaite degrees of freedom at each analysis.
 At each look, \code{treatmentEffect} uses the directed effect standardized
 by planned Fisher information and, with unknown variance, its Student t to Z
 transformation. The null-centered \code{effectEstimate} uses the Wald

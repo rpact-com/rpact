@@ -55,7 +55,7 @@
     } else {
         criticalValues <- stats::qt(
             1 - design$stageLevels,
-            pmax(design$informationRates %*% t(maxNumberOfSubjects) - designPlan$groups, 1e-04)
+            .getMeansTBoundaryDegreesOfFreedom(designPlan, design$informationRates)
         )
 
         criticalValues[criticalValues > 50] <- NA_real_

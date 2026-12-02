@@ -3121,10 +3121,7 @@ getFisherInformation <- function(
 
     standardizedFutilityBounds <- matrix(futilityBounds, nrow = nStages, ncol = nParameters)
     if (.isTrialDesignPlanMeans(designPlan) && !designPlan$normalApproximation) {
-        degreesOfFreedom <- pmax(
-            informationRates %*% t(designPlan$maxNumberOfSubjects) - designPlan$groups,
-            1e-04
-        )
+        degreesOfFreedom <- .getMeansTBoundaryDegreesOfFreedom(designPlan, informationRates)
         standardizedFutilityBounds <- matrix(
             stats::qt(stats::pnorm(futilityBounds), degreesOfFreedom),
             nrow = nStages,
@@ -3435,10 +3432,7 @@ getFisherInformation <- function(
     }
     standardizedBounds <- sweep(centeredEffect, 2L, directionSign, FUN = "/") * sqrt(stageInformation)
     if (.isTrialDesignPlanMeans(designPlan) && !designPlan$normalApproximation) {
-        degreesOfFreedom <- pmax(
-            informationRates %*% t(designPlan$maxNumberOfSubjects) - designPlan$groups,
-            1e-04
-        )
+        degreesOfFreedom <- .getMeansTBoundaryDegreesOfFreedom(designPlan, informationRates)
         standardizedBounds <- stats::qnorm(stats::pt(standardizedBounds, degreesOfFreedom))
     }
     return(standardizedBounds)
