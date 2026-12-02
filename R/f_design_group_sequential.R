@@ -2361,7 +2361,7 @@ C_PLAN_DEPENDENT_FUTILITY_SCALES <- c("treatmentEffect", "effectEstimate")
 #'        \code{"condPowerAtObserved"}, \code{"predictivePower"}, \code{"treatmentEffect"},
 #'        or \code{"effectEstimate"}. The last two scales require manual, non-binding
 #'        futility in a one-sided design. Their Z boundaries are calculated by
-#'        \code{getPowerMeans(normalApproximation = TRUE)}, \code{getSampleSizeMeans(normalApproximation = TRUE)}, \code{getSampleSizeRates()}, and \code{getSampleSizeSurvival()} (all three sample size functions support nonmonotone rules with two analyses, and means also with three analyses), \code{getPowerRates()}, \code{getPowerSurvival()}, \code{getSimulationMeans(normalApproximation = TRUE)}, \code{getSimulationRates()}, or \code{getSimulationSurvival()} using the plan assumptions.
+#'        \code{getPowerMeans(normalApproximation = TRUE)}, \code{getSampleSizeMeans(normalApproximation = TRUE)}, \code{getSampleSizeRates()}, and \code{getSampleSizeSurvival()} (all three sample size functions support nonmonotone rules with two analyses, and means with up to ten analyses), \code{getPowerRates()}, \code{getPowerSurvival()}, \code{getSimulationMeans(normalApproximation = TRUE)}, \code{getSimulationRates()}, or \code{getSimulationSurvival()} using the plan assumptions.
 #'        Default is \code{"zValue"}.
 #' @inheritParams param_bindingFutility
 #' @inheritParams param_directionUpper

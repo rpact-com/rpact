@@ -153,9 +153,9 @@ NULL
     # Compare in the rejection direction; disabled stages already have the default negative boundary.
     drift <- scenario$slope * sqrt(interimRates)
     invalid <- which(unitBounds > drift + 8 * .Machine$double.eps * abs(drift))
-    threeLookMeans <- .isTrialDesignPlanMeans(plan) && length(rates) == 3L &&
+    multistageMeans <- .isTrialDesignPlanMeans(plan) && length(rates) %in% 3:10 &&
         (is.null(plan$.design$delayedInformation) || anyNA(plan$.design$delayedInformation))
-    if (length(invalid) > 0L && length(rates) != 2L && !threeLookMeans) {
+    if (length(invalid) > 0L && length(rates) != 2L && !multistageMeans) {
         stopConflictingArguments("Futility exceeds the planning alternative ", alternative,
             " at stage ", invalid[1L], "; monotone sample size planning is required.",
             functionName = scenario$functionName, parameter = "futilityBounds", value = plan$.design$futilityBounds,
@@ -172,7 +172,7 @@ NULL
     }
     intervals <- NULL
     if (length(invalid) > 0L) {
-        if (threeLookMeans) {
+        if (multistageMeans) {
             intervals <- .getMultistageTargetIntervals(plan, scenario, unitBounds, limit, target)
         } else {
             intervals <- .getTwoStageTargetIntervals(plan, scenario, unitBounds[1L], limit, target)

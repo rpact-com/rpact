@@ -40,34 +40,65 @@ NULL
         diagnosticId = "futility.sample_size_interval_resolution")
 }
 
-# On each smooth piece the quadrature nodes and panel widths are affine in x.
-# Bound the analytic extension of the *implemented quadrature* on a disk
-# about any real point of that piece. For a standard normal PDF or CDF with
-# imaginary argument y, its modulus is bounded by exp(y^2/2) times the real
-# PDF bound or 1, respectively (integrate along a horizontal line for the CDF).
-.getMultistageTaylorBound <- function(curve) {
-    k <- length(curve$rates)
-    lowerSlope <- c(abs(curve$unitBounds - utils::head(curve$drift, -1L)), 0)
+# On a piece between clipping points, every quadrature node is affine in
+# sqrt(N). Determine the actual width and signed edge slopes of each panel.
+.getMultistageLocalPanels <- function(mid, curve) {
+    lowerSlope <- c(curve$unitBounds, 0) - curve$drift
     lowerSlope[c(curve$disabled, TRUE)] <- 0
-    speed <- pmax(lowerSlope, abs(curve$drift))
-    rho <- sqrt(c(0, utils::head(curve$rates, -1L)) / curve$rates)
-    sd <- sqrt(c(curve$rates[1L], diff(curve$rates)) / curve$rates)
-    argumentSpeed <- (speed + rho * c(0, utils::head(speed, -1L))) / sd
-    radius <- 1 / max(argumentSpeed)
-    # All Newton-Cotes weights are positive and sum to the panel width.
-    # At a real center the clipped width is at most 14. On the disk it
-    # increases by at most radius times the sum of the two edge speeds.
-    width <- C_UPPER_BOUNDS_DEFAULT - C_FUTILITY_BOUNDS_DEFAULT + 2 * radius * speed
-    densityMass <- cumprod(utils::head(width * exp(0.5) / (sqrt(2 * pi) * sd), -1L))
-    # Each rejection term is a difference of at most three CDF integrals.
-    modulus <- 1 + 3 * exp(0.5) * sum(c(1, densityMass) + c(1, 1, utils::head(densityMass, -1L)))
-    return(list(radius = radius, modulus = modulus))
+    lower <- lowerSlope * mid
+    lower[c(curve$disabled, TRUE)] <- C_FUTILITY_BOUNDS_DEFAULT
+    upper <- curve$critical - curve$drift * mid
+    upperSlope <- -curve$drift
+    lowerClip <- C_FUTILITY_BOUNDS_DEFAULT
+    upperClip <- C_UPPER_BOUNDS_DEFAULT
+    # The first marginal CDF is only clipped from above, before grid clipping.
+    firstSpeed <- max(abs(c(lowerSlope[1L], upperSlope[1L])))
+    lowerSlope[lower <= lowerClip | lower >= upperClip] <- 0
+    upperSlope[upper <= lowerClip | upper >= upperClip] <- 0
+    width <- pmin(upperClip, pmax(lowerClip, upper)) - pmin(upperClip, pmax(lowerClip, lower))
+    slow <- pmin(lowerSlope, upperSlope)
+    fast <- pmax(lowerSlope, upperSlope)
+    # Conditional Gaussian arguments use differences of consecutive nodes.
+    # Common translation of the two panels therefore cancels in part.
+    speed <- pmax(abs(fast - curve$rho * c(0, utils::head(slow, -1L))),
+        abs(slow - curve$rho * c(0, utils::head(fast, -1L)))) / curve$sd
+    speed[1L] <- max(speed[1L], firstSpeed)
+    return(list(width = width, widthSlope = upperSlope - lowerSlope, speed = speed))
 }
 
-# Interpolate at nine Chebyshev nodes on [-1, 1]. Bound the interpolation
-# error using the Taylor tail on the enclosing disk (Cauchy's estimate).
-# Multiplication by abs(inverse Vandermonde) also bounds the errors of the
-# polynomial coefficients, hence of its first two derivatives on [-1, 1].
+# On the Bernstein ellipse with imaginary semiaxis height, |phi| and |Phi|
+# grow by at most exp((height * speed)^2 / 2) relative to their real bounds.
+# Positive Newton-Cotes weights sum to the local (complex) panel width.
+.getMultistageInterpolationError <- function(mid, half, curve) {
+    panels <- .getMultistageLocalPanels(mid, curve)
+    n <- length(curve$nodes)
+    fastest <- max(panels$speed)
+    if (fastest == 0) {
+        return(c(0, 0, 0))
+    }
+    height <- sqrt(n / sum((panels$speed / fastest)^2)) / fastest
+    if (!is.finite(height)) {
+        return(rep(Inf, 3L))
+    }
+    aspect <- height / half
+    if (aspect < 1) {
+        return(rep(Inf, 3L))
+    }
+    major <- sqrt(height^2 + half^2)
+    width <- panels$width + major * abs(panels$widthSlope)
+    growth <- exp((height * panels$speed)^2 / 2)
+    mass <- c(1, cumprod(utils::head(width * growth / (sqrt(2 * pi) * curve$sd), -1L)))
+    cdf <- mass * growth
+    modulus <- 1 + sum(cdf + c(1, 2 * utils::head(cdf, -1L)))
+
+    # Chebyshev coefficients satisfy |a_j| <= 2 M / ellipse^j. At the
+    # Lobatto nodes, omitted modes alias to lower modes. Bound both terms
+    # using ||T_j|| <= 1, ||T'_j|| <= j^2 and ||T''_j|| <= j^4.
+    ellipse <- aspect + sqrt(1 + aspect^2)
+    powers <- c(0, 2, 4)
+    return(4 * modulus * ellipse^(-n) * n^powers / (1 - (1 + 1 / n)^powers / ellipse))
+}
+
 .getMultistagePowerKnots <- function(left, right, curve, depth = 0L) {
     curve$budget$remaining <- curve$budget$remaining - 1L
     if (curve$budget$remaining < 0L) {
@@ -75,32 +106,27 @@ NULL
     }
     half <- (right - left) / 2
     mid <- left + half
-    ratio <- half / curve$radius
-    if (ratio < 0.5) {
+    error <- .getMultistageInterpolationError(mid, half, curve)
+    if (all(is.finite(error))) {
         values <- vapply(mid + half * curve$nodes, .getMultistageResidual, numeric(1L), curve = curve)
-        coefficients <- as.vector(curve$inverse %*% values)
-        degrees <- seq_along(coefficients) - 1L
-        n <- length(degrees)
-        tail <- curve$modulus * ratio^n / (1 - ratio)
-        # Allow for double-precision evaluation of the probability recursion.
-        errors <- curve$rowNorms * (tail + 64 * .Machine$double.eps)
-        magnitude <- abs(coefficients) + errors
-        if (abs(coefficients[1L]) > sum(magnitude[-1L]) + errors[1L] + tail + 1e-10) {
+        coefficients <- as.vector(curve$transform %*% values)
+        # Each DCT coefficient is a weighted sum with absolute weights <= 2.
+        roundoff <- 128 * .Machine$double.eps
+        magnitude <- abs(coefficients) + roundoff
+        if (abs(coefficients[1L]) > sum(magnitude[-1L]) + roundoff + error[1L] + 1e-10) {
             return(numeric())
         }
-        # For ratio < 1/2, the geometric Taylor tail has mean excess
-        # degree <= 1 and second factorial moment <= 2.
-        derivativeError <- sum(degrees * errors) + (n + 1) * tail
-        if (abs(coefficients[2L]) > sum((degrees * magnitude)[-(1:2)]) + derivativeError) {
+        first <- curve$degrees^2
+        derivativeError <- sum(first) * roundoff + error[2L]
+        if (abs(coefficients[2L]) > sum((first * abs(coefficients))[-(1:2)]) + derivativeError) {
             return(numeric())
         }
-        second <- degrees * (degrees - 1L)
-        curvatureError <- sum(second * errors) + (n * (n + 1) + 2) * tail
-        if (2 * abs(coefficients[3L]) > sum((second * magnitude)[-(1:3)]) + curvatureError) {
-            # Strict curvature permits at most one extremum. Include it even
-            # when the target is touched without a sign change.
-            derivative <- (degrees * coefficients)[-1L]
-            atLeft <- sum(derivative * (-1)^(degrees[-1L] - 1L))
+        second <- first * (first - 1) / 3
+        curvatureError <- sum(second) * roundoff + error[3L]
+        if (4 * abs(coefficients[3L]) > sum((second * abs(coefficients))[-(1:3)]) + curvatureError) {
+            # Strict curvature permits at most one extremum.
+            derivative <- (first * coefficients)[-1L]
+            atLeft <- sum(derivative * (-1)^(curve$degrees[-1L] - 1L))
             atRight <- sum(derivative)
             if (min(atLeft, atRight) > derivativeError || max(atLeft, atRight) < -derivativeError) {
                 return(numeric())
@@ -113,7 +139,7 @@ NULL
             }
             # At an ambiguous endpoint, accept an interior extremum only
             # when its observed value improves on both ends beyond roundoff.
-            ends <- values[c(1L, n)]
+            ends <- values[c(1L, length(values))]
             improvement <- if (coefficients[3L] < 0) {
                 optimum$objective - max(ends)
             } else {
@@ -151,12 +177,19 @@ NULL
         .stopUnreachableSampleSizePower(plan, scenario, limit, target, NA_real_)
     }
     rates <- plan$.design$informationRates
-    nodes <- cos(pi * (0:8) / 8)
-    inverse <- solve(outer(nodes, 0:8, "^"))
+    degrees <- 0:16
+    angles <- pi * degrees / max(degrees)
+    nodes <- cos(angles)
+    transform <- 2 * cos(outer(degrees, angles)) / max(degrees)
+    ends <- c(1L, length(nodes))
+    transform[ends, ] <- transform[ends, ] / 2
+    transform[, ends] <- transform[, ends] / 2
     curve <- c(scenario, list(rates = rates, unitBounds = unitBounds, target = target,
         critical = .getCriticalValues(plan$.design), drift = scenario$slope * sqrt(rates),
         efficacy = .getNoEarlyEfficacyZeroCorrectedValues(plan$.design, rep(1, length(rates))) == 1,
-        nodes = nodes, inverse = inverse, rowNorms = rowSums(abs(inverse))))
+        nodes = nodes, degrees = degrees, transform = transform,
+        rho = sqrt(c(0, utils::head(rates, -1L)) / rates),
+        sd = sqrt(c(rates[1L], diff(rates)) / rates)))
     curve$budget <- new.env(parent = emptyenv())
     curve$budget$remaining <- 4096L
     right <- max(1, sqrt(limit$maximum) * (1 - 16 * .Machine$double.eps))
@@ -171,9 +204,6 @@ NULL
         left <- breaks[i]
         end <- breaks[min(i + 1L, length(breaks))]
         curve$disabled <- unitBounds * ((left + end) / 2) <= C_FUTILITY_BOUNDS_DEFAULT
-        bound <- .getMultistageTaylorBound(curve)
-        curve$radius <- bound$radius
-        curve$modulus <- bound$modulus
         inner <- numeric()
         if (end > left) {
             inner <- .getMultistagePowerKnots(left, end, curve)

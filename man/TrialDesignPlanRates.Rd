@@ -92,7 +92,7 @@ with suitable arguments to create a design plan for a dataset of rates.
 
 \item{\code{futilityBoundsZValueScale}}{Operative Z boundaries in the direction of rejection for plans and simulations with rates. Rows correspond to interim analyses. Sample size plans have one column per alternative at its calculated sample size. Power calculations and simulations use one common column or, for two-group effect-estimate limits, one column per alternative in the order of \code{pi1}. NULL for bounds determined in the design.}
 
-\item{\code{targetPowerIntervals}}{Data frame of continuous total sample sizes attaining the target power in a means plan with two or three analyses or a rates plan with two analyses. Generated when at least one alternative requires the nonmonotone search, otherwise NULL. Each row gives the one-based input scenario, alternative (pi1 for rates), lower and upper sample sizes, and the logical upperAtDesignLimit flag for a finite admissibility limit. A scenario can have several rows. Equal endpoints denote a point within numerical power tolerance.}
+\item{\code{targetPowerIntervals}}{Data frame of continuous total sample sizes attaining the target power in a means plan with two to ten analyses or a rates plan with two analyses. Generated when at least one alternative requires the nonmonotone search, otherwise NULL. Each row gives the one-based input scenario, alternative (pi1 for rates), lower and upper sample sizes, and the logical upperAtDesignLimit flag for a finite admissibility limit. A scenario can have several rows. Equal endpoints denote a point within numerical power tolerance.}
 }}
 
 \keyword{internal}
