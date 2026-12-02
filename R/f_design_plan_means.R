@@ -624,6 +624,15 @@ NULL
 #' corresponds to one alternative, in input order. Expected sample sizes under
 #' the null, intermediate and alternative effects use the same stopping rule.
 #'
+#' With unknown variance, one-sample means and pooled two-sample mean differences
+#' with fixed positive allocation support null futility boundaries at all active
+#' interim analyses: \code{thetaH0} on \code{treatmentEffect}, or zero on
+#' \code{effectEstimate}. The continuous sample size is determined separately for
+#' each alternative using the t-adjusted drift from \code{getPowerMeans()}.
+#' The first active analysis must have positive residual degrees of freedom and,
+#' with two groups, at least one planned subject per group. If this lower sample
+#' size limit already attains the target, the plan returns the admissible limit.
+#'
 #' @template return_object_trial_design_plan
 #' @template how_to_get_help_for_generics
 #'
@@ -721,11 +730,15 @@ getSampleSizeMeans <- function(
 #' bounds are provided at the effect scale (mean, mean difference, or
 #' mean ratio, respectively)
 #'
-#' With normal approximation and one-sided, non-binding futility, a design can
-#' supply interim boundaries on the treatment-effect or effect-estimate scale.
-#' The plan converts these to Z values using cumulative Fisher information
-#' at each look. All alternative means in one power calculation share these
-#' boundaries. The design can be reused with different planning assumptions.
+#' With one-sided, non-binding futility, a design can supply interim boundaries
+#' on the \code{treatmentEffect} or \code{effectEstimate} scale. With unknown
+#' variance this supports one-sample means and two-sample mean differences with
+#' a common planned standard deviation and fixed positive allocation ratio.
+#' At each look, \code{treatmentEffect} uses the directed effect standardized
+#' by planned Fisher information and, with unknown variance, its Student t to Z
+#' transformation. The null-centered \code{effectEstimate} uses the Wald
+#' transformation for either variance assumption. All alternatives share the
+#' boundaries at the specified sample size. The design can be reused.
 #'
 #' @template return_object_trial_design_plan
 #' @template how_to_get_help_for_generics
@@ -794,75 +807,15 @@ getPowerMeans <- function(
     )
 
     if (resolveFutilityBounds) {
+        if (!designPlan$normalApproximation) {
+            .assertMeansTPowerFutilitySupported(designPlan)
+        }
         .resolvePowerFutility(designPlan, "getPowerMeans")
     }
-    if (designPlan$groups == 1) {
-        theta <- (designPlan$alternative - designPlan$thetaH0) / designPlan$stDev
-        if (!is.na(designPlan$directionUpper) && !designPlan$directionUpper) {
-            theta <- -theta
-        }
-        if (designPlan$normalApproximation) {
-            powerAndAverageSampleNumber <- getPowerAndAverageSampleNumber(
-                design, theta = theta, nMax = maxNumberOfSubjects
-            )
-        } else {
-            thetaAdj <- (sign(theta) * .getOneMinusQNorm(design$alpha / design$sided) -
-                .getQNorm(stats::pt(
-                    sign(theta) * stats::qt(
-                        1 - design$alpha / design$sided,
-                        maxNumberOfSubjects - 1
-                    ),
-                    maxNumberOfSubjects - 1,
-                    theta * sqrt(maxNumberOfSubjects)
-                ))) / sqrt(maxNumberOfSubjects)
-            powerAndAverageSampleNumber <- getPowerAndAverageSampleNumber(
-                design, theta = thetaAdj, nMax = maxNumberOfSubjects
-            )
-        }
-    } else {
-        if (!designPlan$meanRatio) {
-            theta <- sqrt(designPlan$allocationRatioPlanned) /
-                sqrt(1 + designPlan$allocationRatioPlanned) /
-                sqrt(designPlan$stDev[1]^2 +
-                    designPlan$allocationRatioPlanned * designPlan$stDev[2]^2) *
-                (designPlan$alternative - designPlan$thetaH0)
-        } else {
-            theta <- sqrt(designPlan$allocationRatioPlanned) /
-                sqrt((designPlan$stDev[1]^2 + designPlan$allocationRatioPlanned *
-                    designPlan$stDev[2]^2 * designPlan$thetaH0^2) *
-                    (1 + designPlan$allocationRatioPlanned)) *
-                (designPlan$alternative - designPlan$thetaH0)
-        }
-        if (!is.na(designPlan$directionUpper) && !designPlan$directionUpper) {
-            theta <- -theta
-        }
-        if (designPlan$normalApproximation) {
-            powerAndAverageSampleNumber <- getPowerAndAverageSampleNumber(
-                design, theta = theta, nMax = maxNumberOfSubjects
-            )
-        } else {
-            if (designPlan$stDev[1] == designPlan$stDev[2]) {
-                df <- maxNumberOfSubjects - 2
-            } else {
-                n2 <- maxNumberOfSubjects / (1 + designPlan$allocationRatioPlanned)
-                n1 <- designPlan$allocationRatioPlanned * n2
-                u <- designPlan$stDev[1]^2 / n1 /
-                    (designPlan$stDev[1]^2 / n1 + designPlan$stDev[2]^2 / n2)
-                df <- 1 / (u^2 / (n1 - 1) + (1 - u)^2 / (n2 - 1))
-            }
-            thetaAdj <- (sign(theta) * .getOneMinusQNorm(design$alpha / design$sided) -
-                .getQNorm(stats::pt(
-                    sign(theta) * stats::qt(
-                        1 - design$alpha / design$sided,
-                        df
-                    ), df,
-                    theta * sqrt(maxNumberOfSubjects)
-                ))) / sqrt(maxNumberOfSubjects)
-            powerAndAverageSampleNumber <- getPowerAndAverageSampleNumber(
-                design, theta = thetaAdj, nMax = maxNumberOfSubjects
-            )
-        }
-    }
+    theta <- .getMeansPowerDrift(designPlan)
+    powerAndAverageSampleNumber <- getPowerAndAverageSampleNumber(
+        design, theta = theta, nMax = maxNumberOfSubjects
+    )
 
     designPlan$effect <- designPlan$alternative - designPlan$thetaH0
 
@@ -893,4 +846,92 @@ getPowerMeans <- function(
     .hideFutilityStopsIfNotApplicable(designPlan)
 
     return(designPlan)
+}
+
+.getMeansPowerDrift <- function(plan, alternative = plan$alternative) {
+    stDev <- rep_len(plan$stDev, plan$groups)
+    effect <- alternative - plan$thetaH0
+    if (plan$groups == 1L) {
+        theta <- effect / stDev
+    } else {
+        ratio <- plan$allocationRatioPlanned
+        variance <- stDev[2L]^2
+        if (plan$meanRatio) {
+            variance <- variance * plan$thetaH0^2
+        }
+        theta <- sqrt(ratio / (1 + ratio)) * effect / sqrt(stDev[1L]^2 + ratio * variance)
+    }
+    if (isFALSE(plan$directionUpper)) {
+        theta <- -theta
+    }
+    if (plan$normalApproximation) {
+        return(theta)
+    }
+
+    n <- plan$maxNumberOfSubjects
+    df <- n - plan$groups
+    if (plan$groups == 2L && stDev[1L] != stDev[2L]) {
+        n2 <- n / (1 + ratio)
+        n1 <- ratio * n2
+        u <- (stDev[1L]^2 / n1) / (stDev[1L]^2 / n1 + stDev[2L]^2 / n2)
+        df <- 1 / (u^2 / (n1 - 1) + (1 - u)^2 / (n2 - 1))
+    }
+
+    # Match the final fixed-design t-test power on the canonical Z scale.
+    alpha <- plan$.design$alpha / plan$.design$sided
+    critical <- sign(theta) * stats::qt(1 - alpha, df)
+    probability <- stats::pt(critical, df, ncp = theta * sqrt(n))
+    return((sign(theta) * .getOneMinusQNorm(alpha) - .getQNorm(probability)) / sqrt(n))
+}
+
+.assertMeansTFutilityModel <- function(plan, functionName) {
+    if (plan$groups == 2L) {
+        if (plan$meanRatio || length(unique(plan$stDev)) != 1L) {
+            stopConflictingArguments("Plan-dependent futility for the two-sample t-test requires ",
+                "a mean difference and equal planned standard deviations.",
+                functionName = functionName, parameter = c("meanRatio", "stDev"),
+                value = list(meanRatio = plan$meanRatio, stDev = plan$stDev),
+                relatedParameter = "futilityBoundsScale", relatedValue = plan$.design$futilityBoundsScale,
+                constraint = "mean difference with a common standard deviation",
+                diagnosticId = "futility.means_pooled_t_required")
+        }
+        .assertIsInOpenInterval(plan$allocationRatioPlanned, "allocationRatioPlanned",
+            lower = 0, upper = Inf)
+    }
+}
+
+.getFirstMeansTAnalysis <- function(design) {
+    efficacy <- .getNoEarlyEfficacyZeroCorrectedValues(design, rep(TRUE, design$kMax))
+    if (!anyNA(design$efficacyStops)) {
+        efficacy <- efficacy & c(design$efficacyStops, TRUE)
+    }
+    futility <- rep_len(design$futilityStops, design$kMax - 1L)
+    return(which(efficacy | c(is.na(futility) | futility, FALSE))[1L])
+}
+
+.assertMeansTPowerFutilitySupported <- function(plan) {
+    .assertMeansTFutilityModel(plan, "getPowerMeans")
+    design <- plan$.design
+    stage <- .getFirstMeansTAnalysis(design)
+    n <- plan$maxNumberOfSubjects * design$informationRates[stage]
+    if (plan$groups == 2L) {
+        counts <- .getNumberOfSubjectsTwoSample(n, plan$allocationRatioPlanned)
+        if (min(counts$n1, counts$n2) < 1) {
+            stopConflictingArguments("The first active t analysis requires at least one subject per group.",
+                functionName = "getPowerMeans", parameter = "maxNumberOfSubjects", value = plan$maxNumberOfSubjects,
+                relatedParameter = "allocationRatioPlanned", relatedValue = plan$allocationRatioPlanned,
+                constraint = "at least one planned subject in each group at the first active analysis",
+                context = list(stage = stage, subjects1 = counts$n1, subjects2 = counts$n2),
+                diagnosticId = "futility.means_t_group_sizes")
+        }
+    }
+    if (n <= plan$groups) {
+        stopArgumentOutOfRange("The first active analysis requires positive t degrees of freedom.",
+            functionName = "getPowerMeans", parameter = "maxNumberOfSubjects", value = plan$maxNumberOfSubjects,
+            relatedParameter = "informationRates", relatedValue = design$informationRates,
+            lowerBound = plan$groups / design$informationRates[stage],
+            constraint = "planned cumulative sample size strictly greater than the number of groups",
+            context = list(stage = stage, groups = plan$groups, cumulativeSubjects = n),
+            diagnosticId = "futility.means_positive_t_df")
+    }
 }

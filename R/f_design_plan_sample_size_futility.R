@@ -21,16 +21,29 @@
 NULL
 
 .assertSampleSizeFutilitySupported <- function(plan, functionName) {
-    if (!isTRUE(plan$normalApproximation)) {
-        diagnosticId <- if (.isTrialDesignPlanRates(plan)) {
-            "futility.rates_normal_required"
-        } else {
-            "futility.means_normal_required"
-        }
+    if (.isTrialDesignPlanRates(plan) && !isTRUE(plan$normalApproximation)) {
         stopConflictingArguments("These futility bounds require a plan with normalApproximation = TRUE.",
             functionName = functionName, parameter = "normalApproximation", value = plan$normalApproximation,
             relatedParameter = "futilityBoundsScale", relatedValue = plan$.design$futilityBoundsScale,
-            constraint = "normal approximation required", diagnosticId = diagnosticId)
+            constraint = "normal approximation required", diagnosticId = "futility.rates_normal_required")
+    }
+    if (.isTrialDesignPlanMeans(plan) && !plan$normalApproximation) {
+        .assertMeansTFutilityModel(plan, functionName)
+        design <- plan$.design
+        active <- is.na(design$futilityStops) | design$futilityStops
+        nullBound <- if (design$futilityBoundsScale == "treatmentEffect") {
+            plan$thetaH0
+        } else {
+            0
+        }
+        if (any(design$futilityBounds[active] != nullBound)) {
+            stopConflictingArguments("Nonzero directed futility bounds require a plan with normalApproximation = TRUE.",
+                functionName = functionName, parameter = "futilityBounds", value = design$futilityBounds,
+                relatedParameter = "normalApproximation", relatedValue = plan$normalApproximation,
+                constraint = "every active futility bound equals the null on its input scale",
+                context = list(scale = design$futilityBoundsScale, nullBound = nullBound),
+                diagnosticId = "futility.means_t_null_bounds_required")
+        }
     }
     if (plan$groups == 2L && plan$allocationRatioPlanned == 0) {
         stopConflictingArguments("Specify a positive allocation ratio for plan-dependent futility.",
@@ -56,10 +69,18 @@ NULL
     .resolvePlanFutility(plan, functionName)
 }
 
+.getSampleSizeFutilityDrift <- function(plan, scenario, nMax, fractions = 1) {
+    if (.isTrialDesignPlanMeans(plan) && !plan$normalApproximation) {
+        alternatives <- plan$thetaH0 + fractions * (scenario$alternative - plan$thetaH0)
+        return(.getMeansPowerDrift(plan, alternatives))
+    }
+    return(fractions * (scenario$slope + scenario$correction / sqrt(nMax)))
+}
+
 .getSampleSizePowerResidual <- function(logN, plan, scenario, target) {
     nMax <- exp(logN)
     .setSampleSizeFutilityCandidate(plan, nMax, scenario$functionName)
-    theta <- scenario$slope + scenario$correction / sqrt(nMax)
+    theta <- .getSampleSizeFutilityDrift(plan, scenario, nMax)
     result <- getPowerAndAverageSampleNumber(plan$.design, theta = theta, nMax = nMax)
     if (!is.finite(result$overallReject)) {
         stopRuntimeIssue("Power evaluation failed for alternative ", scenario$alternative, " at N = ", nMax, ".",
@@ -100,17 +121,17 @@ NULL
         diagnosticId = "futility.sample_size_target_unreachable")
 }
 
-.solveSampleSizeWithFutility <- function(plan, scenario, initialN, limit, target) {
+.solveSampleSizeWithFutility <- function(plan, scenario, initialN, limit, target, minimum = 1) {
     # Stay just inside the boundary when converting back from log(N).
     maximum <- max(1, limit$maximum * (1 - 16 * .Machine$double.eps))
     if (limit$maximum < 1) {
         .stopUnreachableSampleSizePower(plan, scenario, limit, target, NA_real_)
     }
-    lower <- 0
+    lower <- log(minimum)
     if (.getSampleSizePowerResidual(lower, plan, scenario, target) >= 0) {
-        return(1)
+        return(minimum)
     }
-    upper <- log(min(max(2, initialN), maximum))
+    upper <- log(min(max(2 * minimum, initialN), maximum))
     repeat {
         residual <- .getSampleSizePowerResidual(upper, plan, scenario, target)
         if (residual >= -1e-10) {
@@ -127,8 +148,33 @@ NULL
     return(exp(root))
 }
 
+.getMinimumMeansTSampleSize <- function(plan) {
+    stage <- .getFirstMeansTAnalysis(plan$.design)
+    rate <- plan$.design$informationRates[stage]
+    # The residual degrees of freedom have an open lower bound.
+    minimum <- plan$groups * (1 + 16 * .Machine$double.eps) / rate
+    if (plan$groups == 2L) {
+        ratio <- plan$allocationRatioPlanned
+        minimum <- max(minimum, (1 + ratio) / rate, (1 + 1 / ratio) / rate)
+        counts <- .getNumberOfSubjectsTwoSample(minimum * rate, ratio)
+        if (min(counts$n1, counts$n2) < 1) {
+            minimum <- minimum * (1 + 16 * .Machine$double.eps)
+        }
+    }
+    return(minimum)
+}
+
 .getSampleSizeFutilityScenario <- function(plan, alternative, initialN, parameter, functionName, maximum = Inf) {
     plan[[parameter]] <- alternative
+    if (.isTrialDesignPlanMeans(plan) && !plan$normalApproximation) {
+        # Null boundaries are invariant in N. Only the t-adjusted drift changes.
+        minimum <- .getMinimumMeansTSampleSize(plan)
+        scenario <- list(alternative = alternative, parameter = parameter, functionName = functionName)
+        limit <- list(maximum = Inf)
+        target <- 1 - plan$getBeta()
+        nMax <- .solveSampleSizeWithFutility(plan, scenario, initialN, limit, target, minimum)
+        return(.getVerifiedSampleSizeFutilityResult(plan, scenario, nMax, NULL, limit, target, minimum))
+    }
     rates <- plan$.design$informationRates
     .setSampleSizeFutilityInformation(plan, 1)
     unitBounds <- as.numeric(.getDirectedPlanFutilityBounds(plan))
@@ -154,7 +200,6 @@ NULL
     drift <- scenario$slope * sqrt(interimRates)
     invalid <- which(unitBounds > drift + 8 * .Machine$double.eps * abs(drift))
     useMultistageSearch <- length(rates) %in% 3:10 &&
-        (.isTrialDesignPlanMeans(plan) || .isTrialDesignPlanRates(plan)) &&
         (is.null(plan$.design$delayedInformation) || anyNA(plan$.design$delayedInformation))
     if (length(invalid) > 0L && length(rates) != 2L && !useMultistageSearch) {
         stopConflictingArguments("Futility exceeds the planning alternative ", alternative,
@@ -182,21 +227,25 @@ NULL
     } else {
         nMax <- .solveSampleSizeWithFutility(plan, scenario, initialN, limit, target)
     }
+    return(.getVerifiedSampleSizeFutilityResult(plan, scenario, nMax, intervals, limit, target))
+}
+
+.getVerifiedSampleSizeFutilityResult <- function(plan, scenario, nMax, intervals, limit, target, minimum = 1) {
     if (is.finite(nMax)) {
         .setSampleSizeFutilityCandidate(plan, nMax, scenario$functionName)
         # Hold this scenario's final stopping rule fixed under H0, H01, and H1.
-        theta <- scenario$slope + scenario$correction / sqrt(nMax)
-        power <- getPowerAndAverageSampleNumber(plan$.design, theta = c(0, theta / 2, theta), nMax = nMax)
+        theta <- .getSampleSizeFutilityDrift(plan, scenario, nMax, fractions = c(0, 0.5, 1))
+        power <- getPowerAndAverageSampleNumber(plan$.design, theta = theta, nMax = nMax)
         achieved <- power$overallReject[3L]
-        if (is.finite(achieved) && (abs(achieved - target) <= 1e-7 || (nMax == 1 && achieved >= target))) {
+        if (is.finite(achieved) && (abs(achieved - target) <= 1e-7 || (nMax == minimum && achieved >= target))) {
             return(list(nMax = nMax, intervals = intervals, maximum = limit$maximum, asn = power$averageSampleNumber, reject = power$rejectPerStage[, 3L],
                 futility = power$futilityPerStage[, 3L], bounds = as.numeric(plan$futilityBoundsZValueScale)))
         }
     } else {
         achieved <- NA_real_
     }
-    stopRuntimeIssue("Could not verify the sample size for alternative ", alternative, ".",
-        functionName = scenario$functionName, parameter = parameter, value = alternative,
+    stopRuntimeIssue("Could not verify the sample size for alternative ", scenario$alternative, ".",
+        functionName = scenario$functionName, parameter = scenario$parameter, value = scenario$alternative,
         constraint = "calculated power within tolerance of target power",
         context = list(maximumN = nMax, achievedPower = achieved, targetPower = target),
         diagnosticId = "futility.sample_size_power_verification")

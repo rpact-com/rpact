@@ -1024,7 +1024,7 @@ summary.FutilityBounds <- function(object, ...) {
 #' Conversion from or to \code{"treatmentEffect"} requires a trial design plan or a
 #' one-sided group sequential or inverse normal simulation for survival, rates, or means with normal approximation, because endpoint-specific
 #' planning parameters are needed. For conversion from \code{"effectEstimate"} to
-#' \code{"zValue"}, a survival sample size plan, a means or rates sample size plan with normal approximation, a supported simulation, or a means, rates, or survival power plan supplies cumulative Fisher information at
+#' \code{"zValue"}, a means or survival sample size plan, a rates sample size plan with normal approximation, a supported simulation, or a means, rates, or survival power plan supplies cumulative Fisher information at
 #' the requested interim stages when information is omitted.
 #' @inheritParams param_directionUpper
 #' @param theta Numeric. The assumed treatment effect under the alternative
@@ -1454,8 +1454,8 @@ getFutilityBounds <- function(
 
     usePlanInformation <- sourceScale == "effectEstimate" && targetScale == "zValue" &&
         (inherits(design, c("SimulationResultsMeans", "SimulationResultsRates", "SimulationResultsSurvival")) ||
-            (.isTrialDesignPlanSurvival(design) && design$.isSampleSizeObject()) ||
-            ((.isTrialDesignPlanMeans(design) || .isTrialDesignPlanRates(design)) && design$.isSampleSizeObject() && isTRUE(design$normalApproximation)) ||
+            ((.isTrialDesignPlanMeans(design) || .isTrialDesignPlanSurvival(design)) && design$.isSampleSizeObject()) ||
+            (.isTrialDesignPlanRates(design) && design$.isSampleSizeObject() && isTRUE(design$normalApproximation)) ||
             ((.isTrialDesignPlanMeans(design) || .isTrialDesignPlanRates(design) || .isTrialDesignPlanSurvival(design)) &&
                 design$.isPowerObject())) && missing(information) &&
         !any(c("information1", "information2") %in% names(list(...)))

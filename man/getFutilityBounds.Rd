@@ -48,7 +48,7 @@ design; these conversions require a supported one-sided two-stage design.
 Conversion from or to \code{"treatmentEffect"} requires a trial design plan or a
 one-sided group sequential or inverse normal simulation for survival, rates, or means with normal approximation, because endpoint-specific
 planning parameters are needed. For conversion from \code{"effectEstimate"} to
-\code{"zValue"}, a survival sample size plan, a means or rates sample size plan with normal approximation, a supported simulation, or a means, rates, or survival power plan supplies cumulative Fisher information at
+\code{"zValue"}, a means or survival sample size plan, a rates sample size plan with normal approximation, a supported simulation, or a means, rates, or survival power plan supplies cumulative Fisher information at
 the requested interim stages when information is omitted.}
 
 \item{directionUpper}{Logical. Specifies the direction of the alternative,

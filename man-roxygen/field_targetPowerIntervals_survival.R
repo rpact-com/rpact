@@ -18,5 +18,5 @@
 ## |
 
 #' Field description: event count intervals attaining target power
-#' @field targetPowerIntervals Data frame of continuous total event counts attaining the target power in a two-analysis survival plan. Generated when at least one alternative requires the nonmonotone search, otherwise NULL. Each row gives the one-based input scenario, alternative hazard ratio, lower and upper event counts, and the logical upperAtDesignLimit flag for a finite futility or enrollment limit. A scenario can have several rows. Equal endpoints denote a point within numerical power tolerance.
+#' @field targetPowerIntervals Data frame of continuous total event counts attaining the target power in a survival plan with two to ten analyses. Generated when at least one alternative requires the nonmonotone search, otherwise NULL. Each row gives the one-based input scenario, alternative hazard ratio, lower and upper event counts, and the logical upperAtDesignLimit flag for a finite futility or enrollment limit. A scenario can have several rows. Equal endpoints denote a point within numerical power tolerance.
 #' @keywords internal
