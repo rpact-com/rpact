@@ -24,9 +24,9 @@ NULL
 # clipping and efficacy mask as PowerAndAverageSampleNumberResult. unitBounds
 # comes from getFutilityBounds() at unit information size in this scenario.
 .getMultistageResidual <- function(x, curve) {
-    lower <- (curve$unitBounds - utils::head(curve$drift, -1L)) * x
+    lower <- utils::head(curve$lowerIntercept + curve$lowerSlope * x, -1L)
     lower[curve$disabled] <- C_FUTILITY_BOUNDS_DEFAULT
-    upper <- curve$critical - curve$drift * x
+    upper <- curve$upperIntercept - curve$drift * x
     probabilities <- .getGroupSequentialProbabilities(
         rbind(c(lower, C_FUTILITY_BOUNDS_DEFAULT), upper), curve$rates)
     return(sum((probabilities[3L, ] - probabilities[2L, ])[curve$efficacy]) - curve$target)
@@ -43,11 +43,11 @@ NULL
 # On a piece between clipping points, every quadrature node is affine in
 # sqrt(N). Determine the actual width and signed edge slopes of each panel.
 .getMultistageLocalPanels <- function(mid, curve) {
-    lowerSlope <- c(curve$unitBounds, 0) - curve$drift
+    lowerSlope <- curve$lowerSlope
     lowerSlope[c(curve$disabled, TRUE)] <- 0
-    lower <- lowerSlope * mid
+    lower <- curve$lowerIntercept + lowerSlope * mid
     lower[c(curve$disabled, TRUE)] <- C_FUTILITY_BOUNDS_DEFAULT
-    upper <- curve$critical - curve$drift * mid
+    upper <- curve$upperIntercept - curve$drift * mid
     upperSlope <- -curve$drift
     lowerClip <- C_FUTILITY_BOUNDS_DEFAULT
     upperClip <- C_UPPER_BOUNDS_DEFAULT
@@ -163,11 +163,10 @@ NULL
 
 .getMultistageBreaks <- function(curve, left, right) {
     clip <- c(C_FUTILITY_BOUNDS_DEFAULT, C_UPPER_BOUNDS_DEFAULT)
-    interimDrift <- utils::head(curve$drift, -1L)
     breaks <- C_FUTILITY_BOUNDS_DEFAULT / curve$unitBounds
     for (boundary in clip) {
-        breaks <- c(breaks, (curve$critical - boundary) / curve$drift,
-            boundary / (curve$unitBounds - interimDrift))
+        breaks <- c(breaks, (curve$upperIntercept - boundary) / curve$drift,
+            utils::head((boundary - curve$lowerIntercept) / curve$lowerSlope, -1L))
     }
     return(sort(unique(c(left, breaks[is.finite(breaks) & breaks > left & breaks < right], right))))
 }
@@ -184,8 +183,14 @@ NULL
     ends <- c(1L, length(nodes))
     transform[ends, ] <- transform[ends, ] / 2
     transform[, ends] <- transform[, ends] / 2
+    # In centered Z coordinates the rate variance correction shifts each
+    # active boundary by a stage-specific constant. The disabled-bound test
+    # and the admissible design limit still use the uncentered unit bounds.
+    drift <- scenario$slope * sqrt(rates)
+    offset <- scenario$correction * sqrt(rates)
     curve <- c(scenario, list(rates = rates, unitBounds = unitBounds, target = target,
-        critical = .getCriticalValues(plan$.design), drift = scenario$slope * sqrt(rates),
+        upperIntercept = .getCriticalValues(plan$.design) - offset, drift = drift,
+        lowerIntercept = -offset, lowerSlope = c(unitBounds, 0) - drift,
         efficacy = .getNoEarlyEfficacyZeroCorrectedValues(plan$.design, rep(1, length(rates))) == 1,
         nodes = nodes, degrees = degrees, transform = transform,
         rho = sqrt(c(0, utils::head(rates, -1L)) / rates),
