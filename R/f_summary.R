@@ -929,6 +929,13 @@ NULL
         }
     }
 
+    if (designPlan$isGeneratedParameter("targetPowerIntervals")) {
+        summaryFactory$addParameter(designPlan, parameterName = "targetPowerIntervals",
+            parameterCaption = .getParameterCaption("targetPowerIntervals", designPlan),
+            values = .formatTargetPowerIntervals(designPlan$targetPowerIntervals),
+            transpose = TRUE, lastStage = design$kMax)
+    }
+
     if (simulationEnabled && (multiArmEnabled || enrichmentEnabled || countDataEnabled)) {
         if (!is.null(designPlan[["expectedNumberOfSubjects"]]) &&
                 designPlan$isGeneratedParameter("expectedNumberOfSubjects")) {

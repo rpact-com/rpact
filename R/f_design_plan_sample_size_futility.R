@@ -82,6 +82,15 @@ NULL
 }
 
 .stopUnreachableSampleSizePower <- function(plan, scenario, limit, target, power) {
+    if (isTRUE(limit$enrollmentLimited)) {
+        stopConflictingArguments("Target power ", target, " cannot be reached for hazard ratio ",
+            scenario$alternative, " within the attainable number of events for the specified enrollment.",
+            functionName = scenario$functionName, parameter = "maxNumberOfSubjects", value = plan$nFixed[1L],
+            relatedParameter = scenario$parameter, relatedValue = scenario$alternative,
+            constraint = "target power attainable within the enrollment-limited event count",
+            context = list(maximumEvents = limit$maximum, targetPower = target, achievedPower = power),
+            diagnosticId = "futility.sample_size_target_unreachable")
+    }
     stopConflictingArguments("Target power ", target, " cannot be reached for alternative ", scenario$alternative,
         " within the continuation region at stage ", limit$stage, ".",
         functionName = scenario$functionName, parameter = "futilityBounds", value = plan$.design$futilityBounds,
@@ -118,7 +127,7 @@ NULL
     return(exp(root))
 }
 
-.getSampleSizeFutilityScenario <- function(plan, alternative, initialN, parameter, functionName) {
+.getSampleSizeFutilityScenario <- function(plan, alternative, initialN, parameter, functionName, maximum = Inf) {
     plan[[parameter]] <- alternative
     rates <- plan$.design$informationRates
     .setSampleSizeFutilityInformation(plan, 1)
@@ -144,7 +153,9 @@ NULL
     # Compare in the rejection direction; disabled stages already have the default negative boundary.
     drift <- scenario$slope * sqrt(interimRates)
     invalid <- which(unitBounds > drift + 8 * .Machine$double.eps * abs(drift))
-    if (length(invalid) > 0L) {
+    threeLookMeans <- .isTrialDesignPlanMeans(plan) && length(rates) == 3L &&
+        (is.null(plan$.design$delayedInformation) || anyNA(plan$.design$delayedInformation))
+    if (length(invalid) > 0L && length(rates) != 2L && !threeLookMeans) {
         stopConflictingArguments("Futility exceeds the planning alternative ", alternative,
             " at stage ", invalid[1L], "; monotone sample size planning is required.",
             functionName = scenario$functionName, parameter = "futilityBounds", value = plan$.design$futilityBounds,
@@ -155,7 +166,21 @@ NULL
 
     target <- 1 - plan$getBeta()
     limit <- .getSampleSizeFutilityLimit(plan, unitBounds)
-    nMax <- .solveSampleSizeWithFutility(plan, scenario, initialN, limit, target)
+    if (maximum < limit$maximum) {
+        limit$maximum <- maximum
+        limit$enrollmentLimited <- TRUE
+    }
+    intervals <- NULL
+    if (length(invalid) > 0L) {
+        if (threeLookMeans) {
+            intervals <- .getMultistageTargetIntervals(plan, scenario, unitBounds, limit, target)
+        } else {
+            intervals <- .getTwoStageTargetIntervals(plan, scenario, unitBounds[1L], limit, target)
+        }
+        nMax <- intervals$lower[1L]
+    } else {
+        nMax <- .solveSampleSizeWithFutility(plan, scenario, initialN, limit, target)
+    }
     if (is.finite(nMax)) {
         .setSampleSizeFutilityCandidate(plan, nMax, scenario$functionName)
         # Hold this scenario's final stopping rule fixed under H0, H01, and H1.
@@ -163,7 +188,7 @@ NULL
         power <- getPowerAndAverageSampleNumber(plan$.design, theta = c(0, theta / 2, theta), nMax = nMax)
         achieved <- power$overallReject[3L]
         if (is.finite(achieved) && (abs(achieved - target) <= 1e-7 || (nMax == 1 && achieved >= target))) {
-            return(list(nMax = nMax, asn = power$averageSampleNumber, reject = power$rejectPerStage[, 3L],
+            return(list(nMax = nMax, intervals = intervals, maximum = limit$maximum, asn = power$averageSampleNumber, reject = power$rejectPerStage[, 3L],
                 futility = power$futilityPerStage[, 3L], bounds = as.numeric(plan$futilityBoundsZValueScale)))
         }
     } else {
@@ -176,25 +201,33 @@ NULL
         diagnosticId = "futility.sample_size_power_verification")
 }
 
-.getSampleSizeFutilityScenarios <- function(plan, parameter, initialN, functionName) {
+.getSampleSizeFutilityScenarios <- function(plan, parameter, initialN, functionName, maximum = Inf) {
     candidate <- plan$clone(deep = TRUE)
     candidate$.design <- plan$.design$clone(deep = TRUE)
     scenarios <- Map(.getSampleSizeFutilityScenario, alternative = plan[[parameter]],
-        initialN = initialN, MoreArgs = list(plan = candidate, parameter = parameter, functionName = functionName))
+        initialN = initialN, maximum = maximum, MoreArgs = list(plan = candidate, parameter = parameter, functionName = functionName))
     plan$futilityBoundsZValueScale <- do.call(cbind, lapply(scenarios, "[[", "bounds"))
     plan$futilityBoundsPValueScale <- stats::pnorm(-plan$futilityBoundsZValueScale)
     plan$.setParameterType("futilityBoundsZValueScale", C_PARAM_GENERATED)
     plan$.setParameterType("futilityBoundsPValueScale", C_PARAM_GENERATED)
 
+    if (any(vapply(scenarios, .hasSampleSizeTargetIntervals, logical(1L)))) {
+        rows <- Map(.getScenarioTargetIntervals, scenarios, seq_along(scenarios), plan[[parameter]])
+        plan$targetPowerIntervals <- do.call(rbind, rows)
+        plan$.setParameterType("targetPowerIntervals", C_PARAM_GENERATED)
+    }
     return(scenarios)
 }
 
 .getSampleSizeWithPlannedFutility <- function(plan, fixed) {
     if (.isTrialDesignPlanRates(plan)) {
-        scenarios <- .getSampleSizeFutilityScenarios(plan, "pi1", fixed$nFixed, "getSampleSizeRates")
+        parameter <- "pi1"
+        functionName <- "getSampleSizeRates"
     } else {
-        scenarios <- .getSampleSizeFutilityScenarios(plan, "alternative", fixed$nFixed, "getSampleSizeMeans")
+        parameter <- "alternative"
+        functionName <- "getSampleSizeMeans"
     }
+    scenarios <- .getSampleSizeFutilityScenarios(plan, parameter, fixed$nFixed, functionName)
     nMax <- vapply(scenarios, "[[", numeric(1L), "nMax")
     asn <- do.call(cbind, lapply(scenarios, "[[", "asn"))
     rates <- plan$.design$informationRates
@@ -209,4 +242,20 @@ NULL
         result$numberOfSubjects2 <- .getNumberOfSubjects2(subjects, plan$allocationRatioPlanned)
     }
     return(result)
+}
+
+.hasSampleSizeTargetIntervals <- function(scenario) {
+    return(!is.null(scenario$intervals))
+}
+
+.getScenarioTargetIntervals <- function(scenario, index, alternative) {
+    intervals <- scenario$intervals
+    if (is.null(intervals)) {
+        # Use the same interior rounding as the search so that feeding the
+        # reported design limit back into a power plan remains admissible.
+        upper <- max(scenario$nMax, scenario$maximum * (1 - 16 * .Machine$double.eps))
+        intervals <- data.frame(lower = scenario$nMax, upper = upper,
+            upperAtDesignLimit = is.finite(scenario$maximum))
+    }
+    return(data.frame(scenario = index, alternative = alternative, intervals))
 }

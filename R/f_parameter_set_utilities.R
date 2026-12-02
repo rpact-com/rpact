@@ -130,6 +130,11 @@ NULL
                 ))
             }
 
+            if (parameterName == "targetPowerIntervals" && is.data.frame(paramValue)) {
+                labels <- paste0("Alternative ", unique(paramValue$scenario), " ", .formatTargetPowerIntervals(paramValue))
+                return(list(paramName = parameterName, paramValue = paramValue,
+                    paramValueFormatted = paste(labels, collapse = " / "), type = "vector"))
+            }
             if (is.list(paramValue)) {
                 resultList <- list()
                 for (listParamName in names(paramValue)) {

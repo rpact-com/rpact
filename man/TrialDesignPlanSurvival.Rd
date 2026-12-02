@@ -149,6 +149,8 @@ not applicable. Their values remain accessible directly or with
 \item{\code{futilityBoundsPValueScale}}{The futility bounds for each stage of the trial on the p-value scale. Is a numeric matrix.}
 
 \item{\code{futilityBoundsZValueScale}}{Operative interim Z boundaries in the direction of rejection, calculated from planned Fisher information. A matrix with one row per interim analysis and one column shared by all alternatives in a power calculation or simulation. In a sample size plan, each column corresponds to the sample size (means) or event count (survival) determined for that alternative, in input order. NULL for bounds determined in the design.}
+
+\item{\code{targetPowerIntervals}}{Data frame of continuous total event counts attaining the target power in a two-analysis survival plan. Generated when at least one alternative requires the nonmonotone search, otherwise NULL. Each row gives the one-based input scenario, alternative hazard ratio, lower and upper event counts, and the logical upperAtDesignLimit flag for a finite futility or enrollment limit. A scenario can have several rows. Equal endpoints denote a point within numerical power tolerance.}
 }}
 
 \keyword{internal}

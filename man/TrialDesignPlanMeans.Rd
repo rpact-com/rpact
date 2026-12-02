@@ -88,6 +88,8 @@ with suitable arguments to create a design plan for a dataset of means.
 \item{\code{futilityBoundsPValueScale}}{The futility bounds for each stage of the trial on the p-value scale. Is a numeric matrix.}
 
 \item{\code{futilityBoundsZValueScale}}{Operative interim Z boundaries in the direction of rejection, calculated from planned Fisher information. A matrix with one row per interim analysis and one column shared by all alternatives in a power calculation or simulation. In a sample size plan, each column corresponds to the sample size (means) or event count (survival) determined for that alternative, in input order. NULL for bounds determined in the design.}
+
+\item{\code{targetPowerIntervals}}{Data frame of continuous total sample sizes attaining the target power in a means plan with two or three analyses or a rates plan with two analyses. Generated when at least one alternative requires the nonmonotone search, otherwise NULL. Each row gives the one-based input scenario, alternative (pi1 for rates), lower and upper sample sizes, and the logical upperAtDesignLimit flag for a finite admissibility limit. A scenario can have several rows. Equal endpoints denote a point within numerical power tolerance.}
 }}
 
 \keyword{internal}

@@ -239,7 +239,8 @@ C_PARAMETER_NAMES <- createDictionary("C_PARAMETER_NAMES", list(
     futilityBoundsEffectScaleDelayedInformation = "Lower bounds of continuation (treatment effect scale)",
     futilityBoundsEffectScaleLower = "Lower futility bounds (treatment effect scale)",
     futilityBoundsEffectScaleUpper = "Upper futility bounds (treatment effect scale)",
-    futilityBoundsZValueScale = "Planned futility bounds (Z scale)",
+    targetPowerIntervals = "Sample size intervals attaining target power",
+    futilityBoundsZValueScale = "Futility bounds (Z scale)",
     futilityBoundsPValueScale = "Futility bounds (one-sided p-value scale)",
     futilityBoundsPValueScaleDelayedInformation = "Lower bounds of continuation (one-sided p-value scale)",
     analysisTime = "Analysis time",
@@ -492,6 +493,10 @@ C_PARAMETER_NAMES_PLOT_SETTINGS <- createDictionary("C_PARAMETER_NAMES_PLOT_SETT
         if (length(bindingFutilityValues) > 1) {
             return(paste0("Futility bound", pluralExt))
         }
+    }
+
+    if (identical(parameterName, "targetPowerIntervals") && inherits(obj, "TrialDesignPlanSurvival")) {
+        return("Event count intervals attaining target power")
     }
 
     if (identical(parameterName, "eventsPerStage") &&

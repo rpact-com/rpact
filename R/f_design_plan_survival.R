@@ -657,13 +657,13 @@ NULL
     return(theta)
 }
 
-.calculateSampleSizeSurvival <- function(designPlan) {
+.calculateSampleSizeSurvival <- function(designPlan, limitEventsByEnrollment = FALSE) {
     # Fixed
     designPlan <- .getSampleSizeFixedSurvival(designPlan)
 
     # Sequential
     if (designPlan$.design$kMax > 1) {
-        eventPlan <- .getSequentialSurvivalEventPlan(designPlan)
+        eventPlan <- .getSequentialSurvivalEventPlan(designPlan, limitEventsByEnrollment)
         designPlan <- .getSampleSizeSequentialSurvival(designPlan, eventPlan)
     }
 
@@ -803,7 +803,8 @@ NULL
         dropoutRate2 = dropoutRate1,
         dropoutTime = NA_real_,
         hazardRatio = NA_real_,
-        userFunctionCallEnabled = TRUE) {
+        userFunctionCallEnabled = TRUE,
+        limitEventsByEnrollment = FALSE) {
     designPlan <- .createDesignPlanSurvival(
         objectType = "sampleSize",
         design = design,
@@ -832,7 +833,7 @@ NULL
         hazardRatio = hazardRatio,
         userFunctionCallEnabled = userFunctionCallEnabled
     )
-    return(.calculateSampleSizeSurvival(designPlan))
+    return(.calculateSampleSizeSurvival(designPlan, limitEventsByEnrollment))
 }
 
 .createDesignPlanSurvival <- function(
@@ -1488,10 +1489,32 @@ NULL
     return(designPlan)
 }
 
-.getSequentialSurvivalEventPlan <- function(plan) {
+# For fixed enrollment, even unlimited follow-up yields fewer events when
+# subjects can drop out. Apply this bound only when enrollment is fixed by the inputs:
+# temporary enrollment values used to solve for accrual are not constraints.
+.getSurvivalEventLimits <- function(plan) {
+    phi <- -log1p(-c(plan$dropoutRate1, plan$dropoutRate2)) / plan$dropoutTime
+    maximum <- numeric(length(plan$hazardRatio))
+    for (i in seq_along(maximum)) {
+        lambda1 <- .getLambda(groupNumber = 1, lambda2 = plan$lambda2, lambda1 = NA_real_,
+            hazardRatio = plan$hazardRatio[i], kappa = plan$kappa)
+        dropout <- c(.getDropoutIncidence(Inf, lambda1, plan$piecewiseSurvivalTime, phi[1L]),
+            .getDropoutIncidence(Inf, plan$lambda2, plan$piecewiseSurvivalTime, phi[2L]))
+        probability <- .getEventProbabilitiesOverall(1 - dropout, plan$allocationRatioPlanned)
+        maximum[i] <- plan$nFixed[i] * probability
+    }
+    return(maximum)
+}
+
+.getSequentialSurvivalEventPlan <- function(plan, limitEventsByEnrollment = FALSE) {
     if (.isPlanDependentFutilityDesign(plan$.design)) {
         .setDirectionUpperDesignPlan(plan)
-        scenarios <- .getSampleSizeFutilityScenarios(plan, "hazardRatio", plan$eventsFixed, "getSampleSizeSurvival")
+        maximumEvents <- Inf
+        if (limitEventsByEnrollment && plan$.design$kMax == 2L && isTRUE(plan$.calculateFollowUpTime)) {
+            maximumEvents <- .getSurvivalEventLimits(plan)
+        }
+        scenarios <- .getSampleSizeFutilityScenarios(plan, "hazardRatio", plan$eventsFixed,
+            "getSampleSizeSurvival", maximumEvents)
         return(list(
             informationRates = plan$.design$informationRates,
             events = vapply(scenarios, "[[", numeric(1L), "nMax"),
@@ -2288,7 +2311,10 @@ getNumberOfSubjects <- function(
 #' necessary number of subjects for testing the hazard ratio in a survival design.
 #' With one-sided, non-binding futility on the \code{treatmentEffect} or \code{effectEstimate}
 #' scale, the required number of events is solved separately for each alternative hazard ratio.
-#' This requires a monotone rule and a fixed positive allocation ratio. Each column of
+#' With two analyses a nonmonotone rule returns the smallest admissible continuous event count
+#' per hazard ratio and all intervals attaining target power in \code{targetPowerIntervals}.
+#' A fixed enrollment limits the attainable events after dropout. With more than two analyses
+#' the rule must be monotone. A fixed positive allocation ratio is required. Each column of
 #' \code{futilityBoundsZValueScale} contains the interim Z limits at the event counts for that alternative.
 #' It also calculates the time when the required events are expected under the given
 #' assumptions (exponentially, piecewise exponentially, or Weibull distributed survival times
@@ -2816,7 +2842,8 @@ getSampleSizeSurvival <- function(
         dropoutRate1 = dropoutRate1,
         dropoutRate2 = dropoutRate2,
         dropoutTime = dropoutTime,
-        hazardRatio = hazardRatio
+        hazardRatio = hazardRatio,
+        limitEventsByEnrollment = TRUE
     ))
 }
 

@@ -941,6 +941,7 @@ ParameterSet <- R6::R6Class("ParameterSet",
     }
 
     parameterNames <- parameterNames[!(parameterNames %in% c(
+        "targetPowerIntervals", # rows describe intervals within planning scenarios
         "accrualTime",
         "accrualIntensity",
         "accrualIntensityRelative",
@@ -1011,6 +1012,10 @@ ParameterSet <- R6::R6Class("ParameterSet",
 
     if (is.function(parameterValues)) {
         return(NULL)
+    }
+
+    if (parameterName == "targetPowerIntervals") {
+        return(rep(.formatTargetPowerIntervals(parameterValues), numberOfStages))
     }
 
     if (is.array(parameterValues) && !is.matrix(parameterValues)) {

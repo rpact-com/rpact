@@ -106,7 +106,9 @@ For the two-sample case, the calculation here is performed at fixed pi2 as given
 in the function.
 With normal approximation and one-sided, non-binding futility on the \code{treatmentEffect}
 or \code{effectEstimate} scale, the sample size is solved separately for each \code{pi1}.
-The calculation requires a monotone rule and, for two groups, a fixed positive allocation ratio.
+With two analyses, a nonmonotone rule returns the smallest admissible continuous total sample size
+for each rate and all intervals attaining target power in \code{targetPowerIntervals}.
+With more analyses the rule must be monotone. Two groups require a fixed positive allocation ratio.
 Columns of \code{futilityBoundsZValueScale} contain the interim Z limits at the corresponding sample sizes.
 }
 \section{How to get help for generic functions}{

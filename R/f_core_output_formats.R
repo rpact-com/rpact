@@ -1425,3 +1425,13 @@ getOutputFormat <- function(
         object$.cat(line, "\n", consoleOutputEnabled = consoleOutputEnabled)
     }
 }
+
+.formatTargetPowerIntervals <- function(intervals) {
+    bounds <- paste0("[", format(signif(intervals$lower, 9L), trim = TRUE), ", ",
+        format(signif(intervals$upper, 9L), trim = TRUE), "]")
+    bounds[intervals$upperAtDesignLimit] <- paste(bounds[intervals$upperAtDesignLimit], "(design limit)")
+    contacts <- intervals$lower == intervals$upper
+    bounds[contacts] <- paste(bounds[contacts], "(point within power tolerance)")
+    byScenario <- split(bounds, factor(intervals$scenario, levels = unique(intervals$scenario)))
+    return(unname(vapply(byScenario, paste, character(1L), collapse = " or ")))
+}

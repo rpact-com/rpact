@@ -100,8 +100,13 @@ Critical bounds and stopping for futility bounds are provided at the effect scal
 With normal approximation, one-sided designs with manual, non-binding futility
 can specify limits on the treatment-effect or null-centered effect-estimate scale.
 For each alternative, the calculation finds the continuous maximum sample size
-attaining the design power (minimum 1). The active limits in the direction
-of rejection must not exceed the planning effect. Two groups require a fixed
+attaining the design power (minimum 1). With two or three analyses, if an active limit
+exceeds the planning effect in the rejection direction, the plan reports the smallest
+admissible total sample size and all target-power intervals for each alternative in
+\code{targetPowerIntervals}. Endpoints are continuous. Power within \code{1e-10}
+of the target at an extremum is treated as a contact. Rounding a sample size
+can take it outside the interval. With four or more analyses the active limits
+must not exceed the planning effect in the rejection direction. Two groups require a fixed
 positive allocation ratio. Each column of \code{futilityBoundsZValueScale}
 corresponds to one alternative, in input order. Expected sample sizes under
 the null, intermediate and alternative effects use the same stopping rule.
