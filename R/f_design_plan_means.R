@@ -632,6 +632,13 @@ NULL
 #' The first active analysis must have positive residual degrees of freedom and,
 #' with two groups, at least one planned subject per group. If this lower sample
 #' size limit already attains the target, the plan returns the admissible limit.
+#' Without delayed information, one-sample and pooled two-sample t plans
+#' with two to ten analyses also support positive
+#' directed futility effects, optionally combined with
+#' zero limits. The plan returns the smallest admissible sample size and the
+#' continuous target-power intervals. Crossing brackets are resolved to a relative
+#' sample size width of at most \code{1e-7}. A numerical resolution error is reported
+#' when the search cannot separate crossings (for example near a tangency).
 #'
 #' @template return_object_trial_design_plan
 #' @template how_to_get_help_for_generics
@@ -689,8 +696,8 @@ getSampleSizeMeans <- function(
     )
 
     if (.isPlanDependentFutilityDesign(design)) {
-        .assertSampleSizeFutilitySupported(designPlan, "getSampleSizeMeans")
         .setDirectionUpperDesignPlan(designPlan)
+        .assertSampleSizeFutilitySupported(designPlan, "getSampleSizeMeans")
     }
     return(.calculateSampleSizeMeansAndRates(designPlan))
 }

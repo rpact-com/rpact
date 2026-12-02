@@ -30,19 +30,16 @@ NULL
     if (.isTrialDesignPlanMeans(plan) && !plan$normalApproximation) {
         .assertMeansTFutilityModel(plan, functionName)
         design <- plan$.design
-        active <- is.na(design$futilityStops) | design$futilityStops
-        nullBound <- if (design$futilityBoundsScale == "treatmentEffect") {
-            plan$thetaH0
-        } else {
-            0
-        }
-        if (any(design$futilityBounds[active] != nullBound)) {
-            stopConflictingArguments("Nonzero directed futility bounds require a plan with normalApproximation = TRUE.",
+        bounds <- .getMeansTDirectedEffects(plan)
+        if (any(bounds != 0) && (!design$kMax %in% 2:10 ||
+                any(bounds < 0) || (!is.null(design$delayedInformation) && !anyNA(design$delayedInformation)))) {
+            stopConflictingArguments("Nonzero directed futility bounds require a plan with nonnegative directed bounds and no delayed information, ",
+                "with two to ten analyses.",
                 functionName = functionName, parameter = "futilityBounds", value = design$futilityBounds,
                 relatedParameter = "normalApproximation", relatedValue = plan$normalApproximation,
-                constraint = "every active futility bound equals the null on its input scale",
-                context = list(scale = design$futilityBoundsScale, nullBound = nullBound),
-                diagnosticId = "futility.means_t_null_bounds_required")
+                constraint = "supported t plan for positive directed futility",
+                context = list(groups = plan$groups, kMax = design$kMax, directedEffects = bounds),
+                diagnosticId = "futility.means_t_positive_bounds_scope")
         }
     }
     if (plan$groups == 2L && plan$allocationRatioPlanned == 0) {
@@ -167,11 +164,13 @@ NULL
 .getSampleSizeFutilityScenario <- function(plan, alternative, initialN, parameter, functionName, maximum = Inf) {
     plan[[parameter]] <- alternative
     if (.isTrialDesignPlanMeans(plan) && !plan$normalApproximation) {
-        # Null boundaries are invariant in N. Only the t-adjusted drift changes.
         minimum <- .getMinimumMeansTSampleSize(plan)
         scenario <- list(alternative = alternative, parameter = parameter, functionName = functionName)
         limit <- list(maximum = Inf)
         target <- 1 - plan$getBeta()
+        if (any(.getMeansTDirectedEffects(plan) > 0)) {
+            return(.getMeansTIntervalPlan(plan, scenario, minimum, target))
+        }
         nMax <- .solveSampleSizeWithFutility(plan, scenario, initialN, limit, target, minimum)
         return(.getVerifiedSampleSizeFutilityResult(plan, scenario, nMax, NULL, limit, target, minimum))
     }
