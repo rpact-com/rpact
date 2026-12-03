@@ -146,8 +146,7 @@ NULL
 }
 
 .getMinimumMeansTSampleSize <- function(plan) {
-    stage <- .getFirstMeansTAnalysis(plan$.design)
-    rate <- plan$.design$informationRates[stage]
+    rate <- .getLimitingMeansTAnalysis(plan)$rate
     # The residual degrees of freedom have an open lower bound.
     minimum <- plan$groups * (1 + 16 * .Machine$double.eps) / rate
     if (plan$groups == 2L) {

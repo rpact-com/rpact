@@ -741,6 +741,10 @@ summary.FutilityBounds <- function(object, ...) {
 }
 
 .assertFutilityConversionPlan <- function(designPlan) {
+    if (inherits(designPlan, "SimulationResultsMeans") && isFALSE(designPlan$normalApproximation)) {
+        .assertMeansTSimulationFutilitySupported(designPlan, "getFutilityBounds")
+        return(invisible(TRUE))
+    }
     if ((inherits(designPlan, c("SimulationResultsRates", "SimulationResultsSurvival")) ||
             (inherits(designPlan, "SimulationResultsMeans") && isTRUE(designPlan$normalApproximation))) &&
             .isTrialDesignInverseNormalOrGroupSequential(designPlan$.design)) {
@@ -753,7 +757,8 @@ summary.FutilityBounds <- function(object, ...) {
         designPlan,
         stages = NULL,
         zValues = NULL,
-        fisherInformation = NULL) {
+        fisherInformation = NULL,
+        treatmentEffectConversion = NULL) {
     .assertFutilityConversionPlan(designPlan)
     design <- designPlan$.design
     if (is.null(stages)) {
@@ -782,7 +787,8 @@ summary.FutilityBounds <- function(object, ...) {
         designPlan,
         stages = stages,
         zValues = zValues,
-        fisherInformation = fisherInformation
+        fisherInformation = fisherInformation,
+        treatmentEffectConversion = treatmentEffectConversion
     ), 8L)
     nSituations <- ncol(result)
     situations <- .getFisherInformationSituationLabels(designPlan, nSituations)
@@ -807,12 +813,13 @@ summary.FutilityBounds <- function(object, ...) {
     result <- .addFutilityBoundParameterTypes(result, args)
     attr(result, "stage") <- stages
     attr(result, "situations") <- situations
+    attr(result, "treatmentEffectConversion") <- treatmentEffectConversion
     attr(result, "designPlan") <- designPlan
     if (!is.null(fisherInformation)) {
         attr(result, "informationType") <- fisherInformation$type
     }
     attr(result, "conversionDescription") <-
-        .getFutilityBoundsTreatmentEffectConversionDescription(designPlan)
+        .getFutilityBoundsTreatmentEffectConversionDescription(designPlan, treatmentEffectConversion = treatmentEffectConversion)
     return(result)
 }
 
@@ -1022,8 +1029,11 @@ summary.FutilityBounds <- function(object, ...) {
 #' involves conditional or predictive power in a group sequential or Fisher
 #' design; these conversions require a supported one-sided two-stage design.
 #' Conversion from or to \code{"treatmentEffect"} requires a trial design plan or a
-#' one-sided group sequential or inverse normal simulation for survival, rates, or means with normal approximation, because endpoint-specific
-#' planning parameters are needed. For conversion from \code{"effectEstimate"} to
+#' supported one-sided simulation with endpoint-specific planning parameters.
+#' Group sequential and inverse normal simulations are supported for survival, rates,
+#' and means with normal approximation. For means with unknown variance, group sequential and inverse normal
+#' simulations support fixed sample sizes for one-sample, pooled two-sample and Welch tests
+#' with fixed allocation. For conversion from \code{"effectEstimate"} to
 #' \code{"zValue"}, a means or survival sample size plan, a rates sample size plan with normal approximation, a supported simulation, or a means, rates, or survival power plan supplies cumulative Fisher information at
 #' the requested interim stages when information is omitted.
 #' @inheritParams param_directionUpper
@@ -1045,6 +1055,9 @@ summary.FutilityBounds <- function(object, ...) {
 #'   \code{FutilityBounds} or \code{FisherInformation} objects. If omitted
 #'   otherwise, all interim stages are used. This argument also selects interim
 #'   stages for \code{"effectEstimate"} to \code{"zValue"} conversion using a supported means, rates, or survival sample size plan, simulation, or power plan.
+#' @param treatmentEffectConversion Optional override of the inverse normal design setting for
+#'   unknown-variance means. See \code{\link{getDesignInverseNormal}} for the cumulative
+#'   (default) and stagewise transformations. An override applies only to this conversion.
 #' @param naAllowed Logical. Indicates if \code{NA} \code{sourceValue} are permitted. Default is \code{FALSE}.
 #' @inheritParams param_three_dots
 #'
@@ -1380,7 +1393,11 @@ getFutilityBounds <- function(
         theta = NA_real_,
         information = NA_real_,
         stage = NA_integer_,
-        naAllowed = FALSE) {
+        naAllowed = FALSE,
+        treatmentEffectConversion = NULL) {
+    if (!is.null(treatmentEffectConversion)) {
+        treatmentEffectConversion <- match.arg(treatmentEffectConversion, c("cumulative", "stagewise"))
+    }
     sourceScaleMissing <- missing(sourceScale)
     sourceScale <- match.arg(sourceScale)
     targetScale <- match.arg(targetScale)
@@ -1396,7 +1413,7 @@ getFutilityBounds <- function(
     if (is(sourceValue, "TrialDesignPlan") || is(sourceValue, "SimulationResults")) {
         if (targetScale == "treatmentEffect") {
             return(.getFutilityBoundsOnTreatmentEffectScale(
-                designPlan = sourceValue
+                designPlan = sourceValue, treatmentEffectConversion = treatmentEffectConversion
             ))
         }
         requiredInformationType <- .getRequiredFutilityBoundsInformationType(
@@ -1423,7 +1440,7 @@ getFutilityBounds <- function(
             return(.getFutilityBoundsOnTreatmentEffectScale(
                 designPlan = sourceValue$.getDesignPlan(),
                 stages = sourceValue$stage,
-                fisherInformation = sourceValue
+                fisherInformation = sourceValue, treatmentEffectConversion = treatmentEffectConversion
             ))
         }
         return(.getFutilityBoundsFromFisherInformation(
@@ -1438,6 +1455,9 @@ getFutilityBounds <- function(
     sourceDesignPlan <- NULL
     sourceStages <- NULL
     if (is(sourceValue, "FutilityBounds")) {
+        if (is.null(treatmentEffectConversion)) {
+            treatmentEffectConversion <- attr(sourceValue, "treatmentEffectConversion", exact = TRUE)
+        }
         sourceDesignPlan <- attr(sourceValue, "designPlan", exact = TRUE)
         sourceStages <- attr(sourceValue, "stage", exact = TRUE)
         if (sourceScaleMissing) {
@@ -1526,7 +1546,7 @@ getFutilityBounds <- function(
             return(.getFutilityBoundsOnTreatmentEffectScale(
                 designPlan = sourceDesignPlan,
                 stages = stage,
-                zValues = zValues
+                zValues = zValues, treatmentEffectConversion = treatmentEffectConversion
             ))
         }
 
@@ -1540,7 +1560,8 @@ getFutilityBounds <- function(
             )
         } else {
             .getFutilityBoundsTreatmentEffectScaleToZValue(
-                sourceDesignPlan, treatmentEffects = sourceValue, stages = stage
+                sourceDesignPlan, treatmentEffects = sourceValue, stages = stage,
+                treatmentEffectConversion = treatmentEffectConversion
             )
         }
         result <- if (targetScale == "zValue") {
@@ -1579,13 +1600,14 @@ getFutilityBounds <- function(
         result <- .addFutilityBoundParameterTypes(result, args)
         attr(result, "stage") <- stage
         attr(result, "situations") <- situations
+        attr(result, "treatmentEffectConversion") <- treatmentEffectConversion
         attr(result, "designPlan") <- sourceDesignPlan
         informationType <- .getRequiredFutilityBoundsInformationType(sourceScale, targetScale)
         if (is.null(informationType)) {
             attr(result, "conversionDescription") <-
                 .getFutilityBoundsTreatmentEffectConversionDescription(
                     sourceDesignPlan,
-                    direction = "fromTreatmentEffect"
+                    direction = "fromTreatmentEffect", treatmentEffectConversion = treatmentEffectConversion
                 )
         } else {
             attr(result, "informationType") <- informationType
@@ -2038,9 +2060,10 @@ getFutilityBounds <- function(
     nTotal <- .getNumberOfSubjects(designPlan, stage)
     stDev <- designPlan$stDev
 
-    if (inherits(designPlan, "SimulationResultsMeans") && isTRUE(designPlan$normalApproximation) &&
+    if (inherits(designPlan, "SimulationResultsMeans") &&
             (.isTrialDesignInverseNormal(designPlan$.design) ||
-                (.isTrialDesignGroupSequential(designPlan$.design) && length(designPlan$allocationRatioPlanned) > 1L))) {
+                (isTRUE(designPlan$normalApproximation) && .isTrialDesignGroupSequential(designPlan$.design) &&
+                    length(designPlan$allocationRatioPlanned) > 1L))) {
         # The simulated Z statistic combines independent stage statistics with normalized weights.
         subjects <- diff(c(0, designPlan$plannedSubjects))
         if (designPlan$groups == 1L) {
@@ -3029,7 +3052,8 @@ getFisherInformation <- function(
         boundary = c("directed", "upper", "lower"),
         futilityBounds = NULL,
         stages = NULL,
-        fisherInformation = NULL) {
+        fisherInformation = NULL,
+        treatmentEffectConversion = NULL) {
     .assertFutilityConversionPlan(designPlan)
     boundary <- match.arg(boundary)
 
@@ -3119,9 +3143,23 @@ getFisherInformation <- function(
         stageInformation <- (informationRates / design$informationRates[1]) %*% t(informationStage1)
     }
 
+    if (inherits(designPlan, "SimulationResultsMeans") && isFALSE(designPlan$normalApproximation) &&
+            .isTrialDesignInverseNormal(designPlan$.design)) {
+        stageInformation <- matrix(.getMeansInformationAtSize(designPlan, designPlan$plannedSubjects[stages]), ncol = 1L)
+    }
     standardizedFutilityBounds <- matrix(futilityBounds, nrow = nStages, ncol = nParameters)
-    if (.isTrialDesignPlanMeans(designPlan) && !designPlan$normalApproximation) {
-        degreesOfFreedom <- matrix(.getMeansTBoundaryDegreesOfFreedom(designPlan, informationRates),
+    if (identical(boundary, "directed")) {
+        directionUpper <- .getDirectionUpper(designPlan, nParameters)
+        directionSign <- ifelse(directionUpper, 1, -1)
+    } else {
+        directionSign <- rep(ifelse(identical(boundary, "upper"), 1, -1), nParameters)
+    }
+
+    if (.usesStagewiseMeansConversion(designPlan, treatmentEffectConversion)) {
+        return(.convertStagewiseMeansBounds(designPlan, stages, standardizedFutilityBounds, directionSign, toZ = FALSE))
+    }
+    if ((.isTrialDesignPlanMeans(designPlan) || inherits(designPlan, "SimulationResultsMeans")) && !designPlan$normalApproximation) {
+        degreesOfFreedom <- matrix(.getMeansTBoundaryDegreesOfFreedom(designPlan, stages),
             nrow = nStages, ncol = nParameters)
         # The Student median is exactly zero, including near the open Welch size limit.
         nonzero <- !is.na(standardizedFutilityBounds) & standardizedFutilityBounds != 0
@@ -3131,13 +3169,6 @@ getFisherInformation <- function(
         standardizedFutilityBounds[is.na(degreesOfFreedom)] <- NA_real_
         standardizedFutilityBounds[abs(standardizedFutilityBounds) > 50] <- NA_real_
     }
-    if (identical(boundary, "directed")) {
-        directionUpper <- .getDirectionUpper(designPlan, nParameters)
-        directionSign <- ifelse(directionUpper, 1, -1)
-    } else {
-        directionSign <- rep(ifelse(identical(boundary, "upper"), 1, -1), nParameters)
-    }
-
     for (stage in seq_len(nStages)) {
         for (index in seq_len(nParameters)) {
             if (is.na(standardizedFutilityBounds[stage, index]) || is.na(stageInformation[stage, index])) {
@@ -3171,7 +3202,11 @@ getFisherInformation <- function(
 
 .getFutilityBoundsTreatmentEffectConversionDescription <- function(
         designPlan,
-        direction = c("toTreatmentEffect", "fromTreatmentEffect")) {
+        direction = c("toTreatmentEffect", "fromTreatmentEffect"),
+        treatmentEffectConversion = NULL) {
+    if (.usesStagewiseMeansConversion(designPlan, treatmentEffectConversion)) {
+        return("weighted inverse normal combination of stagewise Student t transformations")
+    }
     direction <- match.arg(direction)
     if ((.isTrialDesignPlanRates(designPlan) || inherits(designPlan, "SimulationResultsRates")) && designPlan$groups == 2) {
         return(ifelse(
@@ -3180,7 +3215,7 @@ getFisherInformation <- function(
             "design-specific Farrington-Manning standardization"
         ))
     }
-    if (.isTrialDesignPlanMeans(designPlan) && !designPlan$normalApproximation) {
+    if ((.isTrialDesignPlanMeans(designPlan) || inherits(designPlan, "SimulationResultsMeans")) && !designPlan$normalApproximation) {
         return(ifelse(
             direction == "toTreatmentEffect",
             "design-specific Student t transformation",
@@ -3201,7 +3236,8 @@ getFisherInformation <- function(
         designPlan,
         stages,
         zValues = NULL,
-        fisherInformation = NULL) {
+        fisherInformation = NULL,
+        treatmentEffectConversion = NULL) {
     if (is.null(zValues) && (inherits(designPlan, c("SimulationResultsRates", "SimulationResultsSurvival")) ||
             ((.isTrialDesignPlanMeans(designPlan) || .isTrialDesignPlanRates(designPlan) || .isTrialDesignPlanSurvival(designPlan)) &&
                 designPlan$.isSampleSizeObject() && .hasPlannedFutilityBounds(designPlan)))) {
@@ -3212,6 +3248,7 @@ getFisherInformation <- function(
         return(.getFutilityBoundsTreatmentEffectScale(
             designPlan,
             stages = stages,
+            treatmentEffectConversion = treatmentEffectConversion,
             fisherInformation = fisherInformation
         ))
     }
@@ -3261,6 +3298,7 @@ getFisherInformation <- function(
     for (situationIndex in seq_len(nSituations)) {
         converted <- .getFutilityBoundsTreatmentEffectScale(
             designPlan,
+            treatmentEffectConversion = treatmentEffectConversion,
             futilityBounds = zValues[, situationIndex],
             stages = stages
         )
@@ -3334,7 +3372,8 @@ getFisherInformation <- function(
 .getFutilityBoundsTreatmentEffectScaleToZValue <- function(
         designPlan,
         treatmentEffects,
-        stages) {
+        stages,
+        treatmentEffectConversion = NULL) {
     design <- designPlan$.design
     nSituations <- .getNumberOfTreatmentEffectSituations(designPlan)
     nStages <- length(stages)
@@ -3345,6 +3384,9 @@ getFisherInformation <- function(
     )
     directionUpper <- .getDirectionUpper(designPlan, nSituations)
     directionSign <- ifelse(directionUpper, 1, -1)
+    if (.usesStagewiseMeansConversion(designPlan, treatmentEffectConversion)) {
+        return(.convertStagewiseMeansBounds(designPlan, stages, treatmentEffects, directionSign, toZ = TRUE))
+    }
     if (inherits(designPlan, "SimulationResultsRates") && designPlan$groups == 2L) {
         return(.getSimulationRatesTreatmentBounds(designPlan, stages, treatmentEffects, toZ = TRUE))
     }
@@ -3427,14 +3469,18 @@ getFisherInformation <- function(
         stageInformation <- (informationRates / design$informationRates[1]) %*% t(informationStage1)
     }
 
+    if (inherits(designPlan, "SimulationResultsMeans") && isFALSE(designPlan$normalApproximation) &&
+            .isTrialDesignInverseNormal(designPlan$.design)) {
+        stageInformation <- matrix(.getMeansInformationAtSize(designPlan, designPlan$plannedSubjects[stages]), ncol = 1L)
+    }
     centeredEffect <- treatmentEffects - designPlan$thetaH0
     if (.isTrialDesignPlanSurvival(designPlan) || inherits(designPlan, "SimulationResultsSurvival")) {
         .assertIsInOpenInterval(as.numeric(treatmentEffects), "sourceValue", lower = 0, upper = Inf, naAllowed = TRUE)
         centeredEffect <- log(treatmentEffects / designPlan$thetaH0)
     }
     standardizedBounds <- sweep(centeredEffect, 2L, directionSign, FUN = "/") * sqrt(stageInformation)
-    if (.isTrialDesignPlanMeans(designPlan) && !designPlan$normalApproximation) {
-        degreesOfFreedom <- .getMeansTBoundaryDegreesOfFreedom(designPlan, informationRates)
+    if ((.isTrialDesignPlanMeans(designPlan) || inherits(designPlan, "SimulationResultsMeans")) && !designPlan$normalApproximation) {
+        degreesOfFreedom <- .getMeansTBoundaryDegreesOfFreedom(designPlan, stages)
         standardizedBounds <- stats::qnorm(stats::pt(standardizedBounds, degreesOfFreedom))
     }
     return(standardizedBounds)

@@ -50,6 +50,8 @@ with suitable arguments to create a group sequential design.
 
 \item{\code{futilityBoundsScale}}{Scale used for \code{futilityBounds}. Defaults to \code{"zValue"}. Is a single character value.}
 
+\item{\code{treatmentEffectConversion}}{Conversion of treatment-effect futility bounds for inverse normal means plans with unknown variance: \code{"cumulative"} (default) or \code{"stagewise"}. Is a single character value.}
+
 \item{\code{futilityBoundsZValue}}{Operative Z boundaries in design direction, one per interim stage. Includes the design-specific values for disabled futility stops. Entries are \code{NA} when planned Fisher information is required.}
 
 \item{\code{gammaA}}{The parameter for the alpha spending function. Is a single numeric value.}

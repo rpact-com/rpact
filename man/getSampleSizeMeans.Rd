@@ -116,6 +116,9 @@ with fixed positive allocation support null futility boundaries at all active
 interim analyses: \code{thetaH0} on \code{treatmentEffect}, or zero on
 \code{effectEstimate}. The continuous sample size is determined separately for
 each alternative using the t-adjusted drift from \code{getPowerMeans()}.
+For inverse normal designs, the selected \code{treatmentEffectConversion} is applied
+at each candidate sample size. Stagewise conversion requires valid degrees of freedom
+in every contributing stage.
 The first active analysis must have positive residual degrees of freedom and,
 with two groups, at least one planned subject per group. Unequal planned standard
 deviations use Welch degrees of freedom and require strictly more than one

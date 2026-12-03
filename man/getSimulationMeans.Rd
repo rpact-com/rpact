@@ -162,6 +162,17 @@ limits on the \code{"treatmentEffect"} or \code{"effectEstimate"} scale are
 converted using the planned cumulative Fisher information at each interim.
 The resulting \code{futilityBoundsZValueScale} applies to every alternative
 and iteration, including after a sample size reassessment.
+With unknown variance, group sequential and inverse normal designs support fixed planned sample sizes
+for one-sample means and two-sample mean differences with fixed allocation. Unequal
+planned standard deviations select Welch's test for the latter plans, including
+designs with explicit Z boundaries. Each group's mean and residual sum of squares
+are simulated separately. The test uses observed Welch-Satterthwaite degrees of
+freedom, while the treatment-effect limits use the planned standard deviations.
+Each stage increment must allocate more than one planned subject to each group.
+Group sizes follow the planned allocation ratio without rounding.
+Treatment-effect limits use the cumulative planned sample size for the Student t to Z
+transformation by default. Inverse normal designs also support stagewise t to Z conversion
+using the prespecified combination weights. Null-centered effect estimates use the Wald transformation.
 
 The definition of \code{thetaH1} makes only sense if \code{kMax} > 1
 and if \code{conditionalPower}, \code{minNumberOfSubjectsPerStage}, and

@@ -627,6 +627,9 @@ NULL
 #' interim analyses: \code{thetaH0} on \code{treatmentEffect}, or zero on
 #' \code{effectEstimate}. The continuous sample size is determined separately for
 #' each alternative using the t-adjusted drift from \code{getPowerMeans()}.
+#' For inverse normal designs, the selected \code{treatmentEffectConversion} is applied
+#' at each candidate sample size. Stagewise conversion requires valid degrees of freedom
+#' in every contributing stage.
 #' The first active analysis must have positive residual degrees of freedom and,
 #' with two groups, at least one planned subject per group. Unequal planned standard
 #' deviations use Welch degrees of freedom and require strictly more than one
@@ -744,7 +747,10 @@ getSampleSizeMeans <- function(
 #' Welch-Satterthwaite degrees of freedom at each analysis.
 #' At each look, \code{treatmentEffect} uses the directed effect standardized
 #' by planned Fisher information and, with unknown variance, its Student t to Z
-#' transformation. The null-centered \code{effectEstimate} uses the Wald
+#' transformation. Inverse normal designs use the cumulative sample size by default.
+#' With \code{treatmentEffectConversion = "stagewise"}, each contributing stage uses
+#' its own sample size and degrees of freedom before inverse normal combination.
+#' The null-centered \code{effectEstimate} uses the Wald
 #' transformation for either variance assumption. All alternatives share the
 #' boundaries at the specified sample size. The design can be reused.
 #'
@@ -877,8 +883,11 @@ getPowerMeans <- function(
     return(df)
 }
 
-.getMeansTBoundaryDegreesOfFreedom <- function(plan, informationRates) {
-    n <- informationRates %*% t(plan$maxNumberOfSubjects)
+.getMeansTBoundaryDegreesOfFreedom <- function(plan, stages) {
+    if (inherits(plan, "SimulationResultsMeans")) {
+        return(matrix(.getMeansTDegreesOfFreedom(plan, plan$plannedSubjects[stages]), ncol = 1L))
+    }
+    n <- plan$.design$informationRates[stages] %*% t(plan$maxNumberOfSubjects)
     if (.usesWelchDegreesOfFreedom(plan) && !plan$meanRatio &&
             (plan$.isPowerObject() || isTRUE(plan$.design$futilityBoundsScale %in% C_PLAN_DEPENDENT_FUTILITY_SCALES))) {
         return(.getMeansTDegreesOfFreedom(plan, n))
@@ -942,35 +951,36 @@ getPowerMeans <- function(
 .assertMeansTPowerFutilitySupported <- function(plan) {
     .assertMeansTFutilityModel(plan, "getPowerMeans")
     design <- plan$.design
-    stage <- .getFirstMeansTAnalysis(design)
-    n <- plan$maxNumberOfSubjects * design$informationRates[stage]
+    limiting <- .getLimitingMeansTAnalysis(plan)
+    stage <- limiting$stage
+    n <- plan$maxNumberOfSubjects * limiting$rate
     if (plan$groups == 2L) {
         counts <- .getNumberOfSubjectsTwoSample(n, plan$allocationRatioPlanned)
         if (.usesWelchDegreesOfFreedom(plan) && min(counts$n1, counts$n2) <= 1) {
             stopConflictingArguments("Welch degrees of freedom require more than one subject per group ",
-                "at the first active analysis.",
+                "at the limiting analysis.",
                 functionName = "getPowerMeans", parameter = "maxNumberOfSubjects", value = plan$maxNumberOfSubjects,
                 relatedParameter = "allocationRatioPlanned", relatedValue = plan$allocationRatioPlanned,
-                constraint = "both planned group sizes strictly greater than one at the first active analysis",
+                constraint = "both planned group sizes strictly greater than one at the limiting analysis",
                 context = list(stage = stage, subjects1 = counts$n1, subjects2 = counts$n2),
                 diagnosticId = "futility.means_welch_group_sizes")
         }
         if (min(counts$n1, counts$n2) < 1) {
-            stopConflictingArguments("The first active t analysis requires at least one subject per group.",
+            stopConflictingArguments("The limiting t analysis requires at least one subject per group.",
                 functionName = "getPowerMeans", parameter = "maxNumberOfSubjects", value = plan$maxNumberOfSubjects,
                 relatedParameter = "allocationRatioPlanned", relatedValue = plan$allocationRatioPlanned,
-                constraint = "at least one planned subject in each group at the first active analysis",
+                constraint = "at least one planned subject in each group at the limiting analysis",
                 context = list(stage = stage, subjects1 = counts$n1, subjects2 = counts$n2),
                 diagnosticId = "futility.means_t_group_sizes")
         }
     }
     if (n <= plan$groups) {
-        stopArgumentOutOfRange("The first active analysis requires positive t degrees of freedom.",
+        stopArgumentOutOfRange("The limiting analysis requires positive t degrees of freedom.",
             functionName = "getPowerMeans", parameter = "maxNumberOfSubjects", value = plan$maxNumberOfSubjects,
             relatedParameter = "informationRates", relatedValue = design$informationRates,
-            lowerBound = plan$groups / design$informationRates[stage],
-            constraint = "planned cumulative sample size strictly greater than the number of groups",
-            context = list(stage = stage, groups = plan$groups, cumulativeSubjects = n),
+            lowerBound = plan$groups / limiting$rate,
+            constraint = "planned sample size used in the transformation strictly greater than the number of groups",
+            context = list(stage = stage, groups = plan$groups, subjects = n),
             diagnosticId = "futility.means_positive_t_df")
     }
 }

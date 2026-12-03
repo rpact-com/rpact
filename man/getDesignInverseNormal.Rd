@@ -33,7 +33,8 @@ getDesignInverseNormal(
   constantBoundsHP = 3,
   twoSidedPower = NA,
   tolerance = 1e-08,
-  power = NA_real_
+  power = NA_real_,
+  treatmentEffectConversion = c("cumulative", "stagewise")
 )
 }
 \arguments{
@@ -117,7 +118,7 @@ Must be one of \code{"zValue"}, \code{"pValue"}, \code{"reverseCondPower"},
 \code{"condPowerAtObserved"}, \code{"predictivePower"}, \code{"treatmentEffect"},
 or \code{"effectEstimate"}. The last two scales require manual, non-binding
 futility in a one-sided design. Their Z boundaries are calculated by
-\code{getPowerMeans()}, \code{getSampleSizeMeans()}, \code{getSampleSizeRates()}, and \code{getSampleSizeSurvival()} (all three sample size functions support nonmonotone rules with two to ten analyses; positive directed limits are supported in one-sample, pooled two-sample and Welch t plans with two to ten analyses, and rates require normal approximation), \code{getPowerRates()}, \code{getPowerSurvival()}, \code{getSimulationMeans(normalApproximation = TRUE)}, \code{getSimulationRates()}, or \code{getSimulationSurvival()} using the plan assumptions.
+\code{getPowerMeans()}, \code{getSampleSizeMeans()}, \code{getSampleSizeRates()}, and \code{getSampleSizeSurvival()} (all three sample size functions support nonmonotone rules with two to ten analyses; positive directed limits are supported in one-sample, pooled two-sample and Welch t plans with two to ten analyses, and rates require normal approximation), \code{getPowerRates()}, \code{getPowerSurvival()}, \code{getSimulationMeans()}, \code{getSimulationRates()}, or \code{getSimulationSurvival()} using the plan assumptions.
 Default is \code{"zValue"}.}
 
 \item{directionUpper}{Logical. Specifies the direction of the alternative,
@@ -153,6 +154,13 @@ This scalar input does not replace the returned \code{design$power}:
 that field can contain cumulative rejection probabilities by stage,
 whose final value need not equal the nominal target, particularly for
 two-sided designs when only one rejection tail is counted.}
+
+\item{treatmentEffectConversion}{Conversion of futility bounds for means with unknown variance.
+The default, \code{"cumulative"}, transforms the treatment effect using the cumulative
+sample size and degrees of freedom at the analysis. With \code{"stagewise"}, the same
+treatment effect at that analysis is standardized separately for each contributing
+stage, transformed from Student t to Z, and combined with the inverse normal design weights.
+Null-centered effect estimates use the Wald transformation under either setting.}
 }
 \value{
 Returns a \code{\link{TrialDesign}} object.

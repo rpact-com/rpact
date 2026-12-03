@@ -181,8 +181,72 @@ double getSimulationMeansStageSubjects(
 		(double) maxNumberOfSubjectsPerStage[stage - 1]);
 }
 
+namespace {
+
+struct WelchGroup {
+    double n = 0;
+    double mean = 0;
+    double sumSquares = 0;
+
+    void add(const WelchGroup& cohort) {
+        double total = n + cohort.n;
+        double difference = cohort.mean - mean;
+        sumSquares += cohort.sumSquares + difference * difference * n * cohort.n / total;
+        mean += difference * cohort.n / total;
+        n = total;
+    }
+};
+
+WelchGroup simulateWelchGroup(double n, double mean, double sd) {
+    WelchGroup group;
+    group.n = n;
+    group.mean = R::rnorm(mean, sd / std::sqrt(n));
+    group.sumSquares = sd * sd * R::rchisq(n - 1);
+    return group;
+}
+
+struct WelchScore {
+    double t;
+    double z;
+};
+
+WelchScore getWelchScore(const WelchGroup& treatment, const WelchGroup& control, double direction) {
+    double v1 = treatment.sumSquares / ((treatment.n - 1) * treatment.n);
+    double v2 = control.sumSquares / ((control.n - 1) * control.n);
+    double weight = v1 / (v1 + v2);
+    double df = 1 / (weight * weight / (treatment.n - 1) +
+        (1 - weight) * (1 - weight) / (control.n - 1));
+    double t = direction * (treatment.mean - control.mean) / std::sqrt(v1 + v2);
+    double logTail = R::pt(-std::abs(t), df, true, true);
+    return {t, std::copysign(R::qnorm(logTail, 0, 1, false, true), t)};
+}
+
+struct WelchTrial {
+    WelchGroup treatment;
+    WelchGroup control;
+    double weightedZ = 0;
+
+    WelchScore simulateStage(double subjects, double allocation, double centeredEffect,
+            double sd1, double sd2, double direction, bool inverseNormal,
+            double previousRate, double rate) {
+        WelchGroup first = simulateWelchGroup(subjects * allocation / (1 + allocation), centeredEffect, sd1);
+        WelchGroup second = simulateWelchGroup(subjects / (1 + allocation), 0, sd2);
+        WelchScore stage = getWelchScore(first, second, direction);
+        treatment.add(first);
+        control.add(second);
+        if (inverseNormal) {
+            weightedZ += std::sqrt(rate - previousRate) * stage.z;
+            return {stage.t, weightedZ / std::sqrt(rate)};
+        }
+        return {stage.t, getWelchScore(treatment, control, direction).z};
+    }
+};
+
+} // namespace
+
 List getSimulationStepMeans(
 		int k,
+		WelchTrial* welch,
 		double kMax,
 		double designNumber,
 		NumericVector informationRates,
@@ -322,7 +386,14 @@ List getSimulationStepMeans(
 		stDev2 = stDev[1];
 	}
 
-	if (groups == 1) {
+    if (welch != nullptr) {
+        WelchScore score = welch->simulateStage(stageSubjects, allocationRatioPlanned[k - 1],
+            alternative - thetaH0, stDev1, stDev2, directionUpper ? 1 : -1,
+            designNumber == 2, k == 1 ? 0 : informationRates[k - 2], informationRates[k - 1]);
+        testResult = score.t;
+        testStatistic = NumericVector::create(score.z);
+        effectEstimate = welch->treatment.mean - welch->control.mean;
+    } else if (groups == 1) {
 		nz = (alternative - thetaH0) / stDev1 * sqrt(stageSubjects);
 		if (normalApproximation) {
 			testResult = (2.0 * directionUpper - 1.0) * R::rnorm(nz, 1.0);
@@ -356,12 +427,12 @@ List getSimulationStepMeans(
 		sampleSizesPerStage = NumericVector::create(stageSubjects);
 		testStatisticsPerStage = NumericVector::create(testResult);
 	}
-	testStatistic = getTestStatisticsMeans(designNumber, informationRates, groups,
-			normalApproximation, meanRatio,
-			thetaH0, allocationRatioPlanned, sampleSizesPerStage,
-			testStatisticsPerStage);
-	testStatisticValue = testStatistic[0]; // value
-	effectEstimate = testStatistic[2] * stDev1; // standardizedEffectEstimate
+    if (welch == nullptr) {
+        testStatistic = getTestStatisticsMeans(designNumber, informationRates, groups, normalApproximation,
+            meanRatio, thetaH0, allocationRatioPlanned, sampleSizesPerStage, testStatisticsPerStage);
+        effectEstimate = testStatistic[2] * stDev1;
+    }
+    testStatisticValue = testStatistic[0];
 
 	double simulatedRejections = 0;
 	double simulatedFutilityStop = 0;
@@ -396,7 +467,7 @@ List getSimulationStepMeans(
 		}
 	}
 
-	if (!R_IsNA(directionUpper) && !directionUpper) {
+	if (welch == nullptr && !R_IsNA(directionUpper) && !directionUpper) {
 		effectEstimate = -effectEstimate;
 	}
 
@@ -442,7 +513,8 @@ List getSimulationMeansLoopCpp(
 		NumericVector stDevH1,
 		int calcSubjectsFunctionType,
 		Nullable<Function> calcSubjectsFunctionR,
-		SEXP calcSubjectsFunctionCpp) {
+		SEXP calcSubjectsFunctionCpp,
+		bool useWelch = false) {
 
 	Rcpp::XPtr<calcSubjectsFunctionMeansPtr> calcSubjectsFunctionCppXPtr = getSimulationMeansStageSubjectsXPtr();
 	if (calcSubjectsFunctionType == 0) {
@@ -513,6 +585,7 @@ List getSimulationMeansLoopCpp(
 
 		for (int j = 1; j <= maxNumberOfIterations; j++) {
 			trialStop = false;
+			WelchTrial welch;
 			effectEstimate = 0;
 
 			for (int k = 1; k <= kMax; k++) {
@@ -522,6 +595,7 @@ List getSimulationMeansLoopCpp(
 
 				stepResult = getSimulationStepMeans(
 					k,
+					useWelch ? &welch : nullptr,
 					kMax,
 					designNumber,
 					informationRates,

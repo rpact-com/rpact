@@ -115,7 +115,10 @@ a fixed positive allocation ratio. Unequal planned standard deviations use
 Welch-Satterthwaite degrees of freedom at each analysis.
 At each look, \code{treatmentEffect} uses the directed effect standardized
 by planned Fisher information and, with unknown variance, its Student t to Z
-transformation. The null-centered \code{effectEstimate} uses the Wald
+transformation. Inverse normal designs use the cumulative sample size by default.
+With \code{treatmentEffectConversion = "stagewise"}, each contributing stage uses
+its own sample size and degrees of freedom before inverse normal combination.
+The null-centered \code{effectEstimate} uses the Wald
 transformation for either variance assumption. All alternatives share the
 boundaries at the specified sample size. The design can be reused.
 }

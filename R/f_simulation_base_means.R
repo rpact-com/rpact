@@ -97,6 +97,17 @@
 #' converted using the planned cumulative Fisher information at each interim.
 #' The resulting \code{futilityBoundsZValueScale} applies to every alternative
 #' and iteration, including after a sample size reassessment.
+#' With unknown variance, group sequential and inverse normal designs support fixed planned sample sizes
+#' for one-sample means and two-sample mean differences with fixed allocation. Unequal
+#' planned standard deviations select Welch's test for the latter plans, including
+#' designs with explicit Z boundaries. Each group's mean and residual sum of squares
+#' are simulated separately. The test uses observed Welch-Satterthwaite degrees of
+#' freedom, while the treatment-effect limits use the planned standard deviations.
+#' Each stage increment must allocate more than one planned subject to each group.
+#' Group sizes follow the planned allocation ratio without rounding.
+#' Treatment-effect limits use the cumulative planned sample size for the Student t to Z
+#' transformation by default. Inverse normal designs also support stagewise t to Z conversion
+#' using the prespecified combination weights. Null-centered effect estimates use the Wald transformation.
 #'
 #' The definition of \code{thetaH1} makes only sense if \code{kMax} > 1
 #' and if \code{conditionalPower}, \code{minNumberOfSubjectsPerStage}, and
@@ -523,7 +534,14 @@ getSimulationMeans <- function(
     calcSubjectsFunctionR <- calcSubjectsFunctionList$calcSubjectsFunctionR
     calcSubjectsFunctionCpp <- calcSubjectsFunctionList$calcSubjectsFunctionCpp
 
+    useWelch <- !normalApproximation && .usesWelchDegreesOfFreedom(simulationResults) &&
+        !meanRatio && designNumber %in% c(1L, 2L) && is.na(conditionalPower) &&
+        calcSubjectsFunctionType == 0L && length(unique(allocationRatioPlanned)) == 1L
+    if (useWelch && !resolveFutilityBounds) {
+        .assertWelchSimulationGroupSizes(simulationResults, "getSimulationMeans")
+    }
     cppResult <- .getSimulationMeansLoopCpp(
+        useWelch = useWelch,
         alternative = alternative,
         kMax = design$kMax,
         maxNumberOfIterations = maxNumberOfIterations,
@@ -593,4 +611,60 @@ getSimulationMeans <- function(
     simulationResults$.data <- data
 
     return(simulationResults)
+}
+
+.assertMeansTSimulationFutilitySupported <- function(plan, functionName) {
+    design <- plan$.design
+    if (!.isTrialDesignInverseNormalOrGroupSequential(design)) {
+        stopConflictingArguments("Unknown-variance simulation with effect-scale futility requires a group sequential or inverse normal design.",
+            functionName = functionName, parameter = "design", value = .getClassName(design),
+            relatedParameter = "normalApproximation", relatedValue = FALSE,
+            constraint = "group sequential or inverse normal design", diagnosticId = "futility.simulation_means_t_design")
+    }
+    customFunction <- plan$isUserDefinedParameter("calcSubjectsFunction")
+    if (!is.na(plan$conditionalPower) || customFunction) {
+        stopConflictingArguments("Unknown-variance simulation with effect-scale futility requires fixed plannedSubjects.",
+            functionName = functionName, parameter = c("conditionalPower", "calcSubjectsFunction"),
+            value = list(conditionalPower = plan$conditionalPower, customFunction = customFunction),
+            relatedParameter = "plannedSubjects", relatedValue = plan$plannedSubjects,
+            constraint = "fixed stage sizes without reassessment", diagnosticId = "futility.simulation_means_t_fixed_sizes")
+    }
+    increments <- diff(c(0, plan$plannedSubjects))
+    invalid <- increments <= plan$groups
+    if (plan$groups == 2L) {
+        if (isTRUE(plan$meanRatio) || length(plan$allocationRatioPlanned) != 1L) {
+            stopConflictingArguments("Two-group t simulation with effect-scale futility requires a mean difference ",
+                "and a fixed allocation ratio.",
+                functionName = functionName, parameter = c("meanRatio", "allocationRatioPlanned"),
+                value = list(meanRatio = plan$meanRatio, allocationRatioPlanned = plan$allocationRatioPlanned),
+                relatedParameter = "normalApproximation", relatedValue = FALSE,
+                constraint = "two-sample mean difference with fixed allocation", diagnosticId = "futility.simulation_means_t_difference")
+        }
+        if (.usesWelchDegreesOfFreedom(plan)) {
+            .assertWelchSimulationGroupSizes(plan, functionName)
+        }
+        sizes <- .getNumberOfSubjectsTwoSample(increments, plan$allocationRatioPlanned)
+        invalid <- invalid | sizes$n1 < 1 | sizes$n2 < 1
+    }
+    if (any(invalid)) {
+        stopIllegalArgument("Each stage increment requires positive t degrees of freedom and at least one subject per group.",
+            functionName = functionName, parameter = "plannedSubjects", value = plan$plannedSubjects,
+            relatedParameter = "groups", relatedValue = plan$groups,
+            constraint = "stage size exceeds the number of groups with at least one subject per group",
+            context = list(stages = which(invalid), stageSizes = increments, allocationRatioPlanned = plan$allocationRatioPlanned),
+            diagnosticId = "futility.simulation_means_t_stage_sizes")
+    }
+}
+
+.assertWelchSimulationGroupSizes <- function(plan, functionName) {
+    counts <- .getNumberOfSubjectsTwoSample(diff(c(0, plan$plannedSubjects)), plan$allocationRatioPlanned)
+    invalid <- counts$n1 <= 1 | counts$n2 <= 1
+    if (any(invalid)) {
+        stopConflictingArguments("Welch simulation requires more than one planned subject per group in every stage.",
+            functionName = functionName, parameter = "plannedSubjects", value = plan$plannedSubjects,
+            relatedParameter = "allocationRatioPlanned", relatedValue = plan$allocationRatioPlanned,
+            constraint = "both planned group sizes strictly greater than one in every stage increment",
+            context = list(stages = which(invalid), subjects1 = counts$n1, subjects2 = counts$n2),
+            diagnosticId = "simulation.means_welch_stage_sizes")
+    }
 }

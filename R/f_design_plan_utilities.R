@@ -29,10 +29,7 @@ NULL
 .resolvePlanFutility <- function(plan, functionName) {
     design <- plan$.design
     if (inherits(plan, "SimulationResultsMeans") && !isTRUE(plan$normalApproximation)) {
-        stopConflictingArguments("Plan-dependent futility bounds for means require normalApproximation = TRUE.",
-            functionName = functionName, parameter = "normalApproximation", value = plan$normalApproximation,
-            relatedParameter = "futilityBoundsScale", relatedValue = design$futilityBoundsScale,
-            constraint = "normal approximation required", diagnosticId = "futility.means_normal_required")
+        .assertMeansTSimulationFutilitySupported(plan, functionName)
     }
     stages <- seq_len(design$kMax - 1L)
     directed <- .getDirectedPlanFutilityBounds(plan)

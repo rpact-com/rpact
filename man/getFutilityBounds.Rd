@@ -16,7 +16,8 @@ getFutilityBounds(
   theta = NA_real_,
   information = NA_real_,
   stage = NA_integer_,
-  naAllowed = FALSE
+  naAllowed = FALSE,
+  treatmentEffectConversion = NULL
 )
 }
 \arguments{
@@ -46,8 +47,11 @@ be converted. Must be one of \code{"zValue"}, \code{"pValue"},
 involves conditional or predictive power in a group sequential or Fisher
 design; these conversions require a supported one-sided two-stage design.
 Conversion from or to \code{"treatmentEffect"} requires a trial design plan or a
-one-sided group sequential or inverse normal simulation for survival, rates, or means with normal approximation, because endpoint-specific
-planning parameters are needed. For conversion from \code{"effectEstimate"} to
+supported one-sided simulation with endpoint-specific planning parameters.
+Group sequential and inverse normal simulations are supported for survival, rates,
+and means with normal approximation. For means with unknown variance, group sequential and inverse normal
+simulations support fixed sample sizes for one-sample, pooled two-sample and Welch tests
+with fixed allocation. For conversion from \code{"effectEstimate"} to
 \code{"zValue"}, a means or survival sample size plan, a rates sample size plan with normal approximation, a supported simulation, or a means, rates, or survival power plan supplies cumulative Fisher information at
 the requested interim stages when information is omitted.}
 
@@ -81,6 +85,10 @@ otherwise, all interim stages are used. This argument also selects interim
 stages for \code{"effectEstimate"} to \code{"zValue"} conversion using a supported means, rates, or survival sample size plan, simulation, or power plan.}
 
 \item{naAllowed}{Logical. Indicates if \code{NA} \code{sourceValue} are permitted. Default is \code{FALSE}.}
+
+\item{treatmentEffectConversion}{Optional override of the inverse normal design setting for
+unknown-variance means. See \code{\link{getDesignInverseNormal}} for the cumulative
+(default) and stagewise transformations. An override applies only to this conversion.}
 }
 \value{
 A numeric vector or matrix of class \code{FutilityBounds} representing the

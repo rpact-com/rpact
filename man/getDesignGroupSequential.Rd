@@ -118,7 +118,7 @@ Must be one of \code{"zValue"}, \code{"pValue"}, \code{"reverseCondPower"},
 \code{"condPowerAtObserved"}, \code{"predictivePower"}, \code{"treatmentEffect"},
 or \code{"effectEstimate"}. The last two scales require manual, non-binding
 futility in a one-sided design. Their Z boundaries are calculated by
-\code{getPowerMeans()}, \code{getSampleSizeMeans()}, \code{getSampleSizeRates()}, and \code{getSampleSizeSurvival()} (all three sample size functions support nonmonotone rules with two to ten analyses; positive directed limits are supported in one-sample, pooled two-sample and Welch t plans with two to ten analyses, and rates require normal approximation), \code{getPowerRates()}, \code{getPowerSurvival()}, \code{getSimulationMeans(normalApproximation = TRUE)}, \code{getSimulationRates()}, or \code{getSimulationSurvival()} using the plan assumptions.
+\code{getPowerMeans()}, \code{getSampleSizeMeans()}, \code{getSampleSizeRates()}, and \code{getSampleSizeSurvival()} (all three sample size functions support nonmonotone rules with two to ten analyses; positive directed limits are supported in one-sample, pooled two-sample and Welch t plans with two to ten analyses, and rates require normal approximation), \code{getPowerRates()}, \code{getPowerSurvival()}, \code{getSimulationMeans()}, \code{getSimulationRates()}, or \code{getSimulationSurvival()} using the plan assumptions.
 Default is \code{"zValue"}.}
 
 \item{directionUpper}{Logical. Specifies the direction of the alternative,

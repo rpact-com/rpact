@@ -58,6 +58,7 @@ C_TABLE_COLUMN_NAMES <- createDictionary("C_TABLE_COLUMN_NAMES", list(
     betaSpent = "Cumulative beta spending",
     sided = "Test",
     futilityBounds = "Futility bound (binding)",
+    treatmentEffectConversion = "Treatment effect conversion",
     futilityBoundsScale = "Futility bounds scale",
     futilityBoundsZValue = "Futility bounds (Z scale)",
     futilityBoundsNonBinding = "Futility bound (non-binding)",

@@ -1102,6 +1102,12 @@ getGroupSequentialProbabilities <- function(decisionMatrix, informationRates) {
 #' Provides adjusted boundaries and defines a group sequential design for its use in
 #' the inverse normal combination test.
 #'
+#' @param treatmentEffectConversion Conversion of futility bounds for means with unknown variance.
+#'   The default, \code{"cumulative"}, transforms the treatment effect using the cumulative
+#'   sample size and degrees of freedom at the analysis. With \code{"stagewise"}, the same
+#'   treatment effect at that analysis is standardized separately for each contributing
+#'   stage, transformed from Student t to Z, and combined with the inverse normal design weights.
+#'   Null-centered effect estimates use the Wald transformation under either setting.
 #' @inheritParams getDesignGroupSequential
 #'
 #' @template details_group_sequential_design
@@ -1174,7 +1180,14 @@ getDesignInverseNormal <- function(
         constantBoundsHP = 3,
         twoSidedPower = NA,
         tolerance = 1e-08,
-        power = NA_real_) {
+        power = NA_real_,
+        treatmentEffectConversion = c("cumulative", "stagewise")) {
+    conversionType <- if (missing(treatmentEffectConversion)) {
+        C_PARAM_DEFAULT_VALUE
+    } else {
+        C_PARAM_USER_DEFINED
+    }
+    treatmentEffectConversion <- match.arg(treatmentEffectConversion)
     beta <- .resolveDesignBeta(beta, power, "getDesignInverseNormal")
     .warnInCaseOfUnknownArguments(functionName = "getDesignInverseNormal", ...)
 
@@ -1269,6 +1282,8 @@ getDesignInverseNormal <- function(
         futilityStops = futilityStops
     )
     .setDesignFutilityBoundsFields(design, futilityBounds, futilityBoundsScale, planBounds)
+    design$treatmentEffectConversion <- treatmentEffectConversion
+    design$.setParameterType("treatmentEffectConversion", conversionType)
     return(design)
 }
 
@@ -2361,7 +2376,7 @@ C_PLAN_DEPENDENT_FUTILITY_SCALES <- c("treatmentEffect", "effectEstimate")
 #'        \code{"condPowerAtObserved"}, \code{"predictivePower"}, \code{"treatmentEffect"},
 #'        or \code{"effectEstimate"}. The last two scales require manual, non-binding
 #'        futility in a one-sided design. Their Z boundaries are calculated by
-#'        \code{getPowerMeans()}, \code{getSampleSizeMeans()}, \code{getSampleSizeRates()}, and \code{getSampleSizeSurvival()} (all three sample size functions support nonmonotone rules with two to ten analyses; positive directed limits are supported in one-sample, pooled two-sample and Welch t plans with two to ten analyses, and rates require normal approximation), \code{getPowerRates()}, \code{getPowerSurvival()}, \code{getSimulationMeans(normalApproximation = TRUE)}, \code{getSimulationRates()}, or \code{getSimulationSurvival()} using the plan assumptions.
+#'        \code{getPowerMeans()}, \code{getSampleSizeMeans()}, \code{getSampleSizeRates()}, and \code{getSampleSizeSurvival()} (all three sample size functions support nonmonotone rules with two to ten analyses; positive directed limits are supported in one-sample, pooled two-sample and Welch t plans with two to ten analyses, and rates require normal approximation), \code{getPowerRates()}, \code{getPowerSurvival()}, \code{getSimulationMeans()}, \code{getSimulationRates()}, or \code{getSimulationSurvival()} using the plan assumptions.
 #'        Default is \code{"zValue"}.
 #' @inheritParams param_bindingFutility
 #' @inheritParams param_directionUpper

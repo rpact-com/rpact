@@ -637,6 +637,7 @@ TrialDesignFisher <- R6::R6Class("TrialDesignFisher",
 #' @template field_directionUpper
 #' @template field_futilityBounds_design
 #' @template field_futilityBoundsScale
+#' @template field_treatmentEffectConversion
 #' @template field_futilityBoundsZValue
 #' @template field_gammaA
 #' @template field_gammaB
@@ -672,6 +673,7 @@ TrialDesignFisher <- R6::R6Class("TrialDesignFisher",
 TrialDesignInverseNormal <- R6::R6Class("TrialDesignInverseNormal",
     inherit = TrialDesign,
     public = list(
+        treatmentEffectConversion = "cumulative",
         futilityBoundsScale = "zValue",
         futilityBoundsZValue = NULL,
         typeOfDesign = NULL,
@@ -743,6 +745,7 @@ TrialDesignInverseNormal <- R6::R6Class("TrialDesignInverseNormal",
 
             self$.initParameterTypes()
             self$.initStages()
+            self$.setParameterType("treatmentEffectConversion", C_PARAM_NOT_APPLICABLE)
 
             self$.setParameterType("betaAdjustment", C_PARAM_NOT_APPLICABLE)
             self$.setParameterType("delayedInformation", C_PARAM_NOT_APPLICABLE)
@@ -792,7 +795,12 @@ TrialDesignInverseNormal <- R6::R6Class("TrialDesignInverseNormal",
                 constantBoundsHP,
                 betaAdjustment = TRUE,
                 delayedInformation = NA_real_,
-                futilityBoundsScale = "zValue") {
+                futilityBoundsScale = "zValue",
+                treatmentEffectConversion = "cumulative") {
+            if (!identical(treatmentEffectConversion, self$treatmentEffectConversion)) {
+                return(self$.pasteComparisonResult("treatmentEffectConversion", treatmentEffectConversion,
+                    self$treatmentEffectConversion))
+            }
             if (!identical(futilityBoundsScale, self$futilityBoundsScale)) {
                 return(self$.pasteComparisonResult("futilityBoundsScale", futilityBoundsScale, self$futilityBoundsScale))
             }
@@ -972,6 +980,7 @@ TrialDesignInverseNormal <- R6::R6Class("TrialDesignInverseNormal",
 #' @template field_directionUpper
 #' @template field_futilityBounds_design
 #' @template field_futilityBoundsScale
+#' @template field_treatmentEffectConversion
 #' @template field_futilityBoundsZValue
 #' @template field_gammaA
 #' @template field_gammaB
