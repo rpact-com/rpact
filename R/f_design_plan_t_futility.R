@@ -104,8 +104,9 @@ NULL
     return(sum((probabilities[3L, ] - probabilities[2L, ])[curve$efficacy]))
 }
 
-# For a favorable alternative, fixed allocation and common variance, increasing
-# N increases both the noncentrality and the residual degrees of freedom.
+# With fixed allocation the Welch variance weights are constant. Increasing N
+# increases each group size and hence the Welch (or pooled) degrees of freedom.
+# The noncentrality for a favorable alternative also increases.
 # Thus the fixed-test power and the total adjusted Z shift increase with N.
 # Bound the centered continuation thresholds with opposite ends of the interval.
 # An ignored efficacy crossing removes a path, reversing its upper threshold ordering.

@@ -153,6 +153,10 @@ NULL
     if (plan$groups == 2L) {
         ratio <- plan$allocationRatioPlanned
         minimum <- max(minimum, (1 + ratio) / rate, (1 + 1 / ratio) / rate)
+        if (.usesWelchDegreesOfFreedom(plan)) {
+            # Both group sizes must exceed one, also after the solver's log/exp round trip.
+            return(minimum * (1 + 16 * .Machine$double.eps * max(1, log(minimum))))
+        }
         counts <- .getNumberOfSubjectsTwoSample(minimum * rate, ratio)
         if (min(counts$n1, counts$n2) < 1) {
             minimum <- minimum * (1 + 16 * .Machine$double.eps)

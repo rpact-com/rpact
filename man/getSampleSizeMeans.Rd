@@ -111,18 +111,20 @@ positive allocation ratio. Each column of \code{futilityBoundsZValueScale}
 corresponds to one alternative, in input order. Expected sample sizes under
 the null, intermediate and alternative effects use the same stopping rule.
 
-With unknown variance, one-sample means and pooled two-sample mean differences
+With unknown variance, one-sample means and two-sample mean differences
 with fixed positive allocation support null futility boundaries at all active
 interim analyses: \code{thetaH0} on \code{treatmentEffect}, or zero on
 \code{effectEstimate}. The continuous sample size is determined separately for
 each alternative using the t-adjusted drift from \code{getPowerMeans()}.
 The first active analysis must have positive residual degrees of freedom and,
-with two groups, at least one planned subject per group. If this lower sample
-size limit already attains the target, the plan returns the admissible limit.
-Without delayed information, one-sample and pooled two-sample t plans
-with two to ten analyses also support positive
-directed futility effects, optionally combined with
-zero limits. The plan returns the smallest admissible sample size and the
+with two groups, at least one planned subject per group. Unequal planned standard
+deviations use Welch degrees of freedom and require strictly more than one
+planned subject in each group at the first active analysis. If the target is
+already attained there, the plan returns a numerically admissible sample size
+just inside the open lower limit for Welch plans, or the admissible limit otherwise.
+Without delayed information, one-sample, pooled two-sample and Welch t plans
+with two to ten analyses also support
+positive directed futility effects, optionally combined with zero limits. The plan returns the smallest admissible sample size and the
 continuous target-power intervals. Crossing brackets are resolved to a relative
 sample size width of at most \code{1e-7}. A numerical resolution error is reported
 when the search cannot separate crossings (for example near a tangency).

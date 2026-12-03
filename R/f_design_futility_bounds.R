@@ -3121,12 +3121,14 @@ getFisherInformation <- function(
 
     standardizedFutilityBounds <- matrix(futilityBounds, nrow = nStages, ncol = nParameters)
     if (.isTrialDesignPlanMeans(designPlan) && !designPlan$normalApproximation) {
-        degreesOfFreedom <- .getMeansTBoundaryDegreesOfFreedom(designPlan, informationRates)
-        standardizedFutilityBounds <- matrix(
-            stats::qt(stats::pnorm(futilityBounds), degreesOfFreedom),
-            nrow = nStages,
-            ncol = nParameters
+        degreesOfFreedom <- matrix(.getMeansTBoundaryDegreesOfFreedom(designPlan, informationRates),
+            nrow = nStages, ncol = nParameters)
+        # The Student median is exactly zero, including near the open Welch size limit.
+        nonzero <- !is.na(standardizedFutilityBounds) & standardizedFutilityBounds != 0
+        standardizedFutilityBounds[nonzero] <- stats::qt(
+            stats::pnorm(standardizedFutilityBounds[nonzero]), degreesOfFreedom[nonzero]
         )
+        standardizedFutilityBounds[is.na(degreesOfFreedom)] <- NA_real_
         standardizedFutilityBounds[abs(standardizedFutilityBounds) > 50] <- NA_real_
     }
     if (identical(boundary, "directed")) {
