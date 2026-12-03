@@ -155,8 +155,10 @@ NULL
 #' converts a positive hazard ratio (\code{"treatmentEffect"}) or a null-centered
 #' log hazard ratio in the direction of rejection (\code{"effectEstimate"}) to
 #' Z boundaries using the planned interim events, allocation and test weights.
-#' All simulated alternatives share one column of \code{futilityBoundsZValueScale}.
-#' The planned boundaries also apply after an event-number reassessment.
+#' For fixed event targets, all alternatives share one column of \code{futilityBoundsZValueScale}.
+#' With event reassessment in an inverse normal design, each reached interim uses the observed
+#' event increments on that path and the original combination weights. The directed boundary
+#' is available in \code{getData(simulation)$futilityBoundZValue} (NA at disabled and final analyses).
 #'
 #' \code{conditionalPower}\cr
 #' The definition of \code{thetaH1} makes only sense if \code{kMax} > 1
@@ -698,7 +700,8 @@ getSimulationSurvival <- function(
     }
     .setValueAndParameterType(simulationResults, "kappa", kappa, 1)
 
-    if (resolveFutilityBounds) {
+    pathBounds <- resolveFutilityBounds && .isTrialDesignInverseNormal(design) && !is.na(conditionalPower)
+    if (resolveFutilityBounds && !pathBounds) {
         .resolvePlanFutility(simulationResults, "getSimulationSurvival")
     }
 
@@ -730,7 +733,15 @@ getSimulationSurvival <- function(
         futilityBounds <- rep(NA_real_, design$kMax - 1)
     } else {
         alpha0Vec <- rep(NA_real_, design$kMax - 1)
-        futilityBounds <- .getFutilityBounds(design)
+        if (pathBounds) {
+            futilityBounds <- design$futilityBounds
+            futilityBounds[which(!design$futilityStops)] <- NA_real_
+            if (design$futilityBoundsScale == "treatmentEffect") {
+                futilityBounds <- .getSurvivalLogFutilityEffect(futilityBounds, thetaH0) * ifelse(directionUpper, 1, -1)
+            }
+        } else {
+            futilityBounds <- .getFutilityBounds(design)
+        }
     }
 
     if (.isTrialDesignFixed(design)) {
@@ -804,7 +815,8 @@ getSimulationSurvival <- function(
         kappa                          = kappa,
         calcEventsFunctionType         = calcEventsFunctionType,
         calcEventsFunctionR            = calcEventsFunctionR,
-        calcEventsFunctionCpp          = calcEventsFunctionCpp
+        calcEventsFunctionCpp          = calcEventsFunctionCpp,
+        pathBounds                     = pathBounds
     )
 
     overview <- resultData$overview

@@ -251,6 +251,28 @@ struct WelchTrial {
 
 } // namespace
 
+// Effective information of the inverse-normal statistic for each realized cohort prefix.
+// [[Rcpp::export(name = ".getInverseNormalMeansInformationCpp", rng = false)]]
+NumericVector getInverseNormalMeansInformation(NumericVector cohorts, NumericVector rates,
+        int groups, NumericVector stDev, NumericVector allocation, double controlVarianceMultiplier) {
+    NumericVector information(cohorts.size());
+    double weightedSum = 0;
+    for (int j = 0; j < cohorts.size(); ++j) {
+        double variance = stDev[0] * stDev[0] / cohorts[j];
+        if (groups == 2) {
+            double ratio = allocation.size() == 1 ? allocation[0] : allocation[j];
+            double n2 = cohorts[j] / (1 + ratio);
+            double n1 = cohorts[j] * ratio / (1 + ratio);
+            double sd2 = stDev[stDev.size() - 1];
+            variance = stDev[0] * stDev[0] / n1 + controlVarianceMultiplier * sd2 * sd2 / n2;
+        }
+        double increment = rates[j] - (j == 0 ? 0 : rates[j - 1]);
+        weightedSum += std::sqrt(increment / variance);
+        information[j] = weightedSum * weightedSum / rates[j];
+    }
+    return information;
+}
+
 // [[Rcpp::export(name = ".getSimulationMeansFutilityZCpp")]]
 double getSimulationMeansFutilityZ(double directedEffect, NumericVector cohortSizes,
         NumericVector rates, int groups, NumericVector stDev, double allocation,
@@ -427,7 +449,10 @@ List getSimulationStepMeans(
 
     }
 
-    if (pathBounds || welch != nullptr) {
+    if (pathBounds && normalApproximation && (!R_FINITE(stageSubjects) || stageSubjects <= 0)) {
+        Rcpp::stop("Invalid cohort size at stage %d: size %g must be finite and positive.", k, stageSubjects);
+    }
+    if ((pathBounds && !normalApproximation) || welch != nullptr) {
         double ratio = groups == 1 ? 1 : allocationRatioPlanned[k - 1];
         double n1 = groups == 1 ? stageSubjects : stageSubjects * ratio / (1 + ratio);
         double n2 = groups == 1 ? stageSubjects : stageSubjects / (1 + ratio);
@@ -449,8 +474,14 @@ List getSimulationStepMeans(
     }
     futilityBound = k < kMax ? futilityBounds[k - 1] : NA_REAL;
     if (pathBounds && !R_IsNA(futilityBound)) {
-        futilityBound = getSimulationMeansFutilityZ(futilityBound, sampleSizesPerStage,
-            informationRates, groups, stDev, groups == 1 ? 1 : allocationRatioPlanned[k - 1], treatmentEffect, stagewise);
+        if (normalApproximation) {
+            NumericVector information = getInverseNormalMeansInformation(sampleSizesPerStage,
+                informationRates, groups, stDev, allocationRatioPlanned, meanRatio ? thetaH0 * thetaH0 : 1);
+            futilityBound *= std::sqrt(information[k - 1]);
+        } else {
+            futilityBound = getSimulationMeansFutilityZ(futilityBound, sampleSizesPerStage,
+                informationRates, groups, stDev, groups == 1 ? 1 : allocationRatioPlanned[k - 1], treatmentEffect, stagewise);
+        }
         if (!R_FINITE(futilityBound) || futilityBound > 6 || futilityBound > criticalValue - 0.01) {
             Rcpp::stop("Invalid converted futility bound at stage %d: cohort size %g, cumulative size %g, "
                 "Z bound %g, efficacy bound %g.", k, stageSubjects, sum(sampleSizesPerStage), futilityBound, criticalValue);

@@ -159,9 +159,8 @@ of subjects in the two treatment groups.
 
 For one-sided designs with manual, non-binding futility and normal approximation,
 limits on the \code{"treatmentEffect"} or \code{"effectEstimate"} scale are
-converted using the planned cumulative Fisher information at each interim.
-The resulting \code{futilityBoundsZValueScale} applies to every alternative
-and iteration, including after a sample size reassessment.
+converted using the planned information at each interim for fixed cohort sizes.
+The resulting \code{futilityBoundsZValueScale} applies to every alternative and iteration.
 With unknown variance, group sequential and inverse normal designs support fixed planned sample sizes
 for one-sample means and two-sample mean differences with fixed allocation. Unequal
 planned standard deviations select Welch's test for the latter plans, including
@@ -173,9 +172,10 @@ Group sizes follow the planned allocation ratio without rounding.
 Treatment-effect limits use the cumulative planned sample size for the Student t to Z
 transformation by default. Inverse normal designs also support stagewise t to Z conversion
 using the prespecified combination weights. Null-centered effect estimates use the Wald transformation.
-With sample size reassessment in an inverse normal t design, each reached interim uses
-the cohort sizes chosen on that path, the planned standard deviations and the original
-combination weights. The directed Z boundary is determined before generating the new
+With sample size reassessment in an inverse normal design, each reached interim uses
+the cohort sizes chosen on that path and the planned standard deviations. Under normal
+approximation the original design weights combine the stage information for both scales.
+The directed Z boundary is determined before generating the new
 observations. Read \code{getData(simulation)$futilityBoundZValue} for the applied value;
 it is NA at disabled or final analyses. A common \code{futilityBoundsZValueScale} is
 not applicable. Explicit Z boundaries remain fixed under reassessment.

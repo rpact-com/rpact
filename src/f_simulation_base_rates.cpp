@@ -390,6 +390,54 @@ double getConditionalCriticalValueFisher(
     return getOneMinusQNorm(pow(baseValue, powerValue));
 }
 
+// [[Rcpp::export(name = ".getRatesWaldInformationRootCpp", rng = false)]]
+double getRatesWaldInformationRoot(NumericMatrix sizes, NumericVector weights, double pi1,
+        double pi2, double thetaH0) {
+    double root = 0;
+    for (int j = 0; j < sizes.ncol(); ++j) {
+        double variance = thetaH0 * (1 - thetaH0) / sizes(0, j);
+        if (sizes.nrow() == 2) {
+            variance = pi1 * (1 - pi1) / sizes(0, j) + pi2 * (1 - pi2) / sizes(1, j);
+        }
+        root += weights[j] / std::sqrt(variance);
+    }
+    return root;
+}
+
+// [[Rcpp::export(name = ".getRatesWeightedBoundaryScoreCpp", rng = false)]]
+double getRatesWeightedBoundaryScore(NumericMatrix sizes, NumericVector weights,
+        double boundaryRate, double pi2, double thetaH0, bool riskRatio) {
+    double numerator = riskRatio ? boundaryRate - thetaH0 * pi2 : boundaryRate - pi2 - thetaH0;
+    double score = 0;
+    for (int j = 0; j < sizes.ncol(); ++j) {
+        double n1 = sizes(0, j);
+        double n2 = sizes(1, j);
+        NumericVector fm = riskRatio ? getFarringtonManningValuesRatioCpp(boundaryRate, pi2, thetaH0, n1 / n2) :
+            getFarringtonManningValuesDiffCpp(boundaryRate, pi2, thetaH0, n1 / n2);
+        double variance = fm[0] * (1 - fm[0]) / n1 +
+            (riskRatio ? thetaH0 * thetaH0 : 1) * fm[1] * (1 - fm[1]) / n2;
+        score += weights[j] * numerator / std::sqrt(variance);
+    }
+    return score;
+}
+
+static double getAdaptiveRatesFutilityZ(double value, bool treatmentEffect, NumericMatrix sizes,
+        NumericVector rates, double pi1, double pi2, double thetaH0, bool riskRatio, bool directionUpper) {
+    int stages = sizes.ncol();
+    NumericVector weights(stages);
+    for (int j = 0; j < stages; ++j) {
+        double increment = rates[j] - (j == 0 ? 0 : rates[j - 1]);
+        weights[j] = std::sqrt(increment / rates[stages - 1]);
+    }
+    double direction = directionUpper ? 1 : -1;
+    if (treatmentEffect && sizes.nrow() == 2) {
+        // The source is already expressed as the implied treatment-group rate.
+        return direction * getRatesWeightedBoundaryScore(sizes, weights, value, pi2, thetaH0, riskRatio);
+    }
+    double effect = treatmentEffect ? direction * (value - thetaH0) : value;
+    return effect * getRatesWaldInformationRoot(sizes, weights, pi1, pi2, thetaH0);
+}
+
 List getSimulationStepRatesCpp(int k, int kMax, int designNumber, NumericVector informationRates,
 		NumericVector futilityBounds, NumericVector alpha0Vec, NumericVector criticalValues, bool riskRatio, double thetaH0,
 		double pi1, double pi2, int groups, bool normalApproximation, NumericVector plannedSubjects, bool directionUpper,
@@ -397,7 +445,8 @@ List getSimulationStepRatesCpp(int k, int kMax, int designNumber, NumericVector 
 		NumericVector conditionalPower, NumericVector pi1H1, NumericVector pi2H1, NumericMatrix sampleSizesPerStage,
 		NumericMatrix eventsPerStage, Nullable<NumericVector> testStatisticsPerStage, List testStatistic,
 		int calcSubjectsFunctionType, Nullable<Function> calcSubjectsFunctionR,
-		Rcpp::XPtr<calcSubjectsFunctionRatesPtr> calcSubjectsFunctionCpp) {
+		Rcpp::XPtr<calcSubjectsFunctionRatesPtr> calcSubjectsFunctionCpp,
+        bool pathBounds, bool treatmentEffect, double& futilityBound) {
 
 	NumericVector testStatisticsPerStage_ = NumericVector(0);
 	if (testStatisticsPerStage.isNotNull()) {
@@ -458,8 +507,7 @@ List getSimulationStepRatesCpp(int k, int kMax, int designNumber, NumericVector 
 		}
 
 		if (calcSubjectsFunctionType == 1 && calcSubjectsFunctionR.isNotNull()) {
-			stageSubjects = Rf_asReal(
-				as<Function>(calcSubjectsFunctionR)(
+			RObject proposed = as<Function>(calcSubjectsFunctionR)(
 					_["stage"] = k,
 					_["riskRatio"] = riskRatio,
 					_["thetaH0"] = thetaH0,
@@ -474,7 +522,11 @@ List getSimulationStepRatesCpp(int k, int kMax, int designNumber, NumericVector 
 					_["overallRate"] = overallRate,
 					_["conditionalCriticalValue"] = conditionalCriticalValue,
 					_["farringtonManningValue1"] = fm[0],
-					_["farringtonManningValue2"] = fm[1]));
+					_["farringtonManningValue2"] = fm[1]);
+            if (pathBounds && (Rf_xlength(proposed) != 1 || !Rf_isNumeric(proposed))) {
+                Rcpp::stop("The sample size callback must return one numeric cohort size for stage %d.", k);
+            }
+            stageSubjects = Rf_asReal(proposed);
 		} else {
 			calcSubjectsFunctionRatesPtr fun = *calcSubjectsFunctionCpp;
 			stageSubjects = fun(k, riskRatio, thetaH0, groups, plannedSubjects,
@@ -537,22 +589,36 @@ List getSimulationStepRatesCpp(int k, int kMax, int designNumber, NumericVector 
 		simulatedConditionalPower = getOneMinusPNorm(conditionalCriticalValue - theta * sqrt(stageSubjects));
 	}
 
-	// simulate events with achieved sample size
-	if (groups == 1L) {
-		double n1 = stageSubjects;
-		double v1 = R::rbinom(n1, pi1);
-		eventsPerStage = cbind(eventsPerStage, NumericVector::create(v1));
-		sampleSizesPerStage = cbind(sampleSizesPerStage, NumericVector::create(n1));
-	} else {
-		int n1 = std::ceil(allocationRatio * stageSubjects / (1.0 + allocationRatio));
-		int n2 = stageSubjects - n1;
-		double v1 = R::rbinom(n1, pi1);
-		double v2 = R::rbinom(n2, pi2);
-		NumericVector eventsPerStageCol = NumericVector::create(v1, v2);
-		NumericVector sampleSizesPerStageCol = NumericVector::create(n1, n2);
-		eventsPerStage = cbind(eventsPerStage, eventsPerStageCol);
-		sampleSizesPerStage = cbind(sampleSizesPerStage, sampleSizesPerStageCol);
-	}
+    if (pathBounds && (!R_FINITE(stageSubjects) || stageSubjects <= 0 ||
+            stageSubjects != std::floor(stageSubjects))) {
+        Rcpp::stop("Invalid cohort size %g at stage %d: expected a positive integer.", stageSubjects, k);
+    }
+    NumericVector cohort = NumericVector::create(stageSubjects);
+    if (groups == 2) {
+        double n1 = std::ceil(allocationRatio * stageSubjects / (1 + allocationRatio));
+        double n2 = std::trunc(stageSubjects - n1);
+        if (pathBounds && (n1 < 1 || n2 < 1)) {
+            Rcpp::stop("Empty treatment group at stage %d (cohort %g, allocation %g).", k, stageSubjects, allocationRatio);
+        }
+        cohort = NumericVector::create(n1, n2);
+    }
+    sampleSizesPerStage = cbind(sampleSizesPerStage, cohort);
+    futilityBound = k < kMax && k <= futilityBounds.size() ? futilityBounds[k - 1] : NA_REAL;
+    if (pathBounds && !R_IsNA(futilityBound)) {
+        futilityBound = getAdaptiveRatesFutilityZ(futilityBound, treatmentEffect, sampleSizesPerStage,
+            informationRates, pi1, pi2, thetaH0, riskRatio, directionUpper);
+        if (!R_FINITE(futilityBound) || futilityBound > 6 || futilityBound > criticalValues[k - 1] - 0.01) {
+            Rcpp::stop("Invalid converted futility bound at stage %d (pi1 %g, cohort %g, Z bound %g, efficacy bound %g).",
+                k, pi1, stageSubjects, futilityBound, criticalValues[k - 1]);
+        }
+    }
+
+    NumericVector events(groups);
+    events[0] = R::rbinom(cohort[0], pi1);
+    if (groups == 2) {
+        events[1] = R::rbinom(cohort[1], pi2);
+    }
+    eventsPerStage = cbind(eventsPerStage, events);
 
 	testStatistic = getTestStatisticsRatesCpp(designNumber, informationRates, groups, normalApproximation, riskRatio,
 		thetaH0, directionUpper, eventsPerStage, sampleSizesPerStage, testStatisticsPerStage_);
@@ -605,10 +671,6 @@ List getSimulationStepRatesCpp(int k, int kMax, int designNumber, NumericVector 
 		}
 
 		if (k < kMax) {
-			double futilityBound = NA_REAL;
-			if (k - 1 < futilityBounds.size()) {
-				futilityBound = futilityBounds[k - 1];
-			}
 			if (!R_IsNA(testStatisticValue)
 					&& !R_IsNA(futilityBound)
 					&& testStatisticValue <= futilityBound) {
@@ -656,7 +718,7 @@ List getSimulationRatesCpp(
 		double thetaH0,
 		int calcSubjectsFunctionType,
 		Nullable<Function> calcSubjectsFunctionR,
-		SEXP calcSubjectsFunctionCpp) {
+		SEXP calcSubjectsFunctionCpp, bool pathBounds = false, bool treatmentEffect = false) {
 
 	Rcpp::XPtr<calcSubjectsFunctionRatesPtr> calcSubjectsFunctionCppXPtr = getSimulationRatesStageSubjectsXPtrCpp();
 	if (calcSubjectsFunctionType == 0) {
@@ -687,6 +749,7 @@ List getSimulationRatesCpp(
 	NumericVector dataNumberOfCumulatedSubjects = rep(NA_REAL, dataLen);
 	NumericVector dataRejectPerStage = rep(NA_REAL, dataLen);
 	NumericVector dataFutilityPerStage = rep(NA_REAL, dataLen);
+	NumericVector pathZ(pathBounds ? dataLen : 0, NA_REAL);
 	NumericVector dataTestStatistic = rep(NA_REAL, dataLen);
 	NumericVector dataTestStatisticsPerStage = rep(NA_REAL, dataLen);
 	NumericVector dataOverallRate1 = rep(NA_REAL, dataLen);
@@ -735,6 +798,7 @@ List getSimulationRatesCpp(
 
 			for (int k = 1; k <= kMax; k++) {
 				if (!trialStop) {
+					double appliedBound = NA_REAL;
 					List stepResult = getSimulationStepRatesCpp(
 						k,
 						kMax,
@@ -763,7 +827,10 @@ List getSimulationRatesCpp(
 						testStatistic,
 						calcSubjectsFunctionType,
 						calcSubjectsFunctionR,
-						calcSubjectsFunctionCppXPtr);
+						calcSubjectsFunctionCppXPtr, pathBounds, treatmentEffect, appliedBound);
+                    if (pathBounds) {
+                        pathZ[index - 1] = appliedBound;
+                    }
 
 					trialStop = stepResult["trialStop"];
 					sampleSizesPerStage = as<NumericMatrix>(stepResult["sampleSizesPerStage"]);
@@ -895,6 +962,7 @@ List getSimulationRatesCpp(
 		_["earlyStop"] = earlyStop,
 		_["expectedNumberOfSubjects"] = expectedNumberOfSubjects,
 		_["conditionalPowerAchieved"] = conditionalPowerAchieved,
+		_["pathZ"] = pathZ,
 		_["data"] = data
 	);
 }

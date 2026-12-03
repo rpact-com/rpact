@@ -237,8 +237,10 @@ For one-sided designs with manual, non-binding futility, \code{getFutilityBounds
 converts a positive hazard ratio (\code{"treatmentEffect"}) or a null-centered
 log hazard ratio in the direction of rejection (\code{"effectEstimate"}) to
 Z boundaries using the planned interim events, allocation and test weights.
-All simulated alternatives share one column of \code{futilityBoundsZValueScale}.
-The planned boundaries also apply after an event-number reassessment.
+For fixed event targets, all alternatives share one column of \code{futilityBoundsZValueScale}.
+With event reassessment in an inverse normal design, each reached interim uses the observed
+event increments on that path and the original combination weights. The directed boundary
+is available in \code{getData(simulation)$futilityBoundZValue} (NA at disabled and final analyses).
 
 \code{conditionalPower}\cr
 The definition of \code{thetaH1} makes only sense if \code{kMax} > 1

@@ -162,7 +162,10 @@ converts treatment effects and null-centered Wald effect estimates before simula
 A rate, rate difference, or risk ratio gives one common column in
 \code{futilityBoundsZValueScale}. Two-group Wald limits give one column per
 alternative in the order of \code{pi1}. Conversion uses the planned group sizes
-and the test weights. The Z limits stay fixed after sample size reassessment.
+and the test weights. With sample size reassessment in an inverse normal design,
+both scales use the realized group sizes on each path and the original combination
+weights. Read \code{getData(simulation)$futilityBoundZValue} for the directed Z limit
+at each reached interim. Disabled and final analyses have no applied limit (NA).
 With exact tests, the planned score- or Wald-based Z limits are applied to
 the Z statistics obtained from the exact p-values.
 
