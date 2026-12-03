@@ -81,7 +81,14 @@ NULL
     return(!is.null(plan$futilityBoundsZValueScale) && plan$isGeneratedParameter("futilityBoundsZValueScale"))
 }
 
+.hasPathSpecificFutilityBounds <- function(plan) {
+    return(inherits(plan, "SimulationResultsMeans") && "futilityBoundZValue" %in% names(plan$.data))
+}
+
 .hasValidPlanFutilityBounds <- function(plan) {
+    if (.hasPathSpecificFutilityBounds(plan)) {
+        return(any(!is.na(plan$.data$futilityBoundZValue)))
+    }
     if (.hasPlannedFutilityBounds(plan)) {
         return(any(plan$futilityBoundsZValueScale > C_FUTILITY_BOUNDS_MIN_VALUE))
     }

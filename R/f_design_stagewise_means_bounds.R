@@ -120,3 +120,24 @@
     }
     return(list(stage = stage, rate = rate))
 }
+
+.getInverseMeansSimulationZBounds <- function(plan, values, scale, stages, method) {
+    bounds <- .getFutilityBoundsValuesMatrix(values, length(stages), 1L)
+    treatmentEffect <- identical(scale, "treatmentEffect")
+    if (treatmentEffect) {
+        bounds <- (bounds - plan$thetaH0) * ifelse(.getDirectionUpper(plan), 1, -1)
+    }
+    sizes <- diff(c(0, plan$plannedSubjects))
+    stagewise <- .usesStagewiseMeansConversion(plan, method)
+    allocation <- if (plan$groups == 1L) {
+        1
+    } else {
+        plan$allocationRatioPlanned
+    }
+    for (i in seq_along(stages)) {
+        bounds[i, 1L] <- .getSimulationMeansFutilityZCpp(bounds[i, 1L], sizes[seq_len(stages[i])],
+            plan$.design$informationRates, plan$groups, plan$stDev, allocation,
+            treatmentEffect, stagewise)
+    }
+    return(bounds)
+}

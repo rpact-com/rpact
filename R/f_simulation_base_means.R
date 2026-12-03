@@ -108,6 +108,12 @@
 #' Treatment-effect limits use the cumulative planned sample size for the Student t to Z
 #' transformation by default. Inverse normal designs also support stagewise t to Z conversion
 #' using the prespecified combination weights. Null-centered effect estimates use the Wald transformation.
+#' With sample size reassessment in an inverse normal t design, each reached interim uses
+#' the cohort sizes chosen on that path, the planned standard deviations and the original
+#' combination weights. The directed Z boundary is determined before generating the new
+#' observations. Read \code{getData(simulation)$futilityBoundZValue} for the applied value;
+#' it is NA at disabled or final analyses. A common \code{futilityBoundsZValueScale} is
+#' not applicable. Explicit Z boundaries remain fixed under reassessment.
 #'
 #' The definition of \code{thetaH1} makes only sense if \code{kMax} > 1
 #' and if \code{conditionalPower}, \code{minNumberOfSubjectsPerStage}, and
@@ -485,7 +491,11 @@ getSimulationMeans <- function(
         notApplicableIfNA = TRUE
     )
 
-    if (resolveFutilityBounds) {
+    reassessment <- !is.na(conditionalPower) || !is.null(calcSubjectsFunction)
+    pathBounds <- resolveFutilityBounds && !normalApproximation && reassessment && .isTrialDesignInverseNormal(design)
+    if (pathBounds) {
+        .assertMeansTSimulationFutilitySupported(simulationResults, "getSimulationMeans", adaptive = TRUE)
+    } else if (resolveFutilityBounds) {
         .resolvePlanFutility(simulationResults, "getSimulationMeans")
     }
 
@@ -509,7 +519,15 @@ getSimulationMeans <- function(
         futilityBounds <- rep(NA_real_, design$kMax - 1)
     } else {
         alpha0Vec <- rep(NA_real_, design$kMax - 1)
-        futilityBounds <- .getFutilityBounds(design)
+        if (pathBounds) {
+            futilityBounds <- design$futilityBounds
+            if (design$futilityBoundsScale == "treatmentEffect") {
+                futilityBounds <- (futilityBounds - thetaH0) * ifelse(directionUpper, 1, -1)
+            }
+            futilityBounds[which(!design$futilityStops)] <- NA_real_
+        } else {
+            futilityBounds <- .getFutilityBounds(design)
+        }
     }
 
     if ((length(stDev) == 1) && (groups == 2)) {
@@ -535,13 +553,16 @@ getSimulationMeans <- function(
     calcSubjectsFunctionCpp <- calcSubjectsFunctionList$calcSubjectsFunctionCpp
 
     useWelch <- !normalApproximation && .usesWelchDegreesOfFreedom(simulationResults) &&
-        !meanRatio && designNumber %in% c(1L, 2L) && is.na(conditionalPower) &&
-        calcSubjectsFunctionType == 0L && length(unique(allocationRatioPlanned)) == 1L
-    if (useWelch && !resolveFutilityBounds) {
+        !meanRatio && designNumber %in% c(1L, 2L) && (!reassessment || designNumber == 2L) &&
+        length(unique(allocationRatioPlanned)) == 1L
+    if (useWelch && !resolveFutilityBounds && !reassessment) {
         .assertWelchSimulationGroupSizes(simulationResults, "getSimulationMeans")
     }
     cppResult <- .getSimulationMeansLoopCpp(
         useWelch = useWelch,
+        pathBounds = pathBounds,
+        treatmentEffect = identical(design$futilityBoundsScale, "treatmentEffect"),
+        stagewise = .usesStagewiseMeansConversion(simulationResults),
         alternative = alternative,
         kMax = design$kMax,
         maxNumberOfIterations = maxNumberOfIterations,
@@ -603,6 +624,9 @@ getSimulationMeans <- function(
     }
 
     data <- cppResult$data
+    if (pathBounds) {
+        data$futilityBoundZValue <- cppResult$pathZ
+    }
     data <- data[!is.na(data$alternative), ]
     if (designNumber != 3L) {
         data <- data[, colnames(data) != "pValue"]
@@ -613,7 +637,7 @@ getSimulationMeans <- function(
     return(simulationResults)
 }
 
-.assertMeansTSimulationFutilitySupported <- function(plan, functionName) {
+.assertMeansTSimulationFutilitySupported <- function(plan, functionName, adaptive = FALSE) {
     design <- plan$.design
     if (!.isTrialDesignInverseNormalOrGroupSequential(design)) {
         stopConflictingArguments("Unknown-variance simulation with effect-scale futility requires a group sequential or inverse normal design.",
@@ -622,24 +646,28 @@ getSimulationMeans <- function(
             constraint = "group sequential or inverse normal design", diagnosticId = "futility.simulation_means_t_design")
     }
     customFunction <- plan$isUserDefinedParameter("calcSubjectsFunction")
-    if (!is.na(plan$conditionalPower) || customFunction) {
+    if (!adaptive && (!is.na(plan$conditionalPower) || customFunction)) {
         stopConflictingArguments("Unknown-variance simulation with effect-scale futility requires fixed plannedSubjects.",
             functionName = functionName, parameter = c("conditionalPower", "calcSubjectsFunction"),
             value = list(conditionalPower = plan$conditionalPower, customFunction = customFunction),
             relatedParameter = "plannedSubjects", relatedValue = plan$plannedSubjects,
             constraint = "fixed stage sizes without reassessment", diagnosticId = "futility.simulation_means_t_fixed_sizes")
     }
+    if (plan$groups == 2L && (isTRUE(plan$meanRatio) || length(plan$allocationRatioPlanned) != 1L)) {
+        stopConflictingArguments("Two-group t simulation with effect-scale futility requires a mean difference ",
+            "and a fixed allocation ratio.",
+            functionName = functionName, parameter = c("meanRatio", "allocationRatioPlanned"),
+            value = list(meanRatio = plan$meanRatio, allocationRatioPlanned = plan$allocationRatioPlanned),
+            relatedParameter = "normalApproximation", relatedValue = FALSE,
+            constraint = "two-sample mean difference with fixed allocation", diagnosticId = "futility.simulation_means_t_difference")
+    }
+    if (adaptive) {
+        # The simulation loop validates each chosen increment before generating that cohort.
+        return(invisible(TRUE))
+    }
     increments <- diff(c(0, plan$plannedSubjects))
     invalid <- increments <= plan$groups
     if (plan$groups == 2L) {
-        if (isTRUE(plan$meanRatio) || length(plan$allocationRatioPlanned) != 1L) {
-            stopConflictingArguments("Two-group t simulation with effect-scale futility requires a mean difference ",
-                "and a fixed allocation ratio.",
-                functionName = functionName, parameter = c("meanRatio", "allocationRatioPlanned"),
-                value = list(meanRatio = plan$meanRatio, allocationRatioPlanned = plan$allocationRatioPlanned),
-                relatedParameter = "normalApproximation", relatedValue = FALSE,
-                constraint = "two-sample mean difference with fixed allocation", diagnosticId = "futility.simulation_means_t_difference")
-        }
         if (.usesWelchDegreesOfFreedom(plan)) {
             .assertWelchSimulationGroupSizes(plan, functionName)
         }

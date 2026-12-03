@@ -173,6 +173,12 @@ Group sizes follow the planned allocation ratio without rounding.
 Treatment-effect limits use the cumulative planned sample size for the Student t to Z
 transformation by default. Inverse normal designs also support stagewise t to Z conversion
 using the prespecified combination weights. Null-centered effect estimates use the Wald transformation.
+With sample size reassessment in an inverse normal t design, each reached interim uses
+the cohort sizes chosen on that path, the planned standard deviations and the original
+combination weights. The directed Z boundary is determined before generating the new
+observations. Read \code{getData(simulation)$futilityBoundZValue} for the applied value;
+it is NA at disabled or final analyses. A common \code{futilityBoundsZValueScale} is
+not applicable. Explicit Z boundaries remain fixed under reassessment.
 
 The definition of \code{thetaH1} makes only sense if \code{kMax} > 1
 and if \code{conditionalPower}, \code{minNumberOfSubjectsPerStage}, and

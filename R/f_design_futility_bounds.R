@@ -1033,7 +1033,9 @@ summary.FutilityBounds <- function(object, ...) {
 #' Group sequential and inverse normal simulations are supported for survival, rates,
 #' and means with normal approximation. For means with unknown variance, group sequential and inverse normal
 #' simulations support fixed sample sizes for one-sample, pooled two-sample and Welch tests
-#' with fixed allocation. For conversion from \code{"effectEstimate"} to
+#' with fixed allocation. Adaptive inverse normal t simulations report the applied Z limits
+#' by iteration and analysis in \code{getData(simulation)$futilityBoundZValue}.
+#' For conversion from \code{"effectEstimate"} to
 #' \code{"zValue"}, a means or survival sample size plan, a rates sample size plan with normal approximation, a supported simulation, or a means, rates, or survival power plan supplies cumulative Fisher information at
 #' the requested interim stages when information is omitted.
 #' @inheritParams param_directionUpper
@@ -1410,6 +1412,21 @@ getFutilityBounds <- function(
         ...
     )
 
+    planForBounds <- if (is(sourceValue, "FisherInformation")) {
+        sourceValue$.getDesignPlan()
+    } else if (inherits(sourceValue, "SimulationResultsMeans")) {
+        sourceValue
+    } else {
+        design
+    }
+    if (.hasPathSpecificFutilityBounds(planForBounds)) {
+        stopConflictingArguments("Adaptive futility boundaries vary by simulation path. ",
+            "Use getData(simulation)$futilityBoundZValue for each reached interim analysis.",
+            functionName = "getFutilityBounds", parameter = "design", value = .getClassName(planForBounds),
+            constraint = "a common boundary across iterations", relatedParameter = "futilityBoundsScale",
+            relatedValue = planForBounds$.design$futilityBoundsScale, diagnosticId = "futility.path_specific_bounds")
+    }
+
     if (is(sourceValue, "TrialDesignPlan") || is(sourceValue, "SimulationResults")) {
         if (targetScale == "treatmentEffect") {
             return(.getFutilityBoundsOnTreatmentEffectScale(
@@ -1551,7 +1568,14 @@ getFutilityBounds <- function(
         }
 
         plannedInformation <- NULL
-        zValues <- if (usePlanInformation) {
+        inverseMeansT <- inherits(sourceDesignPlan, "SimulationResultsMeans") &&
+            isFALSE(sourceDesignPlan$normalApproximation) && .isTrialDesignInverseNormal(sourceDesignPlan$.design)
+        zValues <- if (inverseMeansT && (usePlanInformation || sourceScale == "treatmentEffect")) {
+            if (usePlanInformation) {
+                plannedInformation <- as.matrix(getFisherInformation(sourceDesignPlan, stage = stage, type = "cumulative"))
+            }
+            .getInverseMeansSimulationZBounds(sourceDesignPlan, sourceValue, sourceScale, stage, treatmentEffectConversion)
+        } else if (usePlanInformation) {
             plannedInformation <- as.matrix(getFisherInformation(sourceDesignPlan, stage = stage, type = "cumulative"))
             .convertFutilityBoundsScaleWithDesignPlan(
                 designPlan = sourceDesignPlan, values = sourceValue, stages = stage,

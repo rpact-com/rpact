@@ -210,15 +210,22 @@ struct WelchScore {
     double z;
 };
 
+double welchDegreesOfFreedom(double v1, double v2, double n1, double n2) {
+    double weight = v1 / (v1 + v2);
+    return 1 / (weight * weight / (n1 - 1) + (1 - weight) * (1 - weight) / (n2 - 1));
+}
+
+double studentToNormalScore(double t, double df) {
+    double logTail = R::pt(-std::abs(t), df, true, true);
+    return std::copysign(R::qnorm(logTail, 0, 1, false, true), t);
+}
+
 WelchScore getWelchScore(const WelchGroup& treatment, const WelchGroup& control, double direction) {
     double v1 = treatment.sumSquares / ((treatment.n - 1) * treatment.n);
     double v2 = control.sumSquares / ((control.n - 1) * control.n);
-    double weight = v1 / (v1 + v2);
-    double df = 1 / (weight * weight / (treatment.n - 1) +
-        (1 - weight) * (1 - weight) / (control.n - 1));
+    double df = welchDegreesOfFreedom(v1, v2, treatment.n, control.n);
     double t = direction * (treatment.mean - control.mean) / std::sqrt(v1 + v2);
-    double logTail = R::pt(-std::abs(t), df, true, true);
-    return {t, std::copysign(R::qnorm(logTail, 0, 1, false, true), t)};
+    return {t, studentToNormalScore(t, df)};
 }
 
 struct WelchTrial {
@@ -244,9 +251,48 @@ struct WelchTrial {
 
 } // namespace
 
+// [[Rcpp::export(name = ".getSimulationMeansFutilityZCpp")]]
+double getSimulationMeansFutilityZ(double directedEffect, NumericVector cohortSizes,
+        NumericVector rates, int groups, NumericVector stDev, double allocation,
+        bool treatmentEffect, bool stagewise) {
+    int stages = cohortSizes.size();
+    if (stages == 0 || stages > rates.size() || stDev.size() < 1) {
+        Rcpp::stop("Invalid stage history for means futility conversion");
+    }
+    bool cumulative = treatmentEffect && !stagewise;
+    double score = 0;
+    for (int j = 0; j < (cumulative ? 1 : stages); ++j) {
+        double n = cumulative ? sum(cohortSizes) : cohortSizes[j];
+        double variance = stDev[0] * stDev[0] / n;
+        double df = n - groups;
+        if (groups == 2) {
+            double n2 = n / (1 + allocation);
+            double n1 = n * allocation / (1 + allocation);
+            double sd2 = stDev[stDev.size() - 1];
+            double v1 = stDev[0] * stDev[0] / n1;
+            double v2 = sd2 * sd2 / n2;
+            variance = v1 + v2;
+            if (sd2 != stDev[0]) {
+                df = welchDegreesOfFreedom(v1, v2, n1, n2);
+            }
+        }
+        double z = directedEffect / std::sqrt(variance);
+        if (treatmentEffect) {
+            z = studentToNormalScore(z, df);
+        }
+        if (cumulative) {
+            return z;
+        }
+        double increment = rates[j] - (j == 0 ? 0 : rates[j - 1]);
+        score += std::sqrt(increment / rates[stages - 1]) * z;
+    }
+    return score;
+}
+
 List getSimulationStepMeans(
 		int k,
 		WelchTrial* welch,
+        bool pathBounds, bool treatmentEffect, bool stagewise, double& futilityBound,
 		double kMax,
 		double designNumber,
 		NumericVector informationRates,
@@ -343,8 +389,7 @@ List getSimulationStepMeans(
 		}
 
 		if (calcSubjectsFunctionType == 1 && calcSubjectsFunctionR.isNotNull()) {
-			stageSubjects = Rf_asReal(
-				as<Function>(calcSubjectsFunctionR)(
+			RObject proposed = as<Function>(calcSubjectsFunctionR)(
 					_["stage"] = k,
 					_["meanRatio"] = meanRatio,
 					_["thetaH0"] = thetaH0,
@@ -357,7 +402,11 @@ List getSimulationStepMeans(
 					_["conditionalPower"] = conditionalPower,
 					_["thetaH1"] = thetaH1,
 					_["stDevH1"] = stDevH1,
-					_["conditionalCriticalValue"] = conditionalCriticalValue));
+					_["conditionalCriticalValue"] = conditionalCriticalValue);
+            if ((pathBounds || welch != nullptr) && (Rf_xlength(proposed) != 1 || !Rf_isNumeric(proposed))) {
+                Rcpp::stop("The sample size callback must return one numeric cohort size for stage %d.", k);
+            }
+            stageSubjects = Rf_asReal(proposed);
 		} else {
 			calcSubjectsFunctionMeansPtr fun = *calcSubjectsFunctionCppXPtr;
 			stageSubjects = fun(
@@ -376,9 +425,37 @@ List getSimulationStepMeans(
 				conditionalCriticalValue);
 		}
 
-		simulatedConditionalPower = getOneMinusPNorm(conditionalCriticalValue -
-			thetaStandardized * sqrt(stageSubjects));
-	}
+    }
+
+    if (pathBounds || welch != nullptr) {
+        double ratio = groups == 1 ? 1 : allocationRatioPlanned[k - 1];
+        double n1 = groups == 1 ? stageSubjects : stageSubjects * ratio / (1 + ratio);
+        double n2 = groups == 1 ? stageSubjects : stageSubjects / (1 + ratio);
+        if (!R_FINITE(stageSubjects) || stageSubjects <= groups || n1 < 1 || n2 < 1 ||
+                (welch != nullptr && (n1 <= 1 || n2 <= 1))) {
+            Rcpp::stop("Invalid cohort size at stage %d: size %g, groups %d, allocation %g. "
+                "Positive residual degrees of freedom and valid group sizes are required.", k, stageSubjects, groups, ratio);
+        }
+    }
+    if (k > 1) {
+        simulatedConditionalPower = getOneMinusPNorm(conditionalCriticalValue -
+            thetaStandardized * sqrt(stageSubjects));
+    }
+
+    if (k == 1) {
+        sampleSizesPerStage = NumericVector::create(stageSubjects);
+    } else {
+        sampleSizesPerStage.push_back(stageSubjects);
+    }
+    futilityBound = k < kMax ? futilityBounds[k - 1] : NA_REAL;
+    if (pathBounds && !R_IsNA(futilityBound)) {
+        futilityBound = getSimulationMeansFutilityZ(futilityBound, sampleSizesPerStage,
+            informationRates, groups, stDev, groups == 1 ? 1 : allocationRatioPlanned[k - 1], treatmentEffect, stagewise);
+        if (!R_FINITE(futilityBound) || futilityBound > 6 || futilityBound > criticalValue - 0.01) {
+            Rcpp::stop("Invalid converted futility bound at stage %d: cohort size %g, cumulative size %g, "
+                "Z bound %g, efficacy bound %g.", k, stageSubjects, sum(sampleSizesPerStage), futilityBound, criticalValue);
+        }
+    }
 
 	double stDev1 = stDev[0];
 	double stDev2 = stDev1; 
@@ -421,10 +498,8 @@ List getSimulationStepMeans(
 	}
 
 	if (k > 1) {
-		sampleSizesPerStage.push_back(stageSubjects);
 		testStatisticsPerStage.push_back(testResult);
 	} else {
-		sampleSizesPerStage = NumericVector::create(stageSubjects);
 		testStatisticsPerStage = NumericVector::create(testResult);
 	}
     if (welch == nullptr) {
@@ -459,7 +534,6 @@ List getSimulationStepMeans(
 			trialStop = true;
 		}
 		if (k < kMax && !R_IsNA(testStatisticValue)) {
-			double futilityBound = futilityBounds[k - 1];
 			if (!R_IsNA(futilityBound) && testStatisticValue <= futilityBound) {
 				simulatedFutilityStop = 1;
 				trialStop = true;
@@ -514,7 +588,7 @@ List getSimulationMeansLoopCpp(
 		int calcSubjectsFunctionType,
 		Nullable<Function> calcSubjectsFunctionR,
 		SEXP calcSubjectsFunctionCpp,
-		bool useWelch = false) {
+		bool useWelch = false, bool pathBounds = false, bool treatmentEffect = false, bool stagewise = false) {
 
 	Rcpp::XPtr<calcSubjectsFunctionMeansPtr> calcSubjectsFunctionCppXPtr = getSimulationMeansStageSubjectsXPtr();
 	if (calcSubjectsFunctionType == 0) {
@@ -555,6 +629,7 @@ List getSimulationMeansLoopCpp(
 	NumericVector dataNumberOfSubjects = NumericVector(len, NA_REAL);
 	NumericVector dataNumberOfCumulatedSubjects = NumericVector(len, NA_REAL);
 	NumericVector dataRejectPerStage = NumericVector(len, NA_REAL);
+	NumericVector pathZ(pathBounds ? len : 0, NA_REAL);
 	NumericVector dataFutilityPerStage = NumericVector(len, NA_REAL);
 	NumericVector dataTestStatistic = NumericVector(len, NA_REAL);
 	NumericVector dataTestStatisticsPerStage = NumericVector(len, NA_REAL);
@@ -593,9 +668,11 @@ List getSimulationMeansLoopCpp(
 					break;
 				}
 
+				double appliedBound;
 				stepResult = getSimulationStepMeans(
 					k,
 					useWelch ? &welch : nullptr,
+                    pathBounds, treatmentEffect, stagewise, appliedBound,
 					kMax,
 					designNumber,
 					informationRates,
@@ -652,6 +729,9 @@ List getSimulationMeansLoopCpp(
 				dataNumberOfCumulatedSubjects[index - 1] = sum(sampleSizesPerStage);
 				dataRejectPerStage[index - 1] = simulatedRejectionsStep;
 				dataFutilityPerStage[index - 1] = simulatedFutilityStopStep;
+                if (pathBounds) {
+                    pathZ[index - 1] = appliedBound;
+                }
 				dataTestStatistic[index - 1] = testStatistic[0]; // value
 				dataTestStatisticsPerStage[index - 1] = testStatisticsPerStage[k - 1];
 				dataTrialStop[index - 1] = trialStop;
@@ -698,6 +778,7 @@ List getSimulationMeansLoopCpp(
 	);
 
 	return List::create(
+		_["pathZ"] = pathZ,
 		_["sampleSizes"] = sampleSizes,
 		_["iterations"] = iterations,
 		_["rejectPerStage"] = rejectPerStage,
