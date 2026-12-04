@@ -53,8 +53,11 @@ NULL
     .assertIsDatasetGeneral(dataInput)
     stage <- .getStageFromOptionalArguments(..., dataInput = dataInput, design = design, stage = stage)
     if (isTRUE(userFunctionCallEnabled)) {
-        directionUpper <- .assertIsValidDirectionUpper(directionUpper, design,
-            objectType = "analysis", userFunctionCallEnabled = TRUE,
+        directionUpper <- .assertIsValidDirectionUpper(
+            directionUpper, 
+            design = design,
+            objectType = "analysis", 
+            userFunctionCallEnabled = TRUE,
             default = C_DIRECTION_UPPER_DEFAULT
         )
     }
@@ -65,7 +68,11 @@ NULL
     degreesOfFreedom <- dataInput$getDegreesOfFreedomUpTo(stage)
 
     testStatistics <- (estimates - thetaH0) / standardErrors
-    pValues <- stats::pt(testStatistics, df = degreesOfFreedom, lower.tail = isFALSE(directionUpper))
+    pValues <- stats::pt(
+        testStatistics, 
+        df = degreesOfFreedom, 
+        lower.tail = isFALSE(directionUpper)
+    )
 
     informations <- 1 / standardErrors^2
     overallInformations <- cumsum(informations)
@@ -74,8 +81,10 @@ NULL
     overallDegreesOfFreedom <- overallInformations^2 /
         cumsum(informations^2 / degreesOfFreedom)
     overallTestStatistics <- (overallEstimates - thetaH0) / overallStandardErrors
-    overallPValues <- stats::pt(overallTestStatistics,
-        df = overallDegreesOfFreedom, lower.tail = isFALSE(directionUpper)
+    overallPValues <- stats::pt(
+        overallTestStatistics,
+        df = overallDegreesOfFreedom, 
+        lower.tail = isFALSE(directionUpper)
     )
 
     weightsInverseNormal <- .getWeightsInverseNormal(design)
@@ -389,7 +398,9 @@ NULL
 
         finalStage <- finalPValue$finalStage
         final <- .getFinalConfidenceIntervalGeneral(
-            stageResults, tolerance, finalStage = finalStage,
+            stageResults, 
+            tolerance = tolerance, 
+            finalStage = finalStage,
             repeatedConfidenceIntervals = repeatedConfidenceIntervals
         )
         results$finalConfidenceIntervalLowerBounds <- .getVectorWithFinalValueAtFinalStage(
@@ -448,13 +459,19 @@ NULL
 #' @noRd
 #'
 .getFinalConfidenceIntervalGeneral <- function(
-        stageResults, tolerance, finalStage = NULL, repeatedConfidenceIntervals = NULL) {
+        stageResults, 
+        tolerance, 
+        finalStage = NULL, 
+        repeatedConfidenceIntervals = NULL) {
     design <- stageResults$.design
     if (!.isTrialDesignGroupSequential(design) || design$kMax == 1) {
         if (is.null(repeatedConfidenceIntervals)) {
             repeatedConfidenceIntervals <- .getRepeatedConfidenceIntervalsGeneral(
-                design, stageResults$getDataInput(), stage = stageResults$stage,
-                directionUpper = stageResults$directionUpper, tolerance = tolerance
+                design, 
+                dataInput = stageResults$getDataInput(), 
+                stage = stageResults$stage,
+                directionUpper = stageResults$directionUpper, 
+                tolerance = tolerance
             )
         }
         if (is.null(finalStage)) {

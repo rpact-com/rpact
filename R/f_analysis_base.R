@@ -1679,8 +1679,11 @@ getFinalConfidenceInterval <- function(
     finalConfidenceInterval <- NULL
     if (dataInput$isDatasetGeneral()) {
         stageResults <- .getStageResultsGeneral(
-            design = design, dataInput = dataInput, stage = stage,
-            directionUpper = directionUpper, thetaH0 = thetaH0
+            design = design, 
+            dataInput = dataInput, 
+            stage = stage,
+            directionUpper = directionUpper, 
+            thetaH0 = thetaH0
         )
         finalConfidenceInterval <- .getFinalConfidenceIntervalGeneral(stageResults, tolerance)
     } else if (dataInput$isDatasetMeans()) {
