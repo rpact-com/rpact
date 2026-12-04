@@ -2,7 +2,7 @@
 ## |  rpact: Confirmatory Adaptive Clinical Trial Design and Analysis
 ## |  This file is part of the rpact R package.
 ## |
-## |  RPACT — Statistical Tools for Drug Development
+## |  RPACT â€” Statistical Tools for Drug Development
 ## |
 ## |  Authors: Gernot Wassmer, PhD, and Friedrich Pahlke, PhD
 ## |  SPDX-FileCopyrightText: RPACT GmbH, Germany <info@rpact.com>
@@ -208,6 +208,12 @@
 #' sample size at given number of subjects and parameter configuration.
 #' Additionally, an allocation `ratio = n1/n2` and a null hypothesis value `thetaH0` can be specified.
 #'
+#' With fixed individual exposure, effect-scale futility limits use planned information
+#' at each interim calendar time. Each subject contributes time since recruitment,
+#' capped at \code{fixedExposureTime}. A treatment-effect limit is a rate ratio;
+#' an effect-estimate limit is a directed, null-centered log rate ratio. The resulting
+#' directed Z limits are available in \code{futilityBoundsZValueScale}.
+#'
 #' @section Simulation Data:
 #' The summary statistics "Simulated data" contains the following parameters: median [range]; mean +/-sd\cr
 #'
@@ -354,6 +360,10 @@ getSimulationCounts <- function(
         )
     }
 
+    planFutility <- isTRUE(design$futilityBoundsScale %in% C_PLAN_DEPENDENT_FUTILITY_SCALES)
+    if (planFutility) {
+        design <- design$clone(deep = TRUE)
+    }
     simulationResults <- SimulationResultsCountData$new(design = design)
     
     directionUpper <- .setDirectionUpper(
@@ -503,13 +513,25 @@ getSimulationCounts <- function(
         )
     }
 
+    if (planFutility) {
+        .assertFixedExposureCountsFutility(simulationResults, "getSimulationCounts")
+        .resolvePlanFutility(simulationResults, "getSimulationCounts")
+    }
     index <- 1
-    for (iCase in 1:totalCases) {
+    for (iCase in seq_len(totalCases)) {
         if (!is.na(lambda) && !anyNA(theta)) {
             lambda2 <- (1 + allocationRatioPlanned) * lambda / (1 + allocationRatioPlanned * theta[iCase])
             lambda1[iCase] <- lambda2 * theta[iCase]
         }
 
+        if (kMax > 1L) {
+            bounds <- if (planFutility) {
+                scenarioBounds <- simulationResults$futilityBoundsZValueScale
+                scenarioBounds[, min(iCase, ncol(scenarioBounds))]
+            } else {
+                .getFutilityBounds(design)
+            }
+        }
         reject <- rep(0, kMax)
         futility <- rep(0, kMax - 1)
         if (!is.na(fixedExposureTime)) {
@@ -684,7 +706,7 @@ getSimulationCounts <- function(
                             index <- index + 1
                             break
                         }
-                        if (zValue < .getFutilityBounds(design, k) && k < kMax) {
+                        if (k < kMax && zValue < bounds[k]) {
                             futility[k] <- futility[k] + 1
                             dataTrialStop[index] <- TRUE
                             dataFutility[index] <- 1

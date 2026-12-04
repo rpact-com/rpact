@@ -262,7 +262,13 @@
         followUpTime,
         fixedExposureTime,
         recruit1,
-        recruit2) {
+        recruit2,
+        analysisTime = NULL) {
+    if (!is.null(analysisTime)) {
+        information <- .getFisherInformationCountDataAtAnalysisTime(lambda1, lambda2, overdispersion,
+            fixedExposureTime, analysisTime, recruit1, recruit2)
+        return((length(recruit1) + length(recruit2)) / information)
+    }
     if (!is.na(fixedExposureTime)) {
         varianceEstimate <- (1 + allocation) *
             (1 / fixedExposureTime * (1 / lambda2 + 1 / (lambda1 * allocation)) + overdispersion * (1 + 1 / allocation))
@@ -272,14 +278,11 @@
                 functionName = ".getVarianceEstimate"
             )
         }
-        timeUnderObservation1 <-
-            pmax(accrualTime[length(accrualTime)] + followUpTime - recruit1, 0)
-        timeUnderObservation2 <-
-            pmax(accrualTime[length(accrualTime)] + followUpTime - recruit2, 0)
-        sumLambda1 <- sum(timeUnderObservation1 * lambda1 / (1 + overdispersion * timeUnderObservation1 * lambda1))
-        sumLambda2 <- sum(timeUnderObservation2 * lambda2 / (1 + overdispersion * timeUnderObservation2 * lambda2))
-        nTotal <- length(recruit1) + length(recruit2)
-        varianceEstimate <- nTotal * (1 / sumLambda1 + 1 / sumLambda2)
+        information <- .getFisherInformationCountDataAtAnalysisTime(
+            lambda1, lambda2, overdispersion, fixedExposureTime,
+            max(accrualTime) + followUpTime, recruit1, recruit2
+        )
+        varianceEstimate <- (length(recruit1) + length(recruit2)) / information
     }
     return(varianceEstimate)
 }
@@ -552,7 +555,7 @@
     }
     designPlan$.setParameterType("criticalValuesPValueScale", C_PARAM_NOT_APPLICABLE)
 
-    if (.hasApplicableFutilityBounds(design)) {
+    if (!.isPlanDependentFutilityDesign(design) && .hasApplicableFutilityBounds(design)) {
         designPlan$futilityBoundsPValueScale <-
             matrix(1 - stats::pnorm(.getFutilityBounds(design)), ncol = 1)
         designPlan$.setParameterType("futilityBoundsPValueScale", C_PARAM_GENERATED)
@@ -1139,6 +1142,13 @@ getSampleSizeCounts <- function(
 #' At given design the function calculates the power, stopping probabilities, and expected sample size
 #' for testing the ratio of two mean rates of negative binomial distributed event numbers in two samples
 #' at given maximum sample size and effect.
+#' With fixed or variable exposure, a treatment-effect futility
+#' limit is a rate ratio standardized at the boundary rate. An effect-estimate limit is
+#' a directed, null-centered log rate ratio standardized with each alternative's planned
+#' Fisher information. The resulting interim Z boundaries are stored in
+#' \code{futilityBoundsZValueScale}. With variable exposure, each group's final information
+#' uses individual observation times through the end of follow-up. Interim information
+#' is the corresponding design information fraction of that final information.
 #' The power calculation is performed either for a fixed exposure time or a variable exposure time with fixed follow-up
 #' where the information over the stages is calculated according to the specified information rate in the design.
 #' Additionally, an allocation ratio = \code{n1 / n2} can be specified where \code{n1} and \code{n2} are the number
@@ -1190,7 +1200,25 @@ getPowerCounts <- function(
     informationRates <- design$informationRates
     alpha <- design$alpha
     sided <- design$sided
-    designCharacteristics <- getDesignCharacteristics(design)
+    planFutility <- isTRUE(design$futilityBoundsScale %in% C_PLAN_DEPENDENT_FUTILITY_SCALES)
+    if (planFutility) {
+        if (!anyNA(fixedExposureTime) && anyNA(maxNumberOfSubjects)) {
+            stopConflictingArguments("With fixedExposureTime, effect-scale futility requires maxNumberOfSubjects.",
+                functionName = "getPowerCounts", parameter = "futilityBoundsScale", value = design$futilityBoundsScale,
+                relatedParameter = c("fixedExposureTime", "maxNumberOfSubjects"),
+                relatedValue = list(fixedExposureTime = fixedExposureTime, maxNumberOfSubjects = maxNumberOfSubjects),
+                constraint = "fixed exposure duration and prespecified total sample size",
+                diagnosticId = "futility.counts_fixed_exposure_and_size")
+        }
+        design <- design$clone(deep = TRUE)
+        design$futilityBoundsZValue <- rep(NA_real_, kMax - 1L)
+        design$.setParameterType("futilityBoundsZValue", C_PARAM_PLAN_DEPENDENT)
+    }
+    designCharacteristics <- if (planFutility) {
+        NULL
+    } else {
+        getDesignCharacteristics(design)
+    }
 
     designPlan <- .getDesignPlanCountData(
         design,
@@ -1252,7 +1280,20 @@ getPowerCounts <- function(
         }
     }
 
-    for (iCase in 1:totalCases) {
+    if (planFutility) {
+        designPlan$maxNumberOfSubjects <- nTotal
+        .resolvePowerFutility(designPlan, "getPowerCounts")
+    }
+    calculationDesign <- design
+    scenarioBounds <- designPlan$futilityBoundsZValueScale
+    useScenarioBounds <- NCOL(scenarioBounds) > 1L
+    if (useScenarioBounds) {
+        calculationDesign <- design$clone(deep = TRUE)
+    }
+    for (iCase in seq_len(totalCases)) {
+        if (useScenarioBounds) {
+            .setPowerFutilityScenario(calculationDesign, scenarioBounds[, iCase])
+        }
         if (!is.na(lambda) && !anyNA(theta)) {
             lambda2 <- (1 + allocationRatioPlanned) * lambda / (1 + allocationRatioPlanned * theta[iCase])
             lambda1[iCase] <- lambda2 * theta[iCase]
@@ -1264,19 +1305,15 @@ getPowerCounts <- function(
                     (1 / lambda2 + 1 / (lambda1[iCase] * allocationRatioPlanned)) +
                     overdispersion * (1 + 1 / allocationRatioPlanned))
         } else {
-            timeUnderObservation1 <-
-                pmax(accrualTime[length(accrualTime)] + followUpTime - recruit1, 0)
-            timeUnderObservation2 <-
-                pmax(accrualTime[length(accrualTime)] + followUpTime - recruit2, 0)
-            sumLambda1 <- sum(
-                timeUnderObservation1 * lambda1[iCase] / (1 + overdispersion * timeUnderObservation1 * lambda1[iCase])
+            information <- .getFisherInformationCountDataAtAnalysisTime(
+                lambda1[iCase], lambda2, overdispersion, fixedExposureTime,
+                max(accrualTime) + followUpTime, recruit1, recruit2
             )
-            sumLambda2 <- sum(timeUnderObservation2 * lambda2 / (1 + overdispersion * timeUnderObservation2 * lambda2))
-            varianceEstimate <- nTotal * (1 / sumLambda1 + 1 / sumLambda2)
+            varianceEstimate <- nTotal / information
         }
         oneSidedFactor <- ifelse(sided == 1, 2 * directionUpper - 1, 1)
         powerAndAverageSampleNumber <- getPowerAndAverageSampleNumber(
-            design = design,
+            design = calculationDesign,
             theta = oneSidedFactor * log(lambda1[iCase] / lambda2 / thetaH0) / sqrt(varianceEstimate),
             nMax = nTotal
         )

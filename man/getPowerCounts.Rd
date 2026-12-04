@@ -114,6 +114,13 @@ for negative binomial distributed event numbers in two samples at given sample s
 At given design the function calculates the power, stopping probabilities, and expected sample size
 for testing the ratio of two mean rates of negative binomial distributed event numbers in two samples
 at given maximum sample size and effect.
+With fixed or variable exposure, a treatment-effect futility
+limit is a rate ratio standardized at the boundary rate. An effect-estimate limit is
+a directed, null-centered log rate ratio standardized with each alternative's planned
+Fisher information. The resulting interim Z boundaries are stored in
+\code{futilityBoundsZValueScale}. With variable exposure, each group's final information
+uses individual observation times through the end of follow-up. Interim information
+is the corresponding design information fraction of that final information.
 The power calculation is performed either for a fixed exposure time or a variable exposure time with fixed follow-up
 where the information over the stages is calculated according to the specified information rate in the design.
 Additionally, an allocation ratio = \code{n1 / n2} can be specified where \code{n1} and \code{n2} are the number

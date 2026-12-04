@@ -491,7 +491,8 @@
         fixedExposureTime,
         numberOfSubjects,
         recruit1,
-        recruit2) {
+        recruit2,
+        analysisTime = NULL) {
     tryCatch(
         {
             if ((2 * directionUpper - 1) * boundary < 0) {
@@ -505,8 +506,9 @@
                             accrualTime = accrualTime,
                             followUpTime = followUpTime,
                             fixedExposureTime = fixedExposureTime,
-                            recruit1 = recruit1[1:(allocationRatio * numberOfSubjects / (1 + allocationRatio))],
-                            recruit2 = recruit2[1:(numberOfSubjects / (1 + allocationRatio))]
+                            recruit1 = recruit1,
+                            recruit2 = recruit2,
+                            analysisTime = analysisTime
                         )
 
                         if (is.null(vHat) || length(vHat) == 0 || is.na(vHat) || is.nan(vHat)) {
@@ -539,8 +541,9 @@
                         accrualTime = accrualTime,
                         followUpTime = followUpTime,
                         fixedExposureTime = fixedExposureTime,
-                        recruit1 = recruit1[1:(allocationRatio * numberOfSubjects / (1 + allocationRatio))],
-                        recruit2 = recruit2[1:(numberOfSubjects / (1 + allocationRatio))]
+                        recruit1 = recruit1,
+                        recruit2 = recruit2,
+                        analysisTime = analysisTime
                     )
 
                     if (is.null(vHat) || length(vHat) == 0 || is.na(vHat) || is.nan(vHat)) {
@@ -574,99 +577,23 @@
 
 .getEffectScaleBoundaryCountData <- function(designPlan) {
     design <- designPlan$.design
-    thetaH0 <- designPlan$thetaH0
-    lambda1 <- designPlan$lambda1
-    lambda2 <- designPlan$lambda2
-    overdispersion <- designPlan$overdispersion
-    fixedExposureTime <- designPlan$fixedExposureTime
-    followUpTime <- designPlan$followUpTime
-    studyTime <- designPlan$studyTime
-    accrualTime <- designPlan$accrualTime
-    if (length(accrualTime) > 1) {
-        accrualTime <- accrualTime[-1]
-    }
-    accrualIntensity <- designPlan$accrualIntensity
-    maxNumberOfSubjects <- designPlan$maxNumberOfSubjects
-    numberOfSubjects <- designPlan$numberOfSubjects
-    allocationRatioPlanned <- designPlan$allocationRatioPlanned
-
-    if (is.na(followUpTime) && is.na(fixedExposureTime)) {
-        followUpTime <- studyTime - max(accrualTime)
-    }
-
-    nParameters <- ifelse(designPlan$.isPowerObject(), 1, length(lambda1))
+    nParameters <- .getNumberOfTreatmentEffectSituations(designPlan)
 
     criticalValuesEffectScaleUpper <- matrix(, nrow = design$kMax, ncol = nParameters)
     criticalValuesEffectScaleLower <- matrix(, nrow = design$kMax, ncol = nParameters)
     futilityBoundsEffectScaleUpper <- matrix(, nrow = design$kMax - 1, ncol = nParameters)
     futilityBoundsEffectScaleLower <- matrix(, nrow = design$kMax - 1, ncol = nParameters)
 
-    if (length(allocationRatioPlanned) == 1) {
-        allocationRatioPlanned <- rep(allocationRatioPlanned, nParameters)
-    }
-    if (length(followUpTime) == 1) {
-        followUpTime <- rep(followUpTime, nParameters)
-    }
-    if (length(maxNumberOfSubjects) == 1) {
-        maxNumberOfSubjects <- rep(maxNumberOfSubjects, nParameters)
-    }
-
-    directionUpper <- .getDirectionUpper(designPlan, nParameters)
-
-    informationRates <- design$informationRates
     criticalValues <- .getCriticalValues(design)
-    futilityBounds <- .getFutilityBounds(design)
-    futilityBounds[!is.na(futilityBounds) & futilityBounds <= C_FUTILITY_BOUNDS_MIN_VALUE] <- NA_real_
+    boundsByScenario <- .getPlanFutilityZValues(designPlan, seq_len(design$kMax - 1L))
+    boundsByScenario[boundsByScenario <= C_FUTILITY_BOUNDS_MIN_VALUE] <- NA_real_
 
-    funArgs <- list(
-        thetaH0 = thetaH0,
-        lambda2 = lambda2,
-        accrualTime = accrualTime,
-        overdispersion = overdispersion,
-        fixedExposureTime = fixedExposureTime
-    )
-
-    for (iCase in 1:nParameters) {
-        allocationRatio <- allocationRatioPlanned[iCase]
-
-        if (!anyNA(accrualIntensity)) {
-            # build up general recruitment times
-            recruitmentTimes <- .generateRecruitmentTimes(
-                allocationRatio,
-                accrualTime,
-                accrualIntensity
-            )
-            recruit1 <- recruitmentTimes$recruit[recruitmentTimes$treatments == 1]
-            recruit2 <- recruitmentTimes$recruit[recruitmentTimes$treatments == 2]
-        } else if (!anyNA(accrualTime)) {
-            recruit1 <- seq(
-                0,
-                accrualTime,
-                length.out = maxNumberOfSubjects[iCase] * allocationRatio / (1 + allocationRatio)
-            )
-            recruit2 <- seq(0, accrualTime, length.out = maxNumberOfSubjects[iCase] / (1 + allocationRatio))
-        } else {
-            recruit1 <- NA_real_
-            recruit2 <- NA_real_
-        }
-
-        funArgs$allocationRatio <- allocationRatio
-        funArgs$directionUpper <- directionUpper[iCase]
-        funArgs$followUpTime <- followUpTime[iCase]
-
-        # calculate theta that solves (ln(theta) - ln(thetaH0)) sqrt(FisherInformation_k) = boundary
-        for (j in seq_len(length(criticalValues))) {
-            if (all(is.na(numberOfSubjects[, iCase]))) {
-                numberOfSubjectsPerStage <- maxNumberOfSubjects[iCase]
-            } else {
-                numberOfSubjectsPerStage <- numberOfSubjects[j, iCase]
-            }
-
+    parameters <- .getCountDataTreatmentEffectScaleParameters(designPlan, seq_len(design$kMax))
+    for (iCase in seq_len(nParameters)) {
+        futilityBounds <- boundsByScenario[, min(iCase, ncol(boundsByScenario))]
+        for (j in seq_along(criticalValues)) {
+            funArgs <- parameters[[iCase]][[j]]
             funArgs$boundary <- criticalValues[j]
-            funArgs$informationRate <- informationRates[j]
-            funArgs$numberOfSubjects <- numberOfSubjectsPerStage
-            funArgs$recruit1 <- recruit1[1:(allocationRatio * numberOfSubjectsPerStage / (1 + allocationRatio))]
-            funArgs$recruit2 <- recruit2[1:(numberOfSubjectsPerStage / (1 + allocationRatio))]
             criticalValuesEffectScaleUpper[j, iCase] <- do.call(.getEffectScaleBoundaryCountDataTheta, funArgs)
 
             if (design$sided == 2) {
@@ -677,17 +604,8 @@
 
         if (design$kMax > 1 && !all(is.na(futilityBounds))) {
             for (j in seq_len(length(futilityBounds))) {
-                if (all(is.na(numberOfSubjects[, iCase]))) {
-                    numberOfSubjectsPerStage <- maxNumberOfSubjects[iCase]
-                } else {
-                    numberOfSubjectsPerStage <- numberOfSubjects[j, iCase]
-                }
-
+                funArgs <- parameters[[iCase]][[j]]
                 funArgs$boundary <- futilityBounds[j]
-                funArgs$informationRate <- informationRates[j]
-                funArgs$numberOfSubjects <- numberOfSubjectsPerStage
-                funArgs$recruit1 <- recruit1[1:(allocationRatio * numberOfSubjectsPerStage / (1 + allocationRatio))]
-                funArgs$recruit2 <- recruit2[1:(numberOfSubjectsPerStage / (1 + allocationRatio))]
                 futilityBoundsEffectScaleUpper[j, iCase] <- do.call(.getEffectScaleBoundaryCountDataTheta, funArgs)
 
                 if (design$sided == 2 && (design$typeOfDesign == C_TYPE_OF_DESIGN_PT ||

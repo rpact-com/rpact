@@ -1067,6 +1067,15 @@ TrialDesignPlanSurvival <- R6::R6Class("TrialDesignPlanSurvival",
 #' @template field_expectedInformationH01
 #' @template field_expectedInformationH1
 #' @template field_maxInformation
+#' @template field_criticalValuesEffectScale
+#' @template field_criticalValuesEffectScaleLower
+#' @template field_criticalValuesEffectScaleUpper
+#' @template field_criticalValuesPValueScale
+#' @template field_expectedStudyDurationH1
+#' @template field_futilityBoundsEffectScale
+#' @template field_futilityBoundsEffectScaleLower
+#' @template field_futilityBoundsEffectScaleUpper
+#' @template field_futilityBoundsZValueScale_counts
 #' @template field_futilityBoundsPValueScale
 #'
 #' @details
@@ -1128,6 +1137,7 @@ TrialDesignPlanCountData <- R6::R6Class("TrialDesignPlanCountData",
         futilityBoundsEffectScale = NULL,
         futilityBoundsEffectScaleLower = NULL,
         futilityBoundsEffectScaleUpper = NULL,
+        futilityBoundsZValueScale = NULL,
         futilityBoundsPValueScale = NULL,
         maxInformation = NULL,
         initialize = function(
@@ -1145,6 +1155,7 @@ TrialDesignPlanCountData <- R6::R6Class("TrialDesignPlanCountData",
                 followUpTime = NA_real_,
                 allocationRatioPlanned = NA_real_) {
             super$initialize(...)
+            self$.setParameterType("futilityBoundsZValueScale", C_PARAM_NOT_APPLICABLE)
             self$.designCharacteristics <- designCharacteristics
             self$lambda1 <- lambda1
             self$lambda2 <- lambda2

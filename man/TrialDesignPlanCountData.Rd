@@ -83,6 +83,24 @@ with suitable arguments to create a design plan for a dataset of rates.
 
 \item{\code{maxInformation}}{The maximum information. Is a single numeric value representing a  whole number.}
 
+\item{\code{criticalValuesEffectScale}}{The critical values for each stage of the trial on the effect size scale.}
+
+\item{\code{criticalValuesEffectScaleLower}}{The lower critical values for each stage of the trial on the effect size scale. Is a numeric matrix.}
+
+\item{\code{criticalValuesEffectScaleUpper}}{The upper critical values for each stage of the trial on the effect size scale. Is a numeric matrix.}
+
+\item{\code{criticalValuesPValueScale}}{The critical values for each stage of the trial on the p-value scale.}
+
+\item{\code{expectedStudyDurationH1}}{The expected study duration under H1 Is a numeric vector.}
+
+\item{\code{futilityBoundsEffectScale}}{The futility bounds for each stage of the trial on the effect size scale. Is a numeric matrix.}
+
+\item{\code{futilityBoundsEffectScaleLower}}{The lower futility bounds for each stage of the trial on the effect size scale. Is a numeric matrix.}
+
+\item{\code{futilityBoundsEffectScaleUpper}}{The upper futility bounds for each stage of the trial on the effect size scale. Is a numeric matrix.}
+
+\item{\code{futilityBoundsZValueScale}}{Directed interim Z boundaries for count-data power calculations with fixed exposure duration or variable exposure based on accrual and follow-up. Each row represents an interim analysis. A rate-ratio limit has one shared column. A directed log-effect limit has one column per planning alternative in input order. NULL when the bounds are determined in the design.}
+
 \item{\code{futilityBoundsPValueScale}}{The futility bounds for each stage of the trial on the p-value scale. Is a numeric matrix.}
 }}
 

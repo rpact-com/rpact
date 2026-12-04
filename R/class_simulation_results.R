@@ -2,7 +2,7 @@
 ## |  rpact: Confirmatory Adaptive Clinical Trial Design and Analysis
 ## |  This file is part of the rpact R package.
 ## |
-## |  RPACT — Statistical Tools for Drug Development
+## |  RPACT â€” Statistical Tools for Drug Development
 ## |
 ## |  Authors: Gernot Wassmer, PhD, and Friedrich Pahlke, PhD
 ## |  SPDX-FileCopyrightText: RPACT GmbH, Germany <info@rpact.com>
@@ -1960,19 +1960,34 @@ SimulationResultsEnrichmentSurvival <- R6::R6Class(
 #' @template field_accrualIntensity
 #' @template field_accrualTime
 #' @template field_allocationRatioPlanned
+#' @template field_calcSubjectsFunction_counts_simulation
 #' @template field_conditionalPower
 #' @template field_directionUpper
 #' @template field_earlyStop
 #' @template field_expectedNumberOfSubjects
+#' @template field_fixedExposureTime
+#' @template field_followUpTime
+#' @template field_futilityBoundsZValueScale_counts_simulation
 #' @template field_futilityPerStage
+#' @template field_futilityStop_counts_simulation
 #' @template field_groups
 #' @template field_iterations
+#' @template field_lambda
+#' @template field_lambda1_counts_simulation
+#' @template field_lambda2_counts_simulation
 #' @template field_maxNumberOfIterations
+#' @template field_maxNumberOfSubjects_counts_simulation
+#' @template field_numberOfSubjects1_counts_simulation
+#' @template field_numberOfSubjects2_counts_simulation
+#' @template field_numberOfSubjects_counts_simulation
 #' @template field_overallReject
+#' @template field_overdispersion
+#' @template field_plannedCalendarTime_counts_simulation
 #' @template field_rejectPerStage
 #' @template field_sampleSizes
 #' @template field_seed
 #' @template field_thetaH0
+#' @template field_theta_counts_simulation
 #'
 #' @details
 #' Use \code{\link[=getSimulationCounts]{getSimulationCounts()}}
@@ -2011,6 +2026,7 @@ SimulationResultsCountData <- R6::R6Class(
         numberOfSubjects1 = NULL,
         numberOfSubjects2 = NULL,
         iterations = NULL,
+        futilityBoundsZValueScale = NULL,
         futilityStop = NULL,
         futilityPerStage = NULL,
         rejectPerStage = NULL,
@@ -2019,6 +2035,7 @@ SimulationResultsCountData <- R6::R6Class(
         calcSubjectsFunction = NULL,
         initialize = function(design, ...) {
             super$initialize(design = design, ...)
+            self$.setParameterType("futilityBoundsZValueScale", C_PARAM_NOT_APPLICABLE)
             self$groups <- 2L
             self$.setParameterType("conditionalPower", C_PARAM_NOT_APPLICABLE)
             self$.setParameterType("futilityStop", C_PARAM_NOT_APPLICABLE)

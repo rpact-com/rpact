@@ -791,7 +791,20 @@ summary.FutilityBounds <- function(object, ...) {
     }
 }
 
+.assertFixedExposureCountsFutility <- function(plan, functionName) {
+    if (is.na(plan$fixedExposureTime)) {
+        stopConflictingArguments("Effect-scale futility in count simulations requires fixedExposureTime.",
+            functionName = functionName, parameter = "futilityBoundsScale", value = plan$.design$futilityBoundsScale,
+            relatedParameter = "fixedExposureTime", relatedValue = plan$fixedExposureTime,
+            constraint = "fixed individual exposure duration", diagnosticId = "futility.counts_simulation_fixed_exposure")
+    }
+}
+
 .assertFutilityConversionPlan <- function(designPlan) {
+    if (inherits(designPlan, "SimulationResultsCountData")) {
+        .assertFixedExposureCountsFutility(designPlan, "getFutilityBounds")
+        return(invisible(TRUE))
+    }
     if (inherits(designPlan, c("SimulationResultsEnrichmentMeans", "SimulationResultsEnrichmentRates"))) {
         .assertFixedEnrichmentFutility(designPlan, "getFutilityBounds")
         return(invisible(TRUE))
@@ -1564,11 +1577,11 @@ getFutilityBounds <- function(
     usePlanInformation <- sourceScale == "effectEstimate" && targetScale == "zValue" &&
         (inherits(design, c("SimulationResultsMeans", "SimulationResultsEnrichmentMeans", "SimulationResultsEnrichmentRates",
             "SimulationResultsMultiArmMeans", "SimulationResultsMultiArmRates",
-            "SimulationResultsRates", "SimulationResultsSurvival", "SimulationResultsMultiArmSurvival", "SimulationResultsEnrichmentSurvival")) ||
+            "SimulationResultsRates", "SimulationResultsSurvival", "SimulationResultsMultiArmSurvival", "SimulationResultsEnrichmentSurvival", "SimulationResultsCountData")) ||
             ((.isTrialDesignPlanMeans(design) || .isTrialDesignPlanSurvival(design)) && design$.isSampleSizeObject()) ||
             (.isTrialDesignPlanRates(design) && design$.isSampleSizeObject() && isTRUE(design$normalApproximation)) ||
-            ((.isTrialDesignPlanMeans(design) || .isTrialDesignPlanRates(design) || .isTrialDesignPlanSurvival(design)) &&
-                design$.isPowerObject())) && missing(information) &&
+            ((.isTrialDesignPlanMeans(design) || .isTrialDesignPlanRates(design) || .isTrialDesignPlanSurvival(design) ||
+                .isTrialDesignPlanCountData(design)) && design$.isPowerObject())) && missing(information) &&
         !any(c("information1", "information2") %in% names(list(...)))
     if (is(design, "TrialDesignPlan") || is(design, "SimulationResults")) {
         sourceDesignPlan <- design
@@ -3106,8 +3119,9 @@ getFisherInformation <- function(
 }
 
 .getCountDataTreatmentEffectScaleParameters <- function(designPlan, stages) {
+    simulation <- inherits(designPlan, "SimulationResultsCountData")
     design <- designPlan$.design
-    nSituations <- ifelse(designPlan$.isPowerObject(), 1L, length(designPlan$lambda1))
+    nSituations <- .getNumberOfTreatmentEffectSituations(designPlan)
     allocationRatio <- designPlan$allocationRatioPlanned
     followUpTime <- designPlan$followUpTime
     maxNumberOfSubjects <- designPlan$maxNumberOfSubjects
@@ -3121,51 +3135,51 @@ getFisherInformation <- function(
         maxNumberOfSubjects <- rep(maxNumberOfSubjects, nSituations)
     }
 
-    accrualTime <- designPlan$accrualTime
-    if (length(accrualTime) > 1L) {
-        accrualTime <- accrualTime[-1L]
-    }
+    accrualTime <- .getCountDataAccrualTime(designPlan)
     if (all(is.na(followUpTime)) && is.na(designPlan$fixedExposureTime)) {
         followUpTime <- rep(designPlan$studyTime - max(accrualTime), nSituations)
     }
 
+    controlRates <- .getCountDataPlanningRates(designPlan, nSituations, allocationRatio)$lambda2
     parameters <- vector("list", nSituations)
     directionUpper <- .getDirectionUpper(designPlan, nSituations)
     for (situationIndex in seq_len(nSituations)) {
-        if (!anyNA(designPlan$accrualIntensity)) {
-            recruitmentTimes <- .generateRecruitmentTimes(
-                allocationRatio[situationIndex],
-                accrualTime,
-                designPlan$accrualIntensity
-            )
-            recruit1 <- recruitmentTimes$recruit[recruitmentTimes$treatments == 1L]
-            recruit2 <- recruitmentTimes$recruit[recruitmentTimes$treatments == 2L]
-        } else if (!anyNA(accrualTime)) {
-            recruit1 <- seq(
-                0,
-                accrualTime,
-                length.out = maxNumberOfSubjects[situationIndex] *
-                    allocationRatio[situationIndex] / (1 + allocationRatio[situationIndex])
-            )
-            recruit2 <- seq(
-                0,
-                accrualTime,
-                length.out = maxNumberOfSubjects[situationIndex] / (1 + allocationRatio[situationIndex])
-            )
+        if (!anyNA(accrualTime)) {
+            recruitment <- .getCountDataRecruitmentTimes(designPlan, allocationRatio[situationIndex],
+                maxNumberOfSubjects[situationIndex])
+            recruit1 <- recruitment$recruit1
+            recruit2 <- recruitment$recruit2
         } else {
             recruit1 <- NA_real_
             recruit2 <- NA_real_
         }
 
         parameters[[situationIndex]] <- lapply(stages, function(stage) {
-            numberOfSubjects <- if (all(is.na(designPlan$numberOfSubjects[, situationIndex]))) {
+            numberOfSubjects <- if (simulation || designPlan$.isPowerObject() || all(is.na(designPlan$numberOfSubjects[, situationIndex]))) {
                 maxNumberOfSubjects[situationIndex]
             } else {
                 designPlan$numberOfSubjects[stage, situationIndex]
             }
+            if (simulation || (designPlan$.isPowerObject() && is.na(designPlan$fixedExposureTime))) {
+                # Use the complete planned recruitment schedule, including incomplete allocation blocks.
+                stageRecruit1 <- recruit1
+                stageRecruit2 <- recruit2
+                numberOfSubjects <- length(recruit1) + length(recruit2)
+            } else {
+                stageRecruit1 <- recruit1[1:(allocationRatio[situationIndex] * numberOfSubjects /
+                    (1 + allocationRatio[situationIndex]))]
+                stageRecruit2 <- recruit2[1:(numberOfSubjects / (1 + allocationRatio[situationIndex]))]
+            }
             list(
-                informationRate = design$informationRates[stage],
-                lambda2 = designPlan$lambda2,
+                analysisTime = if (simulation) {
+                    designPlan$plannedCalendarTime[stage]
+                },
+                informationRate = if (simulation) {
+                    1
+                } else {
+                    design$informationRates[stage]
+                },
+                lambda2 = controlRates[situationIndex],
                 thetaH0 = designPlan$thetaH0,
                 directionUpper = directionUpper[situationIndex],
                 allocationRatio = allocationRatio[situationIndex],
@@ -3174,9 +3188,8 @@ getFisherInformation <- function(
                 followUpTime = followUpTime[situationIndex],
                 fixedExposureTime = designPlan$fixedExposureTime,
                 numberOfSubjects = numberOfSubjects,
-                recruit1 = recruit1[1:(allocationRatio[situationIndex] * numberOfSubjects /
-                    (1 + allocationRatio[situationIndex]))],
-                recruit2 = recruit2[1:(numberOfSubjects / (1 + allocationRatio[situationIndex]))]
+                recruit1 = stageRecruit1,
+                recruit2 = stageRecruit2
             )
         })
     }
@@ -3189,7 +3202,7 @@ getFisherInformation <- function(
         futilityBounds = NULL,
         stages) {
     nStages <- length(stages)
-    nSituations <- ifelse(designPlan$.isPowerObject(), 1L, length(designPlan$lambda1))
+    nSituations <- .getNumberOfTreatmentEffectSituations(designPlan)
     result <- matrix(NA_real_, nrow = nStages, ncol = nSituations)
     if (nStages == 0L) {
         return(result)
@@ -3274,14 +3287,13 @@ getFisherInformation <- function(
         designPlan = designPlan,
         stages = stages
     )
+    if (inherits(designPlan, "SimulationResultsCountData")) {
+        return(.getFutilityBoundsTreatmentEffectScaleCountData(designPlan, boundary, futilityBounds, stages))
+    }
     if (.isTrialDesignPlanCountData(designPlan)) {
-        expectedSituations <- ifelse(
-            designPlan$.isPowerObject(),
-            1L,
-            length(designPlan$lambda1)
-        )
-        if (!is.null(suppliedInformation) &&
-                ncol(suppliedInformation) != expectedSituations) {
+        expectedSituations <- .getNumberOfTreatmentEffectSituations(designPlan)
+        if (!is.null(suppliedInformation) && ncol(suppliedInformation) != expectedSituations &&
+                !(designPlan$.isPowerObject() && ncol(suppliedInformation) == length(designPlan$lambda1))) {
             stopIllegalArgument(
                 .pQuote("fisherInformation"), " must contain information for ",
                 expectedSituations, " planning situation(s)",
@@ -3431,7 +3443,7 @@ getFisherInformation <- function(
             "inverse design-specific Student t transformation"
         ))
     }
-    if (.isTrialDesignPlanCountData(designPlan)) {
+    if (.isTrialDesignPlanCountData(designPlan) || inherits(designPlan, "SimulationResultsCountData")) {
         return(ifelse(
             direction == "toTreatmentEffect",
             "design-specific negative-binomial inversion",
@@ -3448,7 +3460,7 @@ getFisherInformation <- function(
         fisherInformation = NULL,
         treatmentEffectConversion = NULL) {
     if (is.null(zValues) && (inherits(designPlan, c("SimulationResultsRates", "SimulationResultsMultiArmRates", "SimulationResultsEnrichmentRates",
-            "SimulationResultsSurvival", "SimulationResultsMultiArmSurvival", "SimulationResultsEnrichmentSurvival")) ||
+            "SimulationResultsSurvival", "SimulationResultsMultiArmSurvival", "SimulationResultsEnrichmentSurvival", "SimulationResultsCountData")) ||
             ((.isTrialDesignPlanMeans(designPlan) || .isTrialDesignPlanRates(designPlan) || .isTrialDesignPlanSurvival(designPlan)) &&
                 designPlan$.isSampleSizeObject() && .hasPlannedFutilityBounds(designPlan)))) {
         zValues <- .getPlanFutilityZValues(designPlan, stages)
@@ -3533,7 +3545,8 @@ getFisherInformation <- function(
     if (inherits(designPlan, "SimulationResultsMultiArmSurvival")) {
         return(ncol(designPlan$effectMatrix))
     }
-    if (inherits(designPlan, c("SimulationResultsRates", "SimulationResultsMultiArmRates", "SimulationResultsEnrichmentRates"))) {
+    if (inherits(designPlan, c("SimulationResultsRates", "SimulationResultsMultiArmRates", "SimulationResultsEnrichmentRates",
+            "SimulationResultsCountData"))) {
         if (.hasPlannedFutilityBounds(designPlan)) {
             return(ncol(designPlan$futilityBoundsZValueScale))
         }
@@ -3543,6 +3556,9 @@ getFisherInformation <- function(
         return(1L)
     }
     if (.isTrialDesignPlanCountData(designPlan)) {
+        if (.hasPlannedFutilityBounds(designPlan)) {
+            return(ncol(designPlan$futilityBoundsZValueScale))
+        }
         if (designPlan$.isPowerObject()) {
             return(1L)
         }
@@ -3667,7 +3683,8 @@ getFisherInformation <- function(
         return(result)
     }
 
-    if (.isTrialDesignPlanCountData(designPlan)) {
+    if (.isTrialDesignPlanCountData(designPlan) || inherits(designPlan, "SimulationResultsCountData")) {
+        .assertIsInOpenInterval(as.numeric(treatmentEffects), "sourceValue", lower = 0, upper = NULL, naAllowed = TRUE)
         parameters <- .getCountDataTreatmentEffectScaleParameters(designPlan, stages)
         result <- matrix(NA_real_, nrow = nStages, ncol = nSituations)
         for (situationIndex in seq_len(nSituations)) {
@@ -3686,7 +3703,8 @@ getFisherInformation <- function(
                     followUpTime = args$followUpTime,
                     fixedExposureTime = args$fixedExposureTime,
                     recruit1 = args$recruit1,
-                    recruit2 = args$recruit2
+                    recruit2 = args$recruit2,
+                    analysisTime = args$analysisTime
                 )
                 result[stageIndex, situationIndex] <-
                     (args$directionUpper * 2 - 1) *
