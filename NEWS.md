@@ -4,7 +4,7 @@
 
 * `getSimulationMultiArmMeans()`, `getSimulationMultiArmRates()`, `getSimulationMultiArmSurvival()`, and `getSimulationEnrichmentSurvival()` now support user-defined null hypothesis values through `thetaH0`, enabling non-inferiority simulations. Defaults are `0` for mean and rate differences and `1` for hazard ratios. Test statistics, conditional power, and sample size or event number recalculations account for the specified null value.
 * `getDesignFixed()`, `getDesignGroupSequential()`, and `getDesignInverseNormal()` now accept `power` as an alternative to `beta`, with `power = 1 - beta`. Consistent double specifications are accepted. The existing meaning of the returned `design$power` is unchanged.
-* `compare()` and `add()` can now calculate variants of a trial design plan from named arguments or a named list. By default, a single variant is compared with the original plan, while multiple variants replace it. Use `includeMaster` to override this behavior. For example, `getSampleSizeMeans(alternative = 1) |> compare(stDev = 2)` compares the original plan with one recalculated variant. Survival plan variants retain recruitment inputs and can vary `accountForObservationTimes` for sample size calculations. Count plans can switch from two rates to `lambda2` and `theta`, or from either rate and `theta` to two rates.
+* `compare()` and `add()` can now calculate variants of a trial design plan from named arguments or a named list. By default, a single variant is compared with the original plan, while multiple variants replace it. Use `includeMaster` to override this behavior. For example, `getSampleSizeMeans(alternative = 1) |> compare(stDev = 2)` compares the original plan with one recalculated variant. Survival plan variants retain recruitment inputs and can vary `accountForObservationTimes` for sample size calculations. Count plans can switch from two rates to `theta` with `lambda` or `lambda2`, or from `theta` and any of `lambda`, `lambda1`, or `lambda2` to two explicit rates.
 
 ## Improvements, issues, and changes
 
@@ -17,6 +17,8 @@
 * Trial comparison plot diagnostics now report the `category` and `group` candidates from `getComparisonPlotParameters()` in data-frame column order. Category suggestions list varying object identifiers first, followed by varying factor, character, and logical columns. Group suggestions use the same profile comparison as `as.data.frame(removeConstantParameters = TRUE)` for trial comparisons.
 
 * Trial comparison plots draw lines only when at least one curve has two or more observations with both axis values available. Point-only plots still show legends for varying categories and groups.
+
+* Fixed `getObjectRCode()` reconstruction of numeric sequences whose step size loses precision when printed, including group sequential information rates.
 
 # rpact 5.0.0
 

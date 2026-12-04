@@ -435,7 +435,16 @@ compare.ParameterSet <- function(x, y, ..., includeMaster = NA) {
     variedCountInput <- intersect(c("lambda1", "theta"), names(variations))
     countReferenceInput <- "lambda2"
     if (inherits(template, "TrialDesignPlanCountData")) {
-        if ("lambda2" %in% names(arguments) && length(variedCountInput) == 1L) {
+        if (all(c("lambda", "theta") %in% names(arguments)) &&
+                all(c("lambda1", "lambda2") %in% names(variations))) {
+            inheritedCountInput <- setdiff(c("lambda", "theta"), names(variations))
+            variedCountInput <- "lambda1"
+        } else if (all(c("lambda1", "lambda2") %in% names(arguments)) &&
+                all(c("lambda", "theta") %in% names(variations))) {
+            inheritedCountInput <- setdiff(c("lambda1", "lambda2"), names(variations))
+            variedCountInput <- "lambda"
+            countReferenceInput <- "theta"
+        } else if ("lambda2" %in% names(arguments) && length(variedCountInput) == 1L) {
             inheritedCountInput <- intersect(setdiff(c("lambda1", "theta"), variedCountInput), names(arguments))
         } else if (all(c("lambda1", "theta") %in% names(arguments)) &&
                 "lambda2" %in% names(variations) && !"theta" %in% names(variations)) {
