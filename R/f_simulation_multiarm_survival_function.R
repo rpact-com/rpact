@@ -227,7 +227,7 @@ NULL
     if (!isTRUE(design$futilityBoundsScale %in% C_PLAN_DEPENDENT_FUTILITY_SCALES)) {
         return(NULL)
     }
-    .assertFixedMultiArmSurvivalFutility(plan, "getSimulationMultiArmSurvival")
+    .assertFixedSurvivalIntersectionFutility(plan, "getSimulationMultiArmSurvival")
     .resolvePlanFutility(plan, "getSimulationMultiArmSurvival")
     bounds <- plan$futilityBoundsZValueScale
     return(lapply(seq_len(ncol(bounds)), function(scenario) {

@@ -1823,6 +1823,7 @@ SimulationResultsEnrichmentRates <- R6::R6Class(
 #' @template field_eventTime
 #' @template field_expectedNumberOfEvents
 #' @template field_expectedNumberOfSubjects
+#' @template field_futilityBoundsZValueScale
 #' @template field_futilityPerStage
 #' @template field_futilityStop
 #' @template field_intersectionTest
@@ -1903,6 +1904,7 @@ SimulationResultsEnrichmentSurvival <- R6::R6Class(
         eventsPerStage = NULL,
         eventTime = NULL,
         expectedNumberOfSubjects = NULL,
+        futilityBoundsZValueScale = NULL,
         intersectionTest = NULL,
         kappa = NULL,
         maxNumberOfSubjects = NULL,
@@ -1926,6 +1928,7 @@ SimulationResultsEnrichmentSurvival <- R6::R6Class(
         typeOfSelection = NULL,
         initialize = function(design, ...) {
             super$initialize(design = design, ...)
+            self$.setParameterType("futilityBoundsZValueScale", C_PARAM_NOT_APPLICABLE)
 
             for (generatedParam in c(
                 "eventsNotAchieved",

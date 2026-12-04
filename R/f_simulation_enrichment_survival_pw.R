@@ -515,6 +515,13 @@ NULL
 #' the planned increase in events among the selected subgroups. Events already
 #' observed in those subgroups at the preceding analysis count toward the target.
 #'
+#' For inverse normal designs with fixed event targets, effect-scale futility limits
+#' use the planned full-population event increments and treatment allocation.
+#' A treatment-effect limit is a hazard ratio: the conversion uses the directed
+#' log of the ratio of that limit to \code{thetaH0}. An effect-estimate limit
+#' is already on the directed, null-centered log scale. Each interim Z boundary
+#' is shared across scenarios and populations, including after selection.
+#'
 #' For all simulation types, \code{populationEventsPerStage} reports stage-wise
 #' event increments for populations still selected for analysis. Dropped populations
 #' contribute zero to these means, which are averaged over iterations reaching the

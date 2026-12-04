@@ -398,6 +398,10 @@ NULL
         piecewiseSurvivalTime = NULL) {
     endpoint <- match.arg(endpoint)
     simulationType <- match.arg(simulationType)
+    resolveSurvivalFutility <- endpoint == "survival" && isTRUE(design$futilityBoundsScale %in% C_PLAN_DEPENDENT_FUTILITY_SCALES)
+    if (resolveSurvivalFutility) {
+        design <- design$clone(deep = TRUE)
+    }
 
     .assertIsSingleNumber(threshold, "threshold", naAllowed = FALSE)
 
@@ -1041,5 +1045,9 @@ NULL
     .setValueAndParameterType(simulationResults, "successCriterion", successCriterion, C_SUCCESS_CRITERION_DEFAULT)
     .setValueAndParameterType(simulationResults, "effectMeasure", effectMeasure, C_EFFECT_MEASURE_DEFAULT)
 
+    if (resolveSurvivalFutility) {
+        .assertFixedSurvivalIntersectionFutility(simulationResults, "getSimulationEnrichmentSurvival")
+        .resolvePlanFutility(simulationResults, "getSimulationEnrichmentSurvival")
+    }
     return(simulationResults)
 }
