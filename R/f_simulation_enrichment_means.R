@@ -495,6 +495,13 @@ NULL
 #' \code{stDevH1}.
 #' The function has to contain the three-dots argument '...' (see examples).
 #'
+#' For inverse normal designs with fixed stage sizes, futility bounds on the treatment-effect
+#' or effect-estimate scale are calibrated to the planned full population. The null mean
+#' difference is zero. Stage information uses the prevalence-weighted within-subgroup
+#' variances and the planned allocation ratio. The inverse normal weights combine these
+#' stages. All scenarios and intersection tests use the same interim Z boundaries, including
+#' after population selection. The result stores them in \code{futilityBoundsZValueScale}.
+#'
 #' @template details_type_of_selection
 #' @template return_object_simulation_results
 #' @template how_to_get_help_for_generics
@@ -549,6 +556,10 @@ getSimulationEnrichmentMeans <- function(
 
     .assertIsOneSidedDesign(design, designType = "enrichment", engineType = "simulation")
 
+    planFutility <- isTRUE(design$futilityBoundsScale %in% C_PLAN_DEPENDENT_FUTILITY_SCALES)
+    if (planFutility) {
+        design <- design$clone(deep = TRUE)
+    }
     calcSubjectsFunctionIsUserDefined <- !is.null(calcSubjectsFunction)
 
     simulationResults <- .createSimulationResultsEnrichmentObject(
@@ -579,6 +590,10 @@ getSimulationEnrichmentMeans <- function(
         simulationType = "testStatisticBased"
     )
 
+    if (planFutility) {
+        .assertFixedEnrichmentMeansFutility(simulationResults, "getSimulationEnrichmentMeans")
+        .resolvePlanFutility(simulationResults, "getSimulationEnrichmentMeans")
+    }
     design <- simulationResults$.design
     successCriterion <- simulationResults$successCriterion
     effectMeasure <- simulationResults$effectMeasure

@@ -1587,16 +1587,19 @@ SimulationResultsMultiArmSurvival <- R6::R6Class(
 #' @template field_calcSubjectsFunction
 #' @template field_conditionalPower
 #' @template field_conditionalPowerAchieved
+#' @template field_cumulativeEventsPerStage_enrichment_means
 #' @template field_earlyStop
 #' @template field_effectList
 #' @template field_effectMeasure
 #' @template field_epsilonValue
 #' @template field_expectedNumberOfSubjects
+#' @template field_futilityBoundsZValueScale
 #' @template field_futilityPerStage
 #' @template field_futilityStop
 #' @template field_intersectionTest
 #' @template field_iterations
 #' @template field_maxNumberOfIterations
+#' @template field_maxNumberOfSubjects_enrichment_means
 #' @template field_maxNumberOfSubjectsPerStage
 #' @template field_minNumberOfSubjectsPerStage
 #' @template field_numberOfPopulations
@@ -1646,6 +1649,7 @@ SimulationResultsEnrichmentMeans <- R6::R6Class(
         effectMeasure = NULL,
         epsilonValue = NULL,
         expectedNumberOfSubjects = NULL,
+        futilityBoundsZValueScale = NULL,
         intersectionTest = NULL,
         maxNumberOfSubjects = NULL,
         numberOfPopulations = NULL,
@@ -1663,6 +1667,7 @@ SimulationResultsEnrichmentMeans <- R6::R6Class(
         typeOfSelection = NULL,
         initialize = function(design, ...) {
             super$initialize(design = design, ...)
+            self$.setParameterType("futilityBoundsZValueScale", C_PARAM_NOT_APPLICABLE)
 
             for (generatedParam in c(
                 "rejectAtLeastOne",

@@ -195,6 +195,13 @@ critical value for specified testing situation. The function might depend on the
 \code{overallEffects}, and
 \code{stDevH1}.
 The function has to contain the three-dots argument '...' (see examples).
+
+For inverse normal designs with fixed stage sizes, futility bounds on the treatment-effect
+or effect-estimate scale are calibrated to the planned full population. The null mean
+difference is zero. Stage information uses the prevalence-weighted within-subgroup
+variances and the planned allocation ratio. The inverse normal weights combine these
+stages. All scenarios and intersection tests use the same interim Z boundaries, including
+after population selection. The result stores them in \code{futilityBoundsZValueScale}.
 }
 \section{Treatment arm and population selection}{
 
