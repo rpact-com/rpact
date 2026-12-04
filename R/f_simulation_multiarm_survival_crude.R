@@ -443,6 +443,7 @@ NULL
         simulationResults$.setParameterType(notApplicableParam, C_PARAM_NOT_APPLICABLE)
     }
 
+    scenarioDesigns <- .resolveMultiArmSurvivalFutility(simulationResults)
     design <- simulationResults$.design
     successCriterion <- simulationResults$successCriterion
     effectMeasure <- simulationResults$effectMeasure
@@ -523,6 +524,9 @@ NULL
 
     index <- 1
     for (i in 1:cols) {
+        if (!is.null(scenarioDesigns)) {
+            design <- scenarioDesigns[[i]]
+        }
         choleskyDecompositionList <- list()
 
         for (j in 1:maxNumberOfIterations) {

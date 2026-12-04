@@ -709,7 +709,8 @@ NULL
         gMax,
         kMax,
         piecewiseSurvivalTime = NULL,
-        maxNumberOfRawDatasetsPerStage = 0) {
+        maxNumberOfRawDatasetsPerStage = 0,
+        scenarioDesigns = NULL) {
     # Initialize simulation result matrices
     simulatedNumberEventsNotAchieved <- matrix(0, nrow = kMax, ncol = cols)
     simulatedAnalysisTime <- matrix(0, nrow = kMax, ncol = cols)
@@ -761,6 +762,9 @@ NULL
         NULL
     }
     for (i in seq_len(cols)) {
+        if (!is.null(scenarioDesigns)) {
+            design <- scenarioDesigns[[i]]
+        }
         piecewiseActiveHazards <- if (!is.null(allPiecewiseActiveHazards)) {
             matrix(
                 allPiecewiseActiveHazards[, , i, drop = FALSE],

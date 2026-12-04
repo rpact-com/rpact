@@ -221,3 +221,18 @@ NULL
     }
     return(newEvents)
 }
+
+.resolveMultiArmSurvivalFutility <- function(plan) {
+    design <- plan$.design
+    if (!isTRUE(design$futilityBoundsScale %in% C_PLAN_DEPENDENT_FUTILITY_SCALES)) {
+        return(NULL)
+    }
+    .assertFixedMultiArmSurvivalFutility(plan, "getSimulationMultiArmSurvival")
+    .resolvePlanFutility(plan, "getSimulationMultiArmSurvival")
+    bounds <- plan$futilityBoundsZValueScale
+    return(lapply(seq_len(ncol(bounds)), function(scenario) {
+        scenarioDesign <- design$clone(deep = TRUE)
+        .setPowerFutilityScenario(scenarioDesign, bounds[, scenario])
+        return(scenarioDesign)
+    }))
+}

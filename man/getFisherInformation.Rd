@@ -102,7 +102,11 @@ planned allocation ratio.}
 \item{Survival}{Information is based on the cumulative number of events at
 the requested analysis and the planned allocation ratio. For multi-arm
 designs, the available events are apportioned to the relevant treatment
-comparisons using the planning assumptions.}
+comparisons using the planning assumptions. In fixed-event inverse normal multi-arm
+simulations with plan-dependent futility, each column is the information used for the
+common intersection-test boundary in one scenario. The event share uses the last
+active arm and control with all arms present. The stage increments are combined
+using the inverse normal design weights.}
 \item{Count data}{Information is based on the negative binomial model and
 includes all exposure accumulated up to the requested analysis time. It
 accounts for recruitment, exposure or follow-up time, event rates,

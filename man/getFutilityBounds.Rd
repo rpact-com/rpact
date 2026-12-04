@@ -223,7 +223,9 @@ standardized bounds before conversion to the requested target scale.
 For two-group rates the output explicitly identifies the design-specific
 Farrington--Manning inversion. The distinct \code{"effectEstimate"} scale
 continues to report the null-centered Wald transformation based on cumulative
-Fisher information under the planning assumptions.
+Fisher information under the planning assumptions. For fixed-event inverse normal
+multi-arm survival simulations, both input scales use the planned information of the
+last active arm and control within each scenario.
 
 The conversion is performed separately for every planning situation and for
 every supplied interim analysis. Information for the final analysis is used

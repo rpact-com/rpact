@@ -1435,6 +1435,7 @@ SimulationResultsSurvival <- R6::R6Class(
 #' @template field_eventTime
 #' @template field_expectedNumberOfEvents
 #' @template field_expectedNumberOfSubjects
+#' @template field_futilityBoundsZValueScale_multiarm_survival
 #' @template field_futilityPerStage
 #' @template field_futilityStop
 #' @template field_gED50
@@ -1528,6 +1529,7 @@ SimulationResultsMultiArmSurvival <- R6::R6Class(
         eventsPerStage = NULL,
         eventTime = NULL,
         expectedNumberOfSubjects = NULL,
+        futilityBoundsZValueScale = NULL,
         gED50 = NULL,
         intersectionTest = NULL,
         kappa = NULL,
@@ -1554,6 +1556,7 @@ SimulationResultsMultiArmSurvival <- R6::R6Class(
         typeOfShape = NULL,
         initialize = function(design, ...) {
             super$initialize(design = design, ...)
+            self$.setParameterType("futilityBoundsZValueScale", C_PARAM_NOT_APPLICABLE)
 
             for (generatedParam in c(
                 "eventsNotAchieved",

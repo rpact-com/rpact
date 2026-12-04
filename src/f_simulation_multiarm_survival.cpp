@@ -962,7 +962,9 @@ List performSimulationMultiArmSurvivalLoop(
 		int gMax,
 		int kMax,
 		int maxNumberOfRawDatasetsPerStage = 0,
-        Nullable<List> piecewiseSurvivalScenarios = R_NilValue) {
+        Nullable<List> piecewiseSurvivalScenarios = R_NilValue,
+        Nullable<List> scenarioDesigns = R_NilValue) {
+    List designs = scenarioDesigns.isNotNull() ? List(scenarioDesigns.get()) : List();
     List piecewiseScenarios = piecewiseSurvivalScenarios.isNotNull() ?
         List(piecewiseSurvivalScenarios.get()) : List();
 
@@ -1038,6 +1040,9 @@ List performSimulationMultiArmSurvivalLoop(
 	
 	// Main simulation loop
 	for (int i = 0; i < cols; i++) {
+        if (designs.size() > 0) {
+            design = as<Environment>(designs[i]);
+        }
         Nullable<List> piecewiseSurvival = R_NilValue;
         if (piecewiseSurvivalScenarios.isNotNull()) {
             piecewiseSurvival = Nullable<List>(piecewiseScenarios[i]);
