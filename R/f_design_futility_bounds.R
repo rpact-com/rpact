@@ -2120,7 +2120,7 @@ getFutilityBounds <- function(
     numberOfSubjects <- NA_real_
     matrixInput <- FALSE
     if (.isTrialDesignPlanMeans(designPlan) || .isTrialDesignPlanRates(designPlan)) {
-        if (designPlan$.isSampleSizeObject()) {
+        if (designPlan$.isSampleSizeObject() || .isExactRatesPowerPlan(designPlan)) {
             numberOfSubjects <- designPlan$numberOfSubjects
             matrixInput <- TRUE
         } else {
@@ -3346,7 +3346,7 @@ getFisherInformation <- function(
     if (!is.null(suppliedInformation)) {
         # Reuse the validated cumulative values for the requested stages.
         stageInformation <- suppliedInformation
-    } else if (inherits(designPlan, c("SimulationResultsMeans", "SimulationResultsEnrichmentMeans",
+    } else if (.isExactRatesPowerPlan(designPlan) || inherits(designPlan, c("SimulationResultsMeans", "SimulationResultsEnrichmentMeans",
             "SimulationResultsMultiArmMeans", "SimulationResultsRates", "SimulationResultsSurvival", "SimulationResultsEnrichmentSurvival"))) {
         stageInformation <- as.matrix(getFisherInformation(designPlan, stage = stages))
     } else if (grepl("CountData", .getClassName(designPlan))) {
@@ -3715,7 +3715,7 @@ getFisherInformation <- function(
 
     informationStage1 <- as.numeric(getFisherInformation(designPlan, stage = 1L))
     informationRates <- design$informationRates[stages]
-    if (inherits(designPlan, c("SimulationResultsMeans", "SimulationResultsEnrichmentMeans",
+    if (.isExactRatesPowerPlan(designPlan) || inherits(designPlan, c("SimulationResultsMeans", "SimulationResultsEnrichmentMeans",
             "SimulationResultsMultiArmMeans", "SimulationResultsRates", "SimulationResultsSurvival", "SimulationResultsEnrichmentSurvival"))) {
         stageInformation <- as.matrix(getFisherInformation(designPlan, stage = stages))
     } else if (grepl("CountData", .getClassName(designPlan))) {
@@ -3737,7 +3737,9 @@ getFisherInformation <- function(
     standardizedBounds <- sweep(centeredEffect, 2L, directionSign, FUN = "/") * sqrt(stageInformation)
     if ((.isTrialDesignPlanMeans(designPlan) || inherits(designPlan, "SimulationResultsMeans")) && !designPlan$normalApproximation) {
         degreesOfFreedom <- .getMeansTBoundaryDegreesOfFreedom(designPlan, stages)
-        standardizedBounds <- stats::qnorm(stats::pt(standardizedBounds, degreesOfFreedom))
+        # Use a log probability so large negative limits remain finite.
+        standardizedBounds <- stats::qnorm(stats::pt(standardizedBounds, degreesOfFreedom,
+            log.p = TRUE), log.p = TRUE)
     }
     return(standardizedBounds)
 }

@@ -32,12 +32,12 @@ NULL
         design <- plan$.design
         bounds <- .getMeansTDirectedEffects(plan)
         if (any(bounds != 0) && (!design$kMax %in% 2:10 ||
-                any(bounds < 0) || (!is.null(design$delayedInformation) && !anyNA(design$delayedInformation)))) {
-            stopConflictingArguments("Nonzero directed futility bounds require a plan with nonnegative directed bounds and no delayed information, ",
-                "with two to ten analyses.",
+                (!is.null(design$delayedInformation) && !anyNA(design$delayedInformation)))) {
+            stopConflictingArguments("Nonzero directed futility bounds require a plan without delayed information ",
+                "and with two to ten analyses.",
                 functionName = functionName, parameter = "futilityBounds", value = design$futilityBounds,
                 relatedParameter = "normalApproximation", relatedValue = plan$normalApproximation,
-                constraint = "supported t plan for positive directed futility",
+                constraint = "two to ten analyses and no delayed information",
                 context = list(groups = plan$groups, kMax = design$kMax, directedEffects = bounds),
                 diagnosticId = "futility.means_t_positive_bounds_scope")
         }
@@ -175,7 +175,7 @@ NULL
         scenario <- list(alternative = alternative, parameter = parameter, functionName = functionName)
         limit <- list(maximum = Inf)
         target <- 1 - plan$getBeta()
-        if (any(.getMeansTDirectedEffects(plan) > 0)) {
+        if (any(.getMeansTDirectedEffects(plan) != 0)) {
             return(.getMeansTIntervalPlan(plan, scenario, minimum, target))
         }
         nMax <- .solveSampleSizeWithFutility(plan, scenario, initialN, limit, target, minimum)

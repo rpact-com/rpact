@@ -392,18 +392,22 @@ NULL
     return(piecewiseSurvivalTime[2:length(piecewiseSurvivalTime)])
 }
 
-.addNumberOfSubjectsToPowerResult <- function(designPlan) {
+.addNumberOfSubjectsToPowerResult <- function(designPlan, cumulativeSubjects = NULL) {
     design <- designPlan$.design
 
-    designPlan$numberOfSubjects <- matrix(rep(NA_real_, design$kMax), ncol = 1)
-    designPlan$numberOfSubjects[1, 1] <- design$informationRates[1] * designPlan$maxNumberOfSubjects
-    if (design$kMax > 1) {
-        designPlan$numberOfSubjects[2:design$kMax, 1] <- (design$informationRates[2:design$kMax] -
-            design$informationRates[1:(design$kMax - 1)]) *
-            designPlan$maxNumberOfSubjects
-    }
+    if (is.null(cumulativeSubjects)) {
+        designPlan$numberOfSubjects <- matrix(rep(NA_real_, design$kMax), ncol = 1)
+        designPlan$numberOfSubjects[1, 1] <- design$informationRates[1] * designPlan$maxNumberOfSubjects
+        if (design$kMax > 1) {
+            designPlan$numberOfSubjects[2:design$kMax, 1] <- (design$informationRates[2:design$kMax] -
+                design$informationRates[1:(design$kMax - 1)]) *
+                designPlan$maxNumberOfSubjects
+        }
 
-    designPlan$numberOfSubjects <- .getColumnCumSum(designPlan$numberOfSubjects)
+        designPlan$numberOfSubjects <- .getColumnCumSum(designPlan$numberOfSubjects)
+    } else {
+        designPlan$numberOfSubjects <- matrix(cumulativeSubjects, ncol = 1L)
+    }
 
     designPlan$numberOfSubjects1 <- .getNumberOfSubjects1(
         designPlan$numberOfSubjects,

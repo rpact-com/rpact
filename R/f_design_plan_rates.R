@@ -387,7 +387,8 @@ NULL
         userFunctionCallEnabled = !identical(objectType, "sampleSize"))
     
     pi1 <- .setPi1(designPlan, pi1,
-        type = objectType, endpoint = "rates", closedInterval = (groups == 2L))
+        type = objectType, endpoint = "rates",
+        closedInterval = groups == 2L || (objectType == "power" && !normalApproximation))
     pi2 <- .setPi2(designPlan, pi2,
         endpoint = "rates", applyToObject = (groups == 2L), closedInterval = (groups == 2L))
 
@@ -635,6 +636,8 @@ NULL
 #'
 #' @inheritParams param_design_with_default
 #' @inheritParams param_groups
+#' @param normalApproximation If FALSE, use exact binomial probabilities for a
+#'   one-sided, one-group group sequential design. Default is TRUE.
 #' @param riskRatio If \code{TRUE}, the power for one-sided
 #'        testing of H0: \code{pi1 / pi2 = thetaH0} is calculated, default is \code{FALSE}.
 #' @inheritParams param_thetaH0
@@ -657,12 +660,20 @@ NULL
 #' Critical bounds and stopping for futility bounds are provided at the effect scale
 #' (rate, rate difference, or rate ratio, respectively).
 #' For the two-sample case, the calculation here is performed at fixed pi2 as given as argument in the function.
-#' The power calculation for rates uses the normal approximation. For one-sided designs
+#' By default the calculation uses the normal approximation. For one-sided designs
 #' with manual, non-binding futility, the plan converts treatment-effect or effect-estimate
 #' limits to interim Z boundaries. A natural rate, difference, or ratio limit is shared
 #' across alternatives for fixed control rate and allocation. Two-group Wald effect
 #' estimates use the Fisher information for each alternative. The columns of
 #' \code{futilityBoundsZValueScale} then follow the order of \code{pi1}.
+#'
+#' With exact binomial power, cumulative sample sizes are the rounded products of
+#' maximum sample size and information rates (nearest integer, ties to even).
+#' Each look must add subjects. The design boundaries are retained. The usual
+#' effect-scale conversion uses the actual cumulative sample sizes; its Z limits
+#' are compared with the directed Z score of the one-sided exact binomial p-value.
+#' Equality stops for efficacy or futility. The attained null rejection probability
+#' can differ from nominal alpha because the event counts are discrete.
 #'
 #' @template return_object_trial_design_plan
 #' @template how_to_get_help_for_generics
@@ -683,7 +694,8 @@ getPowerRates <- function(
         pi2 = NA_real_,
         directionUpper = NA,
         maxNumberOfSubjects = NA_real_,
-        allocationRatioPlanned = NA_real_) {
+        allocationRatioPlanned = NA_real_,
+        normalApproximation = TRUE) {
     if (is.null(design)) {
         design <- .getDefaultDesign(directionUpper = directionUpper, type = "power", ...)
         .warnInCaseOfUnknownArguments(
@@ -711,6 +723,7 @@ getPowerRates <- function(
 
     designPlan <- .createDesignPlanRates(
         objectType = "power",
+        normalApproximation = normalApproximation,
         design = design,
         riskRatio = riskRatio,
         thetaH0 = thetaH0,
@@ -729,14 +742,26 @@ getPowerRates <- function(
         )
     }
 
-    drift <- .getRatesPowerDrift(designPlan)
-    designPlan$effect <- drift$effect
-    theta <- drift$slope + drift$correction / sqrt(maxNumberOfSubjects)
+    cumulativeSubjects <- NULL
+    if (!normalApproximation) {
+        cumulativeSubjects <- .getExactRatesCumulativeSubjects(designPlan)
+        designPlan$.setParameterType("conservative", C_PARAM_NOT_APPLICABLE)
+    }
+    .addNumberOfSubjectsToPowerResult(designPlan, cumulativeSubjects)
+    if (normalApproximation) {
+        drift <- .getRatesPowerDrift(designPlan)
+        designPlan$effect <- drift$effect
+        theta <- drift$slope + drift$correction / sqrt(maxNumberOfSubjects)
+    } else {
+        designPlan$effect <- designPlan$pi1 - designPlan$thetaH0
+    }
 
     if (planFutility) {
         .resolvePowerFutility(designPlan, "getPowerRates")
     }
-    if (NCOL(designPlan$futilityBoundsZValueScale) > 1L) {
+    if (!normalApproximation) {
+        powerAndAverageSampleNumber <- .getExactRatesPower(designPlan)
+    } else if (NCOL(designPlan$futilityBoundsZValueScale) > 1L) {
         calculationDesign <- design$clone(deep = TRUE)
         scenarios <- lapply(seq_along(theta), function(i) {
             .setPowerFutilityScenario(calculationDesign, designPlan$futilityBoundsZValueScale[, i])
@@ -779,7 +804,6 @@ getPowerRates <- function(
         designPlan$.setParameterType(parameterName, C_PARAM_GENERATED)
     }
 
-    .addNumberOfSubjectsToPowerResult(designPlan)
     .addEffectScaleBoundaryDataToDesignPlan(designPlan)
     .hideFutilityStopsIfNotApplicable(designPlan)
 

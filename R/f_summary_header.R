@@ -235,7 +235,8 @@ NULL
                 part <- .concatenateSummaryText(part, ifelse(designPlan$normalApproximation,
                     "normal approximation", "exact test"
                 ))
-                if (.isTrialDesignPlan(designPlan) && !designPlan$normalApproximation) {
+                if (.isTrialDesignPlan(designPlan) && !designPlan$normalApproximation &&
+                        !designPlan$isNotApplicableParameter("conservative")) {
                     part <- .concatenateSummaryText(part, ifelse(designPlan$conservative,
                         "conservative solution", "non-conservative solution"
                     ))

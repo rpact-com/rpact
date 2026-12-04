@@ -228,7 +228,11 @@
 
     if (designPlan$groups == 1) {
         criticalValues <- .getCriticalValues(design)
-        n1 <- design$informationRates %*% t(maxNumberOfSubjects)
+        n1 <- if (.isExactRatesPowerPlan(designPlan)) {
+            designPlan$numberOfSubjects
+        } else {
+            design$informationRates %*% t(maxNumberOfSubjects)
+        }
         for (j in 1:nParameters) {
             criticalValuesEffectScaleUpper[, j] <- thetaH0 +
                 (2 * directionUpper[j] - 1) *

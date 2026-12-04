@@ -127,7 +127,8 @@ already attained there, the plan returns a numerically admissible sample size
 just inside the open lower limit for Welch plans, or the admissible limit otherwise.
 Without delayed information, one-sample, pooled two-sample and Welch t plans
 with two to ten analyses also support
-positive directed futility effects, optionally combined with zero limits. The plan returns the smallest admissible sample size and the
+signed directed futility effects. For exclusively nonpositive limits with an active negative
+limit, an infinite upper endpoint denotes attainment for all larger sample sizes. The plan returns the smallest admissible sample size and the
 continuous target-power intervals. Crossing brackets are resolved to a relative
 sample size width of at most \code{1e-7}. A numerical resolution error is reported
 when the search cannot separate crossings (for example near a tangency).

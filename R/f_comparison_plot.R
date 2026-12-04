@@ -761,14 +761,14 @@ getComparisonPlotParameters <- function(
     groupColumns <- setdiff(names(data), c(result$xAxis, result$yAxis))
     categoryColumns <- setdiff(groupColumns, result$group)
     factorColumns <- categoryColumns[vapply(data[categoryColumns], function(column) {
-        if (!is.factor(column) && !is.character(column) && !is.logical(column)) {
-            return(FALSE)
-        }
+        return(is.factor(column) || is.character(column) || is.logical(column))
+    }, logical(1))]
+    identityColumns <- intersect(names(data), c("objectName", "objectNumber", "designNumber"))
+    categoryColumns <- unique(c(identityColumns, factorColumns))
+    result$candidates$category <- categoryColumns[vapply(data[categoryColumns], function(column) {
         observed <- as.character(column[!is.na(column)])
         return(length(unique(observed[nzchar(trimws(observed))])) > 1L)
     }, logical(1))]
-    identityColumns <- intersect(names(data), c("objectName", "objectNumber", "designNumber"))
-    result$candidates$category <- unique(c(identityColumns, factorColumns))
     if (input$isComparison) {
         groupColumns <- intersect(groupColumns, .getNonConstantComparisonColumns(data, objects))
     }

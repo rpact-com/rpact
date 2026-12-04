@@ -681,8 +681,8 @@ TrialDesignPlanRates <- R6::R6Class("TrialDesignPlanRates",
                 groups = self$.getParameterValueIfUserDefinedOrDefault("groups"),
                 allocationRatioPlanned = self$.getParameterValueIfUserDefinedOrDefault("allocationRatioPlanned")
             )
+            funArgs$normalApproximation <- self$.getParameterValueIfUserDefinedOrDefault("normalApproximation")
             if (self$.objectType == "sampleSize") {
-                funArgs$normalApproximation <- self$.getParameterValueIfUserDefinedOrDefault("normalApproximation")
                 funArgs$conservative <- self$.getParameterValueIfUserDefinedOrDefault("conservative")
             } else {
                 funArgs$maxNumberOfSubjects <- self$.getParameterValueIfUserDefinedOrDefault("maxNumberOfSubjects")

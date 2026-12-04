@@ -638,7 +638,8 @@ NULL
 #' just inside the open lower limit for Welch plans, or the admissible limit otherwise.
 #' Without delayed information, one-sample, pooled two-sample and Welch t plans
 #' with two to ten analyses also support
-#' positive directed futility effects, optionally combined with zero limits. The plan returns the smallest admissible sample size and the
+#' signed directed futility effects. For exclusively nonpositive limits with an active negative
+#' limit, an infinite upper endpoint denotes attainment for all larger sample sizes. The plan returns the smallest admissible sample size and the
 #' continuous target-power intervals. Crossing brackets are resolved to a relative
 #' sample size width of at most \code{1e-7}. A numerical resolution error is reported
 #' when the search cannot separate crossings (for example near a tangency).
@@ -896,7 +897,7 @@ getPowerMeans <- function(
     return(pmax(n - plan$groups, 1e-04))
 }
 
-.getMeansPowerDrift <- function(plan, alternative = plan$alternative) {
+.getMeansStandardizedEffect <- function(plan, alternative = plan$alternative) {
     stDev <- rep_len(plan$stDev, plan$groups)
     effect <- alternative - plan$thetaH0
     if (plan$groups == 1L) {
@@ -912,6 +913,20 @@ getPowerMeans <- function(
     if (isFALSE(plan$directionUpper)) {
         theta <- -theta
     }
+    return(theta)
+}
+
+# Conditional on V ~ chi-squared(df), the noncentral t failure probability
+# is E[Phi(critical * sqrt(V / df) - noncentrality)]. Split at V = 4 * df
+# and use the chi-squared Chernoff bound on its upper tail. Both terms bound
+# all larger sample sizes at fixed allocation under a favorable alternative.
+.getMeansTFailureProbabilityBound <- function(noncentrality, df, critical) {
+    return(pmin(1, stats::pnorm(2 * pmax(0, critical) - noncentrality) +
+        exp(-df * (3 - log(4)) / 2)))
+}
+
+.getMeansPowerDrift <- function(plan, alternative = plan$alternative) {
+    theta <- .getMeansStandardizedEffect(plan, alternative)
     if (plan$normalApproximation) {
         return(theta)
     }
@@ -922,7 +937,12 @@ getPowerMeans <- function(
     # Match the final fixed-design t-test power on the canonical Z scale.
     alpha <- plan$.design$alpha / plan$.design$sided
     critical <- sign(theta) * stats::qt(1 - alpha, df)
-    probability <- stats::pt(critical, df, ncp = theta * sqrt(n))
+    noncentrality <- theta * sqrt(n)
+    probability <- stats::pt(critical, df, ncp = noncentrality)
+    # The noncentral t CDF can lose accuracy in the extreme left tail.
+    # Enforce its analytic upper bound in power and sample size alike.
+    probability <- ifelse(noncentrality > 0,
+        pmin(probability, .getMeansTFailureProbabilityBound(noncentrality, df, critical)), probability)
     return((sign(theta) * .getOneMinusQNorm(alpha) - .getQNorm(probability)) / sqrt(n))
 }
 
