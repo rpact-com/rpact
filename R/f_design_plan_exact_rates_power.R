@@ -79,6 +79,11 @@ NULL
         } else {
             stats::pbinom(n - counts, n, plan$thetaH0)
         }
+        # At the central count of an odd symmetric binomial the inclusive
+        # tail is exactly one half in both directions. Preserve the Z = 0 tie.
+        if (plan$thetaH0 == 0.5 && n %% 2 == 1) {
+            p[(n + 1) / 2 + 1] <- 0.5
+        }
         z <- .getOneMinusQNorm(p)
         reject[stage] <- sum(z < critical[stage])
         if (stage < design$kMax && !is.na(futility[stage])) {
@@ -139,16 +144,6 @@ NULL
 
 .getExactRatesDesignMaximum <- function(candidate, upper, limit) {
     design <- candidate$.design
-    # Positive information suffices to determine the sign, including disabled stops.
-    .setExactRatesCandidate(candidate, design$kMax, seq_len(design$kMax))
-    if (!any(candidate$futilityBoundsZValueScale > 0)) {
-        stopConflictingArguments("Conservative exact planning requires a positive active directed futility bound.",
-            functionName = "getSampleSizeRates", parameter = "conservative", value = TRUE,
-            relatedParameter = "futilityBounds", relatedValue = design$futilityBounds,
-            constraint = "finite design limit from a positive active directed futility bound",
-            diagnosticId = "rates.exact_conservative_finite_design")
-    }
-
     # Only the boundary test is monotone. Flat or empty rounded stages can
     # occur inside the search and are checked separately for admissibility.
     lower <- 0
@@ -195,6 +190,65 @@ NULL
     return(lower)
 }
 
+.getExactRatesTailStart <- function(plan, alternative, limit) {
+    design <- plan$.design
+    k <- design$kMax
+    enabled <- rep_len(is.na(design$futilityStops) | design$futilityStops, k - 1L)
+    stages <- c(which(enabled), k)
+    critical <- .getCriticalValues(design, k)
+    delta <- alternative - plan$thetaH0
+    if (!.getDirectionUpper(plan)) {
+        delta <- -delta
+    }
+
+    # Count favorable outcomes. At stage size m, an observed proportion above
+    # q0 + sqrt(-log(a)/(2*m)) has exact null p-value < a (Hoeffding).
+    # Use a = 1/2 to clear every nonpositive interim Z limit, and the final
+    # local level to reject. Under q1 = q0 + delta, missing this proportion
+    # costs at most beta / length(stages) once the stage size exceeds required.
+    # A union bound suffices for dependent cumulative looks. Every rounded
+    # stage size is nondecreasing in N, so the certificate holds thereafter.
+    logLevels <- c(rep(log(0.5), length(stages) - 1L), stats::pnorm(-critical, log.p = TRUE))
+    logFailure <- log(plan$getBeta()) - log(length(stages))
+    required <- (sqrt(-logLevels) + sqrt(-logFailure))^2 / (2 * delta^2)
+    required <- required * (1 + 32 * .Machine$double.eps)
+    sizes <- .getRoundedRatesStageSizes(design, limit)
+    if (delta <= 0 || critical > C_QNORM_MAXIMUM || any(sizes[stages] <= required)) {
+        stopConflictingArguments("Power for pi1 = ", alternative,
+            " cannot be certified for all larger admissible sizes within the search limit ", limit, ".",
+            functionName = "getSampleSizeRates", parameter = "rpact.exactRatesSearchLimit", value = limit,
+            relatedParameter = "pi1", relatedValue = alternative,
+            constraint = "search limit includes a sample size certifying the power tail",
+            context = list(stages = stages, requiredStageSizesExclusive = required, targetPower = 1 - plan$getBeta()),
+            diagnosticId = "rates.exact_conservative_tail_limit")
+    }
+    lower <- 0
+    higher <- as.numeric(limit)
+    while (higher - lower > 1) {
+        n <- floor((lower + higher) / 2)
+        sizes <- .getRoundedRatesStageSizes(design, n)
+        if (all(sizes[stages] > required)) {
+            higher <- n
+        } else {
+            lower <- n
+        }
+    }
+    # The certificate also covers schedules with coincident looks, but the
+    # starting plan itself must be attainable within the user's search budget.
+    while (higher <= limit && any(diff(c(0, .getRoundedRatesStageSizes(design, higher))) < 1)) {
+        higher <- higher + 1
+    }
+    if (higher > limit) {
+        stopConflictingArguments("No admissible certified starting size for pi1 = ", alternative,
+            " was found within the search limit ", limit, ".",
+            functionName = "getSampleSizeRates", parameter = "rpact.exactRatesSearchLimit", value = limit,
+            relatedParameter = "informationRates", relatedValue = design$informationRates,
+            constraint = "strictly increasing rounded sizes at a certified starting total within the search limit",
+            context = list(alternative = alternative), diagnosticId = "rates.exact_conservative_tail_schedule")
+    }
+    return(higher)
+}
+
 .getExactRatesSampleSize <- function(plan) {
     limit <- getOption("rpact.exactRatesSearchLimit", 1000L)
     .assertIsSingleInteger(limit, "rpact.exactRatesSearchLimit", validateType = FALSE)
@@ -213,31 +267,43 @@ NULL
     upper <- pmin(.getCriticalValues(design, seq_len(k - 1L)) - 0.01, C_FUTILITY_BOUNDS_MAX_VALUE)
     n <- as.numeric(k)
     step <- 1
+    starts <- rep(limit, length(alternatives))
     if (plan$conservative) {
-        designMaximum <- .getExactRatesDesignMaximum(candidate, upper, limit)
-        n <- designMaximum
+        .setExactRatesCandidate(candidate, k, seq_len(k))
+        if (any(candidate$futilityBoundsZValueScale > 0)) {
+            designMaximum <- .getExactRatesDesignMaximum(candidate, upper, limit)
+            starts[] <- designMaximum
+        } else {
+            designMaximum <- Inf
+            starts <- vapply(alternatives, .getExactRatesTailStart, numeric(1L), plan = plan, limit = limit)
+        }
+        n <- max(starts)
         step <- -1
     }
     while (length(pending) > 0L && n >= k && n <= limit) {
+        if (plan$conservative) {
+            n <- min(n, max(starts[pending]))
+        }
         cumulative <- .getRoundedRatesStageSizes(design, n)
         if (all(diff(c(0, cumulative)) >= 1)) {
             .setExactRatesCandidate(candidate, n, cumulative)
             if (any(candidate$futilityBoundsZValueScale > upper)) {
                 break
             }
-            power <- .getExactRatesPower(candidate, alternatives[pending])
+            evaluating <- pending[n <= starts[pending]]
+            power <- .getExactRatesPower(candidate, alternatives[evaluating])
             attained <- power$overallReject >= target
-            minimum[pending[attained]] <- n
+            minimum[evaluating[attained]] <- n
             if (plan$conservative) {
                 # Descending: the first miss closes the terminal run of hits.
-                pending <- pending[attained]
+                pending <- setdiff(pending, evaluating[!attained])
             } else {
                 pending <- pending[!attained]
             }
         }
         n <- n + step
     }
-    if (plan$conservative && anyNA(minimum)) {
+    if (plan$conservative && is.finite(designMaximum) && anyNA(minimum)) {
         stopConflictingArguments("No conservative sample size exists for pi1 = ",
             .arrayToString(alternatives[is.na(minimum)]), " within the finite admissible design range.",
             functionName = "getSampleSizeRates", parameter = "pi1", value = alternatives[is.na(minimum)],
@@ -270,7 +336,7 @@ NULL
     }
     if (plan$conservative) {
         plan$targetPowerIntervals <- data.frame(scenario = seq_along(minimum), alternative = alternatives,
-            lower = minimum, upper = designMaximum, upperAtDesignLimit = TRUE)
+            lower = minimum, upper = designMaximum, upperAtDesignLimit = is.finite(designMaximum))
         plan$.setParameterType("targetPowerIntervals", C_PARAM_GENERATED)
     }
     plan$futilityBoundsZValueScale <- bounds

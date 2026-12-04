@@ -385,6 +385,9 @@ compare.ParameterSet <- function(x, y, ..., includeMaster = NA) {
     generatorName <- .getGeneratorFunctionName(template)
     generator <- get(generatorName, envir = asNamespace("rpact"), inherits = FALSE)
     parameters <- setdiff(methods::formalArgs(generator), "...")
+    if (identical(generatorName, "getSampleSizeSurvival")) {
+        parameters <- c(parameters, "accountForObservationTimes")
+    }
     unknown <- setdiff(names(variations), parameters)
     if (length(unknown)) {
         stopArgumentUnknown("Unknown argument for ", generatorName, ": ", unknown[1L],
@@ -421,6 +424,9 @@ compare.ParameterSet <- function(x, y, ..., includeMaster = NA) {
     arguments <- setNames(lapply(inputs, function(parameter) {
         return(template[[parameter]])
     }), inputs)
+    if (inherits(template, "TrialDesignPlanSurvival")) {
+        arguments <- .restoreComparisonSurvivalInputs(template, arguments)
+    }
     if ("design" %in% parameters && !"design" %in% names(variations)) {
         arguments$design <- template$.design$clone(deep = TRUE)
     }
@@ -441,6 +447,34 @@ compare.ParameterSet <- function(x, y, ..., includeMaster = NA) {
         return(c(templates, plans))
     }
     return(plans)
+}
+
+.restoreComparisonSurvivalInputs <- function(template, arguments) {
+    accrual <- template$.accrualTime
+    if (!is.null(accrual)) {
+        if (accrual$isUserDefinedParameter("accrualTimeOriginal")) {
+            arguments$accrualTime <- accrual$accrualTimeOriginal
+        } else if (accrual$isUserDefinedParameter("accrualTime")) {
+            arguments$accrualTime <- accrual$accrualTime
+        }
+        if (accrual$isUserDefinedParameter("accrualIntensityRelative")) {
+            arguments$accrualIntensity <- accrual$accrualIntensityRelative
+        } else if (accrual$isUserDefinedParameter("accrualIntensity")) {
+            arguments$accrualIntensity <- accrual$accrualIntensity
+        }
+        if (accrual$isUserDefinedParameter("absoluteAccrualIntensityEnabled")) {
+            arguments$accrualIntensityType <- if (isTRUE(accrual$absoluteAccrualIntensityEnabled)) {
+                "absolute"
+            } else {
+                "relative"
+            }
+        }
+    }
+    accrualTime <- arguments$accrualTime
+    if (is.numeric(accrualTime) && length(accrualTime) && !is.na(accrualTime[1L]) && accrualTime[1L] != 0) {
+        arguments$accrualTime <- c(0, accrualTime)
+    }
+    return(arguments)
 }
 
 .collectComparisonObjects <- function(arguments, objects = NULL) {

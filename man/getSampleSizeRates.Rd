@@ -117,11 +117,14 @@ each stage must add at least one subject. The first admissible size attaining at
 under the exact binomial test is returned. Set the positive integer option
 \code{rpact.exactRatesSearchLimit} to change the inclusive search limit (default 1000 subjects).
 If any alternative has no admissible solution within this limit, the calculation raises an error.
-With \code{conservative = TRUE}, at least one active directed futility bound must be positive.
-The search starts at the largest admissible total under the design and proceeds backwards.
-For each alternative, \code{targetPowerIntervals} reports the smallest total attaining the target
-at every admissible total through the finite design maximum, together with that maximum.
-The search limit must cover the design maximum.
+With \code{conservative = TRUE}, \code{targetPowerIntervals} reports the smallest total
+maintaining target power at every larger admissible total for each alternative. A positive
+active directed futility bound gives a finite design maximum. With exclusively nonpositive
+active directed bounds, the upper endpoint is \code{Inf} and \code{upperAtDesignLimit} is false.
+One-sided Hoeffding bounds at the active interim and final analyses certify power for all
+sufficiently large totals. Exact binomial probabilities determine the minimum by backward search.
+The search limit must cover the finite design maximum or an admissible certified starting total
+for every alternative. An insufficient limit raises an error even if a solution exists.
 }
 \section{How to get help for generic functions}{
 
