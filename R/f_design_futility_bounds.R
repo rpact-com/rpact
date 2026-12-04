@@ -2,7 +2,7 @@
 ## |  rpact: Confirmatory Adaptive Clinical Trial Design and Analysis
 ## |  This file is part of the rpact R package.
 ## |
-## |  RPACT — Statistical Tools for Drug Development
+## |  RPACT â€” Statistical Tools for Drug Development
 ## |
 ## |  Authors: Gernot Wassmer, PhD, and Friedrich Pahlke, PhD
 ## |  SPDX-FileCopyrightText: RPACT GmbH, Germany <info@rpact.com>
@@ -791,18 +791,8 @@ summary.FutilityBounds <- function(object, ...) {
     }
 }
 
-.assertFixedExposureCountsFutility <- function(plan, functionName) {
-    if (is.na(plan$fixedExposureTime)) {
-        stopConflictingArguments("Effect-scale futility in count simulations requires fixedExposureTime.",
-            functionName = functionName, parameter = "futilityBoundsScale", value = plan$.design$futilityBoundsScale,
-            relatedParameter = "fixedExposureTime", relatedValue = plan$fixedExposureTime,
-            constraint = "fixed individual exposure duration", diagnosticId = "futility.counts_simulation_fixed_exposure")
-    }
-}
-
 .assertFutilityConversionPlan <- function(designPlan) {
     if (inherits(designPlan, "SimulationResultsCountData")) {
-        .assertFixedExposureCountsFutility(designPlan, "getFutilityBounds")
         return(invisible(TRUE))
     }
     if (inherits(designPlan, c("SimulationResultsEnrichmentMeans", "SimulationResultsEnrichmentRates"))) {
@@ -1578,7 +1568,8 @@ getFutilityBounds <- function(
         (inherits(design, c("SimulationResultsMeans", "SimulationResultsEnrichmentMeans", "SimulationResultsEnrichmentRates",
             "SimulationResultsMultiArmMeans", "SimulationResultsMultiArmRates",
             "SimulationResultsRates", "SimulationResultsSurvival", "SimulationResultsMultiArmSurvival", "SimulationResultsEnrichmentSurvival", "SimulationResultsCountData")) ||
-            ((.isTrialDesignPlanMeans(design) || .isTrialDesignPlanSurvival(design)) && design$.isSampleSizeObject()) ||
+            ((.isTrialDesignPlanMeans(design) || .isTrialDesignPlanSurvival(design) ||
+                (.isTrialDesignPlanCountData(design) && !is.na(design$fixedExposureTime))) && design$.isSampleSizeObject()) ||
             (.isTrialDesignPlanRates(design) && design$.isSampleSizeObject() && isTRUE(design$normalApproximation)) ||
             ((.isTrialDesignPlanMeans(design) || .isTrialDesignPlanRates(design) || .isTrialDesignPlanSurvival(design) ||
                 .isTrialDesignPlanCountData(design)) && design$.isPowerObject())) && missing(information) &&
@@ -3120,6 +3111,8 @@ getFisherInformation <- function(
 
 .getCountDataTreatmentEffectScaleParameters <- function(designPlan, stages) {
     simulation <- inherits(designPlan, "SimulationResultsCountData")
+    fixedFutilityPlan <- !simulation && !is.na(designPlan$fixedExposureTime) &&
+        isTRUE(designPlan$.design$futilityBoundsScale %in% C_PLAN_DEPENDENT_FUTILITY_SCALES)
     design <- designPlan$.design
     nSituations <- .getNumberOfTreatmentEffectSituations(designPlan)
     allocationRatio <- designPlan$allocationRatioPlanned
@@ -3144,7 +3137,7 @@ getFisherInformation <- function(
     parameters <- vector("list", nSituations)
     directionUpper <- .getDirectionUpper(designPlan, nSituations)
     for (situationIndex in seq_len(nSituations)) {
-        if (!anyNA(accrualTime)) {
+        if (!fixedFutilityPlan && !anyNA(accrualTime)) {
             recruitment <- .getCountDataRecruitmentTimes(designPlan, allocationRatio[situationIndex],
                 maxNumberOfSubjects[situationIndex])
             recruit1 <- recruitment$recruit1
@@ -3155,7 +3148,7 @@ getFisherInformation <- function(
         }
 
         parameters[[situationIndex]] <- lapply(stages, function(stage) {
-            numberOfSubjects <- if (simulation || designPlan$.isPowerObject() || all(is.na(designPlan$numberOfSubjects[, situationIndex]))) {
+            numberOfSubjects <- if (fixedFutilityPlan || simulation || designPlan$.isPowerObject() || all(is.na(designPlan$numberOfSubjects[, situationIndex]))) {
                 maxNumberOfSubjects[situationIndex]
             } else {
                 designPlan$numberOfSubjects[stage, situationIndex]
@@ -3165,6 +3158,9 @@ getFisherInformation <- function(
                 stageRecruit1 <- recruit1
                 stageRecruit2 <- recruit2
                 numberOfSubjects <- length(recruit1) + length(recruit2)
+            } else if (fixedFutilityPlan) {
+                stageRecruit1 <- NA_real_
+                stageRecruit2 <- NA_real_
             } else {
                 stageRecruit1 <- recruit1[1:(allocationRatio[situationIndex] * numberOfSubjects /
                     (1 + allocationRatio[situationIndex]))]

@@ -18,5 +18,5 @@
 ## |
 
 #' Field description: planned futility bounds on the Z scale
-#' @field futilityBoundsZValueScale Directed interim Z boundaries for count-data power calculations with fixed exposure duration or variable exposure based on accrual and follow-up. Each row represents an interim analysis. A rate-ratio limit has one shared column. A directed log-effect limit has one column per planning alternative in input order. NULL when the bounds are determined in the design.
+#' @field futilityBoundsZValueScale Directed interim Z boundaries for count-data power calculations with fixed exposure duration or variable exposure based on accrual and follow-up. In power calculations, each row represents an interim analysis. A rate-ratio limit has one shared column and a directed log-effect limit has one column per planning alternative. In fixed-exposure sample size calculations on either scale, each column gives the interim limits at the selected whole-block sample size for that alternative, in input order. NULL when the bounds are determined in the design.
 #' @keywords internal

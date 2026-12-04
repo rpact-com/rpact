@@ -121,7 +121,7 @@
     return(paste0(prefixes, lines))
 }
 
-.formatComparisonPlotMessage <- function(issues) {
+.formatComparisonPlotMessage <- function(issues, groupingColumns = character()) {
     if (!length(issues)) {
         return(NULL)
     }
@@ -130,11 +130,26 @@
     axisIssues <- vapply(issues, function(issue) {
         return(identical(issue$diagnosticId, "comparison.plot_axis_ambiguous"))
     }, logical(1))
+    groupingIssues <- vapply(issues, function(issue) {
+        return(issue$parameter %in% c("category", "group"))
+    }, logical(1))
+    groupingOptions <- function(limit) {
+        if (!length(groupingColumns) || (!any(axisIssues) && !any(groupingIssues))) {
+            return(character())
+        }
+        columns <- utils::head(groupingColumns, limit)
+        remaining <- length(groupingColumns) - length(columns)
+        if (remaining > 0L) {
+            columns <- c(columns, paste0("... and ", remaining, " more"))
+        }
+        return(c("", "Available for category and group:",
+            .wrapComparisonPlotMessage(paste(columns, collapse = ", "), width, "  ")))
+    }
     if (!any(axisIssues)) {
         paragraphs <- lapply(issues, function(issue) {
             return(.wrapComparisonPlotMessage(issue$message, width))
         })
-        return(paste(unlist(paragraphs), collapse = "\n"))
+        return(paste(c(unlist(paragraphs), groupingOptions(5L)), collapse = "\n"))
     }
     axes <- issues[axisIssues]
     parameters <- vapply(axes, `[[`, character(1), "parameter")
@@ -169,6 +184,7 @@
                 lines <- c(lines, .wrapComparisonPlotMessage(issue$message, width, "  - ", "    "))
             }
         }
+        lines <- c(lines, groupingOptions(limit))
         example <- axes[[1L]]$context$example
         if (length(example) && nzchar(example) && !grepl("\n", example, fixed = TRUE)) {
             lines <- c(lines, "", .wrapComparisonPlotMessage(example, width))
@@ -197,9 +213,9 @@
     return(message)
 }
 
-.finishComparisonPlotParameters <- function(result, issues) {
+.finishComparisonPlotParameters <- function(result, issues, groupingColumns = character()) {
     result$issues <- issues
-    result["message"] <- list(.formatComparisonPlotMessage(issues))
+    result["message"] <- list(.formatComparisonPlotMessage(issues, groupingColumns))
     return(result)
 }
 
@@ -761,7 +777,11 @@ getComparisonPlotParameters <- function(
             )
         }
     }
-    return(.finishComparisonPlotParameters(result, issues))
+    groupingColumns <- unique(c(
+        categories, setdiff(result$candidates$xAxis, c(result$xAxis, result$yAxis)),
+        result$candidates$group, names(data)
+    ))
+    return(.finishComparisonPlotParameters(result, issues, groupingColumns))
 }
 
 .stopComparisonPlotSelection <- function(selection, functionName) {

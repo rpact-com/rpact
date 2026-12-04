@@ -113,6 +113,12 @@ of negative binomial distributed event numbers in two samples at given effect.
 The sample size calculation is performed either for a fixed exposure time or a variable exposure time with fixed follow-up.
 For the variable exposure time case, at given maximum sample size the necessary follow-up time is calculated.
 The planned calendar time of interim stages is calculated if an accrual time is defined.
+With fixed exposure and one-sided, non-binding effect-scale futility, each scenario uses
+the smallest whole allocation block count attaining the target power. For example, a
+3:1 ratio allows total sizes 4, 8, 12, and so on. The allocation must be fixed and the
+directed interim limits must be at or below the standardized drift under the alternative.
+Each column of \code{futilityBoundsZValueScale} gives the directed interim boundaries at
+the selected sample size for that scenario.
 Additionally, an allocation ratio = \code{n1 / n2} can be specified where \code{n1} and \code{n2} are the number
 of subjects in the two treatment groups. A null hypothesis value \code{thetaH0} can also be specified.
 }

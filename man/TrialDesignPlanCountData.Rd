@@ -99,7 +99,7 @@ with suitable arguments to create a design plan for a dataset of rates.
 
 \item{\code{futilityBoundsEffectScaleUpper}}{The upper futility bounds for each stage of the trial on the effect size scale. Is a numeric matrix.}
 
-\item{\code{futilityBoundsZValueScale}}{Directed interim Z boundaries for count-data power calculations with fixed exposure duration or variable exposure based on accrual and follow-up. Each row represents an interim analysis. A rate-ratio limit has one shared column. A directed log-effect limit has one column per planning alternative in input order. NULL when the bounds are determined in the design.}
+\item{\code{futilityBoundsZValueScale}}{Directed interim Z boundaries for count-data power calculations with fixed exposure duration or variable exposure based on accrual and follow-up. In power calculations, each row represents an interim analysis. A rate-ratio limit has one shared column and a directed log-effect limit has one column per planning alternative. In fixed-exposure sample size calculations on either scale, each column gives the interim limits at the selected whole-block sample size for that alternative, in input order. NULL when the bounds are determined in the design.}
 
 \item{\code{futilityBoundsPValueScale}}{The futility bounds for each stage of the trial on the p-value scale. Is a numeric matrix.}
 }}

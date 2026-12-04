@@ -208,9 +208,11 @@
 #' sample size at given number of subjects and parameter configuration.
 #' Additionally, an allocation `ratio = n1/n2` and a null hypothesis value `thetaH0` can be specified.
 #'
-#' With fixed individual exposure, effect-scale futility limits use planned information
-#' at each interim calendar time. Each subject contributes time since recruitment,
-#' capped at \code{fixedExposureTime}. A treatment-effect limit is a rate ratio;
+#' Effect-scale futility limits use the planned exposure from recruitment to each
+#' interim calendar time. With \code{fixedExposureTime}, individual exposure is
+#' capped at that duration. With \code{accrualTime} and \code{followUpTime}, observation
+#' continues until the final analysis at the end of accrual plus follow-up.
+#' A treatment-effect limit is a rate ratio;
 #' an effect-estimate limit is a directed, null-centered log rate ratio. The resulting
 #' directed Z limits are available in \code{futilityBoundsZValueScale}.
 #'
@@ -514,7 +516,6 @@ getSimulationCounts <- function(
     }
 
     if (planFutility) {
-        .assertFixedExposureCountsFutility(simulationResults, "getSimulationCounts")
         .resolvePlanFutility(simulationResults, "getSimulationCounts")
     }
     index <- 1
