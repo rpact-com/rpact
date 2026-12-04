@@ -289,16 +289,10 @@ NULL
         results$.setParameterType("finalStage", C_PARAM_GENERATED)
 
         finalStage <- finalPValue$finalStage
-        if (.isTrialDesignGroupSequential(design)) {
-            final <- .getFinalConfidenceIntervalGeneralGroupSequential(
-                design, stageResults, finalStage, tolerance
-            )
-        } else {
-            final <- list(
-                finalConfidenceInterval = repeatedConfidenceIntervals[, finalStage],
-                medianUnbiased = mean(repeatedConfidenceIntervals[, finalStage])
-            )
-        }
+        final <- .getFinalConfidenceIntervalGeneral(
+            stageResults, tolerance, finalStage = finalStage,
+            repeatedConfidenceIntervals = repeatedConfidenceIntervals
+        )
         results$finalConfidenceIntervalLowerBounds <- .getVectorWithFinalValueAtFinalStage(
             kMax = design$kMax,
             finalValue = final$finalConfidenceInterval[1],
@@ -332,21 +326,31 @@ NULL
     return(results)
 }
 
-.getFinalConfidenceIntervalGeneralGroupSequential <- function(
-        design,
-        stageResults,
-        finalStage,
-        tolerance) {
-    if (is.na(finalStage)) {
-        return(list(
-            finalStage = finalStage,
-            medianUnbiased = NA_real_,
-            finalConfidenceInterval = rep(NA_real_, 2)
-        ))
+.getFinalConfidenceIntervalGeneral <- function(
+        stageResults, tolerance, finalStage = NULL, repeatedConfidenceIntervals = NULL) {
+    design <- stageResults$.design
+    if (!.isTrialDesignGroupSequential(design) || design$kMax == 1) {
+        if (is.null(repeatedConfidenceIntervals)) {
+            repeatedConfidenceIntervals <- .getRepeatedConfidenceIntervalsGeneral(
+                design, stageResults$getDataInput(), stage = stageResults$stage,
+                directionUpper = stageResults$directionUpper, tolerance = tolerance
+            )
+        }
+        if (is.null(finalStage)) {
+            finalStage <- stageResults$stage
+        }
+        bounds <- repeatedConfidenceIntervals[, finalStage]
+        return(list(finalStage = finalStage, medianUnbiased = mean(bounds), finalConfidenceInterval = bounds))
     }
 
+    if (is.null(finalStage)) {
+        finalStage <- getFinalPValue(stageResults, showWarnings = FALSE)$finalStage
+    }
     standardError <- stageResults$overallStandardErrors[finalStage]
-    if (finalStage == 1 || (.isNoEarlyEfficacy(design) && !design$bindingFutility)) {
+    if (is.na(finalStage)) {
+        medianUnbiased <- NA_real_
+        finalConfidenceInterval <- rep(NA_real_, 2)
+    } else if (finalStage == 1 || (.isNoEarlyEfficacy(design) && !design$bindingFutility)) {
         medianUnbiased <- stageResults$overallEstimates[finalStage]
         criticalValue <- stats::qt(design$alpha / design$sided,
             df = stageResults$overallDegreesOfFreedom[finalStage], lower.tail = FALSE
@@ -381,41 +385,5 @@ NULL
         finalStage = finalStage,
         medianUnbiased = medianUnbiased,
         finalConfidenceInterval = finalConfidenceInterval
-    ))
-}
-
-.getFinalConfidenceIntervalGeneral <- function(
-        ...,
-        design,
-        dataInput,
-        directionUpper = NA,
-        thetaH0 = C_THETA_H0_GENERAL_DEFAULT,
-        tolerance = C_ANALYSIS_TOLERANCE_DEFAULT) {
-    stage <- .getStageFromOptionalArguments(..., dataInput = dataInput, design = design)
-    if (.isTrialDesignGroupSequential(design) && design$kMax > 1) {
-        stageResults <- .getStageResultsGeneral(
-            design = design,
-            dataInput = dataInput,
-            stage = stage,
-            thetaH0 = thetaH0,
-            directionUpper = directionUpper
-        )
-        finalStage <- getFinalPValue(stageResults, showWarnings = FALSE)$finalStage
-        return(.getFinalConfidenceIntervalGeneralGroupSequential(
-            design, stageResults, finalStage, tolerance
-        ))
-    }
-
-    intervals <- .getRepeatedConfidenceIntervalsGeneral(
-        design = design,
-        dataInput = dataInput,
-        stage = stage,
-        directionUpper = directionUpper,
-        tolerance = tolerance
-    )
-    return(list(
-        finalStage = stage,
-        medianUnbiased = mean(intervals[, stage]),
-        finalConfidenceInterval = intervals[, stage]
     ))
 }
