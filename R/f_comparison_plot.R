@@ -134,15 +134,20 @@
         return(issue$parameter %in% c("category", "group"))
     }, logical(1))
     groupingOptions <- function(limit) {
-        if (!length(groupingColumns) || (!any(axisIssues) && !any(groupingIssues))) {
+        if (!any(axisIssues) && !any(groupingIssues)) {
             return(character())
+        }
+        heading <- c("", "Available for category and group:")
+        if (!length(groupingColumns)) {
+            return(c(heading, .wrapComparisonPlotMessage(
+                "No non-axis columns with multiple levels are available.", width, "  ")))
         }
         columns <- utils::head(groupingColumns, limit)
         remaining <- length(groupingColumns) - length(columns)
         if (remaining > 0L) {
             columns <- c(columns, paste0("... and ", remaining, " more"))
         }
-        return(c("", "Available for category and group:",
+        return(c(heading,
             .wrapComparisonPlotMessage(paste(columns, collapse = ", "), width, "  ")))
     }
     if (!any(axisIssues)) {
@@ -751,7 +756,13 @@ getComparisonPlotParameters <- function(
         }
     }
     result$candidates$category <- categories
-    result$candidates$group <- setdiff(names(data), c(result$xAxis, result$yAxis))
+    groupColumns <- setdiff(names(data), c(result$xAxis, result$yAxis))
+    if (input$isComparison) {
+        groupColumns <- intersect(groupColumns, .getNonConstantComparisonColumns(data, objects))
+    }
+    result$candidates$group <- groupColumns[vapply(data[groupColumns], function(column) {
+        return(length(unique(column)) > 1L)
+    }, logical(1))]
     if (is.null(category) && !categoryDisabled && !invalid["category"] && length(categories)) {
         if (is.null(group) && !invalid["xAxis"] &&
                 .canConnectComparisonObjects(data, objects, result$xAxis, xAxisExplicit)) {
@@ -778,8 +789,8 @@ getComparisonPlotParameters <- function(
         }
     }
     groupingColumns <- unique(c(
-        categories, setdiff(result$candidates$xAxis, c(result$xAxis, result$yAxis)),
-        result$candidates$group, names(data)
+        categories, intersect(result$candidates$xAxis, result$candidates$group),
+        result$candidates$group
     ))
     return(.finishComparisonPlotParameters(result, issues, groupingColumns))
 }

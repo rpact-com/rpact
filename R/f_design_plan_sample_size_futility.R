@@ -76,6 +76,10 @@ NULL
 
 .getSampleSizePowerResidual <- function(logN, plan, scenario, target) {
     nMax <- exp(logN)
+    if (.isTrialDesignPlanCountData(plan)) {
+        power <- .getCountSampleSizePower(plan, nMax, scenario$slope, scenario$informationPerSubject)
+        return(power$overallReject - target)
+    }
     .setSampleSizeFutilityCandidate(plan, nMax, scenario$functionName)
     theta <- .getSampleSizeFutilityDrift(plan, scenario, nMax)
     result <- getPowerAndAverageSampleNumber(plan$.design, theta = theta, nMax = nMax)

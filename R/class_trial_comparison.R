@@ -1207,11 +1207,7 @@ as.data.frame.TrialComparison <- function(
     }
     allNames <- names(data)
     if (removeConstantParameters) {
-        info <- .getTrialComparisonInfo(x, data)
-        selected <- getComparisonParameterNames(data, varyingOnly = FALSE)
-        selected <- selected[selected %in% c(.comparisonIdentifiers,
-            grep("^componentDimension[0-9]+$", names(data), value = TRUE), info$paramName[info$nProfiles > 1L])]
-        data <- data[selected]
+        data <- data[.getNonConstantComparisonColumns(data, objects)]
     }
     if (removeVariableParameters && nrow(data) > 0L) {
         info <- .getTrialComparisonInfo(x, data)
@@ -1935,13 +1931,19 @@ as.data.frame.TrialComparison <- function(
     return(unique(c(intersect(.comparisonScope, candidates), ordered, candidates)))
 }
 
-.getTrialComparisonInfo <- function(object, data = .getTrialComparisonData(object$getObjects())) {
+.getNonConstantComparisonColumns <- function(data, objects) {
+    info <- .getTrialComparisonInfo(data = data, objects = objects)
+    selected <- getComparisonParameterNames(data, varyingOnly = FALSE)
+    return(selected[selected %in% c(.comparisonIdentifiers,
+        grep("^componentDimension[0-9]+$", names(data), value = TRUE), info$paramName[info$nProfiles > 1L])])
+}
+
+.getTrialComparisonInfo <- function(object, data = .getTrialComparisonData(objects), objects = object$getObjects()) {
     info <- .getComparisonParameterInfo(data)
     # Use the common metadata API for the full ordered candidate set; row-wise
     # variation alone cannot identify equal stage profiles of different objects.
     candidates <- getComparisonParameterNames(data, varyingOnly = FALSE, exclude = c(.comparisonIdentifiers,
         grep("^componentDimension[0-9]+$", names(data), value = TRUE)))
-    objects <- object$getObjects()
     candidates <- .getComparisonParameterOrder(objects, candidates)
     info <- info[match(candidates, info$paramName), , drop = FALSE]
     frames <- split(data, factor(data$objectNumber, levels = seq_along(objects)))

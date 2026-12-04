@@ -115,8 +115,12 @@ For the variable exposure time case, at given maximum sample size the necessary 
 The planned calendar time of interim stages is calculated if an accrual time is defined.
 With fixed exposure and one-sided, non-binding effect-scale futility, each scenario uses
 the smallest whole allocation block count attaining the target power. For example, a
-3:1 ratio allows total sizes 4, 8, 12, and so on. The allocation must be fixed and the
-directed interim limits must be at or below the standardized drift under the alternative.
+3:1 ratio allows total sizes 4, 8, 12, and so on. The allocation must be fixed.
+With two to ten analyses, nonmonotone power is supported. If any scenario requires
+this search, \code{targetPowerIntervals} reports all continuous intervals attaining
+target power in each scenario, including intervals containing no whole block.
+With more analyses, the directed interim limits must be at or below the
+standardized drift under the alternative.
 Each column of \code{futilityBoundsZValueScale} gives the directed interim boundaries at
 the selected sample size for that scenario.
 Additionally, an allocation ratio = \code{n1 / n2} can be specified where \code{n1} and \code{n2} are the number
