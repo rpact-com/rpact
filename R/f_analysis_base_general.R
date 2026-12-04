@@ -20,6 +20,28 @@
 #' @include f_logger.R
 NULL
 
+#'
+#' @title
+#' Calculate Stage Results for General Estimates
+#'
+#' @description
+#' Combines independent stage estimates by inverse-variance weighting and calculates stage-
+#' wise and cumulative test statistics and p-values.
+#'
+#' @param ... Optional arguments used to determine the analysis stage.
+#' @param design Trial design.
+#' @param dataInput DatasetGeneral containing stage estimates and standard errors.
+#' @param thetaH0 Effect under the null hypothesis.
+#' @param directionUpper Direction of the alternative. Internal interval calculations supply
+#'   the tail to invert.
+#' @param stage Last stage to analyze.
+#' @param userFunctionCallEnabled Whether to validate the direction supplied by a public
+#'   caller.
+#'
+#' @return A StageResultsGeneral object with results through the selected stage.
+#'
+#' @noRd
+#'
 .getStageResultsGeneral <- function(
         ...,
         design,
@@ -30,10 +52,15 @@ NULL
         userFunctionCallEnabled = FALSE) {
     .assertIsDatasetGeneral(dataInput)
     stage <- .getStageFromOptionalArguments(..., dataInput = dataInput, design = design, stage = stage)
-    directionUpper <- .assertIsValidDirectionUpper(directionUpper, design,
-        objectType = "analysis", userFunctionCallEnabled = userFunctionCallEnabled,
-        default = C_DIRECTION_UPPER_DEFAULT
-    )
+    if (isTRUE(userFunctionCallEnabled)) {
+        directionUpper <- .assertIsValidDirectionUpper(
+            directionUpper, 
+            design = design,
+            objectType = "analysis", 
+            userFunctionCallEnabled = TRUE,
+            default = C_DIRECTION_UPPER_DEFAULT
+        )
+    }
     thetaH0 <- .getDefaultThetaH0(dataInput, thetaH0)
 
     estimates <- dataInput$getEstimatesUpTo(stage)
@@ -41,10 +68,11 @@ NULL
     degreesOfFreedom <- dataInput$getDegreesOfFreedomUpTo(stage)
 
     testStatistics <- (estimates - thetaH0) / standardErrors
-    pValues <- 1 - stats::pt(testStatistics, df = degreesOfFreedom)
-    if (isFALSE(directionUpper)) {
-        pValues <- 1 - pValues
-    }
+    pValues <- stats::pt(
+        testStatistics, 
+        df = degreesOfFreedom, 
+        lower.tail = isFALSE(directionUpper)
+    )
 
     informations <- 1 / standardErrors^2
     overallInformations <- cumsum(informations)
@@ -53,10 +81,11 @@ NULL
     overallDegreesOfFreedom <- overallInformations^2 /
         cumsum(informations^2 / degreesOfFreedom)
     overallTestStatistics <- (overallEstimates - thetaH0) / overallStandardErrors
-    overallPValues <- 1 - stats::pt(overallTestStatistics, df = overallDegreesOfFreedom)
-    if (isFALSE(directionUpper)) {
-        overallPValues <- 1 - overallPValues
-    }
+    overallPValues <- stats::pt(
+        overallTestStatistics,
+        df = overallDegreesOfFreedom, 
+        lower.tail = isFALSE(directionUpper)
+    )
 
     weightsInverseNormal <- .getWeightsInverseNormal(design)
     weightsFisher <- .getWeightsFisher(design)
@@ -90,6 +119,25 @@ NULL
     ))
 }
 
+#'
+#' @title
+#' Evaluate a Statistic for Repeated Interval Inversion
+#'
+#' @description
+#' Evaluates the design-specific statistic at a candidate null effect. For a group sequential
+#' design the cumulative p-value is converted to the normal quantile scale.
+#'
+#' @param design Trial design.
+#' @param dataInput DatasetGeneral containing the observed stages.
+#' @param stage Look at which to evaluate the statistic.
+#' @param theta Candidate effect.
+#' @param directionUpper Whether to evaluate the upper tail.
+#' @param parameterName Optional stage-result field overriding the design-specific statistic.
+#'
+#' @return The statistic at the specified look.
+#'
+#' @noRd
+#'
 .getGeneralRepeatedConfidenceIntervalStatistic <- function(
         design,
         dataInput,
@@ -117,6 +165,26 @@ NULL
     return(value)
 }
 
+#'
+#' @title
+#' Invert a Repeated Confidence Boundary for General Estimates
+#'
+#' @description
+#' Searches for the candidate effect at which the selected statistic equals the target
+#' boundary.
+#'
+#' @param design Trial design.
+#' @param dataInput DatasetGeneral containing the observed stages.
+#' @param stage Look at which to invert the statistic.
+#' @param directionUpper Whether to evaluate the upper tail.
+#' @param target Boundary on the scale of the selected statistic.
+#' @param tolerance Numerical root-finding tolerance.
+#' @param parameterName Optional stage-result field overriding the design-specific statistic.
+#'
+#' @return An effect estimate at the boundary, or NA if the search cannot bracket a root.
+#'
+#' @noRd
+#'
 .getGeneralRepeatedConfidenceIntervalRoot <- function(
         design,
         dataInput,
@@ -159,6 +227,24 @@ NULL
     ))
 }
 
+#'
+#' @title
+#' Calculate Repeated Confidence Intervals for General Estimates
+#'
+#' @description
+#' Inverts opposite tails at each analyzed look and applies the binding futility correction
+#' when applicable.
+#'
+#' @param design Trial design.
+#' @param dataInput DatasetGeneral containing the observed stages.
+#' @param ... Optional arguments including the last stage to analyze.
+#' @param directionUpper Direction of the alternative for the futility correction.
+#' @param tolerance Numerical root-finding tolerance.
+#'
+#' @return A two-row matrix of lower and upper limits, with one column per planned look.
+#'
+#' @noRd
+#'
 .getRepeatedConfidenceIntervalsGeneral <- function(
         design,
         dataInput,
@@ -222,6 +308,29 @@ NULL
     return(result)
 }
 
+#'
+#' @title
+#' Analyze a Dataset of General Estimates
+#'
+#' @description
+#' Combines stage results, test decisions and repeated intervals. For a multistage group
+#' sequential design, final inference uses the stopping look.
+#'
+#' @param ... Optional arguments including the last stage to analyze.
+#' @param design Trial design.
+#' @param dataInput DatasetGeneral containing stage estimates and standard errors.
+#' @param directionUpper Direction of the alternative.
+#' @param thetaH0 Effect under the null hypothesis.
+#' @param nPlanned Planned sample size from the common analysis interface, inapplicable to
+#'   general estimates.
+#' @param allocationRatioPlanned Planned allocation ratio from the common analysis interface,
+#'   inapplicable to general estimates.
+#' @param tolerance Numerical root-finding tolerance.
+#'
+#' @return The analysis results object for the supplied design.
+#'
+#' @noRd
+#'
 .getAnalysisResultsGeneral <- function(
         ...,
         design,
@@ -288,19 +397,25 @@ NULL
         results$.setParameterType("finalStage", C_PARAM_GENERATED)
 
         finalStage <- finalPValue$finalStage
+        final <- .getFinalConfidenceIntervalGeneral(
+            stageResults, 
+            tolerance = tolerance, 
+            finalStage = finalStage,
+            repeatedConfidenceIntervals = repeatedConfidenceIntervals
+        )
         results$finalConfidenceIntervalLowerBounds <- .getVectorWithFinalValueAtFinalStage(
             kMax = design$kMax,
-            finalValue = repeatedConfidenceIntervals[1, finalStage],
+            finalValue = final$finalConfidenceInterval[1],
             finalStage = finalStage
         )
         results$finalConfidenceIntervalUpperBounds <- .getVectorWithFinalValueAtFinalStage(
             kMax = design$kMax,
-            finalValue = repeatedConfidenceIntervals[2, finalStage],
+            finalValue = final$finalConfidenceInterval[2],
             finalStage = finalStage
         )
         results$medianUnbiasedEstimates <- .getVectorWithFinalValueAtFinalStage(
             kMax = design$kMax,
-            finalValue = mean(repeatedConfidenceIntervals[, finalStage]),
+            finalValue = final$medianUnbiased,
             finalStage = finalStage
         )
         for (parameterName in c(
@@ -321,23 +436,92 @@ NULL
     return(results)
 }
 
+#'
+#' @title
+#' Calculate Final Inference for General Estimates
+#'
+#' @description
+#' For multistage group sequential designs, calculates final bounds and a median unbiased
+#' estimate at the stopping look. At a first-look stop, or for a design without early
+#' efficacy or binding futility, uses the cumulative estimate and its t interval. Otherwise
+#' inverts stage-wise ordering probabilities. Other designs use the selected repeated
+#' interval and its midpoint.
+#'
+#' @param stageResults StageResultsGeneral object for the observed looks.
+#' @param tolerance Numerical root-finding tolerance.
+#' @param finalStage Optional stopping look. NA indicates that final inference is unavailable.
+#' @param repeatedConfidenceIntervals Optional precomputed matrix of repeated confidence
+#'   limits.
+#'
+#' @return A list containing finalStage, medianUnbiased and finalConfidenceInterval on the
+#'   effect scale.
+#'
+#' @noRd
+#'
 .getFinalConfidenceIntervalGeneral <- function(
-        ...,
-        design,
-        dataInput,
-        directionUpper = NA,
-        tolerance = C_ANALYSIS_TOLERANCE_DEFAULT) {
-    stage <- .getStageFromOptionalArguments(..., dataInput = dataInput, design = design)
-    intervals <- .getRepeatedConfidenceIntervalsGeneral(
-        design = design,
-        dataInput = dataInput,
-        stage = stage,
-        directionUpper = directionUpper,
-        tolerance = tolerance
-    )
+        stageResults, 
+        tolerance, 
+        finalStage = NULL, 
+        repeatedConfidenceIntervals = NULL) {
+    design <- stageResults$.design
+    if (!.isTrialDesignGroupSequential(design) || design$kMax == 1) {
+        if (is.null(repeatedConfidenceIntervals)) {
+            repeatedConfidenceIntervals <- .getRepeatedConfidenceIntervalsGeneral(
+                design, 
+                dataInput = stageResults$getDataInput(), 
+                stage = stageResults$stage,
+                directionUpper = stageResults$directionUpper, 
+                tolerance = tolerance
+            )
+        }
+        if (is.null(finalStage)) {
+            finalStage <- stageResults$stage
+        }
+        bounds <- repeatedConfidenceIntervals[, finalStage]
+        return(list(finalStage = finalStage, medianUnbiased = mean(bounds), finalConfidenceInterval = bounds))
+    }
+
+    if (is.null(finalStage)) {
+        finalStage <- getFinalPValue(stageResults, showWarnings = FALSE)$finalStage
+    }
+    standardError <- stageResults$overallStandardErrors[finalStage]
+    if (is.na(finalStage)) {
+        medianUnbiased <- NA_real_
+        finalConfidenceInterval <- rep(NA_real_, 2)
+    } else if (finalStage == 1 || (.isNoEarlyEfficacy(design) && !design$bindingFutility)) {
+        medianUnbiased <- stageResults$overallEstimates[finalStage]
+        criticalValue <- stats::qt(design$alpha / design$sided,
+            df = stageResults$overallDegreesOfFreedom[finalStage], lower.tail = FALSE
+        )
+        finalConfidenceInterval <- medianUnbiased + c(-1, 1) * criticalValue * standardError
+    } else {
+        directionSign <- ifelse(isFALSE(stageResults$directionUpper), -1, 1)
+        effects <- vapply(
+            c("finalConfidenceIntervalGeneralLower", "medianUnbiasedGeneral", "finalConfidenceIntervalGeneralUpper"),
+            function(case) {
+                return(.getDecisionMatrixRoot(
+                    design = design,
+                    stage = finalStage,
+                    stageResults = stageResults,
+                    tolerance = tolerance,
+                    firstParameterName = "overallPValues",
+                    case = case
+                ))
+            },
+            numeric(1),
+            USE.NAMES = FALSE
+        )
+        effects <- stageResults$thetaH0 + directionSign * effects * standardError
+        medianUnbiased <- effects[2]
+        finalConfidenceInterval <- effects[c(1, 3)]
+        if (directionSign < 0) {
+            finalConfidenceInterval <- rev(finalConfidenceInterval)
+        }
+    }
+
     return(list(
-        finalStage = stage,
-        medianUnbiased = mean(intervals[, stage]),
-        finalConfidenceInterval = intervals[, stage]
+        finalStage = finalStage,
+        medianUnbiased = medianUnbiased,
+        finalConfidenceInterval = finalConfidenceInterval
     ))
 }

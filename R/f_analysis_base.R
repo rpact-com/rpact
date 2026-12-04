@@ -1577,6 +1577,7 @@ getFinalPValue <- function(stageResults, ...) {
     return(v)
 }
 
+#'
 #' @title
 #' Get Final Confidence Interval
 #'
@@ -1609,9 +1610,13 @@ getFinalPValue <- function(stageResults, ...) {
 #' @details
 #' Depending on \code{design} and \code{dataInput} the final confidence interval and median unbiased estimate
 #' that is based on the stage-wise ordering of the sample space will be calculated and returned.
-#' Additionally, a non-standardized ("general") version is provided,
-#' the estimated standard deviation must be used to obtain
-#' the confidence interval for the parameter of interest.
+#' For endpoints that provide standardized results, the corresponding limits
+#' and estimate are also returned on the standardized scale.
+#'
+#' For general estimates supplied as \code{est} and \code{se} in a multistage
+#' group sequential design, final inference uses the first stopping look even
+#' when later data are supplied. Until a stopping boundary or the last planned
+#' look is reached, the final stage, interval and estimate are missing.
 #'
 #' For the inverse normal combination test design with more than two
 #' stages, a warning informs that the validity of the confidence interval is theoretically shown only if
@@ -1622,8 +1627,8 @@ getFinalPValue <- function(stageResults, ...) {
 #'   \item \code{finalStage},
 #'   \item \code{medianUnbiased},
 #'   \item \code{finalConfidenceInterval},
-#'   \item \code{medianUnbiasedGeneral}, and
-#'   \item \code{finalConfidenceIntervalGeneral}.
+#'   \item \code{medianUnbiasedGeneral} and \code{finalConfidenceIntervalGeneral}
+#'     for endpoints that also provide standardized results.
 #' }
 #'
 #' @family analysis functions
@@ -1673,14 +1678,14 @@ getFinalConfidenceInterval <- function(
 
     finalConfidenceInterval <- NULL
     if (dataInput$isDatasetGeneral()) {
-        finalConfidenceInterval <- .getFinalConfidenceIntervalGeneral(
-            design = design,
-            dataInput = dataInput,
-            directionUpper = directionUpper,
-            tolerance = tolerance,
+        stageResults <- .getStageResultsGeneral(
+            design = design, 
+            dataInput = dataInput, 
             stage = stage,
-            ...
+            directionUpper = directionUpper, 
+            thetaH0 = thetaH0
         )
+        finalConfidenceInterval <- .getFinalConfidenceIntervalGeneral(stageResults, tolerance)
     } else if (dataInput$isDatasetMeans()) {
         finalConfidenceInterval <- .getFinalConfidenceIntervalMeans(
             design = design,
@@ -2445,6 +2450,30 @@ getConditionalRejectionProbabilities <- function(stageResults, ...) {
     )
 }
 
+#'
+#' @title
+#' Invert a Stage-Wise Ordering Probability
+#'
+#' @description
+#' Shifts the decision boundaries under a candidate effect and solves for the requested tail
+#' probability at the stopping look.
+#'
+#' @param ... Reserved for optional arguments.
+#' @param design Group sequential or inverse normal design.
+#' @param stage Stopping look.
+#' @param stageResults Stage results containing the observed test statistic and information.
+#' @param tolerance Numerical root-finding tolerance.
+#' @param firstParameterName Stage-result field supplying the observed p-value or combination
+#'   statistic.
+#' @param case Selects the lower confidence limit, upper confidence limit or median unbiased
+#'   estimate.
+#'
+#' @return The root on the standardized effect scale, or NA when unavailable. For group
+#'   sequential general estimates, the unit is the cumulative standard error at the stopping
+#'   look.
+#'
+#' @noRd
+#'
 .getDecisionMatrixRoot <- function(
         ...,
         design,
@@ -2458,12 +2487,24 @@ getConditionalRejectionProbabilities <- function(stageResults, ...) {
             "medianUnbiasedGeneral"
         )) {
     case <- match.arg(case)
+    isGeneralGroupSequential <- .isTrialDesignGroupSequential(design) && stageResults$isDatasetGeneral()
     firstValue <- stageResults[[firstParameterName]][stage]
     if (.isTrialDesignGroupSequential(design)) {
         firstValue <- .getOneMinusQNorm(firstValue)
     }
 
-    if (firstValue >= 8) {
+    lower <- -C_UPPER_BOUNDS_DEFAULT
+    upper <- C_UPPER_BOUNDS_DEFAULT
+    if (isGeneralGroupSequential) {
+        if (is.infinite(stageResults$overallDegreesOfFreedom[stage])) {
+            firstValue <- stageResults$overallTestStatistics[stage]
+            if (isFALSE(stageResults$directionUpper)) {
+                firstValue <- -firstValue
+            }
+        }
+        lower <- min(lower, firstValue - C_UPPER_BOUNDS_DEFAULT)
+        upper <- max(upper, firstValue + C_UPPER_BOUNDS_DEFAULT)
+    } else if (firstValue >= C_UPPER_BOUNDS_DEFAULT) {
         return(NA_real_)
     }
 
@@ -2475,11 +2516,18 @@ getConditionalRejectionProbabilities <- function(stageResults, ...) {
                 row1part1 <- rep(C_FUTILITY_BOUNDS_DEFAULT, stage - 1)
             }
             row1part2 <- C_FUTILITY_BOUNDS_DEFAULT
+            if (isGeneralGroupSequential) {
+                row1part1[row1part1 == C_FUTILITY_BOUNDS_DEFAULT] <- -Inf
+                row1part2 <- -Inf
+            }
             row2part1 <- .getCriticalValues(design, 1:(stage - 1))
             row2part2 <- firstValue
 
             if (.isTrialDesignGroupSequential(design)) {
-                if (stageResults$isDatasetSurvival()) {
+                if (isGeneralGroupSequential) {
+                    # theta is in units of the standard error at the stopping stage.
+                    row1part3 <- theta * sqrt(design$informationRates[1:stage] / design$informationRates[stage])
+                } else if (stageResults$isDatasetSurvival()) {
                     row1part3 <- theta * sqrt(design$informationRates[1:stage] /
                         design$informationRates[stage]) *
                         sqrt(stageResults$overallEvents[stage])
@@ -2547,8 +2595,8 @@ getConditionalRejectionProbabilities <- function(stageResults, ...) {
                 )
             }
         },
-        lower = -8,
-        upper = 8,
+        lower = lower,
+        upper = upper,
         tolerance = tolerance,
         callingFunctionInformation = ".getDecisionMatrixRoot"
     )
