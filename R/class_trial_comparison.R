@@ -206,10 +206,13 @@ getComparison <- function(..., objects = NULL) {
 #' @param x A supported trial planning object or a `TrialComparison`.
 #' @param y A trial design, design characteristics, sample size or power plan,
 #'   simulation result, list of supported objects, or `TrialComparison` to add.
-#'   May be omitted to create a comparison containing only `x`.
+#'   May also be a named list of parameter variations.
+#' @param ... Additional objects to add or named arguments to vary in a trial
+#'   design plan. With neither `y` nor `...`, the comparison contains only `x`
+#'   or the objects already contained in `x`.
 #'
 #' @return A `TrialComparison`. When `x` is already a comparison, it is modified
-#'   by reference if `y` is supplied. Without `y`, a new comparison is returned.
+#'   by reference when objects or variations are supplied.
 #'
 #' @details
 #' For supported `ParameterSet` objects, `compare(x, y)` calls
@@ -218,9 +221,17 @@ getComparison <- function(..., objects = NULL) {
 #' `PowerAndAverageSampleNumberResult`, `EventProbabilities`, `NumberOfSubjects`,
 #' `ConditionalPowerResults` (including subclasses), `PerformanceScore`,
 #' `FisherInformation`, and `TrialDesignOptimalConditionalErrorCharacteristics`.
-#' If `x` is a `TrialComparison`, it calls `x$add(y)` instead. The input
-#' validation and collection rules of [getComparison()] apply in both cases.
-#' Objects are retained by reference without recalculating them.
+#' When supplied with objects, the input validation and collection rules of
+#' [getComparison()] apply, and objects are retained by reference.
+#'
+#' To calculate variants, supply named arguments directly or in a named list.
+#' The argument names must match the planning function exactly. The starting
+#' plan supplies the other inputs and is replaced by the calculated variants.
+#' An existing comparison must contain exactly one plan to use this syntax.
+#' Each vector element gives one variant. When several parameters vary,
+#' their values are paired by position and length-one inputs are reused.
+#' Use a list of values for a parameter that takes a vector in each variant,
+#' for example `stDev = list(c(1, 2), c(2, 3))`.
 #'
 #' @seealso
 #' [getComparison()], [add()], [delete()], [fetch.TrialComparison()], [getObjects()]
@@ -230,10 +241,12 @@ getComparison <- function(..., objects = NULL) {
 #'     compare(getSampleSizeMeans(alternative = 0.2)) |>
 #'     compare(getSampleSizeMeans(alternative = 0.59))
 #' length(comp)
+#' getSampleSizeMeans(alternative = 1) |> compare(stDev = c(1, 2, 3))
+#' getSampleSizeMeans(alternative = 1) |> compare(list(stDev = c(1, 2, 3)))
 #'
 #' @export
 #'
-compare <- function(x, y) {
+compare <- function(x, y, ...) {
     UseMethod("compare")
 }
 
@@ -248,16 +261,25 @@ compare <- function(x, y) {
 #'
 #' @export
 #'
-compare.ParameterSet <- function(x, y) {
-    if (missing(y)) {
+compare.ParameterSet <- function(x, y, ...) {
+    arguments <- list(...)
+    if (!missing(y)) {
+        arguments <- c(list(y), arguments)
+    }
+    if (!length(arguments)) {
         return(getComparison(x))
     }
 
     if (inherits(x, "TrialComparison")) {
-        return(x$add(y))
+        return(x$add(objects = arguments))
     }
 
-    return(getComparison(x, y))
+    variations <- .getComparisonVariations(arguments)
+    if (!is.null(variations)) {
+        return(getComparison(objects = .recalculateComparisonPlans(list(x), variations, "compare")))
+    }
+
+    return(getComparison(x, objects = arguments))
 }
 
 #'
@@ -326,6 +348,89 @@ compare.ParameterSet <- function(x, y) {
         y <- y$object
     }
     return(summary(getComparison(x, y)))
+}
+
+.getComparisonVariations <- function(arguments) {
+    while (length(arguments) == 1L && (is.null(names(arguments)) || identical(names(arguments), "")) &&
+            is.list(arguments[[1L]]) && !is.data.frame(arguments[[1L]])) {
+        arguments <- arguments[[1L]]
+    }
+    if (!length(arguments) || is.null(names(arguments)) || anyNA(names(arguments)) ||
+            any(!nzchar(names(arguments)))) {
+        return(NULL)
+    }
+
+    if (any(vapply(.collectComparisonObjects(arguments), inherits, logical(1), "ParameterSet"))) {
+        return(NULL)
+    }
+    return(arguments)
+}
+
+.recalculateComparisonPlans <- function(templates, variations, functionName) {
+    if (length(templates) != 1L || !inherits(templates[[1L]], "TrialDesignPlan")) {
+        stopIllegalArgument("Supply exactly one trial design plan as the template for parameter variations",
+            functionName = functionName, parameter = "template", value = templates,
+            constraint = "exactly one trial design plan",
+            diagnosticId = "comparison.variation_template_invalid"
+        )
+    }
+
+    template <- templates[[1L]]
+    generatorName <- .getGeneratorFunctionName(template)
+    generator <- get(generatorName, envir = asNamespace("rpact"), inherits = FALSE)
+    parameters <- setdiff(methods::formalArgs(generator), "...")
+    unknown <- setdiff(names(variations), parameters)
+    if (length(unknown)) {
+        stopArgumentUnknown("Unknown argument for ", generatorName, ": ", unknown[1L],
+            functionName = functionName, parameter = unknown[1L], value = variations[[unknown[1L]]],
+            constraint = "an exact formal argument of the planning function",
+            diagnosticId = "comparison.variation_argument_unknown",
+            context = list(generator = generatorName)
+        )
+    }
+
+    lengthsByParameter <- lengths(variations)
+    scenarioCount <- max(lengthsByParameter)
+    duplicates <- duplicated(names(variations))
+    for (i in seq_along(variations)) {
+        parameter <- names(variations)[i]
+        if (duplicates[i]) {
+            stopIllegalArgument("Parameter '", parameter, "' was supplied more than once",
+                functionName = functionName, parameter = parameter, value = variations[[i]],
+                constraint = "each varied parameter must occur once",
+                diagnosticId = "comparison.variation_argument_duplicated"
+            )
+        }
+        if (!lengthsByParameter[i] || !lengthsByParameter[i] %in% c(1L, scenarioCount)) {
+            stopArgumentLengthOutOfBounds(
+                "Parameter '", parameter, "' must have length one or match the number of variants",
+                functionName = functionName, parameter = parameter, value = variations[[i]],
+                constraint = "one value or one value per variant", expectedLength = scenarioCount,
+                actualLength = lengthsByParameter[i], diagnosticId = "comparison.variation_length_invalid"
+            )
+        }
+    }
+
+    inputs <- intersect(parameters, template$.getUserDefinedParameters())
+    arguments <- setNames(lapply(inputs, function(parameter) {
+        return(template[[parameter]])
+    }), inputs)
+    if ("design" %in% parameters && !"design" %in% names(variations)) {
+        arguments$design <- template$.design$clone(deep = TRUE)
+    }
+
+    return(lapply(seq_len(scenarioCount), function(scenario) {
+        scenarioArguments <- arguments
+        for (i in seq_along(variations)) {
+            index <- if (lengthsByParameter[i] == 1L) {
+                1L
+            } else {
+                scenario
+            }
+            scenarioArguments[names(variations)[i]] <- list(variations[[i]][[index]])
+        }
+        return(do.call(generator, scenarioArguments))
+    }))
 }
 
 .collectComparisonObjects <- function(arguments, objects = NULL) {
@@ -462,16 +567,20 @@ getObjects.TrialComparison <- function(x, ...) {
 #' @param ... For `TrialComparison`, designs, plans, simulations, lists or
 #'   comparisons to append. The optional named argument `objects` is appended
 #'   after the other arguments, with the same rules as [getComparison()].
+#'   When the comparison contains one trial design plan, supply named parameter
+#'   variations directly or as a named list to replace it with recalculated
+#'   variants, as described in [compare()].
 #'
 #' @return The modified comparison for `TrialComparison`.
 #'
 #' @seealso
-#' [getComparison()], [delete()]
+#' [getComparison()], [compare()], [delete()]
 #'
 #' @examples
 #' comparison <- getComparison(fixed = getDesignFixed())
 #' comparison |> add(sequential = getDesignGroupSequential(kMax = 2))
 #' comparison |> add(objects = list(other = getDesignFixed(alpha = 0.05)))
+#' getComparison(getSampleSizeMeans(alternative = 1)) |> add(stDev = c(1, 2, 3))
 #'
 #' @export
 #'
@@ -575,12 +684,20 @@ TrialComparison <- R6::R6Class("TrialComparison",
             return(private$.objects)
         },
         add = function(..., objects = NULL) {
-            additions <- .collectComparisonObjects(list(...), objects)
-            if (!length(additions)) {
-                return(self)
+            arguments <- list(...)
+            if (!is.null(objects)) {
+                arguments <- c(arguments, list(objects))
             }
-
-            combined <- c(private$.objects, additions)
+            variations <- .getComparisonVariations(arguments)
+            if (is.null(variations)) {
+                additions <- .collectComparisonObjects(arguments)
+                if (!length(additions)) {
+                    return(self)
+                }
+                combined <- c(private$.objects, additions)
+            } else {
+                combined <- .recalculateComparisonPlans(private$.objects, variations, "TrialComparison$add")
+            }
             # Validate the complete candidate before changing the stored list.
             .assertComparisonObjectNames(combined, functionName = "TrialComparison$add")
             .getTrialComparisonData(combined)

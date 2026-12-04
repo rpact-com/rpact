@@ -407,6 +407,15 @@ NULL
 #' An allocation ratio can be specified referring to the ratio of number of
 #' subjects in the active treatment groups as compared to the control group.
 #'
+#' For inverse normal designs with fixed stage sizes, a treatment-effect limit is a rate
+#' difference relative to the common control. Its Z boundary combines stagewise
+#' Farrington--Manning scores evaluated at the specified difference. An effect-estimate
+#' limit is null-centered and uses Wald information at the scenario rate in
+#' \code{piMaxVector} (the last arm for a user-defined effect matrix).
+#' Each intersection test uses the same boundary within a given stage and scenario.
+#' The result stores these limits in \code{futilityBoundsZValueScale}, with one row per
+#' interim analysis and one common column or one column per scenario in input order.
+#'
 #' The definition of \code{piTreatmentsH1} and/or \code{piControlH1} makes only sense if \code{kMax} > 1
 #' and if \code{conditionalPower}, \code{minNumberOfSubjectsPerStage}, and
 #' \code{maxNumberOfSubjectsPerStage} (or \code{calcSubjectsFunction}) are defined.
@@ -492,6 +501,10 @@ getSimulationMultiArmRates <- function(
 
     .assertIsOneSidedDesign(design, designType = "multi-arm", engineType = "simulation")
 
+    planFutility <- isTRUE(design$futilityBoundsScale %in% C_PLAN_DEPENDENT_FUTILITY_SCALES)
+    if (planFutility) {
+        design <- design$clone(deep = TRUE)
+    }
     calcSubjectsFunctionIsUserDefined <- !is.null(calcSubjectsFunction)
 
     simulationResults <- .createSimulationResultsMultiArmObject(
@@ -531,6 +544,10 @@ getSimulationMultiArmRates <- function(
         simulationTypeIsUserDefined = FALSE
     )
 
+    if (planFutility) {
+        .assertFixedMultiArmFutility(simulationResults, "getSimulationMultiArmRates")
+        .resolvePlanFutility(simulationResults, "getSimulationMultiArmRates")
+    }
     design <- simulationResults$.design
     successCriterion <- simulationResults$successCriterion
     effectMeasure <- simulationResults$effectMeasure
@@ -603,7 +620,15 @@ getSimulationMultiArmRates <- function(
 
     index <- 1
 
+    scenarioBounds <- simulationResults$futilityBoundsZValueScale
+    useScenarioBounds <- planFutility && ncol(scenarioBounds) > 1L
+    if (useScenarioBounds) {
+        design <- design$clone(deep = TRUE)
+    }
     for (i in 1:cols) {
+        if (useScenarioBounds) {
+            .setPowerFutilityScenario(design, scenarioBounds[, i])
+        }
         for (j in 1:maxNumberOfIterations) {
             stageResults <- .getSimulatedStageRatesMultiArm(
                 design = design,

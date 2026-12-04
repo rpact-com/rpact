@@ -5,20 +5,24 @@
 \alias{compare.ParameterSet}
 \title{Start or Extend a Trial Comparison}
 \usage{
-compare(x, y)
+compare(x, y, ...)
 
-\method{compare}{ParameterSet}(x, y)
+\method{compare}{ParameterSet}(x, y, ...)
 }
 \arguments{
 \item{x}{A supported trial planning object or a \code{TrialComparison}.}
 
 \item{y}{A trial design, design characteristics, sample size or power plan,
 simulation result, list of supported objects, or \code{TrialComparison} to add.
-May be omitted to create a comparison containing only \code{x}.}
+May also be a named list of parameter variations.}
+
+\item{...}{Additional objects to add or named arguments to vary in a trial
+design plan. With neither \code{y} nor \code{...}, the comparison contains only \code{x}
+or the objects already contained in \code{x}.}
 }
 \value{
 A \code{TrialComparison}. When \code{x} is already a comparison, it is modified
-by reference if \code{y} is supplied. Without \code{y}, a new comparison is returned.
+by reference when objects or variations are supplied.
 }
 \description{
 S3 generic for comparing existing trial planning objects. The \code{ParameterSet}
@@ -33,15 +37,25 @@ For supported \code{ParameterSet} objects, \code{compare(x, y)} calls
 \code{PowerAndAverageSampleNumberResult}, \code{EventProbabilities}, \code{NumberOfSubjects},
 \code{ConditionalPowerResults} (including subclasses), \code{PerformanceScore},
 \code{FisherInformation}, and \code{TrialDesignOptimalConditionalErrorCharacteristics}.
-If \code{x} is a \code{TrialComparison}, it calls \code{x$add(y)} instead. The input
-validation and collection rules of \code{\link[=getComparison]{getComparison()}} apply in both cases.
-Objects are retained by reference without recalculating them.
+When supplied with objects, the input validation and collection rules of
+\code{\link[=getComparison]{getComparison()}} apply, and objects are retained by reference.
+
+To calculate variants, supply named arguments directly or in a named list.
+The argument names must match the planning function exactly. The starting
+plan supplies the other inputs and is replaced by the calculated variants.
+An existing comparison must contain exactly one plan to use this syntax.
+Each vector element gives one variant. When several parameters vary,
+their values are paired by position and length-one inputs are reused.
+Use a list of values for a parameter that takes a vector in each variant,
+for example \code{stDev = list(c(1, 2), c(2, 3))}.
 }
 \examples{
 comp <- getDesignInverseNormal(kMax = 2) |>
     compare(getSampleSizeMeans(alternative = 0.2)) |>
     compare(getSampleSizeMeans(alternative = 0.59))
 length(comp)
+getSampleSizeMeans(alternative = 1) |> compare(stDev = c(1, 2, 3))
+getSampleSizeMeans(alternative = 1) |> compare(list(stDev = c(1, 2, 3)))
 
 }
 \seealso{

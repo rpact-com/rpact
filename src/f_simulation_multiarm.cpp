@@ -553,6 +553,12 @@ List performClosedCombinationTestForSimulationMultiArm(
     // Get weights based on design type
     bool isDesignFisher = designClass == "TrialDesignFisher";
     bool isDesignInverseNormal = (designClass == "TrialDesignFixed") || (designClass == "TrialDesignInverseNormal");
+    NumericVector directedFutilityBounds;
+    if (isDesignInverseNormal && kMax > 1) {
+        Environment ns = Environment::namespace_env("rpact");
+        Function getBounds = ns[".getFutilityBounds"];
+        directedFutilityBounds = as<NumericVector>(getBounds(design));
+    }
     NumericVector weights;
     if (isDesignFisher) {
         weights = getWeightsFisher(design);
@@ -689,11 +695,7 @@ List performClosedCombinationTestForSimulationMultiArm(
             } else if (isDesignInverseNormal) {
                 rejectedIntersections(i, k) = overallAdjustedTestStatistics(i, k) >= criticalValues[k];
                 if (k < kMax - 1) {
-                    NumericVector futilityBounds = design.get("futilityBounds");
-                    // Match .getFutilityBounds(): test statistics use the favorable-direction scale.
-                    bool directionUpper = Rcpp::as<bool>(design.get("directionUpper"));
-                    double futilityBound = directionUpper ? futilityBounds[k] : -futilityBounds[k];
-                    futilityIntersections(i, k) = overallAdjustedTestStatistics(i, k) <= futilityBound;
+                    futilityIntersections(i, k) = overallAdjustedTestStatistics(i, k) <= directedFutilityBounds[k];
                 }
             }
             

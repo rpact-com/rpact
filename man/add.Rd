@@ -14,7 +14,10 @@ add(x, ...)
 
 \item{...}{For \code{TrialComparison}, designs, plans, simulations, lists or
 comparisons to append. The optional named argument \code{objects} is appended
-after the other arguments, with the same rules as \code{\link[=getComparison]{getComparison()}}.}
+after the other arguments, with the same rules as \code{\link[=getComparison]{getComparison()}}.
+When the comparison contains one trial design plan, supply named parameter
+variations directly or as a named list to replace it with recalculated
+variants, as described in \code{\link[=compare]{compare()}}.}
 }
 \value{
 The modified comparison for \code{TrialComparison}.
@@ -29,8 +32,9 @@ The \code{TrialComparison} method appends objects to the comparison.
 comparison <- getComparison(fixed = getDesignFixed())
 comparison |> add(sequential = getDesignGroupSequential(kMax = 2))
 comparison |> add(objects = list(other = getDesignFixed(alpha = 0.05)))
+getComparison(getSampleSizeMeans(alternative = 1)) |> add(stDev = c(1, 2, 3))
 
 }
 \seealso{
-\code{\link[=getComparison]{getComparison()}}, \code{\link[=delete]{delete()}}
+\code{\link[=getComparison]{getComparison()}}, \code{\link[=compare]{compare()}}, \code{\link[=delete]{delete()}}
 }

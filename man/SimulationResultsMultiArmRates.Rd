@@ -27,6 +27,8 @@ to create an object of this type.
 
 \item{\code{directionUpper}}{Specifies the direction of the alternative, only applicable for one-sided testing. Default is \code{TRUE} which means that larger values of the test statistics yield smaller p-values. Is a single logical value.}
 
+\item{\code{doseLevels}}{Dose levels supplied for the dose-response relationship, one per active arm. Numeric vector, or NULL when a user-defined effect matrix is used.}
+
 \item{\code{earlyStop}}{The probability to stopping the trial either for efficacy or futility. Is a numeric vector.}
 
 \item{\code{effectMatrix}}{The matrix of effect sizes with \code{activeArms} columns and number of rows reflecting the different situations to consider.}
@@ -36,6 +38,8 @@ to create an object of this type.
 \item{\code{epsilonValue}}{Needs to be specified if \code{typeOfSelection = "epsilon"}. Is a single numeric value.}
 
 \item{\code{expectedNumberOfSubjects}}{The expected number of subjects under specified alternative.}
+
+\item{\code{futilityBoundsZValueScale}}{Directed Z boundaries for closed intersection tests in a fixed-stage-size multi-arm rate simulation. Rows are interim analyses. A treatment-effect limit has one shared column. An effect-estimate limit has one column per scenario in the order of \code{piMaxVector}. NULL for bounds determined in the design.}
 
 \item{\code{futilityPerStage}}{The per-stage probabilities of stopping the trial for futility. Is a numeric matrix.}
 
@@ -49,7 +53,11 @@ to create an object of this type.
 
 \item{\code{maxNumberOfIterations}}{The number of simulation iterations. Is a single numeric value representing a  whole number.}
 
-\item{\code{maxNumberOfSubjects}}{The maximum number of subjects for power calculations. Is a numeric vector.}
+\item{\code{maxNumberOfSubjectsPerStage}}{Determines the maximum number of subjects per stage for data-driven sample size recalculation. For two treatment arms, is the number of subjects for both treatment arms. For multi-arm designs, is the minimum number of subjects per selected active arm. Is a numeric vector of length \code{kMax} containing whole numbers.}
+
+\item{\code{minNumberOfSubjectsPerStage}}{Determines the minimum number of subjects per stage for data-driven sample size recalculation. For two treatment arms, is the number of subjects for both treatment arms. For multi-arm designs, is the minimum number of subjects per selected active arm. Is a numeric vector of length \code{kMax} containing whole numbers.}
+
+\item{\code{numberOfActiveArms}}{Deprecated alias of numberOfSelectedArms. Numeric matrix with stage rows and scenario columns, giving the mean number of selected active arms at each analysis.}
 
 \item{\code{numberOfSelectedArms}}{The number of selected arms in a multi-armed design. Is a numeric matrix.}
 
@@ -57,7 +65,7 @@ to create an object of this type.
 
 \item{\code{piControlH1}}{The assumed probability in the reference group, for which the conditional power was calculated. Is a single numeric value between 0 and 1.}
 
-\item{\code{piH1}}{The assumed probability in the active treatment arm(s) under which the sample size recalculation is performed. Is a single numeric value between 0 and 1.}
+\item{\code{piTreatmentsH1}}{The assumed active-arm probability for conditional power and sample size reassessment. NA uses the observed active-arm rate.}
 
 \item{\code{piMaxVector}}{The range of assumed probabilities for the treatment group with highest response for \code{"linear"} and \code{"sigmoidEmax"} model.}
 

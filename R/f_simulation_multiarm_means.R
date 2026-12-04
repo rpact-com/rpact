@@ -316,6 +316,11 @@ NULL
 #' An allocation ratio can be specified referring to the ratio of number of subjects in the active
 #' treatment groups as compared to the control group.
 #'
+#' For inverse normal designs with fixed stage sizes, a futility bound on the treatment-effect
+#' or directed effect-estimate scale is calibrated for one active arm versus the common control.
+#' The closed test compares every intersection statistic to the resulting stage-specific Z bound
+#' in \code{futilityBoundsZValueScale}. Arm selection uses \code{typeOfSelection} and \code{threshold}.
+#'
 #' The definition of \code{thetaH1} and/or \code{stDevH1} makes only sense if \code{kMax} > 1
 #' and if \code{conditionalPower}, \code{minNumberOfSubjectsPerStage}, and
 #' \code{maxNumberOfSubjectsPerStage} (or \code{calcSubjectsFunction}) are defined.
@@ -395,6 +400,10 @@ getSimulationMultiArmMeans <- function(
 
     .assertIsOneSidedDesign(design, designType = "multi-arm", engineType = "simulation")
 
+    planFutility <- isTRUE(design$futilityBoundsScale %in% C_PLAN_DEPENDENT_FUTILITY_SCALES)
+    if (planFutility) {
+        design <- design$clone(deep = TRUE)
+    }
     calcSubjectsFunctionIsUserDefined <- !is.null(calcSubjectsFunction)
 
     simulationResults <- .createSimulationResultsMultiArmObject(
@@ -433,6 +442,10 @@ getSimulationMultiArmMeans <- function(
         simulationTypeIsUserDefined = FALSE
     )
 
+    if (planFutility) {
+        .assertFixedMultiArmFutility(simulationResults, "getSimulationMultiArmMeans")
+        .resolvePlanFutility(simulationResults, "getSimulationMultiArmMeans")
+    }
     design <- simulationResults$.design
     successCriterion <- simulationResults$successCriterion
     effectMeasure <- simulationResults$effectMeasure
