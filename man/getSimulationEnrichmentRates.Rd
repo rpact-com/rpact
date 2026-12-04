@@ -187,6 +187,12 @@ parameter configuration, and treatment arm selection rule in the enrichment situ
 An allocation ratio can be specified referring to the ratio of number of
 subjects in the active treatment groups as compared to the control group.
 
+For inverse normal designs with fixed stage sizes, effect-scale futility limits use
+the planned marginal rates of the full population, weighted by subset prevalence.
+Treatment-effect limits standardize a rate difference against the full-population
+control rate. Effect-estimate limits use Wald information for each treatment
+scenario. Population selection does not change this reference.
+
 The definition of \code{piTreatmentH1} and/or \code{piControlH1} makes only sense if \code{kMax} > 1
 and if \code{conditionalPower}, \code{minNumberOfSubjectsPerStage}, and
 \code{maxNumberOfSubjectsPerStage} (or \code{calcSubjectsFunction}) are defined.

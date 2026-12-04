@@ -591,7 +591,7 @@ getSimulationEnrichmentMeans <- function(
     )
 
     if (planFutility) {
-        .assertFixedEnrichmentMeansFutility(simulationResults, "getSimulationEnrichmentMeans")
+        .assertFixedEnrichmentFutility(simulationResults, "getSimulationEnrichmentMeans")
         .resolvePlanFutility(simulationResults, "getSimulationEnrichmentMeans")
     }
     design <- simulationResults$.design

@@ -981,6 +981,12 @@ NULL
 #' An allocation ratio can be specified referring to the ratio of number of
 #' subjects in the active treatment groups as compared to the control group.
 #'
+#' For inverse normal designs with fixed stage sizes, effect-scale futility limits use
+#' the planned marginal rates of the full population, weighted by subset prevalence.
+#' Treatment-effect limits standardize a rate difference against the full-population
+#' control rate. Effect-estimate limits use Wald information for each treatment
+#' scenario. Population selection does not change this reference.
+#'
 #' The definition of \code{piTreatmentH1} and/or \code{piControlH1} makes only sense if \code{kMax} > 1
 #' and if \code{conditionalPower}, \code{minNumberOfSubjectsPerStage}, and
 #' \code{maxNumberOfSubjectsPerStage} (or \code{calcSubjectsFunction}) are defined.
@@ -1063,6 +1069,10 @@ getSimulationEnrichmentRates <- function(
 
     .assertIsOneSidedDesign(design, designType = "enrichment", engineType = "simulation")
 
+    planFutility <- isTRUE(design$futilityBoundsScale %in% C_PLAN_DEPENDENT_FUTILITY_SCALES)
+    if (planFutility) {
+        design <- design$clone(deep = TRUE)
+    }
     calcSubjectsFunctionIsUserDefined <- !is.null(calcSubjectsFunction)
 
     simulationResults <- .createSimulationResultsEnrichmentObject(
@@ -1094,6 +1104,10 @@ getSimulationEnrichmentRates <- function(
         simulationType = "testStatisticBased"
     )
 
+    if (planFutility) {
+        .assertFixedEnrichmentFutility(simulationResults, "getSimulationEnrichmentRates")
+        .resolvePlanFutility(simulationResults, "getSimulationEnrichmentRates")
+    }
     design <- simulationResults$.design
     successCriterion <- simulationResults$successCriterion
     effectMeasure <- simulationResults$effectMeasure
@@ -1156,7 +1170,15 @@ getSimulationEnrichmentRates <- function(
 
     index <- 1
 
+    scenarioBounds <- simulationResults$futilityBoundsZValueScale
+    useScenarioBounds <- planFutility && ncol(scenarioBounds) > 1L
+    if (useScenarioBounds) {
+        design <- design$clone(deep = TRUE)
+    }
     for (i in seq_len(cols)) {
+        if (useScenarioBounds) {
+            .setPowerFutilityScenario(design, scenarioBounds[, i])
+        }
         for (j in seq_len(maxNumberOfIterations)) {
             stageResults <- .getSimulatedStageRatesEnrichment(
                 design = design,

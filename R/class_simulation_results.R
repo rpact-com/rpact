@@ -1702,6 +1702,8 @@ SimulationResultsEnrichmentMeans <- R6::R6Class(
 #' @template field_effectMeasure
 #' @template field_epsilonValue
 #' @template field_expectedNumberOfSubjects
+#' @template field_futilityBoundsZValueScale_enrichment_rates
+#' @template field_maxNumberOfSubjects_enrichment_rates
 #' @template field_futilityPerStage
 #' @template field_futilityStop
 #' @template field_intersectionTest
@@ -1753,6 +1755,7 @@ SimulationResultsEnrichmentRates <- R6::R6Class(
         effectList = NULL,
         effectMeasure = NULL,
         epsilonValue = NULL,
+        futilityBoundsZValueScale = NULL,
         intersectionTest = NULL,
         maxNumberOfSubjects = NULL,
         numberOfPopulations = NULL,
@@ -1772,6 +1775,7 @@ SimulationResultsEnrichmentRates <- R6::R6Class(
         typeOfSelection = NULL,
         initialize = function(design, ...) {
             super$initialize(design = design, ...)
+            self$.setParameterType("futilityBoundsZValueScale", C_PARAM_NOT_APPLICABLE)
 
             for (generatedParam in c(
                 "rejectAtLeastOne",
