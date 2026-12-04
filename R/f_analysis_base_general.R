@@ -20,6 +20,28 @@
 #' @include f_logger.R
 NULL
 
+#'
+#' @title
+#' Calculate Stage Results for General Estimates
+#'
+#' @description
+#' Combines independent stage estimates by inverse-variance weighting and calculates stage-
+#' wise and cumulative test statistics and p-values.
+#'
+#' @param ... Optional arguments used to determine the analysis stage.
+#' @param design Trial design.
+#' @param dataInput DatasetGeneral containing stage estimates and standard errors.
+#' @param thetaH0 Effect under the null hypothesis.
+#' @param directionUpper Direction of the alternative. Internal interval calculations supply
+#'   the tail to invert.
+#' @param stage Last stage to analyze.
+#' @param userFunctionCallEnabled Whether to validate the direction supplied by a public
+#'   caller.
+#'
+#' @return A StageResultsGeneral object with results through the selected stage.
+#'
+#' @noRd
+#'
 .getStageResultsGeneral <- function(
         ...,
         design,
@@ -88,6 +110,25 @@ NULL
     ))
 }
 
+#'
+#' @title
+#' Evaluate a Statistic for Repeated Interval Inversion
+#'
+#' @description
+#' Evaluates the design-specific statistic at a candidate null effect. For a group sequential
+#' design the cumulative p-value is converted to the normal quantile scale.
+#'
+#' @param design Trial design.
+#' @param dataInput DatasetGeneral containing the observed stages.
+#' @param stage Look at which to evaluate the statistic.
+#' @param theta Candidate effect.
+#' @param directionUpper Whether to evaluate the upper tail.
+#' @param parameterName Optional stage-result field overriding the design-specific statistic.
+#'
+#' @return The statistic at the specified look.
+#'
+#' @noRd
+#'
 .getGeneralRepeatedConfidenceIntervalStatistic <- function(
         design,
         dataInput,
@@ -115,6 +156,26 @@ NULL
     return(value)
 }
 
+#'
+#' @title
+#' Invert a Repeated Confidence Boundary for General Estimates
+#'
+#' @description
+#' Searches for the candidate effect at which the selected statistic equals the target
+#' boundary.
+#'
+#' @param design Trial design.
+#' @param dataInput DatasetGeneral containing the observed stages.
+#' @param stage Look at which to invert the statistic.
+#' @param directionUpper Whether to evaluate the upper tail.
+#' @param target Boundary on the scale of the selected statistic.
+#' @param tolerance Numerical root-finding tolerance.
+#' @param parameterName Optional stage-result field overriding the design-specific statistic.
+#'
+#' @return An effect estimate at the boundary, or NA if the search cannot bracket a root.
+#'
+#' @noRd
+#'
 .getGeneralRepeatedConfidenceIntervalRoot <- function(
         design,
         dataInput,
@@ -157,6 +218,24 @@ NULL
     ))
 }
 
+#'
+#' @title
+#' Calculate Repeated Confidence Intervals for General Estimates
+#'
+#' @description
+#' Inverts opposite tails at each analyzed look and applies the binding futility correction
+#' when applicable.
+#'
+#' @param design Trial design.
+#' @param dataInput DatasetGeneral containing the observed stages.
+#' @param ... Optional arguments including the last stage to analyze.
+#' @param directionUpper Direction of the alternative for the futility correction.
+#' @param tolerance Numerical root-finding tolerance.
+#'
+#' @return A two-row matrix of lower and upper limits, with one column per planned look.
+#'
+#' @noRd
+#'
 .getRepeatedConfidenceIntervalsGeneral <- function(
         design,
         dataInput,
@@ -220,6 +299,29 @@ NULL
     return(result)
 }
 
+#'
+#' @title
+#' Analyze a Dataset of General Estimates
+#'
+#' @description
+#' Combines stage results, test decisions and repeated intervals. For a multistage group
+#' sequential design, final inference uses the stopping look.
+#'
+#' @param ... Optional arguments including the last stage to analyze.
+#' @param design Trial design.
+#' @param dataInput DatasetGeneral containing stage estimates and standard errors.
+#' @param directionUpper Direction of the alternative.
+#' @param thetaH0 Effect under the null hypothesis.
+#' @param nPlanned Planned sample size from the common analysis interface, inapplicable to
+#'   general estimates.
+#' @param allocationRatioPlanned Planned allocation ratio from the common analysis interface,
+#'   inapplicable to general estimates.
+#' @param tolerance Numerical root-finding tolerance.
+#'
+#' @return The analysis results object for the supplied design.
+#'
+#' @noRd
+#'
 .getAnalysisResultsGeneral <- function(
         ...,
         design,
@@ -323,6 +425,28 @@ NULL
     return(results)
 }
 
+#'
+#' @title
+#' Calculate Final Inference for General Estimates
+#'
+#' @description
+#' For multistage group sequential designs, calculates final bounds and a median unbiased
+#' estimate at the stopping look. At a first-look stop, or for a design without early
+#' efficacy or binding futility, uses the cumulative estimate and its t interval. Otherwise
+#' inverts stage-wise ordering probabilities. Other designs use the selected repeated
+#' interval and its midpoint.
+#'
+#' @param stageResults StageResultsGeneral object for the observed looks.
+#' @param tolerance Numerical root-finding tolerance.
+#' @param finalStage Optional stopping look. NA indicates that final inference is unavailable.
+#' @param repeatedConfidenceIntervals Optional precomputed matrix of repeated confidence
+#'   limits.
+#'
+#' @return A list containing finalStage, medianUnbiased and finalConfidenceInterval on the
+#'   effect scale.
+#'
+#' @noRd
+#'
 .getFinalConfidenceIntervalGeneral <- function(
         stageResults, tolerance, finalStage = NULL, repeatedConfidenceIntervals = NULL) {
     design <- stageResults$.design

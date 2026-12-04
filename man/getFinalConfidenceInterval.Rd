@@ -73,8 +73,8 @@ Returns a \code{\link[base]{list}} containing
 \item \code{finalStage},
 \item \code{medianUnbiased},
 \item \code{finalConfidenceInterval},
-\item \code{medianUnbiasedGeneral}, and
-\item \code{finalConfidenceIntervalGeneral}.
+\item \code{medianUnbiasedGeneral} and \code{finalConfidenceIntervalGeneral}
+for endpoints that also provide standardized results.
 }
 }
 \description{
@@ -85,9 +85,13 @@ normally distributed variables.
 \details{
 Depending on \code{design} and \code{dataInput} the final confidence interval and median unbiased estimate
 that is based on the stage-wise ordering of the sample space will be calculated and returned.
-Additionally, a non-standardized ("general") version is provided,
-the estimated standard deviation must be used to obtain
-the confidence interval for the parameter of interest.
+For endpoints that provide standardized results, the corresponding limits
+and estimate are also returned on the standardized scale.
+
+For general estimates supplied as \code{est} and \code{se} in a multistage
+group sequential design, final inference uses the first stopping look even
+when later data are supplied. Until a stopping boundary or the last planned
+look is reached, the final stage, interval and estimate are missing.
 
 For the inverse normal combination test design with more than two
 stages, a warning informs that the validity of the confidence interval is theoretically shown only if
