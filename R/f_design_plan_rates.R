@@ -858,6 +858,11 @@ getPowerRates <- function(
 #' under the exact binomial test is returned. Set the positive integer option
 #' \code{rpact.exactRatesSearchLimit} to change the inclusive search limit (default 1000 subjects).
 #' If any alternative has no admissible solution within this limit, the calculation raises an error.
+#' With \code{conservative = TRUE}, at least one active directed futility bound must be positive.
+#' The search starts at the largest admissible total under the design and proceeds backwards.
+#' For each alternative, \code{targetPowerIntervals} reports the smallest total attaining the target
+#' at every admissible total through the finite design maximum, together with that maximum.
+#' The search limit must cover the design maximum.
 #'
 #' @template return_object_trial_design_plan
 #' @template how_to_get_help_for_generics

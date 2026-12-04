@@ -18,5 +18,5 @@
 ## |
 
 #' Field description: sample size intervals attaining target power
-#' @field targetPowerIntervals Data frame of continuous total sample sizes attaining the target power in a means or rates plan with two to ten analyses. Generated when at least one alternative requires the nonmonotone search, otherwise NULL. Each row gives the one-based input scenario, alternative (pi1 for rates), lower and upper sample sizes, and the logical upperAtDesignLimit flag for a finite admissibility limit. A scenario can have several rows. Equal endpoints denote a point within numerical power tolerance.
+#' @field targetPowerIntervals For means and rates, target-power intervals from the continuous nonmonotone search contain continuous total sample sizes. For conservative exact one-sample rates planning, each row gives the terminal range of admissible integer totals attaining target power for that alternative. Each row gives the one-based scenario, alternative (pi1 for rates), lower and upper total sample sizes, and upperAtDesignLimit indicating a finite admissibility limit. NULL when neither search applies.
 #' @keywords internal

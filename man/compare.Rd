@@ -5,9 +5,9 @@
 \alias{compare.ParameterSet}
 \title{Start or Extend a Trial Comparison}
 \usage{
-compare(x, y, ...)
+compare(x, y, ..., includeMaster = NA)
 
-\method{compare}{ParameterSet}(x, y, ...)
+\method{compare}{ParameterSet}(x, y, ..., includeMaster = NA)
 }
 \arguments{
 \item{x}{A supported trial planning object or a \code{TrialComparison}.}
@@ -19,6 +19,10 @@ May also be a named list of parameter variations.}
 \item{...}{Additional objects to add or named arguments to vary in a trial
 design plan. With neither \code{y} nor \code{...}, the comparison contains only \code{x}
 or the objects already contained in \code{x}.}
+
+\item{includeMaster}{For parameter variations, whether to retain the original
+plan as the first entry. The default \code{NA} retains it for one variant
+and omits it for multiple variants.}
 }
 \value{
 A \code{TrialComparison}. When \code{x} is already a comparison, it is modified
@@ -42,7 +46,8 @@ When supplied with objects, the input validation and collection rules of
 
 To calculate variants, supply named arguments directly or in a named list.
 The argument names must match the planning function exactly. The starting
-plan supplies the other inputs and is replaced by the calculated variants.
+plan supplies the other inputs. Use \code{includeMaster} to control whether
+the starting plan is included alongside the calculated variants.
 An existing comparison must contain exactly one plan to use this syntax.
 Each vector element gives one variant. When several parameters vary,
 their values are paired by position and length-one inputs are reused.
@@ -54,6 +59,7 @@ comp <- getDesignInverseNormal(kMax = 2) |>
     compare(getSampleSizeMeans(alternative = 0.2)) |>
     compare(getSampleSizeMeans(alternative = 0.59))
 length(comp)
+getSampleSizeMeans(alternative = 1) |> compare(stDev = 2)
 getSampleSizeMeans(alternative = 1) |> compare(stDev = c(1, 2, 3))
 getSampleSizeMeans(alternative = 1) |> compare(list(stDev = c(1, 2, 3)))
 

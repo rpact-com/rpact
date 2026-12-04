@@ -5,9 +5,9 @@
 \alias{add.TrialComparison}
 \title{Add Objects to a Collection}
 \usage{
-add(x, ...)
+add(x, ..., includeMaster = NA)
 
-\method{add}{TrialComparison}(x, ...)
+\method{add}{TrialComparison}(x, ..., includeMaster = NA)
 }
 \arguments{
 \item{x}{An object supporting an \code{add()} method, such as a \code{TrialComparison}.}
@@ -16,8 +16,12 @@ add(x, ...)
 comparisons to append. The optional named argument \code{objects} is appended
 after the other arguments, with the same rules as \code{\link[=getComparison]{getComparison()}}.
 When the comparison contains one trial design plan, supply named parameter
-variations directly or as a named list to replace it with recalculated
-variants, as described in \code{\link[=compare]{compare()}}.}
+variations directly or as a named list to calculate variants,
+as described in \code{\link[=compare]{compare()}}.}
+
+\item{includeMaster}{For parameter variations, whether to retain the original
+plan as the first entry. The default \code{NA} retains it for one variant
+and omits it for multiple variants.}
 }
 \value{
 The modified comparison for \code{TrialComparison}.
