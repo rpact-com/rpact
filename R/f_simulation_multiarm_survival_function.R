@@ -90,6 +90,7 @@ NULL
         conditionalCriticalValue,
         plannedEvents,
         eventsOverStages,
+        singleEventsPerArmAndStage,
         allocationRatioPlanned,
         selectedArms,
         thetaH0,

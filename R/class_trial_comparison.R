@@ -431,6 +431,19 @@ compare.ParameterSet <- function(x, y, ..., includeMaster = NA) {
         arguments$design <- template$.design$clone(deep = TRUE)
     }
 
+    inheritedCountInput <- character()
+    variedCountInput <- intersect(c("lambda1", "theta"), names(variations))
+    countReferenceInput <- "lambda2"
+    if (inherits(template, "TrialDesignPlanCountData")) {
+        if ("lambda2" %in% names(arguments) && length(variedCountInput) == 1L) {
+            inheritedCountInput <- intersect(setdiff(c("lambda1", "theta"), variedCountInput), names(arguments))
+        } else if (all(c("lambda1", "theta") %in% names(arguments)) &&
+                "lambda2" %in% names(variations) && !"theta" %in% names(variations)) {
+            inheritedCountInput <- "theta"
+            variedCountInput <- "lambda2"
+            countReferenceInput <- "lambda1"
+        }
+    }
     plans <- lapply(seq_len(scenarioCount), function(scenario) {
         scenarioArguments <- arguments
         for (i in seq_along(variations)) {
@@ -440,6 +453,10 @@ compare.ParameterSet <- function(x, y, ..., includeMaster = NA) {
                 scenario
             }
             scenarioArguments[names(variations)[i]] <- list(variations[[i]][[index]])
+        }
+        if (length(inheritedCountInput) && !anyNA(scenarioArguments[[variedCountInput]]) &&
+                !anyNA(scenarioArguments[[countReferenceInput]])) {
+            scenarioArguments[inheritedCountInput] <- NULL
         }
         return(do.call(generator, scenarioArguments))
     })
