@@ -123,6 +123,12 @@ With more analyses, the directed interim limits must be at or below the
 standardized drift under the alternative.
 Each column of \code{futilityBoundsZValueScale} gives the directed interim boundaries at
 the selected sample size for that scenario.
+
+With two to ten analyses, variable exposure can be specified by a uniform accrual duration
+and a fixed follow-up after accrual ends. For each rate scenario,
+\code{targetPowerBlockIntervals} gives every consecutive run of whole allocation
+blocks attaining target power, with the corresponding total sample sizes.
+An infinite upper endpoint denotes an open-ended run.
 Additionally, an allocation ratio = \code{n1 / n2} can be specified where \code{n1} and \code{n2} are the number
 of subjects in the two treatment groups. A null hypothesis value \code{thetaH0} can also be specified.
 }

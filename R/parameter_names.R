@@ -240,6 +240,7 @@ C_PARAMETER_NAMES <- createDictionary("C_PARAMETER_NAMES", list(
     futilityBoundsEffectScaleDelayedInformation = "Lower bounds of continuation (treatment effect scale)",
     futilityBoundsEffectScaleLower = "Lower futility bounds (treatment effect scale)",
     futilityBoundsEffectScaleUpper = "Upper futility bounds (treatment effect scale)",
+    targetPowerBlockIntervals = "Whole-block sample sizes attaining target power",
     targetPowerIntervals = "Sample size intervals attaining target power",
     futilityBoundsZValueScale = "Futility bounds (Z scale)",
     futilityBoundsPValueScale = "Futility bounds (one-sided p-value scale)",

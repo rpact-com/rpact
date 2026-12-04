@@ -235,6 +235,7 @@ C_TABLE_COLUMN_NAMES <- createDictionary("C_TABLE_COLUMN_NAMES", list(
     futilityBoundsEffectScaleDelayedInformation = "Lower bounds of continuation (treatment effect scale)",
     futilityBoundsEffectScaleLower = "Lower futility bound (treatment effect scale)",
     futilityBoundsEffectScaleUpper = "Upper futility bound (treatment effect scale)",
+    targetPowerBlockIntervals = "Whole-block sample sizes attaining target power",
     targetPowerIntervals = "Sample size intervals attaining target power",
     futilityBoundsZValueScale = "Futility bounds (Z scale)",
     futilityBoundsPValueScale = "Futility bound (one-sided p-value scale)",

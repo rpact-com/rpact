@@ -121,7 +121,7 @@
     return(paste0(prefixes, lines))
 }
 
-.formatComparisonPlotMessage <- function(issues, groupingColumns = character()) {
+.formatComparisonPlotMessage <- function(issues, candidates) {
     if (!length(issues)) {
         return(NULL)
     }
@@ -137,18 +137,21 @@
         if (!any(axisIssues) && !any(groupingIssues)) {
             return(character())
         }
-        heading <- c("", "Available for category and group:")
-        if (!length(groupingColumns)) {
-            return(c(heading, .wrapComparisonPlotMessage(
-                "No non-axis columns with multiple levels are available.", width, "  ")))
-        }
-        columns <- utils::head(groupingColumns, limit)
-        remaining <- length(groupingColumns) - length(columns)
-        if (remaining > 0L) {
-            columns <- c(columns, paste0("... and ", remaining, " more"))
-        }
-        return(c(heading,
-            .wrapComparisonPlotMessage(paste(columns, collapse = ", "), width, "  ")))
+        return(unlist(lapply(c("category", "group"), function(parameter) {
+            available <- candidates[[parameter]]
+            heading <- c("", paste0("Available for ", parameter, ":"))
+            if (!length(available)) {
+                return(c(heading, .wrapComparisonPlotMessage(
+                    "No eligible columns with multiple levels are available.", width, "  ")))
+            }
+            columns <- utils::head(available, limit)
+            remaining <- length(available) - length(columns)
+            if (remaining > 0L) {
+                columns <- c(columns, paste0("... and ", remaining, " more"))
+            }
+            return(c(heading,
+                .wrapComparisonPlotMessage(paste(columns, collapse = ", "), width, "  ")))
+        }), use.names = FALSE))
     }
     if (!any(axisIssues)) {
         paragraphs <- lapply(issues, function(issue) {
@@ -218,9 +221,9 @@
     return(message)
 }
 
-.finishComparisonPlotParameters <- function(result, issues, groupingColumns = character()) {
+.finishComparisonPlotParameters <- function(result, issues) {
     result$issues <- issues
-    result["message"] <- list(.formatComparisonPlotMessage(issues, groupingColumns))
+    result["message"] <- list(.formatComparisonPlotMessage(issues, result$candidates))
     return(result)
 }
 
@@ -755,8 +758,17 @@ getComparisonPlotParameters <- function(
             categories <- setdiff(categories, "objectName")
         }
     }
-    result$candidates$category <- categories
     groupColumns <- setdiff(names(data), c(result$xAxis, result$yAxis))
+    categoryColumns <- setdiff(groupColumns, result$group)
+    factorColumns <- categoryColumns[vapply(data[categoryColumns], function(column) {
+        if (!is.factor(column) && !is.character(column) && !is.logical(column)) {
+            return(FALSE)
+        }
+        observed <- as.character(column[!is.na(column)])
+        return(length(unique(observed[nzchar(trimws(observed))])) > 1L)
+    }, logical(1))]
+    identityColumns <- intersect(names(data), c("objectName", "objectNumber", "designNumber"))
+    result$candidates$category <- unique(c(identityColumns, factorColumns))
     if (input$isComparison) {
         groupColumns <- intersect(groupColumns, .getNonConstantComparisonColumns(data, objects))
     }
@@ -788,11 +800,7 @@ getComparisonPlotParameters <- function(
             )
         }
     }
-    groupingColumns <- unique(c(
-        categories, intersect(result$candidates$xAxis, result$candidates$group),
-        result$candidates$group
-    ))
-    return(.finishComparisonPlotParameters(result, issues, groupingColumns))
+    return(.finishComparisonPlotParameters(result, issues))
 }
 
 .stopComparisonPlotSelection <- function(selection, functionName) {

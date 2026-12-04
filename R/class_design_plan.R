@@ -1075,6 +1075,7 @@ TrialDesignPlanSurvival <- R6::R6Class("TrialDesignPlanSurvival",
 #' @template field_futilityBoundsEffectScale
 #' @template field_futilityBoundsEffectScaleLower
 #' @template field_futilityBoundsEffectScaleUpper
+#' @template field_targetPowerBlockIntervals
 #' @template field_targetPowerIntervals_counts
 #' @template field_futilityBoundsZValueScale_counts
 #' @template field_futilityBoundsPValueScale
@@ -1138,6 +1139,7 @@ TrialDesignPlanCountData <- R6::R6Class("TrialDesignPlanCountData",
         futilityBoundsEffectScale = NULL,
         futilityBoundsEffectScaleLower = NULL,
         futilityBoundsEffectScaleUpper = NULL,
+        targetPowerBlockIntervals = NULL,
         targetPowerIntervals = NULL,
         futilityBoundsZValueScale = NULL,
         futilityBoundsPValueScale = NULL,
@@ -1157,6 +1159,7 @@ TrialDesignPlanCountData <- R6::R6Class("TrialDesignPlanCountData",
                 followUpTime = NA_real_,
                 allocationRatioPlanned = NA_real_) {
             super$initialize(...)
+            self$.setParameterType("targetPowerBlockIntervals", C_PARAM_NOT_APPLICABLE)
             self$.setParameterType("targetPowerIntervals", C_PARAM_NOT_APPLICABLE)
             self$.setParameterType("futilityBoundsZValueScale", C_PARAM_NOT_APPLICABLE)
             self$.designCharacteristics <- designCharacteristics

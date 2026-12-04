@@ -668,6 +668,7 @@ print.SummaryFactory <- function(
                 if (!is.null(parameterName) && length(parameterName) == 1 &&
                         parameterName %in% c(
                             "expectedNumberOfSubjects",
+                            "targetPowerBlockIntervals",
                             "targetPowerIntervals",
                             "expectedNumberOfSubjectsH1",
                             "expectedEventsH1",

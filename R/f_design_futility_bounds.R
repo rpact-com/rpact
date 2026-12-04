@@ -1569,7 +1569,7 @@ getFutilityBounds <- function(
             "SimulationResultsMultiArmMeans", "SimulationResultsMultiArmRates",
             "SimulationResultsRates", "SimulationResultsSurvival", "SimulationResultsMultiArmSurvival", "SimulationResultsEnrichmentSurvival", "SimulationResultsCountData")) ||
             ((.isTrialDesignPlanMeans(design) || .isTrialDesignPlanSurvival(design) ||
-                (.isTrialDesignPlanCountData(design) && !is.na(design$fixedExposureTime))) && design$.isSampleSizeObject()) ||
+                .isTrialDesignPlanCountData(design)) && design$.isSampleSizeObject()) ||
             (.isTrialDesignPlanRates(design) && design$.isSampleSizeObject() && isTRUE(design$normalApproximation)) ||
             ((.isTrialDesignPlanMeans(design) || .isTrialDesignPlanRates(design) || .isTrialDesignPlanSurvival(design) ||
                 .isTrialDesignPlanCountData(design)) && design$.isPowerObject())) && missing(information) &&
@@ -3113,6 +3113,8 @@ getFisherInformation <- function(
     simulation <- inherits(designPlan, "SimulationResultsCountData")
     fixedFutilityPlan <- !simulation && !is.na(designPlan$fixedExposureTime) &&
         isTRUE(designPlan$.design$futilityBoundsScale %in% C_PLAN_DEPENDENT_FUTILITY_SCALES)
+    fullRecruitment <- simulation || (is.na(designPlan$fixedExposureTime) &&
+        (designPlan$.isPowerObject() || isTRUE(designPlan$.design$futilityBoundsScale %in% C_PLAN_DEPENDENT_FUTILITY_SCALES)))
     design <- designPlan$.design
     nSituations <- .getNumberOfTreatmentEffectSituations(designPlan)
     allocationRatio <- designPlan$allocationRatioPlanned
@@ -3148,12 +3150,12 @@ getFisherInformation <- function(
         }
 
         parameters[[situationIndex]] <- lapply(stages, function(stage) {
-            numberOfSubjects <- if (fixedFutilityPlan || simulation || designPlan$.isPowerObject() || all(is.na(designPlan$numberOfSubjects[, situationIndex]))) {
+            numberOfSubjects <- if (fixedFutilityPlan || fullRecruitment || designPlan$.isPowerObject() || all(is.na(designPlan$numberOfSubjects[, situationIndex]))) {
                 maxNumberOfSubjects[situationIndex]
             } else {
                 designPlan$numberOfSubjects[stage, situationIndex]
             }
-            if (simulation || (designPlan$.isPowerObject() && is.na(designPlan$fixedExposureTime))) {
+            if (fullRecruitment) {
                 # Use the complete planned recruitment schedule, including incomplete allocation blocks.
                 stageRecruit1 <- recruit1
                 stageRecruit2 <- recruit2

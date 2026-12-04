@@ -197,6 +197,7 @@ C_PARAMETER_ORDER_DESIGN_PLAN <- c(
     "futilityBoundsEffectScaleLower",
     "futilityBoundsEffectScaleUpper",
     "futilityBoundsZValueScale",
+    "targetPowerBlockIntervals",
     "targetPowerIntervals",
     "futilityBoundsPValueScale",
     "futilityBoundsPValueScaleDelayedInformation",

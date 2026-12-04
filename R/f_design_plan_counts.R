@@ -605,6 +605,12 @@
 #' standardized drift under the alternative.
 #' Each column of \code{futilityBoundsZValueScale} gives the directed interim boundaries at
 #' the selected sample size for that scenario.
+#'
+#' With two to ten analyses, variable exposure can be specified by a uniform accrual duration
+#' and a fixed follow-up after accrual ends. For each rate scenario,
+#' \code{targetPowerBlockIntervals} gives every consecutive run of whole allocation
+#' blocks attaining target power, with the corresponding total sample sizes.
+#' An infinite upper endpoint denotes an open-ended run.
 #' Additionally, an allocation ratio = \code{n1 / n2} can be specified where \code{n1} and \code{n2} are the number
 #' of subjects in the two treatment groups. A null hypothesis value \code{thetaH0} can also be specified.
 #'
@@ -746,7 +752,7 @@ getSampleSizeCounts <- function(
     expectedNumberOfSubjectsH1 <- rep(NA_real_, totalCases)
 
     for (iCase in 1:totalCases) {
-        if (!is.na(fixedExposureTime)) {
+        if (planFutility || !is.na(fixedExposureTime)) {
             if (planFutility) {
                 scenario <- scenarios[[iCase]]
                 n1[iCase] <- scenario$n1
@@ -824,7 +830,12 @@ getSampleSizeCounts <- function(
                         )
                     }
                 }
-                calendarTime[kMax, iCase] <- accrualTime + fixedExposureTime
+                duration <- if (is.na(fixedExposureTime)) {
+                    followUpTime
+                } else {
+                    fixedExposureTime
+                }
+                calendarTime[kMax, iCase] <- accrualTime + duration
             }
             studyTime[iCase] <- calendarTime[kMax, iCase]
         } else if (!is.na(maxNumberOfSubjects) || !anyNA(accrualIntensity)) {

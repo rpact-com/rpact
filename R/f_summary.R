@@ -929,11 +929,13 @@ NULL
         }
     }
 
-    if (designPlan$isGeneratedParameter("targetPowerIntervals")) {
-        summaryFactory$addParameter(designPlan, parameterName = "targetPowerIntervals",
-            parameterCaption = .getParameterCaption("targetPowerIntervals", designPlan),
-            values = .formatTargetPowerIntervals(designPlan$targetPowerIntervals),
-            transpose = TRUE, lastStage = design$kMax)
+    for (field in c("targetPowerIntervals", "targetPowerBlockIntervals")) {
+        if (designPlan$isGeneratedParameter(field)) {
+            summaryFactory$addParameter(designPlan, parameterName = field,
+                parameterCaption = .getParameterCaption(field, designPlan),
+                values = .formatTargetPowerIntervals(designPlan[[field]]),
+                transpose = TRUE, lastStage = design$kMax)
+        }
     }
 
     if (simulationEnabled && (multiArmEnabled || enrichmentEnabled || countDataEnabled)) {
