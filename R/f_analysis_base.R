@@ -2461,8 +2461,8 @@ getConditionalRejectionProbabilities <- function(stageResults, ...) {
         firstValue <- .getOneMinusQNorm(firstValue)
     }
 
-    lower <- -8
-    upper <- 8
+    lower <- -C_UPPER_BOUNDS_DEFAULT
+    upper <- C_UPPER_BOUNDS_DEFAULT
     if (isGeneralGroupSequential) {
         if (is.infinite(stageResults$overallDegreesOfFreedom[stage])) {
             firstValue <- stageResults$overallTestStatistics[stage]
@@ -2470,9 +2470,9 @@ getConditionalRejectionProbabilities <- function(stageResults, ...) {
                 firstValue <- -firstValue
             }
         }
-        lower <- min(lower, firstValue - 8)
-        upper <- max(upper, firstValue + 8)
-    } else if (firstValue >= 8) {
+        lower <- min(lower, firstValue - C_UPPER_BOUNDS_DEFAULT)
+        upper <- max(upper, firstValue + C_UPPER_BOUNDS_DEFAULT)
+    } else if (firstValue >= C_UPPER_BOUNDS_DEFAULT) {
         return(NA_real_)
     }
 
