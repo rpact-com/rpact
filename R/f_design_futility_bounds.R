@@ -1570,7 +1570,8 @@ getFutilityBounds <- function(
             "SimulationResultsRates", "SimulationResultsSurvival", "SimulationResultsMultiArmSurvival", "SimulationResultsEnrichmentSurvival", "SimulationResultsCountData")) ||
             ((.isTrialDesignPlanMeans(design) || .isTrialDesignPlanSurvival(design) ||
                 .isTrialDesignPlanCountData(design)) && design$.isSampleSizeObject()) ||
-            (.isTrialDesignPlanRates(design) && design$.isSampleSizeObject() && isTRUE(design$normalApproximation)) ||
+            (.isTrialDesignPlanRates(design) && design$.isSampleSizeObject() &&
+                (isTRUE(design$normalApproximation) || .usesExactRatesStageSizes(design))) ||
             ((.isTrialDesignPlanMeans(design) || .isTrialDesignPlanRates(design) || .isTrialDesignPlanSurvival(design) ||
                 .isTrialDesignPlanCountData(design)) && design$.isPowerObject())) && missing(information) &&
         !any(c("information1", "information2") %in% names(list(...)))
@@ -2120,7 +2121,7 @@ getFutilityBounds <- function(
     numberOfSubjects <- NA_real_
     matrixInput <- FALSE
     if (.isTrialDesignPlanMeans(designPlan) || .isTrialDesignPlanRates(designPlan)) {
-        if (designPlan$.isSampleSizeObject() || .isExactRatesPowerPlan(designPlan)) {
+        if (designPlan$.isSampleSizeObject() || .usesExactRatesStageSizes(designPlan)) {
             numberOfSubjects <- designPlan$numberOfSubjects
             matrixInput <- TRUE
         } else {
@@ -3346,7 +3347,7 @@ getFisherInformation <- function(
     if (!is.null(suppliedInformation)) {
         # Reuse the validated cumulative values for the requested stages.
         stageInformation <- suppliedInformation
-    } else if (.isExactRatesPowerPlan(designPlan) || inherits(designPlan, c("SimulationResultsMeans", "SimulationResultsEnrichmentMeans",
+    } else if (.usesExactRatesStageSizes(designPlan) || inherits(designPlan, c("SimulationResultsMeans", "SimulationResultsEnrichmentMeans",
             "SimulationResultsMultiArmMeans", "SimulationResultsRates", "SimulationResultsSurvival", "SimulationResultsEnrichmentSurvival"))) {
         stageInformation <- as.matrix(getFisherInformation(designPlan, stage = stages))
     } else if (grepl("CountData", .getClassName(designPlan))) {
@@ -3715,7 +3716,7 @@ getFisherInformation <- function(
 
     informationStage1 <- as.numeric(getFisherInformation(designPlan, stage = 1L))
     informationRates <- design$informationRates[stages]
-    if (.isExactRatesPowerPlan(designPlan) || inherits(designPlan, c("SimulationResultsMeans", "SimulationResultsEnrichmentMeans",
+    if (.usesExactRatesStageSizes(designPlan) || inherits(designPlan, c("SimulationResultsMeans", "SimulationResultsEnrichmentMeans",
             "SimulationResultsMultiArmMeans", "SimulationResultsRates", "SimulationResultsSurvival", "SimulationResultsEnrichmentSurvival"))) {
         stageInformation <- as.matrix(getFisherInformation(designPlan, stage = stages))
     } else if (grepl("CountData", .getClassName(designPlan))) {

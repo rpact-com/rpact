@@ -20,25 +20,36 @@
 #' @include f_design_plan_rates.R
 NULL
 
-.isExactRatesPowerPlan <- function(plan) {
-    return(.isTrialDesignPlanRates(plan) && plan$.isPowerObject() && isFALSE(plan$normalApproximation))
+.usesExactRatesStageSizes <- function(plan) {
+    return(.isTrialDesignPlanRates(plan) && isFALSE(plan$normalApproximation) &&
+        (plan$.isPowerObject() || (plan$.isSampleSizeObject() &&
+            isTRUE(plan$.design$futilityBoundsScale %in% C_PLAN_DEPENDENT_FUTILITY_SCALES))))
 }
 
-.getExactRatesCumulativeSubjects <- function(plan) {
+.assertExactRatesDesign <- function(plan, functionName) {
     design <- plan$.design
     if (!.isTrialDesignGroupSequential(design) || design$kMax < 2L || design$sided != 1L ||
             any(design$delayedInformation > 0, na.rm = TRUE)) {
         stopConflictingArguments("Exact binomial power requires a one-sided group sequential design without delayed information.",
-            functionName = "getPowerRates", parameter = "normalApproximation", value = FALSE,
+            functionName = functionName, parameter = "normalApproximation", value = FALSE,
             relatedParameter = "design", relatedValue = .getClassName(design),
             constraint = "one-sided group sequential design with at least two fixed analyses and no delayed information",
             context = list(sided = design$sided, kMax = design$kMax, delayedInformation = design$delayedInformation),
             diagnosticId = "rates.exact_power_design")
     }
+}
+
+.getRoundedRatesStageSizes <- function(design, n) {
+    return(round(design$informationRates * n))
+}
+
+.getExactRatesCumulativeSubjects <- function(plan) {
+    design <- plan$.design
+    .assertExactRatesDesign(plan, "getPowerRates")
     n <- plan$maxNumberOfSubjects
     .assertIsInClosedInterval(n, "maxNumberOfSubjects", lower = 1, upper = .Machine$integer.max)
     .assertIsSingleInteger(n, "maxNumberOfSubjects", validateType = FALSE)
-    sizes <- round(design$informationRates * n)
+    sizes <- .getRoundedRatesStageSizes(design, n)
     if (any(diff(c(0, sizes)) < 1)) {
         stopConflictingArguments("Every exact binomial analysis must add at least one subject.",
             functionName = "getPowerRates", parameter = "maxNumberOfSubjects", value = n,
@@ -77,11 +88,10 @@ NULL
     return(list(reject = reject, futility = futilityCutoff))
 }
 
-.getExactRatesPower <- function(plan) {
+.getExactRatesPower <- function(plan, rates = plan$pi1) {
     sizes <- as.numeric(plan$numberOfSubjects)
     limits <- .getExactRatesDecisionLimits(plan, sizes)
     increments <- diff(c(0, sizes))
-    rates <- plan$pi1
     if (!.getDirectionUpper(plan)) {
         rates <- 1 - rates
     }
@@ -119,4 +129,72 @@ NULL
     return(list(averageSampleNumber = expected, overallReject = colSums(reject),
         overallFutility = colSums(futility), overallEarlyStop = colSums(reject[-kMax, , drop = FALSE]) + colSums(futility),
         rejectPerStage = reject, futilityPerStage = futility))
+}
+
+.getExactRatesSampleSize <- function(plan) {
+    limit <- getOption("rpact.exactRatesSearchLimit", 1000L)
+    .assertIsSingleInteger(limit, "rpact.exactRatesSearchLimit", validateType = FALSE)
+    .assertIsInClosedInterval(limit, "rpact.exactRatesSearchLimit", lower = 1, upper = .Machine$integer.max)
+    design <- plan$.design
+    k <- design$kMax
+    target <- 1 - plan$getBeta()
+    alternatives <- plan$pi1
+    pending <- seq_along(alternatives)
+    sizes <- reject <- matrix(NA_real_, k, length(pending))
+    bounds <- futility <- matrix(NA_real_, k - 1L, length(pending))
+    expected <- matrix(NA_real_, 3L, length(pending))
+
+    # One-sample information uses the null rate, so each N has one set of
+    # cutoffs shared by all alternatives. Retain the winning column per rate.
+    candidate <- plan$clone(deep = TRUE)
+    candidate$pi1 <- alternatives[1L]
+    candidate$.setParameterType("futilityBoundsZValueScale", C_PARAM_GENERATED)
+    upper <- pmin(.getCriticalValues(design, seq_len(k - 1L)) - 0.01, C_FUTILITY_BOUNDS_MAX_VALUE)
+    n <- as.numeric(k)
+    while (length(pending) > 0L && n <= limit) {
+        cumulative <- .getRoundedRatesStageSizes(design, n)
+        if (all(diff(c(0, cumulative)) >= 1)) {
+            candidate$maxNumberOfSubjects <- n
+            candidate$numberOfSubjects <- matrix(cumulative, ncol = 1L)
+            directed <- .getDirectedPlanFutilityBounds(candidate)
+            # A positive one-sample bound grows with sqrt(rounded stage size).
+            # Once above the allowed Z limit it stays above it for all larger N.
+            if (any(directed > upper)) {
+                break
+            }
+            candidate$futilityBoundsZValueScale <- directed
+            power <- .getExactRatesPower(candidate, alternatives[pending])
+            hit <- which(power$overallReject >= target)
+            if (length(hit) > 0L) {
+                columns <- pending[hit]
+                sizes[, columns] <- cumulative
+                bounds[, columns] <- as.numeric(directed)
+                reject[, columns] <- power$rejectPerStage[, hit, drop = FALSE]
+                futility[, columns] <- power$futilityPerStage[, hit, drop = FALSE]
+                midpoint <- (plan$thetaH0 + alternatives[columns]) / 2
+                reference <- .getExactRatesPower(candidate, c(plan$thetaH0, midpoint))
+                expected[, columns] <- rbind(rep(reference$averageSampleNumber[1L], length(hit)),
+                    reference$averageSampleNumber[-1L], power$averageSampleNumber[hit])
+                pending <- pending[-hit]
+            }
+        }
+        n <- n + 1
+    }
+    if (length(pending) > 0L) {
+        stopConflictingArguments("No admissible sample size up to ", limit, " attains target power ",
+            target, " for pi1 = ", .arrayToString(alternatives[pending]), ".",
+            functionName = "getSampleSizeRates", parameter = "pi1", value = alternatives[pending],
+            relatedParameter = "rpact.exactRatesSearchLimit", relatedValue = limit,
+            constraint = "target power attained at an admissible integer sample size within the search limit",
+            context = list(targetPower = target, lastCandidate = min(n, limit)),
+            diagnosticId = "rates.exact_sample_size_target_not_found")
+    }
+    plan$futilityBoundsZValueScale <- bounds
+    plan$futilityBoundsPValueScale <- stats::pnorm(-bounds)
+    plan$.setParameterType("futilityBoundsZValueScale", C_PARAM_GENERATED)
+    plan$.setParameterType("futilityBoundsPValueScale", C_PARAM_GENERATED)
+    return(list(informationRates = matrix(design$informationRates, ncol = 1L),
+        maxNumberOfSubjects = sizes[k, ], numberOfSubjects = sizes, rejectPerStage = reject,
+        futilityPerStage = futility, expectedNumberOfSubjectsH0 = expected[1L, ],
+        expectedNumberOfSubjectsH01 = expected[2L, ], expectedNumberOfSubjectsH1 = expected[3L, ]))
 }

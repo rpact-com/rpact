@@ -162,29 +162,32 @@
     axes <- issues[axisIssues]
     parameters <- vapply(axes, `[[`, character(1), "parameter")
     buildMessage <- function(limit) {
+        candidatesOmitted <- any(lengths(candidates[c("category", "group")]) > limit)
         lines <- c(.wrapComparisonPlotMessage("Cannot select plot axes unambiguously.", width),
             .wrapComparisonPlotMessage(paste0("Please specify ",
                 paste(parameters, collapse = " and "), " explicitly."), width))
         for (issue in axes) {
-            candidates <- issue$context$candidates
+            axisCandidates <- issue$context$candidates
             lines <- c(lines, "", paste0("Available for ", issue$parameter, ":"))
-            if (!length(candidates)) {
+            if (!length(axisCandidates)) {
                 lines <- c(lines, .wrapComparisonPlotMessage(
                     "No varying numeric columns are available.", width, "  "))
             }
-            for (i in seq_len(min(length(candidates), limit))) {
+            for (i in seq_len(min(length(axisCandidates), limit))) {
                 caption <- issue$context$captions[i]
-                label <- candidates[i]
+                label <- axisCandidates[i]
                 if (!is.na(caption) && nzchar(caption) && caption != label) {
                     label <- paste0(label, ": ", .comparisonText(caption, 70L))
                 }
                 lines <- c(lines, .wrapComparisonPlotMessage(label, width, "  - ", "    "))
             }
-            remaining <- length(candidates) - limit
+            remaining <- length(axisCandidates) - limit
             if (remaining > 0L) {
+                candidatesOmitted <- TRUE
                 lines <- c(lines, paste0("  ... and ", remaining, " more."))
             }
         }
+
         otherIssues <- issues[!axisIssues]
         if (length(otherIssues)) {
             lines <- c(lines, "", "Other selection problems:")
@@ -193,6 +196,10 @@
             }
         }
         lines <- c(lines, groupingOptions(limit))
+        if (candidatesOmitted) {
+            lines <- c(lines, "", .wrapComparisonPlotMessage(
+                "Use getComparisonPlotParameters(x) to see all candidates.", width))
+        }
         example <- axes[[1L]]$context$example
         if (length(example) && nzchar(example) && !grepl("\n", example, fixed = TRUE)) {
             lines <- c(lines, "", .wrapComparisonPlotMessage(example, width))
@@ -207,6 +214,7 @@
             }
             lines <- c(lines, "", "Example:", code)
         }
+
         return(paste(lines, collapse = "\n"))
     }
     
@@ -1095,6 +1103,25 @@ getComparisonPlotParameters <- function(
     data <- prepared$data
     yColumn <- prepared$yColumn
     parameterColumn <- prepared$parameterColumn
+    groups <- c(category, group)
+    if (!length(groups) && !isTRUE(selection$connectAcrossObjects)) {
+        groups <- intersect(c("objectNumber", "designNumber"), names(data))[1L]
+    }
+    groups <- groups[!is.na(groups)]
+    stages <- setdiff(.getComparisonCoordinateNames(data), c(xAxis, yAxis))
+    groups <- unique(c(groups, stages, parameterColumn))
+    if (length(groups)) {
+        groupColumn <- tail(make.unique(c(names(data), ".comparisonGroup")), 1L)
+        data[[groupColumn]] <- .comparisonInteraction(data, groups)
+    }
+    if (plotLineEnabled) {
+        observed <- !is.na(data[[xAxis]]) & !is.na(data[[yColumn]])
+        plotLineEnabled <- if (length(groups)) {
+            anyDuplicated(data[[groupColumn]][observed]) > 0L
+        } else {
+            sum(observed) > 1L
+        }
+    }
 
     if (categoryEnabled && groupEnabled) {
         p <- ggplot2::ggplot(
@@ -1169,17 +1196,7 @@ getComparisonPlotParameters <- function(
         p <- p + ggplot2::scale_x_continuous(breaks = breaks)
     }
 
-    groups <- c(category, group)
-    if (!length(groups) && !isTRUE(selection$connectAcrossObjects)) {
-        groups <- intersect(c("objectNumber", "designNumber"), names(data))[1L]
-    }
-    groups <- groups[!is.na(groups)]
-    stages <- setdiff(.getComparisonCoordinateNames(data), c(xAxis, yAxis))
-    groups <- unique(c(groups, stages, parameterColumn))
     if (length(groups)) {
-        groupColumn <- tail(make.unique(c(names(data), ".comparisonGroup")), 1L)
-        data[[groupColumn]] <- .comparisonInteraction(data, groups)
-        p$data <- data
         p <- p + ggplot2::aes(group = !!ggplot2::sym(groupColumn))
     } else if (isTRUE(plotLineEnabled)) {
         p <- p + ggplot2::aes(group = 1L)
@@ -1227,7 +1244,8 @@ getComparisonPlotParameters <- function(
     p <- plotSettings$plotValues(p,
         plotLineEnabled = isTRUE(plotLineEnabled),
         plotPointsEnabled = isTRUE(plotPointsEnabled) && !multipleY,
-        pointBorder = pointBorder
+        pointBorder = pointBorder,
+        showPointLegend = !plotLineEnabled && (categoryEnabled || groupEnabled)
     )
     if (multipleY && plotPointsEnabled) {
         if (pointBorder > 0 && plotSettings$.pointBorderEnabled) {

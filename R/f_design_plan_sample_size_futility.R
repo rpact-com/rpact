@@ -22,10 +22,14 @@ NULL
 
 .assertSampleSizeFutilitySupported <- function(plan, functionName) {
     if (.isTrialDesignPlanRates(plan) && !isTRUE(plan$normalApproximation)) {
-        stopConflictingArguments("These futility bounds require a plan with normalApproximation = TRUE.",
-            functionName = functionName, parameter = "normalApproximation", value = plan$normalApproximation,
-            relatedParameter = "futilityBoundsScale", relatedValue = plan$.design$futilityBoundsScale,
-            constraint = "normal approximation required", diagnosticId = "futility.rates_normal_required")
+        .assertExactRatesDesign(plan, functionName)
+        if (plan$conservative) {
+            stopConflictingArguments("Exact planning with effect-scale futility requires conservative = FALSE.",
+                functionName = functionName, parameter = "conservative", value = plan$conservative,
+                relatedParameter = "futilityBoundsScale", relatedValue = plan$.design$futilityBoundsScale,
+                constraint = "search for the first sample size attaining target power",
+                diagnosticId = "rates.exact_futility_first_attainment")
+        }
     }
     if (.isTrialDesignPlanMeans(plan) && !plan$normalApproximation) {
         .assertMeansTFutilityModel(plan, functionName)

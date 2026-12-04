@@ -851,6 +851,13 @@ getPowerRates <- function(
 #' for each rate and all intervals attaining target power in \code{targetPowerIntervals}.
 #' With more than ten analyses the rule must be monotone. Two groups require a fixed positive allocation ratio.
 #' Columns of \code{futilityBoundsZValueScale} contain the interim Z limits at the corresponding sample sizes.
+#' For a one-sided group sequential one-sample design with non-binding futility on either effect scale,
+#' \code{normalApproximation = FALSE} and \code{conservative = FALSE} search integer total sample sizes
+#' in ascending order for each alternative. Cumulative sizes are \code{round(N * informationRates)};
+#' each stage must add at least one subject. The first admissible size attaining at least \code{1 - beta}
+#' under the exact binomial test is returned. Set the positive integer option
+#' \code{rpact.exactRatesSearchLimit} to change the inclusive search limit (default 1000 subjects).
+#' If any alternative has no admissible solution within this limit, the calculation raises an error.
 #'
 #' @template return_object_trial_design_plan
 #' @template how_to_get_help_for_generics
@@ -913,6 +920,10 @@ getSampleSizeRates <- function(
     if (.isPlanDependentFutilityDesign(design)) {
         .assertSampleSizeFutilitySupported(designPlan, "getSampleSizeRates")
         .setDirectionUpperDesignPlan(designPlan)
+        if (!normalApproximation) {
+            sequential <- .getExactRatesSampleSize(designPlan)
+            return(.calculateSampleSizeMeansAndRates(designPlan, sequential))
+        }
     }
     return(.calculateSampleSizeMeansAndRates(designPlan))
 }

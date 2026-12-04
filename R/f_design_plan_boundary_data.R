@@ -228,7 +228,7 @@
 
     if (designPlan$groups == 1) {
         criticalValues <- .getCriticalValues(design)
-        n1 <- if (.isExactRatesPowerPlan(designPlan)) {
+        n1 <- if (.usesExactRatesStageSizes(designPlan)) {
             designPlan$numberOfSubjects
         } else {
             design$informationRates %*% t(maxNumberOfSubjects)

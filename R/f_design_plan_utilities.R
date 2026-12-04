@@ -116,7 +116,7 @@ NULL
     return(singleEventsPerStage)
 }
 
-.calculateSampleSizeMeansAndRates <- function(designPlan) {
+.calculateSampleSizeMeansAndRates <- function(designPlan, exactSequential = NULL) {
     if (identical(designPlan$allocationRatioPlanned, 0)) {
         designPlan$optimumAllocationRatio <- TRUE
         designPlan$.setParameterType("optimumAllocationRatio", C_PARAM_USER_DEFINED)
@@ -179,7 +179,9 @@ NULL
 
     # Sequential
     if (designPlan$.design$kMax > 1) {
-        if (.isPlanDependentFutilityDesign(designPlan$.design)) {
+        if (!is.null(exactSequential)) {
+            sampleSizeSequential <- exactSequential
+        } else if (.isPlanDependentFutilityDesign(designPlan$.design)) {
             sampleSizeSequential <- .getSampleSizeWithPlannedFutility(designPlan, sampleSizeFixed)
         } else if (.isTrialDesignPlanMeans(designPlan)) {
             sampleSizeSequential <- .getSampleSizeSequentialMeans(

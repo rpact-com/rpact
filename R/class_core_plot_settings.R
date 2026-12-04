@@ -748,7 +748,7 @@ PlotSettings <- R6::R6Class("PlotSettings",
             )
             return(p)
         },
-        plotPoints = function(p, pointBorder, ..., mapping = NULL) {
+        plotPoints = function(p, pointBorder, ..., mapping = NULL, showLegend = FALSE) {
             # plot white border around the points
             if (pointBorder > 0 && self$.pointBorderEnabled) {
                 p <- p + ggplot2::geom_point(
@@ -769,13 +769,18 @@ PlotSettings <- R6::R6Class("PlotSettings",
                     size = self$scaleSize(self$pointSize, TRUE),
                     alpha = 1,
                     shape = 19,
-                    show.legend = FALSE
+                    show.legend = showLegend
                 )
             } else {
+                pointShape <- if (showLegend && "fill" %in% names(p$mapping)) {
+                    21
+                } else {
+                    19
+                }
                 p <- p + ggplot2::geom_point(
                     mapping = mapping,
                     size = self$scaleSize(self$pointSize, TRUE), alpha = 1,
-                    shape = 19, show.legend = FALSE
+                    shape = pointShape, show.legend = showLegend
                 )
             }
             return(p)
@@ -785,7 +790,8 @@ PlotSettings <- R6::R6Class("PlotSettings",
                 ...,
                 plotLineEnabled = TRUE,
                 plotPointsEnabled = TRUE,
-                pointBorder = 4) {
+                pointBorder = 4,
+                showPointLegend = FALSE) {
             if (plotLineEnabled) {
                 if (packageVersion("ggplot2") >= "3.4.0") {
                     p <- p + ggplot2::geom_line(linewidth = self$scaleSize(self$lineSize))
@@ -794,7 +800,7 @@ PlotSettings <- R6::R6Class("PlotSettings",
                 }
             }
             if (plotPointsEnabled) {
-                p <- self$plotPoints(p, pointBorder)
+                p <- self$plotPoints(p, pointBorder, showLegend = showPointLegend)
             }
             return(p)
         },
