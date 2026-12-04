@@ -110,9 +110,12 @@ mean ratio, respectively)
 
 With one-sided, non-binding futility, a design can supply interim boundaries
 on the \code{treatmentEffect} or \code{effectEstimate} scale. With unknown
-variance this supports one-sample means and two-sample mean differences with
-a fixed positive allocation ratio. Unequal planned standard deviations use
-Welch-Satterthwaite degrees of freedom at each analysis.
+variance this supports one-sample means and two-sample mean differences or
+mean ratios with a fixed positive allocation ratio. For mean ratios, planned
+standard deviations are relative to the control mean. Unequal planned standard
+deviations use Welch-Satterthwaite degrees of freedom. For mean ratios, the
+control variance contribution is weighted by the squared null ratio for both
+the final power drift and the t transformation of the boundaries.
 At each look, \code{treatmentEffect} uses the directed effect standardized
 by planned Fisher information and, with unknown variance, its Student t to Z
 transformation. Inverse normal designs use the cumulative sample size by default.

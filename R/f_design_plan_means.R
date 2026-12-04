@@ -743,9 +743,12 @@ getSampleSizeMeans <- function(
 #'
 #' With one-sided, non-binding futility, a design can supply interim boundaries
 #' on the \code{treatmentEffect} or \code{effectEstimate} scale. With unknown
-#' variance this supports one-sample means and two-sample mean differences with
-#' a fixed positive allocation ratio. Unequal planned standard deviations use
-#' Welch-Satterthwaite degrees of freedom at each analysis.
+#' variance this supports one-sample means and two-sample mean differences or
+#' mean ratios with a fixed positive allocation ratio. For mean ratios, planned
+#' standard deviations are relative to the control mean. Unequal planned standard
+#' deviations use Welch-Satterthwaite degrees of freedom. For mean ratios, the
+#' control variance contribution is weighted by the squared null ratio for both
+#' the final power drift and the t transformation of the boundaries.
 #' At each look, \code{treatmentEffect} uses the directed effect standardized
 #' by planned Fisher information and, with unknown variance, its Student t to Z
 #' transformation. Inverse normal designs use the cumulative sample size by default.
@@ -872,12 +875,16 @@ getPowerMeans <- function(
         return(n - plan$groups)
     }
     sizes <- .getNumberOfSubjectsTwoSample(n, plan$allocationRatioPlanned)
-    return(.getWelchDegreesOfFreedom(sizes$n1, sizes$n2, plan$stDev))
+    controlWeight <- 1
+    if (inherits(plan, "TrialDesignPlanMeans") && plan$.isPowerObject() && plan$meanRatio) {
+        controlWeight <- plan$thetaH0
+    }
+    return(.getWelchDegreesOfFreedom(sizes$n1, sizes$n2, plan$stDev, controlWeight))
 }
 
-.getWelchDegreesOfFreedom <- function(n1, n2, stDev) {
+.getWelchDegreesOfFreedom <- function(n1, n2, stDev, controlWeight = 1) {
     v1 <- stDev[1L]^2 / n1
-    v2 <- stDev[2L]^2 / n2
+    v2 <- (controlWeight * stDev[2L])^2 / n2
     weight <- v1 / (v1 + v2)
     df <- 1 / (weight^2 / (n1 - 1) + (1 - weight)^2 / (n2 - 1))
     df[n1 <= 1 | n2 <= 1] <- NA_real_
@@ -889,8 +896,9 @@ getPowerMeans <- function(
         return(matrix(.getMeansTDegreesOfFreedom(plan, plan$plannedSubjects[stages]), ncol = 1L))
     }
     n <- plan$.design$informationRates[stages] %*% t(plan$maxNumberOfSubjects)
-    if (.usesWelchDegreesOfFreedom(plan) && !plan$meanRatio &&
-            (plan$.isPowerObject() || isTRUE(plan$.design$futilityBoundsScale %in% C_PLAN_DEPENDENT_FUTILITY_SCALES))) {
+    useWelch <- plan$.isPowerObject() ||
+        (!plan$meanRatio && isTRUE(plan$.design$futilityBoundsScale %in% C_PLAN_DEPENDENT_FUTILITY_SCALES))
+    if (.usesWelchDegreesOfFreedom(plan) && useWelch) {
         return(.getMeansTDegreesOfFreedom(plan, n))
     }
     # Other t plans retain their pooled boundary convention.
@@ -948,7 +956,7 @@ getPowerMeans <- function(
 
 .assertMeansTFutilityModel <- function(plan, functionName) {
     if (plan$groups == 2L) {
-        if (plan$meanRatio) {
+        if (plan$meanRatio && !plan$.isPowerObject()) {
             stopConflictingArguments("Plan-dependent futility for the two-sample t-test requires a mean difference.",
                 functionName = functionName, parameter = "meanRatio", value = plan$meanRatio,
                 relatedParameter = "futilityBoundsScale", relatedValue = plan$.design$futilityBoundsScale,
@@ -971,6 +979,10 @@ getPowerMeans <- function(
 .assertMeansTPowerFutilitySupported <- function(plan) {
     .assertMeansTFutilityModel(plan, "getPowerMeans")
     design <- plan$.design
+    if (plan$groups == 2L && plan$meanRatio && design$futilityBoundsScale == "treatmentEffect") {
+        active <- is.na(design$futilityStops) | design$futilityStops
+        .assertIsInOpenInterval(design$futilityBounds[active], "futilityBounds", lower = 0, upper = Inf)
+    }
     limiting <- .getLimitingMeansTAnalysis(plan)
     stage <- limiting$stage
     n <- plan$maxNumberOfSubjects * limiting$rate
