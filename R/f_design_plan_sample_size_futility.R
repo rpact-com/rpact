@@ -25,9 +25,18 @@ NULL
         .assertExactRatesDesign(plan, functionName)
     }
     if (.isTrialDesignPlanMeans(plan) && !plan$normalApproximation) {
-        .assertMeansTFutilityModel(plan, functionName)
+        .assertMeansTFutilityModel(plan)
         design <- plan$.design
         bounds <- .getMeansTDirectedEffects(plan)
+        if (plan$groups == 2L && plan$meanRatio && design$kMax != 2L && any(bounds != 0)) {
+            stopConflictingArguments("Mean ratio planning with unknown variance requires null futility bounds ",
+                "when there are more than two analyses.",
+                functionName = functionName, parameter = "futilityBounds", value = design$futilityBounds,
+                relatedParameter = "kMax", relatedValue = design$kMax,
+                constraint = "two analyses for nonzero directed futility bounds with a mean ratio",
+                context = list(scale = design$futilityBoundsScale, thetaH0 = plan$thetaH0),
+                diagnosticId = "futility.means_ratio_nonzero_two_analyses")
+        }
         if (any(bounds != 0) && (!design$kMax %in% 2:10 ||
                 (!is.null(design$delayedInformation) && !anyNA(design$delayedInformation)))) {
             stopConflictingArguments("Nonzero directed futility bounds require a plan without delayed information ",

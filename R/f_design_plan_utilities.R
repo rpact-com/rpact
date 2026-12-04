@@ -124,6 +124,8 @@ NULL
 
     if (.isTrialDesignPlanMeans(designPlan)) {
         sampleSizeFixed <- .getSampleSizeFixedMeans(
+            useNullRatioContrast = designPlan$meanRatio && !designPlan$normalApproximation &&
+                .isPlanDependentFutilityDesign(designPlan$.design),
             alpha = designPlan$getAlpha(),
             beta = designPlan$getBeta(),
             sided = designPlan$getSided(),

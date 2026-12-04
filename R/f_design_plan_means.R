@@ -20,15 +20,15 @@
 #' @include f_core_utilities.R
 NULL
 
-.getFixedMeansPowerResidual <- function(n2, ratio, stDev, effect, alpha, beta) {
+.getFixedMeansPowerResidual <- function(n2, ratio, stDev, effect, alpha, beta, controlWeight = 1) {
     n1 <- ratio * n2
     if (stDev[1L] == stDev[2L]) {
         df <- max(0.001, n2 * (1 + ratio) - 2)
     } else {
-        df <- .getWelchDegreesOfFreedom(n1, n2, stDev)
+        df <- .getWelchDegreesOfFreedom(n1, n2, stDev, controlWeight)
     }
     critical <- stats::qt(1 - alpha, df)
-    noncentrality <- sqrt(n2) * effect / sqrt(stDev[1L]^2 / ratio + stDev[2L]^2)
+    noncentrality <- sqrt(n2) * effect / sqrt(stDev[1L]^2 / ratio + (controlWeight * stDev[2L])^2)
     return(stats::pt(critical, df, noncentrality) - beta)
 }
 
@@ -45,7 +45,8 @@ NULL
         stDev = C_STDEV_DEFAULT,
         directionUpper = C_DIRECTION_UPPER_DEFAULT,
         groups = 2,
-        allocationRatioPlanned = C_ALLOCATION_RATIO_DEFAULT) {
+        allocationRatioPlanned = C_ALLOCATION_RATIO_DEFAULT,
+        useNullRatioContrast = FALSE) {
     nFixed <- rep(NA_real_, length(alternative))
 
     if ((length(stDev) == 1) && (groups == 2)) {
@@ -124,24 +125,29 @@ NULL
             }
         } else if (groups == 2) {
             if (sided == 1 || !twoSidedPower) {
-                if (!meanRatio) {
+                if (!meanRatio || useNullRatioContrast) {
                     # allocationRatioPlanned = 0 provides optimum sample size
                     if (allocationRatioPlanned == 0) {
                         allocationRatioPlanned <- stDev[1] / stDev[2]
                     }
                     if (!normalApproximation) {
+                        controlWeight <- if (useNullRatioContrast) {
+                            thetaH0
+                        } else {
+                            1
+                        }
                         lower <- 0.001
                         if (stDev[1L] != stDev[2L]) {
                             lower <- max(1, 1 / allocationRatioPlanned) * (1 + 16 * .Machine$double.eps)
                         }
                         up <- max(2, 2 * lower)
                         while (.getFixedMeansPowerResidual(up, allocationRatioPlanned, stDev,
-                                effectAbsolute, alpha / sided, beta) > 0) {
+                                effectAbsolute, alpha / sided, beta, controlWeight) > 0) {
                             up <- 2 * up
                         }
                         n2Fixed <- .getOneDimensionalRoot(
                             .getFixedMeansPowerResidual, ratio = allocationRatioPlanned, stDev = stDev,
-                            effect = effectAbsolute, alpha = alpha / sided, beta = beta,
+                            effect = effectAbsolute, alpha = alpha / sided, beta = beta, controlWeight = controlWeight,
                             lower = lower, upper = up, tolerance = 1e-04,
                             callingFunctionInformation = ".getSampleSizeFixedMeans"
                         )
@@ -622,7 +628,7 @@ NULL
 #' corresponds to one alternative, in input order. Expected sample sizes under
 #' the null, intermediate and alternative effects use the same stopping rule.
 #'
-#' With unknown variance, one-sample means and two-sample mean differences
+#' With unknown variance, one-sample means, two-sample mean differences and mean ratios
 #' with fixed positive allocation support null futility boundaries at all active
 #' interim analyses: \code{thetaH0} on \code{treatmentEffect}, or zero on
 #' \code{effectEstimate}. The continuous sample size is determined separately for
@@ -636,7 +642,10 @@ NULL
 #' planned subject in each group at the first active analysis. If the target is
 #' already attained there, the plan returns a numerically admissible sample size
 #' just inside the open lower limit for Welch plans, or the admissible limit otherwise.
-#' Without delayed information, one-sample, pooled two-sample and Welch t plans
+#' With two analyses and no delayed information, mean ratios also support nonzero
+#' directed limits on both scales. The smallest admissible sample size and all
+#' continuous target-power intervals are reported separately for each alternative.
+#' Without delayed information, one-sample means and two-sample mean differences
 #' with two to ten analyses also support
 #' signed directed futility effects. For exclusively nonpositive limits with an active negative
 #' limit, an infinite upper endpoint denotes attainment for all larger sample sizes. The plan returns the smallest admissible sample size and the
@@ -876,7 +885,7 @@ getPowerMeans <- function(
     }
     sizes <- .getNumberOfSubjectsTwoSample(n, plan$allocationRatioPlanned)
     controlWeight <- 1
-    if (inherits(plan, "TrialDesignPlanMeans") && plan$.isPowerObject() && plan$meanRatio) {
+    if (inherits(plan, "TrialDesignPlanMeans") && plan$meanRatio) {
         controlWeight <- plan$thetaH0
     }
     return(.getWelchDegreesOfFreedom(sizes$n1, sizes$n2, plan$stDev, controlWeight))
@@ -897,7 +906,7 @@ getPowerMeans <- function(
     }
     n <- plan$.design$informationRates[stages] %*% t(plan$maxNumberOfSubjects)
     useWelch <- plan$.isPowerObject() ||
-        (!plan$meanRatio && isTRUE(plan$.design$futilityBoundsScale %in% C_PLAN_DEPENDENT_FUTILITY_SCALES))
+        isTRUE(plan$.design$futilityBoundsScale %in% C_PLAN_DEPENDENT_FUTILITY_SCALES)
     if (.usesWelchDegreesOfFreedom(plan) && useWelch) {
         return(.getMeansTDegreesOfFreedom(plan, n))
     }
@@ -954,13 +963,11 @@ getPowerMeans <- function(
     return((sign(theta) * .getOneMinusQNorm(alpha) - .getQNorm(probability)) / sqrt(n))
 }
 
-.assertMeansTFutilityModel <- function(plan, functionName) {
+.assertMeansTFutilityModel <- function(plan) {
     if (plan$groups == 2L) {
-        if (plan$meanRatio && !plan$.isPowerObject()) {
-            stopConflictingArguments("Plan-dependent futility for the two-sample t-test requires a mean difference.",
-                functionName = functionName, parameter = "meanRatio", value = plan$meanRatio,
-                relatedParameter = "futilityBoundsScale", relatedValue = plan$.design$futilityBoundsScale,
-                constraint = "mean difference", diagnosticId = "futility.means_t_difference_required")
+        if (plan$meanRatio && plan$.design$futilityBoundsScale == "treatmentEffect") {
+            active <- is.na(plan$.design$futilityStops) | plan$.design$futilityStops
+            .assertIsInOpenInterval(plan$.design$futilityBounds[active], "futilityBounds", lower = 0, upper = Inf)
         }
         .assertIsInOpenInterval(plan$allocationRatioPlanned, "allocationRatioPlanned",
             lower = 0, upper = Inf)
@@ -977,12 +984,8 @@ getPowerMeans <- function(
 }
 
 .assertMeansTPowerFutilitySupported <- function(plan) {
-    .assertMeansTFutilityModel(plan, "getPowerMeans")
+    .assertMeansTFutilityModel(plan)
     design <- plan$.design
-    if (plan$groups == 2L && plan$meanRatio && design$futilityBoundsScale == "treatmentEffect") {
-        active <- is.na(design$futilityStops) | design$futilityStops
-        .assertIsInOpenInterval(design$futilityBounds[active], "futilityBounds", lower = 0, upper = Inf)
-    }
     limiting <- .getLimitingMeansTAnalysis(plan)
     stage <- limiting$stage
     n <- plan$maxNumberOfSubjects * limiting$rate

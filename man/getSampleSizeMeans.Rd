@@ -111,7 +111,7 @@ positive allocation ratio. Each column of \code{futilityBoundsZValueScale}
 corresponds to one alternative, in input order. Expected sample sizes under
 the null, intermediate and alternative effects use the same stopping rule.
 
-With unknown variance, one-sample means and two-sample mean differences
+With unknown variance, one-sample means, two-sample mean differences and mean ratios
 with fixed positive allocation support null futility boundaries at all active
 interim analyses: \code{thetaH0} on \code{treatmentEffect}, or zero on
 \code{effectEstimate}. The continuous sample size is determined separately for
@@ -125,7 +125,10 @@ deviations use Welch degrees of freedom and require strictly more than one
 planned subject in each group at the first active analysis. If the target is
 already attained there, the plan returns a numerically admissible sample size
 just inside the open lower limit for Welch plans, or the admissible limit otherwise.
-Without delayed information, one-sample, pooled two-sample and Welch t plans
+With two analyses and no delayed information, mean ratios also support nonzero
+directed limits on both scales. The smallest admissible sample size and all
+continuous target-power intervals are reported separately for each alternative.
+Without delayed information, one-sample means and two-sample mean differences
 with two to ten analyses also support
 signed directed futility effects. For exclusively nonpositive limits with an active negative
 limit, an infinite upper endpoint denotes attainment for all larger sample sizes. The plan returns the smallest admissible sample size and the
