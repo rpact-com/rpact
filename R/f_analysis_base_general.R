@@ -27,7 +27,8 @@ NULL
         thetaH0 = C_THETA_H0_GENERAL_DEFAULT,
         directionUpper = NA,
         stage = NA_integer_,
-        userFunctionCallEnabled = FALSE) {
+        userFunctionCallEnabled = FALSE,
+        tailUpper = NULL) {
     .assertIsDatasetGeneral(dataInput)
     stage <- .getStageFromOptionalArguments(..., dataInput = dataInput, design = design, stage = stage)
     directionUpper <- .assertIsValidDirectionUpper(directionUpper, design,
@@ -35,16 +36,17 @@ NULL
         default = C_DIRECTION_UPPER_DEFAULT
     )
     thetaH0 <- .getDefaultThetaH0(dataInput, thetaH0)
+    # Confidence interval inversion requests a tail independently of the design direction.
+    if (is.null(tailUpper)) {
+        tailUpper <- !isFALSE(directionUpper)
+    }
 
     estimates <- dataInput$getEstimatesUpTo(stage)
     standardErrors <- dataInput$getStandardErrorsUpTo(stage)
     degreesOfFreedom <- dataInput$getDegreesOfFreedomUpTo(stage)
 
     testStatistics <- (estimates - thetaH0) / standardErrors
-    pValues <- 1 - stats::pt(testStatistics, df = degreesOfFreedom)
-    if (isFALSE(directionUpper)) {
-        pValues <- 1 - pValues
-    }
+    pValues <- stats::pt(testStatistics, df = degreesOfFreedom, lower.tail = !tailUpper)
 
     informations <- 1 / standardErrors^2
     overallInformations <- cumsum(informations)
@@ -53,10 +55,9 @@ NULL
     overallDegreesOfFreedom <- overallInformations^2 /
         cumsum(informations^2 / degreesOfFreedom)
     overallTestStatistics <- (overallEstimates - thetaH0) / overallStandardErrors
-    overallPValues <- 1 - stats::pt(overallTestStatistics, df = overallDegreesOfFreedom)
-    if (isFALSE(directionUpper)) {
-        overallPValues <- 1 - overallPValues
-    }
+    overallPValues <- stats::pt(overallTestStatistics,
+        df = overallDegreesOfFreedom, lower.tail = !tailUpper
+    )
 
     weightsInverseNormal <- .getWeightsInverseNormal(design)
     weightsFisher <- .getWeightsFisher(design)
@@ -95,14 +96,14 @@ NULL
         dataInput,
         stage,
         theta,
-        directionUpper,
+        tailUpper,
         parameterName = NULL) {
     stageResults <- .getStageResultsGeneral(
         design = design,
         dataInput = dataInput,
         stage = stage,
         thetaH0 = theta,
-        directionUpper = directionUpper
+        tailUpper = tailUpper
     )
     if (is.null(parameterName)) {
         parameterName <- ifelse(.isTrialDesignGroupSequential(design),
@@ -121,7 +122,7 @@ NULL
         design,
         dataInput,
         stage,
-        directionUpper,
+        tailUpper,
         target,
         tolerance,
         parameterName = NULL) {
@@ -131,7 +132,7 @@ NULL
             dataInput = dataInput,
             stage = stage,
             theta = theta,
-            directionUpper = directionUpper,
+            tailUpper = tailUpper,
             parameterName = parameterName
         ) - target
     }
@@ -207,7 +208,7 @@ NULL
                 design = design,
                 dataInput = dataInput,
                 stage = k - 1,
-                directionUpper = correctionDirectionUpper,
+                tailUpper = correctionDirectionUpper,
                 target = bounds[k - 1],
                 tolerance = tolerance,
                 parameterName = parameterName
@@ -288,19 +289,29 @@ NULL
         results$.setParameterType("finalStage", C_PARAM_GENERATED)
 
         finalStage <- finalPValue$finalStage
+        if (.isTrialDesignGroupSequential(design)) {
+            final <- .getFinalConfidenceIntervalGeneralGroupSequential(
+                design, stageResults, finalStage, tolerance
+            )
+        } else {
+            final <- list(
+                finalConfidenceInterval = repeatedConfidenceIntervals[, finalStage],
+                medianUnbiased = mean(repeatedConfidenceIntervals[, finalStage])
+            )
+        }
         results$finalConfidenceIntervalLowerBounds <- .getVectorWithFinalValueAtFinalStage(
             kMax = design$kMax,
-            finalValue = repeatedConfidenceIntervals[1, finalStage],
+            finalValue = final$finalConfidenceInterval[1],
             finalStage = finalStage
         )
         results$finalConfidenceIntervalUpperBounds <- .getVectorWithFinalValueAtFinalStage(
             kMax = design$kMax,
-            finalValue = repeatedConfidenceIntervals[2, finalStage],
+            finalValue = final$finalConfidenceInterval[2],
             finalStage = finalStage
         )
         results$medianUnbiasedEstimates <- .getVectorWithFinalValueAtFinalStage(
             kMax = design$kMax,
-            finalValue = mean(repeatedConfidenceIntervals[, finalStage]),
+            finalValue = final$medianUnbiased,
             finalStage = finalStage
         )
         for (parameterName in c(
@@ -321,13 +332,80 @@ NULL
     return(results)
 }
 
+.getFinalConfidenceIntervalGeneralGroupSequential <- function(
+        design,
+        stageResults,
+        finalStage,
+        tolerance) {
+    if (is.na(finalStage)) {
+        return(list(
+            finalStage = finalStage,
+            medianUnbiased = NA_real_,
+            finalConfidenceInterval = rep(NA_real_, 2)
+        ))
+    }
+
+    standardError <- stageResults$overallStandardErrors[finalStage]
+    if (finalStage == 1 || (.isNoEarlyEfficacy(design) && !design$bindingFutility)) {
+        medianUnbiased <- stageResults$overallEstimates[finalStage]
+        criticalValue <- stats::qt(design$alpha / design$sided,
+            df = stageResults$overallDegreesOfFreedom[finalStage], lower.tail = FALSE
+        )
+        finalConfidenceInterval <- medianUnbiased + c(-1, 1) * criticalValue * standardError
+    } else {
+        directionSign <- ifelse(isFALSE(stageResults$directionUpper), -1, 1)
+        effects <- vapply(
+            c("finalConfidenceIntervalGeneralLower", "medianUnbiasedGeneral", "finalConfidenceIntervalGeneralUpper"),
+            function(case) {
+                return(.getDecisionMatrixRoot(
+                    design = design,
+                    stage = finalStage,
+                    stageResults = stageResults,
+                    tolerance = tolerance,
+                    firstParameterName = "overallPValues",
+                    case = case
+                ))
+            },
+            numeric(1),
+            USE.NAMES = FALSE
+        )
+        effects <- stageResults$thetaH0 + directionSign * effects * standardError
+        medianUnbiased <- effects[2]
+        finalConfidenceInterval <- effects[c(1, 3)]
+        if (directionSign < 0) {
+            finalConfidenceInterval <- rev(finalConfidenceInterval)
+        }
+    }
+
+    return(list(
+        finalStage = finalStage,
+        medianUnbiased = medianUnbiased,
+        finalConfidenceInterval = finalConfidenceInterval
+    ))
+}
+
 .getFinalConfidenceIntervalGeneral <- function(
         ...,
         design,
         dataInput,
         directionUpper = NA,
+        thetaH0 = C_THETA_H0_GENERAL_DEFAULT,
         tolerance = C_ANALYSIS_TOLERANCE_DEFAULT) {
     stage <- .getStageFromOptionalArguments(..., dataInput = dataInput, design = design)
+    if (.isTrialDesignGroupSequential(design) && design$kMax > 1) {
+        stageResults <- .getStageResultsGeneral(
+            design = design,
+            dataInput = dataInput,
+            stage = stage,
+            thetaH0 = thetaH0,
+            directionUpper = directionUpper
+        )
+        finalStage <- getFinalPValue(stageResults, showWarnings = FALSE)$finalStage
+        return(.getFinalConfidenceIntervalGeneralGroupSequential(
+            design, stageResults, finalStage, tolerance
+        ))
+    }
+
     intervals <- .getRepeatedConfidenceIntervalsGeneral(
         design = design,
         dataInput = dataInput,

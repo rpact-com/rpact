@@ -1677,6 +1677,7 @@ getFinalConfidenceInterval <- function(
             design = design,
             dataInput = dataInput,
             directionUpper = directionUpper,
+            thetaH0 = thetaH0,
             tolerance = tolerance,
             stage = stage,
             ...
@@ -2458,12 +2459,24 @@ getConditionalRejectionProbabilities <- function(stageResults, ...) {
             "medianUnbiasedGeneral"
         )) {
     case <- match.arg(case)
+    isGeneralGroupSequential <- .isTrialDesignGroupSequential(design) && stageResults$isDatasetGeneral()
     firstValue <- stageResults[[firstParameterName]][stage]
     if (.isTrialDesignGroupSequential(design)) {
         firstValue <- .getOneMinusQNorm(firstValue)
     }
 
-    if (firstValue >= 8) {
+    lower <- -8
+    upper <- 8
+    if (isGeneralGroupSequential) {
+        if (is.infinite(stageResults$overallDegreesOfFreedom[stage])) {
+            firstValue <- stageResults$overallTestStatistics[stage]
+            if (isFALSE(stageResults$directionUpper)) {
+                firstValue <- -firstValue
+            }
+        }
+        lower <- min(lower, firstValue - 8)
+        upper <- max(upper, firstValue + 8)
+    } else if (firstValue >= 8) {
         return(NA_real_)
     }
 
@@ -2475,11 +2488,18 @@ getConditionalRejectionProbabilities <- function(stageResults, ...) {
                 row1part1 <- rep(C_FUTILITY_BOUNDS_DEFAULT, stage - 1)
             }
             row1part2 <- C_FUTILITY_BOUNDS_DEFAULT
+            if (isGeneralGroupSequential) {
+                row1part1[row1part1 == C_FUTILITY_BOUNDS_DEFAULT] <- -Inf
+                row1part2 <- -Inf
+            }
             row2part1 <- .getCriticalValues(design, 1:(stage - 1))
             row2part2 <- firstValue
 
             if (.isTrialDesignGroupSequential(design)) {
-                if (stageResults$isDatasetSurvival()) {
+                if (isGeneralGroupSequential) {
+                    # theta is in units of the standard error at the stopping stage.
+                    row1part3 <- theta * sqrt(design$informationRates[1:stage] / design$informationRates[stage])
+                } else if (stageResults$isDatasetSurvival()) {
                     row1part3 <- theta * sqrt(design$informationRates[1:stage] /
                         design$informationRates[stage]) *
                         sqrt(stageResults$overallEvents[stage])
@@ -2547,8 +2567,8 @@ getConditionalRejectionProbabilities <- function(stageResults, ...) {
                 )
             }
         },
-        lower = -8,
-        upper = 8,
+        lower = lower,
+        upper = upper,
         tolerance = tolerance,
         callingFunctionInformation = ".getDecisionMatrixRoot"
     )
