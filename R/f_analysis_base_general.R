@@ -27,26 +27,23 @@ NULL
         thetaH0 = C_THETA_H0_GENERAL_DEFAULT,
         directionUpper = NA,
         stage = NA_integer_,
-        userFunctionCallEnabled = FALSE,
-        tailUpper = NULL) {
+        userFunctionCallEnabled = FALSE) {
     .assertIsDatasetGeneral(dataInput)
     stage <- .getStageFromOptionalArguments(..., dataInput = dataInput, design = design, stage = stage)
-    directionUpper <- .assertIsValidDirectionUpper(directionUpper, design,
-        objectType = "analysis", userFunctionCallEnabled = userFunctionCallEnabled,
-        default = C_DIRECTION_UPPER_DEFAULT
-    )
-    thetaH0 <- .getDefaultThetaH0(dataInput, thetaH0)
-    # Confidence interval inversion requests a tail independently of the design direction.
-    if (is.null(tailUpper)) {
-        tailUpper <- !isFALSE(directionUpper)
+    if (isTRUE(userFunctionCallEnabled)) {
+        directionUpper <- .assertIsValidDirectionUpper(directionUpper, design,
+            objectType = "analysis", userFunctionCallEnabled = TRUE,
+            default = C_DIRECTION_UPPER_DEFAULT
+        )
     }
+    thetaH0 <- .getDefaultThetaH0(dataInput, thetaH0)
 
     estimates <- dataInput$getEstimatesUpTo(stage)
     standardErrors <- dataInput$getStandardErrorsUpTo(stage)
     degreesOfFreedom <- dataInput$getDegreesOfFreedomUpTo(stage)
 
     testStatistics <- (estimates - thetaH0) / standardErrors
-    pValues <- stats::pt(testStatistics, df = degreesOfFreedom, lower.tail = !tailUpper)
+    pValues <- stats::pt(testStatistics, df = degreesOfFreedom, lower.tail = isFALSE(directionUpper))
 
     informations <- 1 / standardErrors^2
     overallInformations <- cumsum(informations)
@@ -56,7 +53,7 @@ NULL
         cumsum(informations^2 / degreesOfFreedom)
     overallTestStatistics <- (overallEstimates - thetaH0) / overallStandardErrors
     overallPValues <- stats::pt(overallTestStatistics,
-        df = overallDegreesOfFreedom, lower.tail = !tailUpper
+        df = overallDegreesOfFreedom, lower.tail = isFALSE(directionUpper)
     )
 
     weightsInverseNormal <- .getWeightsInverseNormal(design)
@@ -96,14 +93,14 @@ NULL
         dataInput,
         stage,
         theta,
-        tailUpper,
+        directionUpper,
         parameterName = NULL) {
     stageResults <- .getStageResultsGeneral(
         design = design,
         dataInput = dataInput,
         stage = stage,
         thetaH0 = theta,
-        tailUpper = tailUpper
+        directionUpper = directionUpper
     )
     if (is.null(parameterName)) {
         parameterName <- ifelse(.isTrialDesignGroupSequential(design),
@@ -122,7 +119,7 @@ NULL
         design,
         dataInput,
         stage,
-        tailUpper,
+        directionUpper,
         target,
         tolerance,
         parameterName = NULL) {
@@ -132,7 +129,7 @@ NULL
             dataInput = dataInput,
             stage = stage,
             theta = theta,
-            tailUpper = tailUpper,
+            directionUpper = directionUpper,
             parameterName = parameterName
         ) - target
     }
@@ -208,7 +205,7 @@ NULL
                 design = design,
                 dataInput = dataInput,
                 stage = k - 1,
-                tailUpper = correctionDirectionUpper,
+                directionUpper = correctionDirectionUpper,
                 target = bounds[k - 1],
                 tolerance = tolerance,
                 parameterName = parameterName
