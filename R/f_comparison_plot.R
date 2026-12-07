@@ -1453,6 +1453,12 @@ getComparisonPlotParameters <- function(
         }
     }
 
+    # The render diagnostic counts missing values once for both point layers.
+    # Retain the data so line gaps and values censored by scales can be detected.
+    for (layer in p$layers) {
+        layer$geom_params$na.rm <- TRUE
+    }
+
     p <- plotSettings$setAxesAppearance(p)
     colourValues <- if (groupEnabled) {
         data[[group]]
