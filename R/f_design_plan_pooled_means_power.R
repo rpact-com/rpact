@@ -59,10 +59,12 @@
 # Given a positive normal numerator, rejection at a positive t threshold is
 # a lower chi-square tail. Use this representation outside the reliable range
 # of the noncentral-t routine and for t thresholds too large to represent.
-.getPooledMeansPositiveTailIntegrand <- function(p, stage, ncp, logT, logPositive) {
-    numerator <- ncp + stats::qnorm(log(p) + logPositive, lower.tail = FALSE, log.p = TRUE)
-    result <- numeric(length(p))
-    for (i in seq_along(p)) {
+.getPooledMeansPositiveTailIntegrand <- function(x, stage, ncp, logT, logPositive) {
+    # Normal quantiles remove endpoint singularities of the uniform-probability integral.
+    logP <- stats::pnorm(x, lower.tail = FALSE, log.p = TRUE)
+    numerator <- ncp + stats::qnorm(logP + logPositive, lower.tail = FALSE, log.p = TRUE)
+    result <- numeric(length(x))
+    for (i in seq_along(x)) {
         logX <- log(stage$df) + 2 * (log(max(0, numerator[i])) - logT - log(stage$scale))
         small <- logX < -700
         tails <- numeric(length(logX))
@@ -70,7 +72,7 @@
         tails[!small] <- stats::pchisq(exp(pmin(710, logX[!small])), stage$df)
         result[i] <- sum(stage$weights * tails)
     }
-    return(result)
+    return(result * stats::dnorm(x))
 }
 
 .getPooledMeansScoreProbability <- function(z, stage, effect, upper = FALSE) {
@@ -86,6 +88,13 @@
     logTail <- stats::pnorm(-abs(z), log.p = TRUE)
     t <- stats::qt(logTail, stage$df, lower.tail = FALSE, log.p = TRUE)
     wantTail <- upper == (z > 0)
+    if (ncp < 0 && is.finite(t)) {
+        # The central t upper tail bounds every negative-noncentrality upper tail.
+        bound <- sum(stage$weights * stats::pt(t * stage$scale, stage$df, lower.tail = FALSE))
+        if (bound < 1e-13) {
+            return(as.numeric(!wantTail))
+        }
+    }
     if (abs(ncp) < 20 && is.finite(t) && t < 1e100) {
         if (ncp == 0) {
             probabilities <- stats::pt(t * stage$scale, stage$df, lower.tail = !wantTail)
@@ -108,7 +117,7 @@
         logT <- log(stage$df) / 2 - (logTail + log(2 * a) + lbeta(a, 0.5)) / stage$df
     }
     logPositive <- stats::pnorm(ncp, log.p = TRUE)
-    tail <- exp(logPositive) * stats::integrate(.getPooledMeansPositiveTailIntegrand, 0, 1,
+    tail <- exp(logPositive) * stats::integrate(.getPooledMeansPositiveTailIntegrand, -9, 9,
         stage = stage, ncp = ncp, logT = logT, logPositive = logPositive,
         abs.tol = 1e-10, rel.tol = 1e-8)$value
     if (wantTail) {
@@ -162,6 +171,68 @@
     return(c(reject, final, futilityProbability))
 }
 
+# Use a normal-quantile coordinate for the truncated probability integral.
+# This resolves rare stops close to either end of the continuation interval.
+.getPooledMeansScoreRule <- function(stage, effect, lower, upper, rule) {
+    left <- .getPooledMeansScoreProbability(lower, stage, effect)
+    right <- 1 - .getPooledMeansScoreProbability(upper, stage, effect, upper = TRUE)
+    left <- max(left, 1e-14)
+    right <- min(right, 1 - 1e-14)
+    if (left >= right) {
+        return(list(scores = numeric(0), weights = numeric(0)))
+    }
+    width <- stats::qnorm(right) - stats::qnorm(left)
+    nodes <- stats::qnorm(left) + width * rule$nodes
+    probabilities <- stats::pnorm(nodes)
+    scores <- numeric(length(probabilities))
+    for (i in seq_along(scores)) {
+        scores[i] <- stats::uniroot(.getPooledMeansScoreResidual, c(-8, 8),
+            stage = stage, effect = effect, probability = probabilities[i],
+            tol = 1e-10, extendInt = "upX")$root
+    }
+    return(list(scores = scores, weights = width * rule$weights * stats::dnorm(nodes)))
+}
+
+.getPooledMeansThreeStageProbabilities <- function(effect, stages, rates, critical, futility, rule) {
+    weights <- sqrt(diff(c(0, rates)))
+    first <- stages[[1L]]
+    reject1 <- .getPooledMeansScoreProbability(critical[1L], first, effect, upper = TRUE)
+    futility1 <- .getPooledMeansScoreProbability(futility[1L], first, effect)
+    firstRule <- .getPooledMeansScoreRule(first, effect, futility[1L], critical[1L], rule)
+    if (!length(firstRule$scores)) {
+        return(c(reject1, 0, 0, futility1, 0))
+    }
+    # Work in units of the unnormalised inverse-normal sum.
+    firstSum <- weights[1L] * firstRule$scores
+    lower <- sqrt(rates[2L]) * futility[2L]
+    upper <- sqrt(rates[2L]) * critical[2L]
+    second <- stages[[2L]]
+    upperTail <- vapply((upper - firstSum) / weights[2L], .getPooledMeansScoreProbability,
+        numeric(1L), stage = second, effect = effect, upper = TRUE)
+    lowerTail <- vapply((lower - firstSum) / weights[2L], .getPooledMeansScoreProbability,
+        numeric(1L), stage = second, effect = effect)
+    reject2 <- sum(firstRule$weights * upperTail)
+    futility2 <- sum(firstRule$weights * lowerTail)
+    continuation <- sum(firstRule$weights * pmax(0, 1 - lowerTail - upperTail))
+
+    # Given the independent final increment, final rejection requires the
+    # second cumulative sum to be between max(lower, critical3 - increment)
+    # and upper. Above the last cut every continuing path rejects.
+    third <- stages[[3L]]
+    lowScore <- (critical[3L] - upper) / weights[3L]
+    highScore <- (critical[3L] - lower) / weights[3L]
+    reject3 <- continuation * .getPooledMeansScoreProbability(highScore, third, effect, upper = TRUE)
+    thirdRule <- .getPooledMeansScoreRule(third, effect, lowScore, highScore, rule)
+    for (i in seq_along(thirdRule$scores)) {
+        threshold <- (critical[3L] - weights[3L] * thirdRule$scores[i] - firstSum) / weights[2L]
+        tail <- vapply(threshold, .getPooledMeansScoreProbability, numeric(1L),
+            stage = second, effect = effect, upper = TRUE)
+        mass <- sum(firstRule$weights * pmax(0, tail - upperTail))
+        reject3 <- reject3 + thirdRule$weights[i] * mass
+    }
+    return(c(reject1, reject2, reject3, futility1, futility2))
+}
+
 .getPooledMeansPower <- function(plan) {
     design <- plan$.design
     rates <- design$informationRates
@@ -179,15 +250,19 @@
         effect <- -effect
     }
     critical <- .getCriticalValues(design)
-    futility <- .getFutilityBounds(design)[1L]
-    if (is.na(futility)) {
-        futility <- -Inf
-    }
+    futility <- .getFutilityBounds(design)
+    futility[is.na(futility)] <- -Inf
     previous <- NULL
     for (order in c(8L, 16L, 32L, 64L, 128L)) {
         stages <- lapply(sizes, .getPooledMeansStageDistribution, plan = plan, order = order)
-        probabilities <- vapply(effect, .getPooledMeansRejectionProbabilities, numeric(3L),
-            stages = stages, rates = rates, critical = critical, futility = futility)
+        if (length(rates) == 3L) {
+            rule <- .getPooledMeansBetaRule(1, 1, order)
+            probabilities <- vapply(effect, .getPooledMeansThreeStageProbabilities, numeric(5L),
+                stages = stages, rates = rates, critical = critical, futility = futility, rule = rule)
+        } else {
+            probabilities <- vapply(effect, .getPooledMeansRejectionProbabilities, numeric(3L),
+                stages = stages, rates = rates, critical = critical, futility = futility)
+        }
         if (!is.null(previous) && max(abs(probabilities - previous)) < 1e-8) {
             break
         }
@@ -200,10 +275,12 @@
     }
     reject <- probabilities[seq_along(rates), , drop = FALSE]
     interim <- seq_len(length(rates) - 1L)
-    futilityPerStage <- probabilities[2L + interim, , drop = FALSE]
+    futilityPerStage <- probabilities[length(rates) + interim, , drop = FALSE]
     rownames(reject) <- paste("stage =", seq_along(rates))
     rownames(futilityPerStage) <- rownames(reject)[interim]
-    early <- colSums(reject[interim, , drop = FALSE]) + colSums(futilityPerStage)
+    stops <- reject[interim, , drop = FALSE] + futilityPerStage
+    early <- colSums(stops)
+    savedFraction <- colSums((1 - rates[interim]) * stops)
     overallFutility <- if (length(interim) == 0L) {
         rep(NA_real_, length(effect))
     } else {
@@ -211,5 +288,5 @@
     }
     return(list(overallReject = colSums(reject), rejectPerStage = reject,
         overallFutility = overallFutility, futilityPerStage = futilityPerStage, overallEarlyStop = early,
-        averageSampleNumber = plan$maxNumberOfSubjects * (1 - early * (1 - rates[1L]))))
+        averageSampleNumber = plan$maxNumberOfSubjects * (1 - savedFraction)))
 }
