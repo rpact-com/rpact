@@ -272,7 +272,7 @@ getSimulationMultiArmSurvival <- function(
             )
         }
 
-        message(
+        .rpactMessage(
             "Note: 'simulationType' = \"testStatisticBased\" simulates normally ",
             "distributed log-rank test statistics instead of patient-wise survival data. ",
             "To simulate patient-wise survival data, specify ",
@@ -590,7 +590,7 @@ getSimulationMultiArmSurvival <- function(
         maxNumberOfRawDatasetsPerStage)
 
     if (isFALSE(cppEnabled)) {
-        message(
+        .rpactMessage(
             "Note: 'simulationType' = \"patientWiseBasic\" simulates patient-wise ",
             "survival data using R code instead of C++ code. ",
             "This approach is less efficient and should only be used for testing purposes. ",

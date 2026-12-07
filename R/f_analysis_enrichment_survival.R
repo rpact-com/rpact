@@ -543,7 +543,7 @@ NULL
     results$repeatedPValues <- .getRepeatedPValuesEnrichment(stageResults = stageResults, tolerance = tolerance)
     results$.setParameterType("repeatedPValues", C_PARAM_GENERATED)
 
-    message("Test statistics from full (and sub-populations) need to be stratified log-rank tests")
+    .rpactMessage("Test statistics from full (and sub-populations) need to be stratified log-rank tests")
 
     return(results)
 }

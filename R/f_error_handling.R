@@ -119,7 +119,7 @@ NULL
                 do.call(factory, factoryArguments, quote = TRUE)
             },
             error = function(e) {
-                message("Error in condition factory: ", e$message)
+                .rpactMessage("Error in condition factory: ", e$message)
                 return(NULL)
             }
         )

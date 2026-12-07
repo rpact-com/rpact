@@ -776,7 +776,7 @@ getSampleSizeMeans <- function(
 #' The null-centered \code{effectEstimate} uses the Wald
 #' transformation for either variance assumption. All alternatives share the
 #' boundaries at the specified sample size. The design can be reused.
-#' With explicit \code{"pooled"} and unequal planned standard deviations, one-sided fixed and two- or three-stage
+#' With explicit \code{"pooled"} and unequal planned standard deviations, one-sided fixed and two- to ten-stage
 #' inverse normal plans integrate the distribution of the pooled t statistic at fixed cohort sizes.
 #' Treatment-effect bounds use the expected pooled variance. Effect-estimate bounds use the group-specific
 #' contrast variance. Under the null, the rejection probability can differ from the nominal alpha.
@@ -913,12 +913,12 @@ getPowerMeans <- function(
     }
     if (varianceMethod == "pooled" && length(unique(plan$stDev)) > 1L && !inherits(plan, "SimulationResultsMeans")) {
         supportedPower <- plan$.isPowerObject() && plan$.design$sided == 1L &&
-            (.isTrialDesignFixed(plan$.design) || (.isTrialDesignInverseNormal(plan$.design) && plan$.design$kMax %in% 2:3))
+            (.isTrialDesignFixed(plan$.design) || (.isTrialDesignInverseNormal(plan$.design) && plan$.design$kMax %in% 2:10))
         if (!supportedPower) {
-            stopConflictingArguments("Pooled t planning requires equal planned standard deviations except for one-sided power in fixed designs or inverse normal designs with two or three stages.",
+            stopConflictingArguments("Pooled t planning requires equal planned standard deviations except for one-sided power in fixed designs or inverse normal designs with two to ten stages.",
                 functionName = functionName, parameter = "varianceMethod", value = varianceMethod,
                 relatedParameter = "stDev", relatedValue = plan$stDev,
-                constraint = "equal planned SDs or one-sided power in fixed designs or inverse normal designs with two or three stages",
+                constraint = "equal planned SDs or one-sided power in fixed designs or inverse normal designs with two to ten stages",
                 context = list(design = .getClassName(plan$.design), kMax = plan$.design$kMax, sided = plan$.design$sided),
                 diagnosticId = "planning.means_pooled_equal_variance")
         }

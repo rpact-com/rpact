@@ -1463,7 +1463,7 @@ getRepeatedPValues <- function(stageResults, ..., tolerance = 1e-06) {
             pFinal <- stageResults$pValues[1]
         } else {
             if (design$kMax > 2) {
-                message(
+                .rpactMessage(
                     "Final p-value cannot be calculated for kMax = ", design$kMax, " ",
                     "because the function for Fisher's design is implemented only for kMax <= 2"
                 )
@@ -1836,7 +1836,7 @@ getFinalConfidenceInterval <- function(
                 typeBetaSpending <- "none"
             }
         } else if ((design$typeOfDesign == C_TYPE_OF_DESIGN_PT) || (design$typeBetaSpending != "none")) {
-            message("Calculation of repeated p-values might take a while for binding case, please wait...")
+            .rpactMessage("Calculation of repeated p-values might take a while for binding case, please wait...")
         }
 
         for (k in 1:stageResults$stage) {
@@ -1952,7 +1952,7 @@ getFinalConfidenceInterval <- function(
                 typeBetaSpending <- "none"
             }
         } else if ((design$typeOfDesign == C_TYPE_OF_DESIGN_PT) || (design$typeBetaSpending != "none")) {
-            message("Calculation of repeated p-values might take a while for binding case, please wait...")
+            .rpactMessage("Calculation of repeated p-values might take a while for binding case, please wait...")
         }
 
         for (k in 1:stageResults$stage) {

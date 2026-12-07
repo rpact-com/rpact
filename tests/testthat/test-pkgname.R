@@ -32,8 +32,8 @@ test_that("rpact unit test information", {
             R     R    P          A      A   CCCCCCC       TT  
             ")
     cat("\n\n")
-    message("NOTE: The full set of unit tests for rpact is now stored in a private repository.")
-    message("Only members of the 'RPACT User Group' have access to the tests.")
-    message("For more information, please visit: www.rpact.org/iq")
+    rpact:::.rpactMessage("NOTE: The full set of unit tests for rpact is now stored in a private repository.")
+    rpact:::.rpactMessage("Only members of the 'RPACT User Group' have access to the tests.")
+    rpact:::.rpactMessage("For more information, please visit: www.rpact.org/iq")
     expect_true(TRUE)
 })

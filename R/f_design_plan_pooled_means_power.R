@@ -233,10 +233,159 @@
     return(c(reject1, reject2, reject3, futility1, futility2))
 }
 
+# Many transitions use the same increment CDF. Approximate it on panels in
+# score space; check the interpolant at interlaced nodes against the t mixture.
+.getPooledMeansKernelValues <- function(z, kernel) {
+    if (is.null(kernel$coefficients)) {
+        return(vapply(z, .getPooledMeansScoreProbability, numeric(1L),
+            stage = kernel$stage, effect = kernel$effect))
+    }
+    value <- as.numeric(z >= kernel$upper)
+    inside <- which(z > kernel$lower & z < kernel$upper)
+    if (length(inside) > 0L) {
+        position <- (z[inside] - kernel$lower) / kernel$width
+        panel <- pmin(ncol(kernel$coefficients), 1L + floor(position))
+        x <- 2 * (position - panel + 1) - 1
+        # Clenshaw recurrence for the panel's Chebyshev series.
+        nextTerm <- numeric(length(x))
+        following <- nextTerm
+        for (j in nrow(kernel$coefficients):2L) {
+            term <- kernel$coefficients[j, panel] + 2 * x * nextTerm - following
+            following <- nextTerm
+            nextTerm <- term
+        }
+        value[inside] <- pmax(0, pmin(1, kernel$coefficients[1L, panel] + x * nextTerm - following))
+    }
+    return(value)
+}
+
+.getPooledMeansKernel <- function(stage, effect) {
+    limits <- vapply(c(1e-13, 1 - 1e-13), function(p) {
+        return(stats::uniroot(.getPooledMeansScoreResidual, c(-8, 8),
+            stage = stage, effect = effect, probability = p, extendInt = "upX", tol = 1e-10)$root)
+    }, numeric(1L))
+    kernel <- list(lower = limits[1L], upper = limits[2L], stage = stage, effect = effect)
+    degree <- 12L
+    indices <- 0:degree
+    nodes <- (1 + cos(pi * indices / degree)) / 2
+    probes <- (1 + cos(pi * (seq_len(degree) - 0.5) / degree)) / 2
+    transform <- cos(pi * outer(indices, indices) / degree) * (2 / degree)
+    ends <- c(1L, degree + 1L)
+    transform[ends, ] <- transform[ends, ] / 2
+    transform[, ends] <- transform[, ends] / 2
+    for (panels in c(1L, 2L, 4L, 8L, 16L, 32L)) {
+        kernel$width <- diff(limits) / panels
+        starts <- seq_len(panels) - 1L
+        scores <- kernel$lower + kernel$width * outer(nodes, starts, "+")
+        observed <- vapply(scores, .getPooledMeansScoreProbability, numeric(1L), stage = stage, effect = effect)
+        kernel$coefficients <- transform %*% matrix(observed, ncol = panels)
+        check <- kernel$lower + kernel$width * as.vector(outer(probes, starts, "+"))
+        expected <- vapply(check, .getPooledMeansScoreProbability, numeric(1L), stage = stage, effect = effect)
+        if (max(abs(.getPooledMeansKernelValues(check, kernel) - expected)) < 1e-11) {
+            return(kernel)
+        }
+    }
+    kernel$coefficients <- NULL
+    return(kernel)
+}
+
+# On a Gauss-Legendre grid, integration by parts gives weights for integration
+# against a CDF from its values alone. Interpolate the integrand at the nodes:
+# integral(g dF) = g(1) * (F(1) - F(0)) - integral((F - F(0)) * g').
+.getPooledMeansContinuationRule <- function(order) {
+    rule <- .getPooledMeansBetaRule(1, 1, order)
+    x <- rule$nodes
+    barycentric <- (-1)^seq_along(x) * sqrt(rule$weights * x * (1 - x))
+    differences <- outer(x, x, "-")
+    diag(differences) <- 1
+    derivative <- outer(1 / barycentric, barycentric) / differences
+    diag(derivative) <- 0
+    diag(derivative) <- -rowSums(derivative)
+    atUpper <- barycentric / (1 - x)
+    return(list(nodes = x, atUpper = atUpper / sum(atUpper),
+        derivative = rule$weights * derivative))
+}
+
+.getPooledMeansSumProbability <- function(limit, sums, masses, increment, kernel, upper = FALSE) {
+    probabilities <- .getPooledMeansKernelValues((limit - sums) / increment, kernel)
+    if (upper) {
+        probabilities <- 1 - probabilities
+    }
+    return(sum(masses * probabilities))
+}
+
+.getPooledMeansMultistageProbabilities <- function(effect, stages, rates, critical, futility, rule) {
+    kMax <- length(stages)
+    increments <- sqrt(diff(c(0, rates)))
+    reject <- numeric(kMax)
+    stopForFutility <- numeric(kMax - 1L)
+    sums <- 0
+    masses <- 1
+    correction <- 0
+
+    for (k in seq_len(kMax)) {
+        kernel <- .getPooledMeansKernel(stages[[k]], effect)
+        increment <- increments[k]
+        upper <- sqrt(rates[k]) * critical[k]
+        reject[k] <- .getPooledMeansSumProbability(upper, sums, masses, increment, kernel, upper = TRUE)
+        if (k == kMax) {
+            break
+        }
+        lower <- sqrt(rates[k]) * futility[k]
+        stopForFutility[k] <- .getPooledMeansSumProbability(lower, sums, masses, increment, kernel)
+        continuing <- sum(masses) - reject[k] - stopForFutility[k]
+        if (continuing <= 1e-13) {
+            break
+        }
+
+        # Replace open integration endpoints by bounds from the increment
+        # quantiles. Each cut omits at most 1e-13 unconditional probability.
+        left <- max(lower, min(sums) + increment * kernel$lower)
+        right <- min(upper, max(sums) + increment * kernel$upper)
+        if (left >= right) {
+            correction <- correction + continuing
+            break
+        }
+        # A narrow new increment can introduce sharp changes in the cumulative
+        # CDF near the previous stopping limits. Integrate on separate panels
+        # instead of differentiating one polynomial across the entire range.
+        panelWidth <- increment * (kernel$upper - kernel$lower) / 3
+        panels <- max(1L, min(32L, ceiling((right - left) / panelWidth)))
+        edges <- seq(left, right, length.out = panels + 1L)
+        nodes <- rep(edges[-length(edges)], each = length(rule$nodes)) +
+            as.vector(rule$nodes %o% diff(edges))
+        edgeCDF <- vapply(edges, .getPooledMeansSumProbability, numeric(1L),
+            sums = sums, masses = masses, increment = increment, kernel = kernel)
+        nodeCDF <- vapply(nodes, .getPooledMeansSumProbability, numeric(1L),
+            sums = sums, masses = masses, increment = increment, kernel = kernel)
+        inside <- matrix(nodeCDF - rep(edgeCDF[-length(edges)], each = length(rule$nodes)), ncol = panels)
+        weights <- as.vector(rule$atUpper %o% diff(edgeCDF) - crossprod(rule$derivative, inside))
+        # Measure the mass correction as part of the convergence check.
+        # Discard negligible weights before the next convolution.
+        weights[weights < 1e-14 / length(weights)] <- 0
+        total <- sum(weights)
+        correction <- correction + abs(total - continuing)
+        active <- weights > 0
+        sums <- nodes[active]
+        masses <- weights[active]
+        if (total == 0) {
+            break
+        }
+        masses <- masses * (continuing / total)
+    }
+    return(c(reject, stopForFutility, correction))
+}
+
 .getPooledMeansPower <- function(plan) {
     design <- plan$.design
     rates <- design$informationRates
-    sizes <- diff(c(0, rates)) * plan$maxNumberOfSubjects
+    planned <- rates * plan$maxNumberOfSubjects
+    # Recover integer analysis sizes affected by floating-point multiplication
+    # before differencing, particularly for cohorts with a single control.
+    rounded <- round(planned)
+    nearInteger <- abs(planned - rounded) <= 4 * .Machine$double.eps * pmax(1, planned)
+    planned[nearInteger] <- rounded[nearInteger]
+    sizes <- diff(c(0, planned))
     counts <- .getNumberOfSubjectsTwoSample(sizes, plan$allocationRatioPlanned)
     if (any(sizes <= 2 | counts$n1 < 1 | counts$n2 < 1)) {
         stopConflictingArguments("Each cohort requires positive residual degrees of freedom and at least one subject per group.",
@@ -255,7 +404,14 @@
     previous <- NULL
     for (order in c(8L, 16L, 32L, 64L, 128L)) {
         stages <- lapply(sizes, .getPooledMeansStageDistribution, plan = plan, order = order)
-        if (length(rates) == 3L) {
+        resolved <- TRUE
+        if (length(rates) > 3L) {
+            rule <- .getPooledMeansContinuationRule(order)
+            probabilities <- vapply(effect, .getPooledMeansMultistageProbabilities, numeric(2L * length(rates)),
+                stages = stages, rates = rates, critical = critical, futility = futility, rule = rule)
+            resolved <- all(probabilities[nrow(probabilities), ] < 1e-8)
+            probabilities <- probabilities[-nrow(probabilities), , drop = FALSE]
+        } else if (length(rates) == 3L) {
             rule <- .getPooledMeansBetaRule(1, 1, order)
             probabilities <- vapply(effect, .getPooledMeansThreeStageProbabilities, numeric(5L),
                 stages = stages, rates = rates, critical = critical, futility = futility, rule = rule)
@@ -263,7 +419,7 @@
             probabilities <- vapply(effect, .getPooledMeansRejectionProbabilities, numeric(3L),
                 stages = stages, rates = rates, critical = critical, futility = futility)
         }
-        if (!is.null(previous) && max(abs(probabilities - previous)) < 1e-8) {
+        if (resolved && !is.null(previous) && max(abs(probabilities - previous)) < 1e-8) {
             break
         }
         if (order == 128L) {

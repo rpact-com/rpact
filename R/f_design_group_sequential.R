@@ -357,7 +357,7 @@ getGroupSequentialProbabilities <- function(decisionMatrix, informationRates) {
         }
         kMax <- length(userAlphaSpending)
         if (kMax > 1 && all(userAlphaSpending[1:(kMax - 1)] == 0)) {
-            message("Changed type of design to ", sQuote(C_TYPE_OF_DESIGN_NO_EARLY_EFFICACY))
+            .rpactMessage("Changed type of design to ", sQuote(C_TYPE_OF_DESIGN_NO_EARLY_EFFICACY))
             typeOfDesign <- C_TYPE_OF_DESIGN_NO_EARLY_EFFICACY
         }
     }

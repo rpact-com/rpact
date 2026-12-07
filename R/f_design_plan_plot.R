@@ -1764,7 +1764,7 @@ plot.TrialDesignPlan <- function(
     }
 
     if (length(plotList) == 0) {
-        message("No plots available for the specified design plan for ", x$.toString())
+        .rpactMessage("No plots available for the specified design plan for ", x$.toString())
     }
 
     if (.isSpecialPlotShowSourceArgument(showSource)) {

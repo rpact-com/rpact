@@ -1398,7 +1398,7 @@ getObjectRCode <- function(
     }
 
     if (output == "test") {
-        message("Evaluate and parse the following code:")
+        .rpactMessage("Evaluate and parse the following code:")
         cat(rCode, "\n")
         x <- eval(parse(text = rCode))
         return(invisible(x))

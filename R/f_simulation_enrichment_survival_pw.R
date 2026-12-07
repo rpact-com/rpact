@@ -720,7 +720,7 @@ getSimulationEnrichmentSurvival <- function(
             )
         }
 
-        message(
+        .rpactMessage(
             "Note: 'simulationType' = \"testStatisticBased\" simulates normally distributed ",
             "log-rank test statistics instead of patient-wise survival data. ",
             "To simulate patient-wise survival data, specify 'simulationType' = \"patientWise\" ",
@@ -760,7 +760,7 @@ getSimulationEnrichmentSurvival <- function(
     if (simulationType %in% c("patientWise", "patientWiseBasic")) {
         basicSimulationEnabled <- identical(simulationType, "patientWiseBasic")
         if (identical(simulationType, "patientWiseBasic")) {
-            message(
+            .rpactMessage(
                 "Note: 'simulationType' = \"patientWiseBasic\" simulates patient-wise ",
                 "survival data using R code instead of C++ code. ",
                 "This approach is less efficient and should only be used for testing purposes. ",

@@ -988,7 +988,7 @@ setOutputFormat <- function(
         }
         if (length(args) > 0) {
             base::options(args)
-            message(
+            .rpactMessage(
                 length(args), " (of ", counter, " defined) output format", ifelse(length(args) == 1, "", "s"),
                 " successfully set via file"
             )
@@ -1028,13 +1028,13 @@ setOutputFormat <- function(
             args <- list()
             args[[key]] <- cmd
             base::options(args)
-            message("Output format successfully ", resetPrefix, 'set: "', key, '" = "', cmd, '"')
+            .rpactMessage("Output format successfully ", resetPrefix, 'set: "', key, '" = "', cmd, '"')
             fields <- .getOutputFormatParameterNames(key)
             if (!is.null(fields) && length(fields) > 0) {
                 if (length(fields) == 1) {
-                    message("This output format affects the following parameter:", fields)
+                    .rpactMessage("This output format affects the following parameter:", fields)
                 } else {
-                    message(
+                    .rpactMessage(
                         "This output format affects ", length(fields),
                         " parameters: ", .arrayToString(fields)
                     )
@@ -1379,7 +1379,7 @@ getOutputFormat <- function(
 
 .resetAllOutputFormats <- function() {
     base::options(C_OUTPUT_FORMAT_DEFAULT_VALUES)
-    message(length(C_OUTPUT_FORMAT_DEFAULT_VALUES), " output formats were successfully reset")
+    .rpactMessage(length(C_OUTPUT_FORMAT_DEFAULT_VALUES), " output formats were successfully reset")
 }
 
 .escapeMarkdownTableCell <- function(value) {

@@ -313,6 +313,20 @@ the validation branch, rather than embedding those choices only in the message.
   inspect metadata through an appropriate configured condition factory when
   testing it.
 
+## Required warning and message handling in R code
+
+- Use the appropriate warning helper in [R/f_warning_handling.R](R/f_warning_handling.R)
+  for warnings issued by rpact. Supply meaningful diagnostic metadata where
+  applicable. The only direct `warning()` call in package R code is the
+  existing `base::warning(condition)` in `.warnWithContext()`.
+- Use `.rpactMessage()` in [R/f_message_handling.R](R/f_message_handling.R)
+  for console notices and `.rpactStartupMessage()` for suppressible package
+  startup notices. The corresponding base calls belong only in this file.
+  Keep the shared console formatter responsible for automatic line wrapping.
+- Review direct calls to `warning()`, `message()`, and `packageStartupMessage()`
+  in executable package R code when changing these paths. User-facing code
+  examples may demonstrate public base R functions.
+
 ## Braces in R conditionals
 
 Always use curly braces for every `if`, `else if`, and `else` branch in rpact

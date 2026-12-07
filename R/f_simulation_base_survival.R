@@ -651,7 +651,7 @@ getSimulationSurvival <- function(
             )
         }
 
-        message(
+        .rpactMessage(
             "Note that the simulation may take a long time because ",
             sprintf("%.0f", numberOfSimStepsTotal),
             " single simulation steps must be calculated"

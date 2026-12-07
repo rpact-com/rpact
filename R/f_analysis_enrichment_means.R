@@ -704,7 +704,7 @@ NULL
     results$.setParameterType("repeatedPValues", C_PARAM_GENERATED)
 
     if (stratifiedAnalysis && !dataInput$isStratified()) {
-        message("Standard deviations from full (and sub-populations) need to be stratified estimates")
+        .rpactMessage("Standard deviations from full (and sub-populations) need to be stratified estimates")
     }
 
     return(results)

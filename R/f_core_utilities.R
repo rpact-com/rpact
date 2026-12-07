@@ -1521,7 +1521,7 @@ getParameterName <- function(obj, parameterCaption) {
         showDebugMessages = FALSE) {
     if (is.logical(x)) {
         if (showDebugMessages) {
-            message(rep("\t", level), x, "")
+            .rpactMessage(rep("\t", level), x, "")
         }
         return(x)
     }
@@ -1560,14 +1560,14 @@ getParameterName <- function(obj, parameterCaption) {
         if (condType == "and") {
             result <- all(results == TRUE)
             if (showDebugMessages) {
-                message(rep("\t", level), result, " (before: and)")
+                .rpactMessage(rep("\t", level), result, " (before: and)")
             }
             return(result)
         }
 
         result <- any(results == TRUE)
         if (showDebugMessages) {
-            message(rep("\t", level), result, " (before: or)")
+            .rpactMessage(rep("\t", level), result, " (before: or)")
         }
         return(result)
     }
@@ -1940,7 +1940,7 @@ getParameterName <- function(obj, parameterCaption) {
                 }
             },
             error = function(e) {
-                message(
+                .rpactMessage(
                     "Failed to reset pipe operator queue attribute ",
                     sQuote(attrName), ": ", e$message
                 )
@@ -2329,7 +2329,7 @@ resetOptions <- function(persist = TRUE) {
 
             if (!dir.exists(pkgConfigDir)) {
                 if (!.isPackageNamespaceLoaded("rappdirs", quietly = TRUE)) {
-                    packageStartupMessage(
+                    .rpactStartupMessage(
                         "Package \"rappdirs\" is needed for saving and loading rpact options. ",
                         "Please install using, e.g., install.packages(\"rappdirs\")"
                     )
@@ -2376,7 +2376,7 @@ resetOptions <- function(persist = TRUE) {
             return(invisible(TRUE))
         },
         error = function(e) {
-            packageStartupMessage("Failed to load and set rpact options: ", e$message)
+            .rpactStartupMessage("Failed to load and set rpact options: ", e$message)
             return(invisible(FALSE))
         }
     )

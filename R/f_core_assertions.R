@@ -1337,7 +1337,7 @@ NULL
                 diagnosticId = "validation.parameter_outside_validated_range"
             )
         } else if (identical(type, "message")) {
-            message(
+            .rpactMessage(
                 "Note that parameter ", sQuote(parameterName), " (", parameterValue, ") ",
                 spendingFunctionName, "is out of validated bounds ",
                 bracketLowerBound, lowerBound, "; ", upperBound, bracketUpperBound, suffix
@@ -2951,7 +2951,7 @@ NULL
     }
 
     if (showUnusedArgumentsMessage && length(unusedArgs) > 0) {
-        message(
+        .rpactMessage(
             "Note that the following arguments can optionally be used in ",
             .pQuote(funArgName), " (", functionName, "): \n",
             .arrayToString(unusedArgs)

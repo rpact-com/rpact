@@ -113,7 +113,7 @@
 
 .onAttach <- function(libname, pkgname) {
     if (grepl("^\\d\\.\\d\\.\\d\\.\\d{4,4}$", .getPackageVersionString())) {
-        packageStartupMessage(paste0(
+        .rpactStartupMessage(paste0(
             "rpact developer version ",
             .getPackageVersionString(), " loaded"
         ))
@@ -121,14 +121,14 @@
     if (!isTRUE(.installationQualificationDone()) &&
             .isStartupMessagingEnabled()) {
         for (msg in .getInstallationQualificationMissingText()) {
-            packageStartupMessage(msg)
+            .rpactStartupMessage(msg)
         }
     }
 }
 
 .onDetach <- function(libpath) {
     if (grepl("^\\d\\.\\d\\.\\d\\.\\d{4,4}$", .getPackageVersionString())) {
-        packageStartupMessage(paste0(
+        .rpactStartupMessage(paste0(
             "rpact developer version ", .getPackageVersionString(),
             " successfully unloaded"
         ))

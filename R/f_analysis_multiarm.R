@@ -539,7 +539,7 @@ getClosedCombinationTestResults <- function(stageResults) {
 
     if (.isTrialDesignConditionalDunnett(design)) {
         if (stage == 1 || stage > 2) {
-            message("Repeated p-values can only be calculated for the second stage")
+            .rpactMessage("Repeated p-values can only be calculated for the second stage")
             return(repeatedPValues)
         }
 
@@ -583,7 +583,7 @@ getClosedCombinationTestResults <- function(stageResults) {
                 typeBetaSpending <- "none"
             }
         } else if (design$typeOfDesign == C_TYPE_OF_DESIGN_PT || design$typeBetaSpending != "none") {
-            message("Calculation of repeated p-values might take a while for binding case, please wait...")
+            .rpactMessage("Calculation of repeated p-values might take a while for binding case, please wait...")
         }
     }
 

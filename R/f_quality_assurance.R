@@ -136,7 +136,7 @@ NULL
             for (testFile in testFiles) {
                 file.copy(file.path(testthatTempSubDirectory, testFile), file.path(testFileTargetDirectory, testFile))
             }
-            message(
+            .rpactMessage(
                 length(testFiles), " extracted from ", sQuote(packageSource),
                 " and copied to ", sQuote(testFileTargetDirectory)
             )
@@ -209,7 +209,7 @@ NULL
             }
 
             startTime <- Sys.time()
-            message("Start to download ", length(testFiles), " unit test files (http). Please wait...")
+            .rpactMessage("Start to download ", length(testFiles), " unit test files (http). Please wait...")
             counter <- 0
             for (testFile in testFiles) {
                 currentFile <- testFile
@@ -230,7 +230,7 @@ NULL
                     diagnosticId = "qa.test_download_failed"
                 )
             } else {
-                message(
+                .rpactMessage(
                     counter, " unit test files downloaded successfully (needed ",
                     .getRuntimeString(startTime, runtimeUnits = "secs"), ")"
                 )
@@ -332,7 +332,7 @@ NULL
             }
 
             startTime <- Sys.time()
-            message("Start to download ", length(testFiles), " unit test files (ftp). Please wait...")
+            .rpactMessage("Start to download ", length(testFiles), " unit test files (ftp). Please wait...")
             counter <- 0
             for (testFile in testFiles) {
                 result <- utils::download.file(
@@ -355,7 +355,7 @@ NULL
                     diagnosticId = "qa.test_download_failed"
                 )
             } else {
-                message(
+                .rpactMessage(
                     counter, " unit test files downloaded successfully (needed ",
                     .getRuntimeString(startTime, runtimeUnits = "secs"), ")"
                 )
@@ -653,7 +653,7 @@ checkInstallationQualificationStatus <- function(showMessage = TRUE) {
         return(invisible(FALSE))
     }
 
-    message(paste0(.getInstallationQualificationMissingText(), collapse = " "))
+    .rpactMessage(paste0(.getInstallationQualificationMissingText(), collapse = " "))
     return(invisible(FALSE))
 }
 
@@ -770,6 +770,6 @@ setupPackageTests <- function(token, secret) {
             file.remove(defaultTestFile)
         }
     }
-    message(counter, " of ", length(testFiles), " test files copied to the rpact package directory")
+    .rpactMessage(counter, " of ", length(testFiles), " test files copied to the rpact package directory")
     return(invisible(length(testFiles) == counter))
 }

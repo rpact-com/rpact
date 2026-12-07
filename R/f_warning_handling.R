@@ -52,7 +52,7 @@ NULL
             customCondition <- tryCatch(
                 do.call(factory, c(diagnosticContext, list(class = warningClass)), quote = TRUE),
                 error = function(e) {
-                    message("Error in warning condition factory: ", conditionMessage(e))
+                    .rpactMessage("Error in warning condition factory: ", conditionMessage(e))
                     NULL
                 }
             )

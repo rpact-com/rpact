@@ -856,7 +856,7 @@ MarkdownReporter <- R6::R6Class(
             self$output <- self$output[self$output != "_remove_this_"]
 
             cat(paste(self$output, collapse = "\n"), file = self$outputFile)
-            message("Test results saved to ", sQuote(self$outputFile))
+            .rpactMessage("Test results saved to ", sQuote(self$outputFile))
 
             if (!file.exists(self$outputFile)) {
                 return(invisible())

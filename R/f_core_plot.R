@@ -208,7 +208,7 @@ NULL
             return(unique(typeNumbers))
         }
 
-        message("Available plot types: ", .arrayToString(tolower(
+        .rpactMessage("Available plot types: ", .arrayToString(tolower(
             getAvailablePlotTypes(x, output = "caption")
         ), encapsulate = TRUE))
         stopIllegalArgument("'type' (", .arrayToString(type), ") could not be identified",
@@ -267,7 +267,7 @@ NULL
         } else if ("cowplot" %in% rownames(installed.packages())) {
             plotCmd <- "cowplot::plot_grid(plotlist = plotList)"
         } else {
-            message(
+            .rpactMessage(
                 "Unable to create grid plot because neither 'ggpubr', 'gridExtra', nor 'cowplot' are installed. ",
                 "Install one of these packages to enable grid plots"
             )

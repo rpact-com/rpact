@@ -509,7 +509,7 @@ getSimulationCounts <- function(
         recruit2 <- seq(0, accrualTime, length.out = n2)
     }
     if (n1 + n2 > 1000 && maxNumberOfIterations > 10) {
-        message(
+        .rpactMessage(
             "The simulation of count data may take a very long time ",
             "because the maximum number of subjects is very large (", n1 + n2, ")"
         )

@@ -1397,7 +1397,7 @@ NULL
             medianUnbiasedGeneral <- stageResults$testStatistics[1]
         } else {
             if (.isTrialDesignInverseNormalOrFixed(design) && design$kMax > 2 && !.isNoEarlyEfficacy(design)) {
-                message(
+                .rpactMessage(
                     "Calculation of final confidence interval performed for kMax = ",
                     design$kMax,
                     " (for kMax > 2, it is theoretically shown that it is valid only ",
@@ -1625,7 +1625,7 @@ NULL
 
     finalStage <- min(stageFisher, design$kMax)
 
-    message(
+    .rpactMessage(
         "Calculation of final confidence interval for Fisher's ",
         "design not yet implemented"
     )

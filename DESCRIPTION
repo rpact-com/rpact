@@ -147,6 +147,7 @@ Collate:
     'class_time_accrual.R'
     'class_time_piecewise_survival.R'
     'f_error_handling.R'
+    'f_message_handling.R'
     'f_piecewise_survival_time_utilities.R'
     'class_time_piecewise_survival_multigroup.R'
     'class_trial_comparison.R'
