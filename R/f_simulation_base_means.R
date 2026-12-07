@@ -63,6 +63,7 @@
 #'
 #' @inheritParams param_design_with_default
 #' @inheritParams param_groups
+#' @inheritParams param_varianceMethod
 #' @param normalApproximation The type of computation of the p-values. Default is \code{TRUE},
 #'        i.e., normally distributed test statistics are generated.
 #'        If \code{FALSE}, the t test is used for calculating the p-values,
@@ -205,7 +206,8 @@ getSimulationMeans <- function(
         maxNumberOfIterations = NA_integer_, # C_MAX_SIMULATION_ITERATIONS_DEFAULT
         seed = NA_real_,
         calcSubjectsFunction = NULL,
-        showStatistics = FALSE) {
+        showStatistics = FALSE,
+        varianceMethod = "auto") {
     if (is.null(design)) {
         design <- .getDefaultDesign(directionUpper = directionUpper, type = "simulation", ...)
         .warnInCaseOfUnknownArguments(
@@ -495,6 +497,7 @@ getSimulationMeans <- function(
         notApplicableIfNA = TRUE
     )
 
+    .setMeansVarianceMethod(simulationResults, varianceMethod, "getSimulationMeans")
     reassessment <- !is.na(conditionalPower) || !is.null(calcSubjectsFunction)
     pathBounds <- resolveFutilityBounds && reassessment && .isTrialDesignInverseNormal(design)
     if (pathBounds && !normalApproximation) {
@@ -556,9 +559,15 @@ getSimulationMeans <- function(
     calcSubjectsFunctionR <- calcSubjectsFunctionList$calcSubjectsFunctionR
     calcSubjectsFunctionCpp <- calcSubjectsFunctionList$calcSubjectsFunctionCpp
 
-    useWelch <- !normalApproximation && .usesWelchDegreesOfFreedom(simulationResults) &&
-        designNumber %in% c(1L, 2L) && (!reassessment || designNumber == 2L) &&
-        (designNumber == 2L || length(unique(allocationRatioPlanned)) == 1L)
+    useWelch <- .usesWelchMeansSimulation(simulationResults)
+    if (identical(varianceMethod, "welch") && !useWelch) {
+        stopConflictingArguments("Welch simulation requires a fixed, group sequential or inverse normal design with supported allocation and reassessment.",
+            functionName = "getSimulationMeans", parameter = "varianceMethod", value = varianceMethod,
+            relatedParameter = "design", relatedValue = .getClassName(design),
+            constraint = "inverse normal design, fixed design or group sequential design with fixed cohorts and constant allocation",
+            context = list(reassessment = reassessment, allocationRatioPlanned = allocationRatioPlanned),
+            diagnosticId = "simulation.means_welch_design")
+    }
     if (useWelch && !resolveFutilityBounds && !reassessment) {
         .assertWelchSimulationGroupSizes(simulationResults, "getSimulationMeans")
     }
@@ -639,6 +648,18 @@ getSimulationMeans <- function(
     simulationResults$.data <- data
 
     return(simulationResults)
+}
+
+.usesWelchMeansSimulation <- function(plan) {
+    if (plan$normalApproximation || !.usesWelchDegreesOfFreedom(plan)) {
+        return(FALSE)
+    }
+    if (.isTrialDesignFixed(plan$.design)) {
+        return(identical(plan$varianceMethod, "welch"))
+    }
+    return(.isTrialDesignInverseNormal(plan$.design) ||
+        (.isTrialDesignGroupSequential(plan$.design) && is.na(plan$conditionalPower) &&
+            !plan$isUserDefinedParameter("calcSubjectsFunction") && length(unique(plan$allocationRatioPlanned)) == 1L))
 }
 
 .assertMeansTSimulationFutilitySupported <- function(plan, functionName, adaptive = FALSE) {

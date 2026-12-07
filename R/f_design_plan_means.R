@@ -20,9 +20,9 @@
 #' @include f_core_utilities.R
 NULL
 
-.getFixedMeansPowerResidual <- function(n2, ratio, stDev, effect, alpha, beta, controlWeight = 1) {
+.getFixedMeansPowerResidual <- function(n2, ratio, stDev, effect, alpha, beta, controlWeight, useWelch) {
     n1 <- ratio * n2
-    if (stDev[1L] == stDev[2L]) {
+    if (!useWelch) {
         df <- max(0.001, n2 * (1 + ratio) - 2)
     } else {
         df <- .getWelchDegreesOfFreedom(n1, n2, stDev, controlWeight)
@@ -46,7 +46,8 @@ NULL
         directionUpper = C_DIRECTION_UPPER_DEFAULT,
         groups = 2,
         allocationRatioPlanned = C_ALLOCATION_RATIO_DEFAULT,
-        useNullRatioContrast = FALSE) {
+        useNullRatioContrast = FALSE,
+        useWelch = length(unique(stDev)) == 2L) {
     nFixed <- rep(NA_real_, length(alternative))
 
     if ((length(stDev) == 1) && (groups == 2)) {
@@ -137,17 +138,18 @@ NULL
                             1
                         }
                         lower <- 0.001
-                        if (stDev[1L] != stDev[2L]) {
+                        if (useWelch) {
                             lower <- max(1, 1 / allocationRatioPlanned) * (1 + 16 * .Machine$double.eps)
                         }
                         up <- max(2, 2 * lower)
                         while (.getFixedMeansPowerResidual(up, allocationRatioPlanned, stDev,
-                                effectAbsolute, alpha / sided, beta, controlWeight) > 0) {
+                                effectAbsolute, alpha / sided, beta, controlWeight, useWelch) > 0) {
                             up <- 2 * up
                         }
                         n2Fixed <- .getOneDimensionalRoot(
                             .getFixedMeansPowerResidual, ratio = allocationRatioPlanned, stDev = stDev,
-                            effect = effectAbsolute, alpha = alpha / sided, beta = beta, controlWeight = controlWeight,
+                            effect = effectAbsolute, alpha = alpha / sided, beta = beta,
+                            controlWeight = controlWeight, useWelch = useWelch,
                             lower = lower, upper = up, tolerance = 1e-04,
                             callingFunctionInformation = ".getSampleSizeFixedMeans"
                         )
@@ -180,7 +182,7 @@ NULL
                         }
                         n2Fixed <- .getOneDimensionalRoot(
                             function(n2) {
-                                if (stDev[1] == stDev[2]) {
+                                if (!useWelch) {
                                     df <- max(0.001, n2 * (1 + allocationRatioPlanned) - 2)
                                 } else {
                                     n1 <- allocationRatioPlanned * n2
@@ -231,7 +233,7 @@ NULL
                     }
                     n2Fixed <- .getOneDimensionalRoot(
                         function(n2) {
-                            if (stDev[1] == stDev[2]) {
+                            if (!useWelch) {
                                 df <- max(0.001, n2 * (1 + allocationRatioPlanned) - 2)
                             } else {
                                 n1 <- allocationRatioPlanned * n2
@@ -415,7 +417,8 @@ NULL
         directionUpper = NA,
         maxNumberOfSubjects = NA_real_,
         groups = 2,
-        allocationRatioPlanned = NA_real_) {
+        allocationRatioPlanned = NA_real_,
+        varianceMethod = "auto") {
     objectType <- match.arg(objectType)
 
     .assertIsTrialDesignInverseNormalOrGroupSequentialOrFixed(design)
@@ -581,6 +584,12 @@ NULL
         designPlan$.setParameterType("allocationRatioPlanned", C_PARAM_NOT_APPLICABLE)
     }
 
+    functionName <- if (objectType == "power") {
+        "getPowerMeans"
+    } else {
+        "getSampleSizeMeans"
+    }
+    .setMeansVarianceMethod(designPlan, varianceMethod, functionName)
     return(designPlan)
 }
 
@@ -593,6 +602,7 @@ NULL
 #'
 #' @inheritParams param_design_with_default
 #' @inheritParams param_groups
+#' @inheritParams param_varianceMethod
 #' @param normalApproximation The type of computation of the p-values. If \code{TRUE}, the variance is
 #'        assumed to be known, default is \code{FALSE}, i.e., the calculations are performed
 #'        with the t distribution.
@@ -669,7 +679,8 @@ getSampleSizeMeans <- function(
         alternative = seq(0.2, 1, 0.2),
         stDev = 1,
         directionUpper = NA,
-        allocationRatioPlanned = NA_real_) {
+        allocationRatioPlanned = NA_real_,
+        varianceMethod = "auto") {
     if (is.null(design)) {
         design <- .getDefaultDesign(directionUpper = directionUpper, type = "sampleSize", ...)
         .warnInCaseOfUnknownArguments(
@@ -693,6 +704,7 @@ getSampleSizeMeans <- function(
     }
     designPlan <- .createDesignPlanMeans(
         objectType = "sampleSize",
+        varianceMethod = varianceMethod,
         design = design,
         normalApproximation = normalApproximation,
         meanRatio = meanRatio,
@@ -722,6 +734,7 @@ getSampleSizeMeans <- function(
 #'
 #' @inheritParams param_design_with_default
 #' @inheritParams param_groups
+#' @inheritParams param_varianceMethod
 #' @param normalApproximation The type of computation of the p-values. If \code{TRUE}, the variance is
 #'        assumed to be known, default is \code{FALSE}, i.e., the calculations are performed
 #'        with the t distribution.
@@ -784,7 +797,8 @@ getPowerMeans <- function(
         stDev = 1,
         directionUpper = NA,
         maxNumberOfSubjects = NA_real_,
-        allocationRatioPlanned = NA_real_) {
+        allocationRatioPlanned = NA_real_,
+        varianceMethod = "auto") {
     .assertIsValidMaxNumberOfSubjects(maxNumberOfSubjects)
 
     if ((length(stDev) == 1) && (groups == 2)) {
@@ -817,6 +831,7 @@ getPowerMeans <- function(
 
     designPlan <- .createDesignPlanMeans(
         objectType = "power",
+        varianceMethod = varianceMethod,
         design = design,
         normalApproximation = normalApproximation,
         meanRatio = meanRatio,
@@ -872,8 +887,39 @@ getPowerMeans <- function(
     return(designPlan)
 }
 
+.setMeansVarianceMethod <- function(plan, varianceMethod, functionName) {
+    .assertIsSingleCharacter(varianceMethod, "varianceMethod")
+    methods <- c("auto", "pooled", "welch")
+    if (!varianceMethod %in% methods) {
+        stopIllegalArgument("Unknown variance method ", sQuote(varianceMethod), ".",
+            functionName = functionName, parameter = "varianceMethod", value = varianceMethod,
+            constraint = "auto, pooled or welch", context = list(allowedValues = methods),
+            diagnosticId = "planning.means_variance_method")
+    }
+    applicable <- plan$groups == 2L && !plan$normalApproximation
+    if (!applicable && varianceMethod != "auto") {
+        stopConflictingArguments("An explicit variance method requires a two-sample t plan.",
+            functionName = functionName, parameter = "varianceMethod", value = varianceMethod,
+            relatedParameter = c("groups", "normalApproximation"),
+            relatedValue = list(groups = plan$groups, normalApproximation = plan$normalApproximation),
+            constraint = "two groups with normalApproximation = FALSE",
+            diagnosticId = "planning.means_variance_method_applicability")
+    }
+    if (varianceMethod == "pooled" && length(unique(plan$stDev)) > 1L) {
+        stopConflictingArguments("Pooled t plans currently require equal planned standard deviations.",
+            functionName = functionName, parameter = "varianceMethod", value = varianceMethod,
+            relatedParameter = "stDev", relatedValue = plan$stDev,
+            constraint = "equal planned standard deviations for pooled t plans",
+            diagnosticId = "planning.means_pooled_equal_variance")
+    }
+    .setValueAndParameterType(plan, "varianceMethod", varianceMethod, "auto")
+    if (!applicable) {
+        plan$.setParameterType("varianceMethod", C_PARAM_NOT_APPLICABLE)
+    }
+}
+
 .usesWelchDegreesOfFreedom <- function(plan) {
-    return(plan$groups == 2L && length(unique(plan$stDev)) == 2L)
+    return(plan$groups == 2L && (identical(plan$varianceMethod, "welch") || length(unique(plan$stDev)) == 2L))
 }
 
 .getMeansTDegreesOfFreedom <- function(plan, n, allocation = plan$allocationRatioPlanned) {
@@ -889,6 +935,7 @@ getPowerMeans <- function(
 }
 
 .getWelchDegreesOfFreedom <- function(n1, n2, stDev, controlWeight = 1) {
+    stDev <- rep_len(stDev, 2L)
     v1 <- stDev[1L]^2 / n1
     v2 <- (controlWeight * stDev[2L])^2 / n2
     weight <- v1 / (v1 + v2)
@@ -905,7 +952,7 @@ getPowerMeans <- function(
     n <- plan$.design$informationRates[stages] %*% t(plan$maxNumberOfSubjects)
     useWelch <- plan$.isPowerObject() ||
         isTRUE(plan$.design$futilityBoundsScale %in% C_PLAN_DEPENDENT_FUTILITY_SCALES)
-    if (.usesWelchDegreesOfFreedom(plan) && useWelch) {
+    if (.usesWelchDegreesOfFreedom(plan) && (useWelch || identical(plan$varianceMethod, "welch"))) {
         return(.getMeansTDegreesOfFreedom(plan, n))
     }
     # Other t plans retain their pooled boundary convention.

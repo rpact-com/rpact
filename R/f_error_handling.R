@@ -48,6 +48,37 @@ NULL
     return(message)
 }
 
+.formatConsoleErrorMessage <- function(message, exceptionType) {
+    fullMessage <- paste0(exceptionType, message)
+    width <- getOption("width")
+    # Reserve room for the native console prefix, including "Fehler: ".
+    prefixWidth <- max(8L, nchar(paste0(gettext("Error", domain = "R"), ": "), type = "width"))
+    firstLineWidth <- max(1L, width - prefixWidth)
+    if (grepl("[\r\n]", message) || nchar(fullMessage, type = "width") <= firstLineWidth ||
+            !nzchar(trimws(message))) {
+        return(fullMessage)
+    }
+
+    lines <- strwrap(trimws(exceptionType), width = firstLineWidth + 1L)
+    tokenPattern <- r"{(?:[[:alnum:]_.:]+\([^()]*\)|"[^"]*"|'[^']*'|`[^`]*`)[[:punct:]]*|\S+}"
+    tokens <- regmatches(message, gregexpr(tokenPattern, message, perl = TRUE))[[1L]]
+    line <- ""
+    previous <- ""
+    for (token in tokens) {
+        sentenceStart <- grepl("[[:alpha:]]{3}[.!?]$", previous) && grepl("^[[:upper:]][[:lower:]]", token)
+        if (!nzchar(line)) {
+            line <- token
+        } else if (sentenceStart || nchar(line, type = "width") + 1L + nchar(token, type = "width") > width) {
+            lines <- c(lines, line)
+            line <- token
+        } else {
+            line <- paste(line, token)
+        }
+        previous <- token
+    }
+    return(paste(c(lines, line), collapse = "\n"))
+}
+
 .createCondition <- function(
         message,
         ...,
@@ -57,7 +88,8 @@ NULL
         class = NULL,
         call = NULL,
         diagnosticId = NULL,
-        context = NULL) {
+        context = NULL,
+        fallbackMessage = message) {
     factory <- getOption(factoryKey)
     if (!is.function(factory)) {
         factory <- getOption("rpact.error.factory.condition")
@@ -90,7 +122,7 @@ NULL
         }
     }
 
-    condition <- simpleError(message, call = NULL)
+    condition <- simpleError(fallbackMessage, call = NULL)
     class(condition) <- unique(c(class, class(condition)))
     return(condition)
 }
@@ -116,7 +148,8 @@ NULL
         class = class,
         call = call,
         diagnosticId = diagnosticId,
-        context = context
+        context = context,
+        fallbackMessage = .formatConsoleErrorMessage(message, exceptionType)
     )
     stop(condition)
 }

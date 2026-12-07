@@ -279,6 +279,7 @@ C_PARAMETER_NAMES <- createDictionary("C_PARAMETER_NAMES", list(
     separatePValues = "Separate p-values",
     singleStepAdjustedPValues = "Single step adjusted p-values",
     intersectionTest = "Intersection test",
+    varianceMethod = "Variance method",
     varianceOption = "Variance option",
     overallPooledStDevs = "Cumulative (pooled) standard deviations",
     optimumAllocationRatio = "Optimum allocation ratio",

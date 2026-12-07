@@ -17,6 +17,8 @@ with suitable arguments to create a design plan for a dataset of means.
 
 \item{\code{thetaH0}}{The difference or assumed effect under H0. Is a single numeric value.}
 
+\item{\code{varianceMethod}}{Requested variance method for two-sample t plans. The default \code{"auto"} retains the design-specific choice. Explicit \code{"welch"} uses separate group variances even with equal planned standard deviations. Explicit \code{"pooled"} requires equal planned standard deviations. Is a single character value.}
+
 \item{\code{normalApproximation}}{Describes if a normal approximation was used when calculating p-values. Default for means is \code{FALSE} and \code{TRUE} for rates and hazard ratio. Is a single logical value.}
 
 \item{\code{alternative}}{The alternative hypothesis value(s) for testing means. Is a numeric vector.}

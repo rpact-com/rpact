@@ -418,6 +418,20 @@ NULL
 #' @keywords internal
 NULL
 
+#'
+#' @title
+#' Variance Method for Two-Sample Means
+#'
+#' @param varianceMethod Variance method for two-sample t plans. The default \code{"auto"}
+#'   preserves the existing design-specific choice. Use \code{"welch"} for separate group
+#'   variance estimates, including when planned standard deviations are equal, or
+#'   \code{"pooled"} for a common variance (requires equal planned standard deviations).
+#'
+#' @name param_varianceMethod
+#' @keywords internal
+#'
+NULL
+
 #' Parameter Description: Allocation Ratio Planned
 #' @param allocationRatioPlanned The planned allocation ratio \code{n1 / n2} for a two treatment groups
 #'   design, default is \code{1}. For multi-arm designs, it is the allocation ratio relating the active arm(s) to the control.

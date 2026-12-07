@@ -5,9 +5,9 @@
 \alias{add.TrialComparison}
 \title{Add Objects to a Collection}
 \usage{
-add(x, ..., includeMaster = NA)
+add(x, ..., includeMaster = NA, combine = NA)
 
-\method{add}{TrialComparison}(x, ..., includeMaster = NA)
+\method{add}{TrialComparison}(x, ..., includeMaster = NA, combine = NA)
 }
 \arguments{
 \item{x}{An object supporting an \code{add()} method, such as a \code{TrialComparison}.}
@@ -22,6 +22,10 @@ as described in \code{\link[=compare]{compare()}}.}
 \item{includeMaster}{For parameter variations, whether to retain the original
 plan as the first entry. The default \code{NA} retains it for one variant
 and omits it for multiple variants.}
+
+\item{combine}{If \code{TRUE}, calculate all combinations of distinct values,
+with the first parameter varying fastest. \code{FALSE} and the default \code{NA}
+pair values by position.}
 }
 \value{
 The modified comparison for \code{TrialComparison}.

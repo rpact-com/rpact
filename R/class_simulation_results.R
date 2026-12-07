@@ -689,6 +689,7 @@ SimulationResultsBaseMeans <- R6::R6Class(
 #' @template field_maxNumberOfSubjectsPerStage
 #' @template field_meanRatio
 #' @template field_minNumberOfSubjectsPerStage
+#' @template field_varianceMethod
 #' @template field_normalApproximation
 #' @template field_overallReject
 #' @template field_plannedSubjects
@@ -732,6 +733,7 @@ SimulationResultsMeans <- R6::R6Class(
         effect = NULL,
         futilityBoundsZValueScale = NULL,
         groups = NULL,
+        varianceMethod = "auto",
         meanRatio = NULL,
         normalApproximation = NULL,
         overallReject = NULL, # = rejectedArmsPerStage in multi-arm

@@ -55,6 +55,8 @@ Use \code{\link[=getSimulationMeans]{getSimulationMeans()}} to create an object 
 
 \item{\code{minNumberOfSubjectsPerStage}}{Determines the minimum number of subjects per stage for data-driven sample size recalculation. For two treatment arms, is the number of subjects for both treatment arms. For multi-arm designs, is the minimum number of subjects per selected active arm. Is a numeric vector of length \code{kMax} containing whole numbers.}
 
+\item{\code{varianceMethod}}{Requested variance method for two-sample t plans. The default \code{"auto"} retains the design-specific choice. Explicit \code{"welch"} uses separate group variances even with equal planned standard deviations. Explicit \code{"pooled"} requires equal planned standard deviations. Is a single character value.}
+
 \item{\code{normalApproximation}}{Describes if a normal approximation was used when calculating p-values. Default for means is \code{FALSE} and \code{TRUE} for rates and hazard ratio. Is a single logical value.}
 
 \item{\code{overallReject}}{The overall rejection probability. Is a numeric vector.}

@@ -283,6 +283,18 @@ NULL
 
         header <- .addEnrichmentEffectListToHeader(header, designPlan)
 
+        if (!is.null(designPlan[["varianceMethod"]]) && !designPlan$isNotApplicableParameter("varianceMethod")) {
+            welch <- if (inherits(designPlan, "SimulationResultsMeans")) {
+                .usesWelchMeansSimulation(designPlan)
+            } else {
+                .usesWelchDegreesOfFreedom(designPlan)
+            }
+            header <- .concatenateSummaryText(header, if (welch) {
+                "Welch t-test"
+            } else {
+                "Pooled t-test"
+            })
+        }
         if (grepl("SimulationResultsEnrichment", .getClassName(designPlan))) {
             stDevs <- designPlan$effectList$stDevs
             if (length(unique(stDevs)) == 1) {

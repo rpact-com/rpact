@@ -705,8 +705,8 @@ NULL
     .Call(`_rpact_getInverseNormalMeansInformation`, cohorts, rates, groups, stDev, allocation, controlVarianceMultiplier)
 }
 
-.getSimulationMeansFutilityZCpp <- function(directedEffect, cohortSizes, rates, groups, stDev, allocation, treatmentEffect, stagewise, controlWeight = 1) {
-    .Call(`_rpact_getSimulationMeansFutilityZ`, directedEffect, cohortSizes, rates, groups, stDev, allocation, treatmentEffect, stagewise, controlWeight)
+.getSimulationMeansFutilityZCpp <- function(directedEffect, cohortSizes, rates, groups, stDev, allocation, treatmentEffect, stagewise, controlWeight, useWelch) {
+    .Call(`_rpact_getSimulationMeansFutilityZ`, directedEffect, cohortSizes, rates, groups, stDev, allocation, treatmentEffect, stagewise, controlWeight, useWelch)
 }
 
 .getSimulationMeansLoopCpp <- function(alternative, kMax, maxNumberOfIterations, designNumber, informationRates, futilityBounds, alpha0Vec, criticalValues, meanRatio, thetaH0, stDev, groups, normalApproximation, plannedSubjects, directionUpper, allocationRatioPlanned, minNumberOfSubjectsPerStage, maxNumberOfSubjectsPerStage, conditionalPower, thetaH1, stDevH1, calcSubjectsFunctionType, calcSubjectsFunctionR, calcSubjectsFunctionCpp, useWelch = FALSE, pathBounds = FALSE, treatmentEffect = FALSE, stagewise = FALSE) {

@@ -345,6 +345,7 @@ as.data.frame.TrialDesignPlan <- function(
 #'
 #' @template field_meanRatio
 #' @template field_thetaH0
+#' @template field_varianceMethod
 #' @template field_normalApproximation
 #' @template field_alternative
 #' @template field_stDev
@@ -399,6 +400,7 @@ as.data.frame.TrialDesignPlan <- function(
 TrialDesignPlanMeans <- R6::R6Class("TrialDesignPlanMeans",
     inherit = TrialDesignPlan,
     public = list(
+        varianceMethod = "auto",
         meanRatio = NULL,
         thetaH0 = NULL,
         normalApproximation = NULL,
@@ -502,6 +504,9 @@ TrialDesignPlanMeans <- R6::R6Class("TrialDesignPlanMeans",
                 groups = self$.getParameterValueIfUserDefinedOrDefault("groups"),
                 allocationRatioPlanned = self$.getParameterValueIfUserDefinedOrDefault("allocationRatioPlanned")
             )
+            if (!is.null(self$varianceMethod)) {
+                funArgs$varianceMethod <- self$varianceMethod
+            }
             if (self$.objectType == "power") {
                 funArgs$maxNumberOfSubjects <- self$.getParameterValueIfUserDefinedOrDefault("maxNumberOfSubjects")
             }

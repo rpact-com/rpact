@@ -127,7 +127,8 @@ NULL
     if (.isTrialDesignPlanMeans(designPlan)) {
         sampleSizeFixed <- .getSampleSizeFixedMeans(
             useNullRatioContrast = designPlan$meanRatio && !designPlan$normalApproximation &&
-                .isPlanDependentFutilityDesign(designPlan$.design),
+                (.isPlanDependentFutilityDesign(designPlan$.design) || identical(designPlan$varianceMethod, "welch")),
+            useWelch = .usesWelchDegreesOfFreedom(designPlan),
             alpha = designPlan$getAlpha(),
             beta = designPlan$getBeta(),
             sided = designPlan$getSided(),

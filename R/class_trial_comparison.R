@@ -213,6 +213,9 @@ getComparison <- function(..., objects = NULL) {
 #' @param includeMaster For parameter variations, whether to retain the original
 #'   plan as the first entry. The default `NA` retains it for one variant
 #'   and omits it for multiple variants.
+#' @param combine If `TRUE`, calculate all combinations of distinct values,
+#'   with the first parameter varying fastest. `FALSE` and the default `NA`
+#'   pair values by position.
 #'
 #' @return A `TrialComparison`. When `x` is already a comparison, it is modified
 #'   by reference when objects or variations are supplied.
@@ -232,8 +235,8 @@ getComparison <- function(..., objects = NULL) {
 #' plan supplies the other inputs. Use `includeMaster` to control whether
 #' the starting plan is included alongside the calculated variants.
 #' An existing comparison must contain exactly one plan to use this syntax.
-#' Each vector element gives one variant. When several parameters vary,
-#' their values are paired by position and length-one inputs are reused.
+#' By default, values are paired by position and length-one inputs are reused.
+#' With `combine = TRUE`, each combination of distinct values gives one variant.
 #' Use a list of values for a parameter that takes a vector in each variant,
 #' for example `stDev = list(c(1, 2), c(2, 3))`.
 #'
@@ -248,10 +251,12 @@ getComparison <- function(..., objects = NULL) {
 #' getSampleSizeMeans(alternative = 1) |> compare(stDev = 2)
 #' getSampleSizeMeans(alternative = 1) |> compare(stDev = c(1, 2, 3))
 #' getSampleSizeMeans(alternative = 1) |> compare(list(stDev = c(1, 2, 3)))
+#' getSampleSizeMeans(alternative = 1) |>
+#'     compare(stDev = c(1, 2, 3), alternative = c(1, 2), combine = TRUE)
 #'
 #' @export
 #'
-compare <- function(x, y, ..., includeMaster = NA) {
+compare <- function(x, y, ..., includeMaster = NA, combine = NA) {
     UseMethod("compare")
 }
 
@@ -266,7 +271,7 @@ compare <- function(x, y, ..., includeMaster = NA) {
 #'
 #' @export
 #'
-compare.ParameterSet <- function(x, y, ..., includeMaster = NA) {
+compare.ParameterSet <- function(x, y, ..., includeMaster = NA, combine = NA) {
     arguments <- list(...)
     if (!missing(y)) {
         arguments <- c(list(y), arguments)
@@ -276,12 +281,13 @@ compare.ParameterSet <- function(x, y, ..., includeMaster = NA) {
     }
 
     if (inherits(x, "TrialComparison")) {
-        return(x$add(objects = arguments, includeMaster = includeMaster))
+        return(x$add(objects = arguments, includeMaster = includeMaster, combine = combine))
     }
 
     variations <- .getComparisonVariations(arguments)
     if (!is.null(variations)) {
-        return(getComparison(objects = .recalculateComparisonPlans(list(x), variations, "compare", includeMaster)))
+        return(getComparison(objects = .recalculateComparisonPlans(list(x), variations, "compare",
+            includeMaster, combine)))
     }
 
     return(getComparison(x, objects = arguments))
@@ -390,8 +396,9 @@ compare.ParameterSet <- function(x, y, ..., includeMaster = NA) {
     return(arguments)
 }
 
-.recalculateComparisonPlans <- function(templates, variations, functionName, includeMaster) {
+.recalculateComparisonPlans <- function(templates, variations, functionName, includeMaster, combine = NA) {
     .assertIsSingleLogical(includeMaster, "includeMaster", naAllowed = TRUE)
+    .assertIsSingleLogical(combine, "combine", naAllowed = TRUE)
     if (length(templates) != 1L || !inherits(templates[[1L]], "TrialDesignPlan")) {
         stopIllegalArgument("Supply exactly one trial design plan as the template for parameter variations",
             functionName = functionName, parameter = "template", value = templates,
@@ -426,14 +433,24 @@ compare.ParameterSet <- function(x, y, ..., includeMaster = NA) {
                 diagnosticId = "comparison.variation_argument_duplicated"
             )
         }
-        if (!lengthsByParameter[i] || !lengthsByParameter[i] %in% c(1L, scenarioCount)) {
+        if (!lengthsByParameter[i] || (!isTRUE(combine) && !lengthsByParameter[i] %in% c(1L, scenarioCount))) {
+            hint <- if (is.na(combine) && lengthsByParameter[i] > 0L) {
+                ". Use combine = TRUE to calculate all combinations."
+            } else {
+                ""
+            }
             stopArgumentLengthOutOfBounds(
-                "Parameter '", parameter, "' must have length one or match the number of variants",
+                "Parameter '", parameter, "' must have length one or match the number of variants", hint,
                 functionName = functionName, parameter = parameter, value = variations[[i]],
                 constraint = "one value or one value per variant", expectedLength = scenarioCount,
                 actualLength = lengthsByParameter[i], diagnosticId = "comparison.variation_length_invalid"
             )
         }
+    }
+    if (isTRUE(combine)) {
+        variations <- lapply(variations, unique)
+        grid <- expand.grid(lapply(lengths(variations), seq_len), KEEP.OUT.ATTRS = FALSE)
+        scenarioCount <- nrow(grid)
     }
 
     arguments <- .getComparisonPlanInputs(template, parameters)
@@ -466,7 +483,9 @@ compare.ParameterSet <- function(x, y, ..., includeMaster = NA) {
     plans <- lapply(seq_len(scenarioCount), function(scenario) {
         scenarioArguments <- arguments
         for (i in seq_along(variations)) {
-            index <- if (lengthsByParameter[i] == 1L) {
+            index <- if (isTRUE(combine)) {
+                grid[[i]][scenario]
+            } else if (lengthsByParameter[i] == 1L) {
                 1L
             } else {
                 scenario
@@ -653,6 +672,9 @@ getObjects.TrialComparison <- function(x, ...) {
 #' @param includeMaster For parameter variations, whether to retain the original
 #'   plan as the first entry. The default `NA` retains it for one variant
 #'   and omits it for multiple variants.
+#' @param combine If `TRUE`, calculate all combinations of distinct values,
+#'   with the first parameter varying fastest. `FALSE` and the default `NA`
+#'   pair values by position.
 #'
 #' @return The modified comparison for `TrialComparison`.
 #'
@@ -667,7 +689,7 @@ getObjects.TrialComparison <- function(x, ...) {
 #'
 #' @export
 #'
-add <- function(x, ..., includeMaster = NA) {
+add <- function(x, ..., includeMaster = NA, combine = NA) {
     UseMethod("add")
 }
 
@@ -682,8 +704,8 @@ add <- function(x, ..., includeMaster = NA) {
 #'
 #' @export
 #'
-add.TrialComparison <- function(x, ..., includeMaster = NA) {
-    return(x$add(..., includeMaster = includeMaster))
+add.TrialComparison <- function(x, ..., includeMaster = NA, combine = NA) {
+    return(x$add(..., includeMaster = includeMaster, combine = combine))
 }
 
 #'
@@ -766,7 +788,7 @@ TrialComparison <- R6::R6Class("TrialComparison",
         getObjects = function() {
             return(private$.objects)
         },
-        add = function(..., objects = NULL, includeMaster = NA) {
+        add = function(..., objects = NULL, includeMaster = NA, combine = NA) {
             arguments <- list(...)
             if (!is.null(objects)) {
                 arguments <- c(arguments, list(objects))
@@ -779,7 +801,8 @@ TrialComparison <- R6::R6Class("TrialComparison",
                 }
                 combined <- c(private$.objects, additions)
             } else {
-                combined <- .recalculateComparisonPlans(private$.objects, variations, "TrialComparison$add", includeMaster)
+                combined <- .recalculateComparisonPlans(private$.objects, variations, "TrialComparison$add",
+                    includeMaster, combine)
             }
             # Validate the complete candidate before changing the stored list.
             .assertComparisonObjectNames(combined, functionName = "TrialComparison$add")

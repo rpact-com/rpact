@@ -321,8 +321,8 @@ BEGIN_RCPP
 END_RCPP
 }
 // getSimulationMeansFutilityZ
-double getSimulationMeansFutilityZ(double directedEffect, NumericVector cohortSizes, NumericVector rates, int groups, NumericVector stDev, NumericVector allocation, bool treatmentEffect, bool stagewise, double controlWeight);
-RcppExport SEXP _rpact_getSimulationMeansFutilityZ(SEXP directedEffectSEXP, SEXP cohortSizesSEXP, SEXP ratesSEXP, SEXP groupsSEXP, SEXP stDevSEXP, SEXP allocationSEXP, SEXP treatmentEffectSEXP, SEXP stagewiseSEXP, SEXP controlWeightSEXP) {
+double getSimulationMeansFutilityZ(double directedEffect, NumericVector cohortSizes, NumericVector rates, int groups, NumericVector stDev, NumericVector allocation, bool treatmentEffect, bool stagewise, double controlWeight, bool useWelch);
+RcppExport SEXP _rpact_getSimulationMeansFutilityZ(SEXP directedEffectSEXP, SEXP cohortSizesSEXP, SEXP ratesSEXP, SEXP groupsSEXP, SEXP stDevSEXP, SEXP allocationSEXP, SEXP treatmentEffectSEXP, SEXP stagewiseSEXP, SEXP controlWeightSEXP, SEXP useWelchSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
@@ -335,7 +335,8 @@ BEGIN_RCPP
     Rcpp::traits::input_parameter< bool >::type treatmentEffect(treatmentEffectSEXP);
     Rcpp::traits::input_parameter< bool >::type stagewise(stagewiseSEXP);
     Rcpp::traits::input_parameter< double >::type controlWeight(controlWeightSEXP);
-    rcpp_result_gen = Rcpp::wrap(getSimulationMeansFutilityZ(directedEffect, cohortSizes, rates, groups, stDev, allocation, treatmentEffect, stagewise, controlWeight));
+    Rcpp::traits::input_parameter< bool >::type useWelch(useWelchSEXP);
+    rcpp_result_gen = Rcpp::wrap(getSimulationMeansFutilityZ(directedEffect, cohortSizes, rates, groups, stDev, allocation, treatmentEffect, stagewise, controlWeight, useWelch));
     return rcpp_result_gen;
 END_RCPP
 }
@@ -1174,7 +1175,7 @@ static const R_CallMethodDef CallEntries[] = {
     {"_rpact_getDesignGroupSequentialBetaSpendingCpp", (DL_FUNC) &_rpact_getDesignGroupSequentialBetaSpendingCpp, 16},
     {"_rpact_getDesignGroupSequentialUserDefinedBetaSpendingCpp", (DL_FUNC) &_rpact_getDesignGroupSequentialUserDefinedBetaSpendingCpp, 13},
     {"_rpact_getInverseNormalMeansInformation", (DL_FUNC) &_rpact_getInverseNormalMeansInformation, 6},
-    {"_rpact_getSimulationMeansFutilityZ", (DL_FUNC) &_rpact_getSimulationMeansFutilityZ, 9},
+    {"_rpact_getSimulationMeansFutilityZ", (DL_FUNC) &_rpact_getSimulationMeansFutilityZ, 10},
     {"_rpact_getSimulationMeansLoopCpp", (DL_FUNC) &_rpact_getSimulationMeansLoopCpp, 28},
     {"_rpact_getRatesWaldInformationRoot", (DL_FUNC) &_rpact_getRatesWaldInformationRoot, 5},
     {"_rpact_getRatesWeightedBoundaryScore", (DL_FUNC) &_rpact_getRatesWeightedBoundaryScore, 6},
