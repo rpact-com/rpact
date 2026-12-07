@@ -737,18 +737,7 @@ getRepeatedConfidenceIntervals <- function(
     .assertIsValidDataInput(dataInput = dataInput, design = design, stage = stage)
     on.exit(dataInput$.trim())
 
-    if (dataInput$isDatasetGeneral()) {
-        return(.getRepeatedConfidenceIntervalsGeneral(
-            design = design,
-            dataInput = dataInput,
-            directionUpper = directionUpper,
-            tolerance = tolerance,
-            stage = stage,
-            ...
-        ))
-    }
-
-    if (dataInput$isDatasetMeans()) {
+    if (dataInput$isDatasetGeneral() || dataInput$isDatasetMeans()) {
         return(.getRepeatedConfidenceIntervalsMeans(
             design = design,
             dataInput = dataInput,

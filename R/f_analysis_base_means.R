@@ -410,6 +410,26 @@ NULL
     return(results)
 }
 
+.getStageCombinationStatistics <- function(design, stage, pValues) {
+    weightsInverseNormal <- .getWeightsInverseNormal(design)
+    weightsFisher <- .getWeightsFisher(design)
+    combInverseNormal <- rep(NA_real_, design$kMax)
+    combFisher <- rep(NA_real_, design$kMax)
+    for (k in seq_len(stage)) {
+        combInverseNormal[k] <-
+            (weightsInverseNormal[seq_len(k)] %*% .getOneMinusQNorm(pValues[seq_len(k)])) /
+            sqrt(sum(weightsInverseNormal[seq_len(k)]^2))
+        combFisher[k] <- prod(pValues[seq_len(k)]^weightsFisher[seq_len(k)])
+    }
+
+    return(list(
+        combInverseNormal = combInverseNormal,
+        combFisher = combFisher,
+        weightsInverseNormal = weightsInverseNormal,
+        weightsFisher = weightsFisher
+    ))
+}
+
 .getStageResultsMeans <- function(
         ...,
         design,
@@ -570,10 +590,6 @@ NULL
     # calculation of stage-wise test statistics and combination tests
     stageResults$testStatistics <- rep(NA_real_, design$kMax)
     stageResults$pValues <- rep(NA_real_, design$kMax)
-    stageResults$combInverseNormal <- rep(NA_real_, design$kMax)
-    stageResults$combFisher <- rep(NA_real_, design$kMax)
-    stageResults$weightsInverseNormal <- .getWeightsInverseNormal(design)
-    stageResults$weightsFisher <- .getWeightsFisher(design)
 
     for (k in 1:stage) {
         if (dataInput$getNumberOfGroups() == 1) {
@@ -643,17 +659,13 @@ NULL
         if (isFALSE(directionUpper)) {
             stageResults$pValues[k] <- 1 - stageResults$pValues[k]
         }
-
-        # inverse normal test
-        stageResults$combInverseNormal[k] <-
-            (stageResults$weightsInverseNormal[1:k] %*%
-                .getOneMinusQNorm(stageResults$pValues[1:k])) /
-            sqrt(sum(stageResults$weightsInverseNormal[1:k]^2))
-
-        # Fisher combination test
-        stageResults$combFisher[k] <-
-            prod(stageResults$pValues[1:k]^stageResults$weightsFisher[1:k])
     }
+
+    combination <- .getStageCombinationStatistics(design, stage, stageResults$pValues)
+    stageResults$combInverseNormal <- combination$combInverseNormal
+    stageResults$combFisher <- combination$combFisher
+    stageResults$weightsInverseNormal <- combination$weightsInverseNormal
+    stageResults$weightsFisher <- combination$weightsFisher
 
     if (.isTrialDesignFisher(design)) {
         stageResults$.setParameterType("combFisher", C_PARAM_GENERATED)
@@ -720,23 +732,43 @@ NULL
         secondValue,
         tolerance,
         callingFunctionInformation = NA_character_) {
-    result <- .getOneDimensionalRoot(
-        function(theta) {
-            stageResults <- .getStageResultsMeans(
-                design = design,
-                dataInput = dataInput,
-                stage = stage,
-                thetaH0 = theta,
-                directionUpper = directionUpper,
-                normalApproximation = normalApproximation,
-                equalVariances = equalVariances
+    objective <- function(theta) {
+        if (dataInput$isDatasetGeneral()) {
+            stageResults <- .getStageResultsGeneral(
+                design = design, dataInput = dataInput, stage = stage,
+                thetaH0 = theta, directionUpper = directionUpper
             )
-            firstValue <- stageResults[[firstParameterName]][stage]
-            if (.isTrialDesignGroupSequential(design)) {
-                firstValue <- .getOneMinusQNorm(firstValue)
+        } else {
+            stageResults <- .getStageResultsMeans(
+                design = design, dataInput = dataInput, stage = stage,
+                thetaH0 = theta, directionUpper = directionUpper,
+                normalApproximation = normalApproximation, equalVariances = equalVariances
+            )
+        }
+        firstValue <- stageResults[[firstParameterName]][stage]
+        if (.isTrialDesignGroupSequential(design)) {
+            firstValue <- .getOneMinusQNorm(firstValue)
+        }
+        return(firstValue - secondValue)
+    }
+
+    if (dataInput$isDatasetGeneral()) {
+        estimates <- dataInput$getEstimatesUpTo(stage)
+        scale <- max(abs(estimates), dataInput$getStandardErrorsUpTo(stage), 1)
+        for (iteration in 0:50) {
+            thetaLow <- min(estimates) - scale
+            thetaUp <- max(estimates) + scale
+            if (objective(thetaLow) * objective(thetaUp) <= 0) {
+                break
             }
-            return(firstValue - secondValue)
-        },
+            if (iteration == 50) {
+                return(NA_real_)
+            }
+            scale <- scale * 2
+        }
+    }
+    result <- .getOneDimensionalRoot(
+        objective,
         lower = thetaLow,
         upper = thetaUp,
         tolerance = tolerance,
@@ -836,67 +868,43 @@ NULL
         conditionFunction <- .isFirstValueGreaterThanSecondValue
     }
     
+    getSearchLimit <- function(theta, k, upper, parameter, boundary) {
+        if (dataInput$isDatasetGeneral()) {
+            # General estimates bracket each root on the observed effect scale.
+            return(NA_real_)
+        }
+        return(.getUpperLowerThetaMeans(
+            design = design, dataInput = dataInput, theta = theta, stage = k,
+            directionUpper = upper, normalApproximation = normalApproximation,
+            equalVariances = equalVariances, conditionFunction = conditionFunction,
+            firstParameterName = parameter, secondValue = boundary
+        ))
+    }
+
+    getLimit <- function(k, upper, parameter, boundary, lower, higher, description) {
+        return(.getRootThetaMeans(
+            design = design, dataInput = dataInput, stage = k, directionUpper = upper,
+            normalApproximation = normalApproximation, equalVariances = equalVariances,
+            thetaLow = lower, thetaUp = higher, firstParameterName = parameter,
+            secondValue = boundary, tolerance = tolerance, callingFunctionInformation = description
+        ))
+    }
+
     repeatedConfidenceIntervals <- matrix(NA_real_, nrow = 2, ncol = design$kMax)
-    for (k in 1:stage) {
+    for (k in seq_len(stage)) {
         startTime <- Sys.time()
         if (criticalValues[k] < C_QNORM_MAXIMUM) {
-            # finding maximum upper and minimum lower bounds for RCIs
-            thetaLow <- .getUpperLowerThetaMeans(
-                design = design,
-                dataInput = dataInput,
-                theta = -1,
-                stage = k,
-                directionUpper = TRUE,
-                normalApproximation = normalApproximation,
-                equalVariances = equalVariances,
-                conditionFunction = conditionFunction,
-                firstParameterName = firstParameterName,
-                secondValue = criticalValues[k]
-            )
-
-            thetaUp <- .getUpperLowerThetaMeans(
-                design = design,
-                dataInput = dataInput,
-                theta = 1,
-                stage = k,
-                directionUpper = FALSE,
-                normalApproximation = normalApproximation,
-                equalVariances = equalVariances,
-                conditionFunction = conditionFunction,
-                firstParameterName = firstParameterName,
-                secondValue = criticalValues[k]
-            )
-
-            # finding upper and lower RCI limits through root function
-            repeatedConfidenceIntervals[1, k] <- .getRootThetaMeans(
-                design = design,
-                dataInput = dataInput,
-                stage = k,
-                directionUpper = TRUE,
-                normalApproximation = normalApproximation,
-                equalVariances = equalVariances,
-                thetaLow = thetaLow,
-                thetaUp = thetaUp,
-                firstParameterName = firstParameterName,
-                secondValue = criticalValues[k],
-                tolerance = tolerance,
-                callingFunctionInformation = paste0("Repeated confidence interval [1, ", k, "]")
-            )
-
-            repeatedConfidenceIntervals[2, k] <- .getRootThetaMeans(
-                design = design,
-                dataInput = dataInput,
-                stage = k,
-                directionUpper = FALSE,
-                normalApproximation = normalApproximation,
-                equalVariances = equalVariances,
-                thetaLow = thetaLow,
-                thetaUp = thetaUp,
-                firstParameterName = firstParameterName,
-                secondValue = criticalValues[k],
-                tolerance = tolerance,
-                callingFunctionInformation = paste0("Repeated confidence interval [2, ", k, "]")
-            )
+            thetaLow <- getSearchLimit(-1, k, TRUE, firstParameterName, criticalValues[k])
+            thetaUp <- getSearchLimit(1, k, FALSE, firstParameterName, criticalValues[k])
+            for (tail in 1:2) {
+                repeatedConfidenceIntervals[tail, k] <- getLimit(
+                    k, tail == 1, firstParameterName, criticalValues[k], thetaLow, thetaUp,
+                    paste0("Repeated confidence interval [", tail, ", ", k, "]")
+                )
+            }
+            if (dataInput$isDatasetGeneral() && !anyNA(repeatedConfidenceIntervals[, k])) {
+                repeatedConfidenceIntervals[, k] <- sort(repeatedConfidenceIntervals[, k])
+            }
 
             # adjustment for binding futility bounds
             if (k > 1 && !is.na(bounds[k - 1]) && conditionFunction(bounds[k - 1], border) && design$bindingFutility) {
@@ -904,52 +912,23 @@ NULL
 
                 #  Calculate new lower and upper bounds
                 if (!isFALSE(directionUpper)) {
-                    thetaLow <- .getUpperLowerThetaMeans(
-                        design = design,
-                        dataInput = dataInput,
-                        theta = -1,
-                        stage = k - 1,
-                        directionUpper = TRUE,
-                        normalApproximation = normalApproximation,
-                        equalVariances = equalVariances,
-                        conditionFunction = conditionFunction,
-                        firstParameterName = parameterName,
-                        secondValue = bounds[k - 1]
-                    )
+                    thetaLow <- getSearchLimit(-1, k - 1, TRUE, parameterName, bounds[k - 1])
                 } else {
-                    thetaUp <- .getUpperLowerThetaMeans(
-                        design = design,
-                        dataInput = dataInput,
-                        theta = 1,
-                        stage = k - 1,
-                        directionUpper = FALSE,
-                        normalApproximation = normalApproximation,
-                        equalVariances = equalVariances,
-                        conditionFunction = conditionFunction,
-                        firstParameterName = parameterName,
-                        secondValue = bounds[k - 1]
-                    )
+                    thetaUp <- getSearchLimit(1, k - 1, FALSE, parameterName, bounds[k - 1])
                 }
-
-                futilityCorr[k] <- .getRootThetaMeans(
-                    design = design,
-                    dataInput = dataInput,
-                    stage = k - 1,
-                    directionUpper = directionUpper,
-                    normalApproximation = normalApproximation,
-                    equalVariances = equalVariances,
-                    thetaLow = thetaLow,
-                    thetaUp = thetaUp,
-                    firstParameterName = parameterName,
-                    secondValue = bounds[k - 1],
-                    tolerance = tolerance,
-                    callingFunctionInformation = paste0("Repeated confidence interval, futility correction [", k, "]")
+                futilityCorr[k] <- getLimit(
+                    k - 1, directionUpper, parameterName, bounds[k - 1], thetaLow, thetaUp,
+                    paste0("Repeated confidence interval, futility correction [", k, "]")
                 )
 
                 if (!isFALSE(directionUpper)) {
-                    repeatedConfidenceIntervals[1, k] <- min(min(futilityCorr[2:k]), repeatedConfidenceIntervals[1, k])
+                    repeatedConfidenceIntervals[1, k] <- min(
+                        futilityCorr[2:k], repeatedConfidenceIntervals[1, k], na.rm = dataInput$isDatasetGeneral()
+                    )
                 } else {
-                    repeatedConfidenceIntervals[2, k] <- max(max(futilityCorr[2:k]), repeatedConfidenceIntervals[2, k])
+                    repeatedConfidenceIntervals[2, k] <- max(
+                        futilityCorr[2:k], repeatedConfidenceIntervals[2, k], na.rm = dataInput$isDatasetGeneral()
+                    )
                 }
             }
 
@@ -1687,6 +1666,24 @@ NULL
     ))
 }
 
+.getStageWiseConfidenceLimits <- function(design, stageResults, finalStage, firstParameterName, tolerance) {
+    return(vapply(
+        c("finalConfidenceIntervalGeneralLower", "medianUnbiasedGeneral", "finalConfidenceIntervalGeneralUpper"),
+        function(case) {
+            return(.getDecisionMatrixRoot(
+                design = design,
+                stage = finalStage,
+                stageResults = stageResults,
+                tolerance = tolerance,
+                firstParameterName = firstParameterName,
+                case = case
+            ))
+        },
+        numeric(1),
+        USE.NAMES = FALSE
+    ))
+}
+
 .getFinalConfidenceIntervalMeansValues <- function(
         design,
         dataInput,
@@ -1800,32 +1797,9 @@ NULL
                 "overallPValues", "combInverseNormal"
             )
 
-            finalConfidenceIntervalGeneral[1] <- .getDecisionMatrixRoot(
-                design = design,
-                stage = finalStage,
-                stageResults = stageResults,
-                tolerance = tolerance,
-                firstParameterName = firstParameterName,
-                case = "finalConfidenceIntervalGeneralLower"
-            )
-
-            finalConfidenceIntervalGeneral[2] <- .getDecisionMatrixRoot(
-                design = design,
-                stage = finalStage,
-                stageResults = stageResults,
-                tolerance = tolerance,
-                firstParameterName = firstParameterName,
-                case = "finalConfidenceIntervalGeneralUpper"
-            )
-
-            medianUnbiasedGeneral <- .getDecisionMatrixRoot(
-                design = design,
-                stage = finalStage,
-                stageResults = stageResults,
-                tolerance = tolerance,
-                firstParameterName = firstParameterName,
-                case = "medianUnbiasedGeneral"
-            )
+            effects <- .getStageWiseConfidenceLimits(design, stageResults, finalStage, firstParameterName, tolerance)
+            finalConfidenceIntervalGeneral <- effects[c(1, 3)]
+            medianUnbiasedGeneral <- effects[2]
         }
 
         if (designStage > 1 && is.na(finalConfidenceIntervalGeneral[1])) {

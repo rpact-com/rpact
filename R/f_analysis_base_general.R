@@ -87,17 +87,7 @@ NULL
         lower.tail = isFALSE(directionUpper)
     )
 
-    weightsInverseNormal <- .getWeightsInverseNormal(design)
-    weightsFisher <- .getWeightsFisher(design)
-    combInverseNormal <- rep(NA_real_, stage)
-    combFisher <- rep(NA_real_, stage)
-    for (k in seq_len(stage)) {
-        combInverseNormal[k] <-
-            (weightsInverseNormal[seq_len(k)] %*% .getOneMinusQNorm(pValues[seq_len(k)])) /
-            sqrt(sum(weightsInverseNormal[seq_len(k)]^2))
-        combFisher[k] <- prod(pValues[seq_len(k)]^weightsFisher[seq_len(k)])
-    }
-
+    combination <- .getStageCombinationStatistics(design, stage, pValues)
     return(StageResultsGeneral$new(
         design = design,
         dataInput = dataInput,
@@ -110,202 +100,13 @@ NULL
         overallEstimates = .fillWithNAs(overallEstimates, design$kMax),
         overallStandardErrors = .fillWithNAs(overallStandardErrors, design$kMax),
         overallDegreesOfFreedom = .fillWithNAs(overallDegreesOfFreedom, design$kMax),
-        combInverseNormal = .fillWithNAs(combInverseNormal, design$kMax),
-        combFisher = .fillWithNAs(combFisher, design$kMax),
-        weightsInverseNormal = weightsInverseNormal,
-        weightsFisher = weightsFisher,
+        combInverseNormal = combination$combInverseNormal,
+        combFisher = combination$combFisher,
+        weightsInverseNormal = combination$weightsInverseNormal,
+        weightsFisher = combination$weightsFisher,
         thetaH0 = thetaH0,
         directionUpper = directionUpper
     ))
-}
-
-#'
-#' @title
-#' Evaluate a Statistic for Repeated Interval Inversion
-#'
-#' @description
-#' Evaluates the design-specific statistic at a candidate null effect. For a group sequential
-#' design the cumulative p-value is converted to the normal quantile scale.
-#'
-#' @param design Trial design.
-#' @param dataInput DatasetGeneral containing the observed stages.
-#' @param stage Look at which to evaluate the statistic.
-#' @param theta Candidate effect.
-#' @param directionUpper Whether to evaluate the upper tail.
-#' @param parameterName Optional stage-result field overriding the design-specific statistic.
-#'
-#' @return The statistic at the specified look.
-#'
-#' @noRd
-#'
-.getGeneralRepeatedConfidenceIntervalStatistic <- function(
-        design,
-        dataInput,
-        stage,
-        theta,
-        directionUpper,
-        parameterName = NULL) {
-    stageResults <- .getStageResultsGeneral(
-        design = design,
-        dataInput = dataInput,
-        stage = stage,
-        thetaH0 = theta,
-        directionUpper = directionUpper
-    )
-    if (is.null(parameterName)) {
-        parameterName <- ifelse(.isTrialDesignGroupSequential(design),
-            "overallPValues",
-            ifelse(.isTrialDesignInverseNormalOrFixed(design), "combInverseNormal", "combFisher")
-        )
-    }
-    value <- stageResults[[parameterName]][stage]
-    if (.isTrialDesignGroupSequential(design) && identical(parameterName, "overallPValues")) {
-        value <- .getOneMinusQNorm(value)
-    }
-    return(value)
-}
-
-#'
-#' @title
-#' Invert a Repeated Confidence Boundary for General Estimates
-#'
-#' @description
-#' Searches for the candidate effect at which the selected statistic equals the target
-#' boundary.
-#'
-#' @param design Trial design.
-#' @param dataInput DatasetGeneral containing the observed stages.
-#' @param stage Look at which to invert the statistic.
-#' @param directionUpper Whether to evaluate the upper tail.
-#' @param target Boundary on the scale of the selected statistic.
-#' @param tolerance Numerical root-finding tolerance.
-#' @param parameterName Optional stage-result field overriding the design-specific statistic.
-#'
-#' @return An effect estimate at the boundary, or NA if the search cannot bracket a root.
-#'
-#' @noRd
-#'
-.getGeneralRepeatedConfidenceIntervalRoot <- function(
-        design,
-        dataInput,
-        stage,
-        directionUpper,
-        target,
-        tolerance,
-        parameterName = NULL) {
-    objective <- function(theta) {
-        .getGeneralRepeatedConfidenceIntervalStatistic(
-            design = design,
-            dataInput = dataInput,
-            stage = stage,
-            theta = theta,
-            directionUpper = directionUpper,
-            parameterName = parameterName
-        ) - target
-    }
-
-    estimates <- dataInput$getEstimatesUpTo(stage)
-    scale <- max(c(abs(estimates), dataInput$getStandardErrorsUpTo(stage), 1), na.rm = TRUE)
-    lower <- min(estimates, na.rm = TRUE) - scale
-    upper <- max(estimates, na.rm = TRUE) + scale
-    iterations <- 0L
-    while (objective(lower) * objective(upper) > 0 && iterations < 50L) {
-        scale <- scale * 2
-        lower <- min(estimates, na.rm = TRUE) - scale
-        upper <- max(estimates, na.rm = TRUE) + scale
-        iterations <- iterations + 1L
-    }
-    if (objective(lower) * objective(upper) > 0) {
-        return(NA_real_)
-    }
-
-    return(.getOneDimensionalRoot(objective,
-        lower = lower,
-        upper = upper,
-        tolerance = tolerance,
-        callingFunctionInformation = paste0("General repeated confidence interval, stage ", stage)
-    ))
-}
-
-#'
-#' @title
-#' Calculate Repeated Confidence Intervals for General Estimates
-#'
-#' @description
-#' Inverts opposite tails at each analyzed look and applies the binding futility correction
-#' when applicable.
-#'
-#' @param design Trial design.
-#' @param dataInput DatasetGeneral containing the observed stages.
-#' @param ... Optional arguments including the last stage to analyze.
-#' @param directionUpper Direction of the alternative for the futility correction.
-#' @param tolerance Numerical root-finding tolerance.
-#'
-#' @return A two-row matrix of lower and upper limits, with one column per planned look.
-#'
-#' @noRd
-#'
-.getRepeatedConfidenceIntervalsGeneral <- function(
-        design,
-        dataInput,
-        ...,
-        directionUpper = NA,
-        tolerance = C_ANALYSIS_TOLERANCE_DEFAULT) {
-    stage <- .getStageFromOptionalArguments(..., dataInput = dataInput, design = design)
-    criticalValues <- .getCriticalValues(design)
-    criticalValues[is.infinite(criticalValues) & criticalValues > 0] <- C_QNORM_MAXIMUM
-    criticalValues[is.infinite(criticalValues) & criticalValues < 0] <- C_QNORM_MINIMUM
-
-    if (.isTrialDesignFisher(design)) {
-        bounds <- design$alpha0Vec
-        border <- C_ALPHA_0_VEC_DEFAULT
-        conditionFunction <- .isFirstValueSmallerThanSecondValue
-    } else {
-        bounds <- .getFutilityBounds(design)
-        border <- C_FUTILITY_BOUNDS_DEFAULT
-        conditionFunction <- .isFirstValueGreaterThanSecondValue
-    }
-
-    result <- matrix(NA_real_, nrow = 2, ncol = design$kMax)
-    futilityCorrection <- rep(NA_real_, design$kMax)
-    for (k in seq_len(stage)) {
-        if (criticalValues[k] >= C_QNORM_MAXIMUM) {
-            next
-        }
-        result[1, k] <- .getGeneralRepeatedConfidenceIntervalRoot(
-            design, dataInput, k, TRUE, criticalValues[k], tolerance
-        )
-        result[2, k] <- .getGeneralRepeatedConfidenceIntervalRoot(
-            design, dataInput, k, FALSE, criticalValues[k], tolerance
-        )
-        if (!anyNA(result[, k])) {
-            result[, k] <- sort(result[, k])
-        }
-
-        if (k > 1 && !is.na(bounds[k - 1]) &&
-                conditionFunction(bounds[k - 1], border) && design$bindingFutility) {
-            parameterName <- NULL
-            if (.isTrialDesignFisher(design)) {
-                parameterName <- "pValues"
-            }
-            correctionDirectionUpper <- ifelse(is.na(directionUpper), TRUE, directionUpper)
-            futilityCorrection[k] <- .getGeneralRepeatedConfidenceIntervalRoot(
-                design = design,
-                dataInput = dataInput,
-                stage = k - 1,
-                directionUpper = correctionDirectionUpper,
-                target = bounds[k - 1],
-                tolerance = tolerance,
-                parameterName = parameterName
-            )
-            if (isTRUE(correctionDirectionUpper)) {
-                result[1, k] <- min(c(futilityCorrection[2:k], result[1, k]), na.rm = TRUE)
-            } else {
-                result[2, k] <- max(c(futilityCorrection[2:k], result[2, k]), na.rm = TRUE)
-            }
-        }
-    }
-    return(result)
 }
 
 #'
@@ -368,7 +169,7 @@ NULL
     results$testActions <- getTestActions(stageResults = stageResults)
     results$.setParameterType("testActions", C_PARAM_GENERATED)
 
-    repeatedConfidenceIntervals <- .getRepeatedConfidenceIntervalsGeneral(
+    repeatedConfidenceIntervals <- .getRepeatedConfidenceIntervalsMeans(
         design = design,
         dataInput = dataInput,
         stage = stage,
@@ -466,7 +267,7 @@ NULL
     design <- stageResults$.design
     if (!.isTrialDesignGroupSequential(design) || design$kMax == 1) {
         if (is.null(repeatedConfidenceIntervals)) {
-            repeatedConfidenceIntervals <- .getRepeatedConfidenceIntervalsGeneral(
+            repeatedConfidenceIntervals <- .getRepeatedConfidenceIntervalsMeans(
                 design, 
                 dataInput = stageResults$getDataInput(), 
                 stage = stageResults$stage,
@@ -496,21 +297,7 @@ NULL
         finalConfidenceInterval <- medianUnbiased + c(-1, 1) * criticalValue * standardError
     } else {
         directionSign <- ifelse(isFALSE(stageResults$directionUpper), -1, 1)
-        effects <- vapply(
-            c("finalConfidenceIntervalGeneralLower", "medianUnbiasedGeneral", "finalConfidenceIntervalGeneralUpper"),
-            function(case) {
-                return(.getDecisionMatrixRoot(
-                    design = design,
-                    stage = finalStage,
-                    stageResults = stageResults,
-                    tolerance = tolerance,
-                    firstParameterName = "overallPValues",
-                    case = case
-                ))
-            },
-            numeric(1),
-            USE.NAMES = FALSE
-        )
+        effects <- .getStageWiseConfidenceLimits(design, stageResults, finalStage, "overallPValues", tolerance)
         effects <- stageResults$thetaH0 + directionSign * effects * standardError
         medianUnbiased <- effects[2]
         finalConfidenceInterval <- effects[c(1, 3)]
