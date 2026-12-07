@@ -97,8 +97,10 @@
 #' converted using the planned information at each interim for fixed cohort sizes.
 #' The resulting \code{futilityBoundsZValueScale} applies to every alternative and iteration.
 #' With unknown variance, group sequential and inverse normal designs support fixed planned sample sizes
-#' for one-sample means and two-sample mean differences with fixed allocation. Unequal
-#' planned standard deviations select Welch's test for the latter plans, including
+#' for one-sample means and two-sample mean differences with fixed allocation. For two-sample
+#' mean ratios with fixed allocation and a common planned standard deviation, both scales
+#' use the variance of the null contrast, weighting the control variance by the squared null ratio.
+#' For mean differences, unequal planned standard deviations select Welch's test, including
 #' designs with explicit Z boundaries. Each group's mean and residual sum of squares
 #' are simulated separately. The test uses observed Welch-Satterthwaite degrees of
 #' freedom, while the treatment-effect limits use the planned standard deviations.
@@ -653,13 +655,23 @@ getSimulationMeans <- function(
             relatedParameter = "plannedSubjects", relatedValue = plan$plannedSubjects,
             constraint = "fixed stage sizes without reassessment", diagnosticId = "futility.simulation_means_t_fixed_sizes")
     }
-    if (plan$groups == 2L && (isTRUE(plan$meanRatio) || length(plan$allocationRatioPlanned) != 1L)) {
-        stopConflictingArguments("Two-group t simulation with effect-scale futility requires a mean difference ",
-            "and a fixed allocation ratio.",
-            functionName = functionName, parameter = c("meanRatio", "allocationRatioPlanned"),
-            value = list(meanRatio = plan$meanRatio, allocationRatioPlanned = plan$allocationRatioPlanned),
+    if (plan$groups == 2L && length(plan$allocationRatioPlanned) != 1L) {
+        stopConflictingArguments("Two-group t simulation with effect-scale futility requires a fixed allocation ratio.",
+            functionName = functionName, parameter = "allocationRatioPlanned", value = plan$allocationRatioPlanned,
             relatedParameter = "normalApproximation", relatedValue = FALSE,
-            constraint = "two-sample mean difference with fixed allocation", diagnosticId = "futility.simulation_means_t_difference")
+            constraint = "one fixed allocation ratio", diagnosticId = "futility.simulation_means_t_fixed_allocation")
+    }
+    if (plan$groups == 2L && isTRUE(plan$meanRatio) && (adaptive || .usesWelchDegreesOfFreedom(plan))) {
+        stopConflictingArguments("Mean ratio t simulation with effect-scale futility requires fixed plannedSubjects ",
+            "and a common planned standard deviation.",
+            functionName = functionName, parameter = "meanRatio", value = plan$meanRatio,
+            relatedParameter = "stDev", relatedValue = plan$stDev,
+            constraint = "pooled two-sample t-test with fixed stage sizes",
+            context = list(reassessment = adaptive), diagnosticId = "futility.simulation_means_ratio_fixed_pooled")
+    }
+    if (plan$groups == 2L && isTRUE(plan$meanRatio) && identical(design$futilityBoundsScale, "treatmentEffect")) {
+        active <- is.na(design$futilityStops) | design$futilityStops
+        .assertIsInOpenInterval(design$futilityBounds[active], "futilityBounds", lower = 0, upper = Inf)
     }
     if (adaptive) {
         # The simulation loop validates each chosen increment before generating that cohort.

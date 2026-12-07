@@ -162,8 +162,10 @@ limits on the \code{"treatmentEffect"} or \code{"effectEstimate"} scale are
 converted using the planned information at each interim for fixed cohort sizes.
 The resulting \code{futilityBoundsZValueScale} applies to every alternative and iteration.
 With unknown variance, group sequential and inverse normal designs support fixed planned sample sizes
-for one-sample means and two-sample mean differences with fixed allocation. Unequal
-planned standard deviations select Welch's test for the latter plans, including
+for one-sample means and two-sample mean differences with fixed allocation. For two-sample
+mean ratios with fixed allocation and a common planned standard deviation, both scales
+use the variance of the null contrast, weighting the control variance by the squared null ratio.
+For mean differences, unequal planned standard deviations select Welch's test, including
 designs with explicit Z boundaries. Each group's mean and residual sum of squares
 are simulated separately. The test uses observed Welch-Satterthwaite degrees of
 freedom, while the treatment-effect limits use the planned standard deviations.
