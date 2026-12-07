@@ -320,6 +320,10 @@ NULL
 #' or directed effect-estimate scale is calibrated for one active arm versus the common control.
 #' The closed test compares every intersection statistic to the resulting stage-specific Z bound
 #' in \code{futilityBoundsZValueScale}. Arm selection uses \code{typeOfSelection} and \code{threshold}.
+#' With sample size reassessment, the common Z boundary uses the realized cohort sizes of one
+#' active arm and the shared control and the original inverse normal weights. At each reached
+#' interim, \code{getData(simulation)$futilityBoundZValue} reports the applied boundary for each arm.
+#' It is NA at disabled or final analyses.
 #'
 #' The definition of \code{thetaH1} and/or \code{stDevH1} makes only sense if \code{kMax} > 1
 #' and if \code{conditionalPower}, \code{minNumberOfSubjectsPerStage}, and
@@ -442,7 +446,17 @@ getSimulationMultiArmMeans <- function(
         simulationTypeIsUserDefined = FALSE
     )
 
-    if (planFutility) {
+    pathBounds <- planFutility && .isTrialDesignInverseNormal(design) &&
+        (!is.na(simulationResults$conditionalPower) || calcSubjectsFunctionIsUserDefined)
+    if (pathBounds) {
+        interim <- seq_len(design$kMax - 1L)
+        maxFutilityZ <- pmin(C_FUTILITY_BOUNDS_MAX_VALUE, .getCriticalValues(design, interim) - 0.01)
+        effects <- design$futilityBounds
+        if (design$futilityBoundsScale == "treatmentEffect") {
+            effects <- (effects - simulationResults$thetaH0) * ifelse(.getDirectionUpper(simulationResults), 1, -1)
+        }
+        effects[which(!design$futilityStops)] <- NA_real_
+    } else if (planFutility) {
         .assertFixedMultiArmFutility(simulationResults, "getSimulationMultiArmMeans")
         .resolvePlanFutility(simulationResults, "getSimulationMultiArmMeans")
     }
@@ -511,6 +525,10 @@ getSimulationMultiArmMeans <- function(
     dataConditionalPowerAchieved <- rep(NA_real_, len)
     dataEffectEstimate <- rep(NA_real_, len)
     dataPValuesSeparate <- rep(NA_real_, len)
+    pathZ <- NULL
+    if (pathBounds) {
+        dataFutilityBoundZValue <- rep(NA_real_, len)
+    }
 
     if (is.na(stDevH1)) {
         stDevH1 <- stDev
@@ -542,6 +560,15 @@ getSimulationMultiArmMeans <- function(
                 selectArmsFunction = selectArmsFunction
             )
 
+            if (pathBounds) {
+                # Each surviving arm receives the same cohort size. A dropped arm adds no information
+                # to the reference comparison of one active arm with the shared control.
+                control <- stageResults$subjectsPerStage[gMax + 1L, interim]
+                ratios <- allocationRatioPlanned[interim]
+                information <- .getInverseNormalMeansInformationCpp(control * (1 + ratios),
+                    design$informationRates, 2L, stDev, ratios, 1)
+                pathZ <- effects * sqrt(information)
+            }
             if (.isTrialDesignConditionalDunnett(design)) {
                 closedTest <- .performClosedConditionalDunnettTestForSimulation(
                     stageResults = stageResults,
@@ -552,7 +579,7 @@ getSimulationMultiArmMeans <- function(
                 closedTest <- .performClosedCombinationTestForSimulationMultiArm(
                     stageResults = stageResults,
                     design = design, indices = indices,
-                    intersectionTest = intersectionTest, successCriterion = successCriterion
+                    intersectionTest = intersectionTest, successCriterion = successCriterion, pathZ = pathZ
                 )
             }
 
@@ -560,6 +587,16 @@ getSimulationMultiArmMeans <- function(
             rejectedArmsBefore <- rep(FALSE, gMax)
 
             for (k in 1:kMax) {
+                if (pathBounds && k < kMax && !isFALSE(design$futilityStops[k]) &&
+                        (!is.finite(pathZ[k]) || pathZ[k] > maxFutilityZ[k])) {
+                    stopIllegalArgument("Invalid converted futility bound at stage ", k, ".",
+                        functionName = "getSimulationMultiArmMeans", parameter = "futilityBounds",
+                        value = design$futilityBounds, relatedParameter = "criticalValues",
+                        relatedValue = design$criticalValues,
+                        constraint = "finite Z boundary within the continuation region at every reached interim",
+                        context = list(stage = k, iteration = j, scenario = i, zValue = pathZ[k]),
+                        diagnosticId = "futility.multiarm_means_path_bound")
+                }
                 simulatedRejections[k, i, ] <- simulatedRejections[k, i, ] +
                     (closedTest$rejected[, k] & closedTest$selectedArms[1:gMax, k] | rejectedArmsBefore)
                 simulatedSelections[k, i, ] <- simulatedSelections[k, i, ] + closedTest$selectedArms[, k]
@@ -608,6 +645,9 @@ getSimulationMultiArmMeans <- function(
                     dataSuccessStop[index] <- closedTest$successStop[k]
                     if (k < kMax) {
                         dataFutilityStop[index] <- closedTest$futilityStop[k]
+                        if (pathBounds) {
+                            dataFutilityBoundZValue[index] <- pathZ[k]
+                        }
                         dataConditionalCriticalValue[index] <- stageResults$conditionalCriticalValue[k]
                         dataConditionalPowerAchieved[index + 1] <- stageResults$conditionalPowerPerStage[k]
                     }
@@ -720,6 +760,9 @@ getSimulationMultiArmMeans <- function(
         successStop = dataSuccessStop,
         futilityPerStage = dataFutilityStop
     )
+    if (pathBounds) {
+        data$futilityBoundZValue <- dataFutilityBoundZValue
+    }
     data <- data[!is.na(data$effectEstimate), ]
     simulationResults$.data <- data
 

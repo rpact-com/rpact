@@ -121,7 +121,8 @@ NULL
         design,
         indices,
         intersectionTest,
-        successCriterion) {
+        successCriterion,
+        pathZ = NULL) {
     if (.isTrialDesignGroupSequential(design) && (design$kMax > 1)) {
         stopIllegalArgument("Group sequential design cannot be used for designs with treatment arm selection",
             functionName = ".performClosedCombinationTestForSimulationMultiArm",
@@ -166,6 +167,13 @@ NULL
     }
 
     for (k in 1:kMax) {
+        if (k < kMax && !.isTrialDesignFisher(design)) {
+            bound <- if (is.null(pathZ)) {
+                .getFutilityBounds(design, k)
+            } else {
+                pathZ[k]
+            }
+        }
         if (intersectionTest == "Dunnett") {
             allocationRatiosPerStage <- rep(stageResults$allocationRatioPlanned[k], gMax)
             allocationRatiosPerStage[is.na(subjectsPerStage[1:gMax, k])] <- NA_real_
@@ -242,7 +250,7 @@ NULL
             } else {
                 rejectedIntersections[i, k] <- (overallAdjustedTestStatistics[i, k] >= criticalValues[k])
                 if (k < kMax) {
-                    futilityIntersections[i, k] <- (overallAdjustedTestStatistics[i, k] <= .getFutilityBounds(design, k))
+                    futilityIntersections[i, k] <- !is.na(bound) && overallAdjustedTestStatistics[i, k] <= bound
                 }
             }
 

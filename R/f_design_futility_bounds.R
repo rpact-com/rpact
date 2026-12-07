@@ -1482,7 +1482,8 @@ getFutilityBounds <- function(
 
     planForBounds <- if (is(sourceValue, "FisherInformation")) {
         sourceValue$.getDesignPlan()
-    } else if (inherits(sourceValue, c("SimulationResultsMeans", "SimulationResultsRates", "SimulationResultsSurvival"))) {
+    } else if (inherits(sourceValue, c("SimulationResultsMeans", "SimulationResultsMultiArmMeans",
+            "SimulationResultsRates", "SimulationResultsSurvival"))) {
         sourceValue
     } else {
         design
