@@ -175,7 +175,8 @@ Treatment-effect limits use the cumulative planned sample size for the Student t
 transformation by default. Inverse normal designs also support stagewise t to Z conversion
 using the prespecified combination weights. Null-centered effect estimates use the Wald transformation.
 With sample size reassessment in an inverse normal design, each reached interim uses
-the cohort sizes chosen on that path and the planned standard deviations. Under normal
+the cohort sizes chosen on that path and the planned standard deviations. For pooled and
+Welch t-tests of mean ratios, both scales use the null-contrast variance at those sizes. Under normal
 approximation the original design weights combine the stage information for both scales.
 The directed Z boundary is determined before generating the new
 observations. Read \code{getData(simulation)$futilityBoundZValue} for the applied value;

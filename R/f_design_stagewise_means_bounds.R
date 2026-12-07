@@ -134,10 +134,15 @@
     } else {
         plan$allocationRatioPlanned
     }
+    controlWeight <- if (isTRUE(plan$meanRatio)) {
+        plan$thetaH0
+    } else {
+        1
+    }
     for (i in seq_along(stages)) {
         bounds[i, 1L] <- .getSimulationMeansFutilityZCpp(bounds[i, 1L], sizes[seq_len(stages[i])],
             plan$.design$informationRates, plan$groups, plan$stDev, allocation,
-            treatmentEffect, stagewise)
+            treatmentEffect, stagewise, controlWeight)
     }
     return(bounds)
 }

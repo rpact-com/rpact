@@ -110,7 +110,8 @@
 #' transformation by default. Inverse normal designs also support stagewise t to Z conversion
 #' using the prespecified combination weights. Null-centered effect estimates use the Wald transformation.
 #' With sample size reassessment in an inverse normal design, each reached interim uses
-#' the cohort sizes chosen on that path and the planned standard deviations. Under normal
+#' the cohort sizes chosen on that path and the planned standard deviations. For pooled and
+#' Welch t-tests of mean ratios, both scales use the null-contrast variance at those sizes. Under normal
 #' approximation the original design weights combine the stage information for both scales.
 #' The directed Z boundary is determined before generating the new
 #' observations. Read \code{getData(simulation)$futilityBoundZValue} for the applied value;
@@ -555,7 +556,7 @@ getSimulationMeans <- function(
     calcSubjectsFunctionCpp <- calcSubjectsFunctionList$calcSubjectsFunctionCpp
 
     useWelch <- !normalApproximation && .usesWelchDegreesOfFreedom(simulationResults) &&
-        designNumber %in% c(1L, 2L) && (!reassessment || (!meanRatio && designNumber == 2L)) &&
+        designNumber %in% c(1L, 2L) && (!reassessment || designNumber == 2L) &&
         length(unique(allocationRatioPlanned)) == 1L
     if (useWelch && !resolveFutilityBounds && !reassessment) {
         .assertWelchSimulationGroupSizes(simulationResults, "getSimulationMeans")
@@ -660,13 +661,6 @@ getSimulationMeans <- function(
             functionName = functionName, parameter = "allocationRatioPlanned", value = plan$allocationRatioPlanned,
             relatedParameter = "normalApproximation", relatedValue = FALSE,
             constraint = "one fixed allocation ratio", diagnosticId = "futility.simulation_means_t_fixed_allocation")
-    }
-    if (plan$groups == 2L && isTRUE(plan$meanRatio) && adaptive) {
-        stopConflictingArguments("Mean ratio t simulation with effect-scale futility requires fixed plannedSubjects.",
-            functionName = functionName, parameter = "meanRatio", value = plan$meanRatio,
-            relatedParameter = "plannedSubjects", relatedValue = plan$plannedSubjects,
-            constraint = "fixed stage sizes without reassessment",
-            context = list(reassessment = adaptive), diagnosticId = "futility.simulation_means_ratio_fixed_sizes")
     }
     if (plan$groups == 2L && isTRUE(plan$meanRatio) && identical(design$futilityBoundsScale, "treatmentEffect")) {
         active <- is.na(design$futilityStops) | design$futilityStops

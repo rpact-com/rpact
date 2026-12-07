@@ -276,7 +276,7 @@ NumericVector getInverseNormalMeansInformation(NumericVector cohorts, NumericVec
 // [[Rcpp::export(name = ".getSimulationMeansFutilityZCpp")]]
 double getSimulationMeansFutilityZ(double directedEffect, NumericVector cohortSizes,
         NumericVector rates, int groups, NumericVector stDev, double allocation,
-        bool treatmentEffect, bool stagewise) {
+        bool treatmentEffect, bool stagewise, double controlWeight = 1) {
     int stages = cohortSizes.size();
     if (stages == 0 || stages > rates.size() || stDev.size() < 1) {
         Rcpp::stop("Invalid stage history for means futility conversion");
@@ -292,7 +292,8 @@ double getSimulationMeansFutilityZ(double directedEffect, NumericVector cohortSi
             double n1 = n * allocation / (1 + allocation);
             double sd2 = stDev[stDev.size() - 1];
             double v1 = stDev[0] * stDev[0] / n1;
-            double v2 = sd2 * sd2 / n2;
+            double controlSd = controlWeight * sd2;
+            double v2 = controlSd * controlSd / n2;
             variance = v1 + v2;
             if (sd2 != stDev[0]) {
                 df = welchDegreesOfFreedom(v1, v2, n1, n2);
@@ -480,7 +481,8 @@ List getSimulationStepMeans(
             futilityBound *= std::sqrt(information[k - 1]);
         } else {
             futilityBound = getSimulationMeansFutilityZ(futilityBound, sampleSizesPerStage,
-                informationRates, groups, stDev, groups == 1 ? 1 : allocationRatioPlanned[k - 1], treatmentEffect, stagewise);
+                informationRates, groups, stDev, groups == 1 ? 1 : allocationRatioPlanned[k - 1],
+                treatmentEffect, stagewise, meanRatio ? thetaH0 : 1);
         }
         if (!R_FINITE(futilityBound) || futilityBound > 6 || futilityBound > criticalValue - 0.01) {
             Rcpp::stop("Invalid converted futility bound at stage %d: cohort size %g, cumulative size %g, "
