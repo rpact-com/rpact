@@ -162,8 +162,9 @@ limits on the \code{"treatmentEffect"} or \code{"effectEstimate"} scale are
 converted using the planned information at each interim for fixed cohort sizes.
 The resulting \code{futilityBoundsZValueScale} applies to every alternative and iteration.
 With unknown variance, group sequential and inverse normal designs support fixed planned sample sizes
-for one-sample means and two-sample mean differences with fixed allocation. For two-sample
-mean ratios with fixed allocation, both scales
+for one-sample means and two-sample mean differences or ratios. Group sequential designs require
+a fixed allocation ratio. Inverse normal designs also allow a prespecified ratio for each cohort,
+including under sample size reassessment. For two-sample mean ratios, both scales
 use the variance of the null contrast, weighting the control variance by the squared null ratio.
 For mean differences and mean ratios, unequal planned standard deviations select Welch's test, including
 designs with explicit Z boundaries. Each group's mean and residual sum of squares

@@ -321,7 +321,7 @@ BEGIN_RCPP
 END_RCPP
 }
 // getSimulationMeansFutilityZ
-double getSimulationMeansFutilityZ(double directedEffect, NumericVector cohortSizes, NumericVector rates, int groups, NumericVector stDev, double allocation, bool treatmentEffect, bool stagewise, double controlWeight);
+double getSimulationMeansFutilityZ(double directedEffect, NumericVector cohortSizes, NumericVector rates, int groups, NumericVector stDev, NumericVector allocation, bool treatmentEffect, bool stagewise, double controlWeight);
 RcppExport SEXP _rpact_getSimulationMeansFutilityZ(SEXP directedEffectSEXP, SEXP cohortSizesSEXP, SEXP ratesSEXP, SEXP groupsSEXP, SEXP stDevSEXP, SEXP allocationSEXP, SEXP treatmentEffectSEXP, SEXP stagewiseSEXP, SEXP controlWeightSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
@@ -331,7 +331,7 @@ BEGIN_RCPP
     Rcpp::traits::input_parameter< NumericVector >::type rates(ratesSEXP);
     Rcpp::traits::input_parameter< int >::type groups(groupsSEXP);
     Rcpp::traits::input_parameter< NumericVector >::type stDev(stDevSEXP);
-    Rcpp::traits::input_parameter< double >::type allocation(allocationSEXP);
+    Rcpp::traits::input_parameter< NumericVector >::type allocation(allocationSEXP);
     Rcpp::traits::input_parameter< bool >::type treatmentEffect(treatmentEffectSEXP);
     Rcpp::traits::input_parameter< bool >::type stagewise(stagewiseSEXP);
     Rcpp::traits::input_parameter< double >::type controlWeight(controlWeightSEXP);

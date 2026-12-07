@@ -275,10 +275,11 @@ NumericVector getInverseNormalMeansInformation(NumericVector cohorts, NumericVec
 
 // [[Rcpp::export(name = ".getSimulationMeansFutilityZCpp")]]
 double getSimulationMeansFutilityZ(double directedEffect, NumericVector cohortSizes,
-        NumericVector rates, int groups, NumericVector stDev, double allocation,
+        NumericVector rates, int groups, NumericVector stDev, NumericVector allocation,
         bool treatmentEffect, bool stagewise, double controlWeight = 1) {
     int stages = cohortSizes.size();
-    if (stages == 0 || stages > rates.size() || stDev.size() < 1) {
+    if (stages == 0 || stages > rates.size() || stDev.size() < 1 ||
+            (groups == 2 && allocation.size() != 1 && allocation.size() < stages)) {
         Rcpp::stop("Invalid stage history for means futility conversion");
     }
     bool cumulative = treatmentEffect && !stagewise;
@@ -288,8 +289,15 @@ double getSimulationMeansFutilityZ(double directedEffect, NumericVector cohortSi
         double variance = stDev[0] * stDev[0] / n;
         double df = n - groups;
         if (groups == 2) {
-            double n2 = n / (1 + allocation);
-            double n1 = n * allocation / (1 + allocation);
+            double n1 = 0;
+            double n2 = 0;
+            int first = cumulative ? 0 : j;
+            int end = cumulative ? stages : j + 1;
+            for (int cohort = first; cohort < end; ++cohort) {
+                double ratio = allocation.size() == 1 ? allocation[0] : allocation[cohort];
+                n1 += cohortSizes[cohort] * ratio / (1 + ratio);
+                n2 += cohortSizes[cohort] / (1 + ratio);
+            }
             double sd2 = stDev[stDev.size() - 1];
             double v1 = stDev[0] * stDev[0] / n1;
             double controlSd = controlWeight * sd2;
@@ -481,7 +489,7 @@ List getSimulationStepMeans(
             futilityBound *= std::sqrt(information[k - 1]);
         } else {
             futilityBound = getSimulationMeansFutilityZ(futilityBound, sampleSizesPerStage,
-                informationRates, groups, stDev, groups == 1 ? 1 : allocationRatioPlanned[k - 1],
+                informationRates, groups, stDev, allocationRatioPlanned,
                 treatmentEffect, stagewise, meanRatio ? thetaH0 : 1);
         }
         if (!R_FINITE(futilityBound) || futilityBound > 6 || futilityBound > criticalValue - 0.01) {

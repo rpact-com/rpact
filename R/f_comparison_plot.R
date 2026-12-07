@@ -1167,6 +1167,7 @@ getComparisonPlotParameters <- function(
     xAxis <- selection$xAxis
     yAxis <- selection$yAxis
     pointX <- NULL
+    intermediateWarnings <- character()
     if (is.na(intermediateValues) || intermediateValues) {
         explicitCategory <- !is.null(category)
         selectedCategory <- if (explicitCategory) {
@@ -1175,7 +1176,12 @@ getComparisonPlotParameters <- function(
             NULL
         }
         expanded <- if (plotLineEnabled && !discreteXAxis) {
-            tryCatch(.getComparisonPlotIntermediateData(input, xAxis, yAxis, c(selectedCategory, selection$group)),
+            tryCatch(withCallingHandlers(
+                .getComparisonPlotIntermediateData(input, xAxis, yAxis, c(selectedCategory, selection$group)),
+                rpact_numerical_issue_warning = function(condition) {
+                    intermediateWarnings <<- unique(c(intermediateWarnings, conditionMessage(condition)))
+                    invokeRestart("muffleWarning")
+                }),
                 error = conditionMessage, warning = conditionMessage)
         } else {
             "Intermediate values require lines and a continuous x axis."
@@ -1204,9 +1210,12 @@ getComparisonPlotParameters <- function(
                 functionName = "plot.TrialComparison", parameter = "intermediateValues", value = intermediateValues,
                 constraint = "a continuous comparison with two reproducible endpoints and matching curves",
                 diagnosticId = "comparison.plot_intermediate_values_unavailable",
-                context = list(reason = expanded, xAxis = xAxis, yAxis = yAxis,
+                context = list(reason = expanded, warnings = intermediateWarnings, xAxis = xAxis, yAxis = yAxis,
                     category = selectedCategory, group = selection$group)
             )
+        }
+        if (is.data.frame(expanded)) {
+            intermediateWarnings <- character()
         }
     }
     category <- selection$category
@@ -1276,12 +1285,21 @@ getComparisonPlotParameters <- function(
         groupColumn <- tail(make.unique(c(names(data), ".comparisonGroup")), 1L)
         data[[groupColumn]] <- .comparisonInteraction(data, groups)
     }
+    omittedLines <- 0L
     if (plotLineEnabled) {
         observed <- !is.na(data[[xAxis]]) & !is.na(data[[yColumn]])
         plotLineEnabled <- if (length(groups)) {
             anyDuplicated(data[[groupColumn]][observed]) > 0L
         } else {
             sum(observed) > 1L
+        }
+        if (!plotLineEnabled) {
+            curveGroups <- if (length(groups)) {
+                data[[groupColumn]]
+            } else {
+                rep.int(1L, length(observed))
+            }
+            omittedLines <- .countComparisonIncompleteLines(observed, curveGroups)
         }
     }
 
@@ -1517,10 +1535,108 @@ getComparisonPlotParameters <- function(
     } else {
         character()
     }
-    return(.layoutComparisonLegends(
+    p <- .layoutComparisonLegends(
         p, plotSettings, legendPosition,
         categoryAesthetics, parameterAesthetics, categoryLegendPosition, parameterLegendPosition
-    ))
+    )
+    attr(p, "rpactComparisonDiagnostics") <- list(yAxis = yAxis, omittedLines = omittedLines,
+        intermediateWarnings = intermediateWarnings)
+    class(p) <- c("rpactComparisonPlot", class(p))
+    return(p)
+}
+
+.countComparisonIncompleteLines <- function(observed, groups) {
+    return(sum(vapply(split(observed, groups), function(curve) {
+        return(length(curve) > 1L && any(!curve))
+    }, logical(1))))
+}
+
+.comparisonRemovedRowsGeom <- function(message) {
+    if (!grepl("^Removed [0-9]+ rows? containing missing values", message)) {
+        return(character())
+    }
+    geoms <- c("geom_point()", "geom_line()")
+    return(geoms[vapply(geoms, function(geom) {
+        return(grepl(geom, message, fixed = TRUE))
+    }, logical(1))])
+}
+
+#' @exportS3Method ggplot2::ggplot_build
+ggplot_build.rpactComparisonPlot <- function(plot, ...) {
+    warnings <- character()
+    built <- withCallingHandlers(NextMethod(), warning = function(condition) {
+        message <- conditionMessage(condition)
+        if (length(.comparisonRemovedRowsGeom(message))) {
+            warnings <<- unique(c(warnings, message))
+            invokeRestart("muffleWarning")
+        }
+    })
+    attr(built, "rpactComparisonDiagnostics") <- attr(plot, "rpactComparisonDiagnostics")
+    attr(built, "rpactComparisonWarnings") <- warnings
+    class(built) <- c("rpactComparisonPlotBuilt", class(built))
+    return(built)
+}
+
+#' @exportS3Method ggplot2::ggplot_gtable
+ggplot_gtable.rpactComparisonPlotBuilt <- function(data) {
+    diagnostics <- attr(data, "rpactComparisonDiagnostics")
+    warnings <- attr(data, "rpactComparisonWarnings")
+    table <- withCallingHandlers(NextMethod(), warning = function(condition) {
+        message <- conditionMessage(condition)
+        if (length(.comparisonRemovedRowsGeom(message))) {
+            warnings <<- unique(c(warnings, message))
+            invokeRestart("muffleWarning")
+        }
+    })
+    geoms <- unique(unlist(lapply(warnings, .comparisonRemovedRowsGeom), use.names = FALSE))
+    pointCounts <- integer()
+    lineCount <- diagnostics$omittedLines
+    for (i in seq_along(data$plot$layers)) {
+        geom <- data$plot$layers[[i]]$geom
+        rows <- data$data[[i]]
+        observed <- !is.na(rows$x) & !is.na(rows$y)
+        if (inherits(geom, "GeomPoint")) {
+            pointCounts <- c(pointCounts, sum(!observed))
+        } else if (inherits(geom, "GeomLine")) {
+            lineCount <- lineCount + .countComparisonIncompleteLines(observed, interaction(rows$PANEL, rows$group))
+        }
+    }
+    pointCounts <- unique(pointCounts[pointCounts > 0L])
+    affected <- character()
+    if (length(pointCounts) == 1L) {
+        pointLabel <- if (pointCounts == 1L) {
+            "original point"
+        } else {
+            "original points"
+        }
+        affected <- paste(pointCounts, pointLabel)
+    } else if (length(pointCounts) || "geom_point()" %in% geoms) {
+        affected <- "one or more points"
+    }
+    if (lineCount > 0L || "geom_line()" %in% geoms) {
+        affected <- c(affected, "one or more lines")
+    }
+    details <- character()
+    if (length(affected)) {
+        details <- paste0(paste(affected, collapse = " and "),
+            " could not be drawn in full because axis values are missing or outside the scale range.")
+        details <- paste0(toupper(substr(details, 1L, 1L)), substring(details, 2L))
+        if (length(diagnostics$yAxis) == 1L) {
+            details <- paste0(details, " The selected y-axis parameter is '", diagnostics$yAxis, "'.")
+        }
+    }
+    if (length(diagnostics$intermediateWarnings)) {
+        details <- c(details, "Intermediate values could not be drawn reliably.")
+    }
+    if (length(details)) {
+        warnResultUnavailable(paste(details, collapse = " "),
+            functionName = "plot.TrialComparison", parameter = diagnostics$yAxis,
+            diagnosticId = "comparison.plot_values_unavailable",
+            context = list(pointCounts = pointCounts, incompleteLines = lineCount,
+                renderingWarnings = warnings, intermediateWarnings = diagnostics$intermediateWarnings)
+        )
+    }
+    return(table)
 }
 
 .comparisonLegendTitle <- function(data, objects, parameters) {

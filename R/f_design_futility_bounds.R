@@ -1099,7 +1099,8 @@ summary.FutilityBounds <- function(object, ...) {
 #' Group sequential and inverse normal simulations are supported for survival, rates,
 #' and means with normal approximation. For means with unknown variance, group sequential and inverse normal
 #' simulations support fixed sample sizes for one-sample, pooled two-sample and Welch tests
-#' with fixed allocation. Adaptive inverse normal means, rates and survival simulations report the applied Z limits
+#' with fixed allocation. Inverse normal means simulations also support prespecified cohort-specific
+#' allocation ratios. Adaptive inverse normal means, rates and survival simulations report the applied Z limits
 #' by iteration and analysis in \code{getData(simulation)$futilityBoundZValue}.
 #' For conversion from \code{"effectEstimate"} to
 #' \code{"zValue"}, a means or survival sample size plan, a rates sample size plan with normal approximation, a supported simulation, or a means, rates, or survival power plan supplies cumulative Fisher information at
@@ -3374,7 +3375,8 @@ getFisherInformation <- function(
 
     if (inherits(designPlan, "SimulationResultsMeans") && isFALSE(designPlan$normalApproximation) &&
             .isTrialDesignInverseNormal(designPlan$.design)) {
-        stageInformation <- matrix(.getMeansInformationAtSize(designPlan, designPlan$plannedSubjects[stages]), ncol = 1L)
+        allocation <- .getCumulativeMeansSimulationAllocation(designPlan, stages)
+        stageInformation <- matrix(.getMeansInformationAtSize(designPlan, designPlan$plannedSubjects[stages], allocation), ncol = 1L)
     }
     standardizedFutilityBounds <- matrix(futilityBounds, nrow = nStages, ncol = nParameters)
     if (identical(boundary, "directed")) {
@@ -3738,7 +3740,8 @@ getFisherInformation <- function(
 
     if (inherits(designPlan, "SimulationResultsMeans") && isFALSE(designPlan$normalApproximation) &&
             .isTrialDesignInverseNormal(designPlan$.design)) {
-        stageInformation <- matrix(.getMeansInformationAtSize(designPlan, designPlan$plannedSubjects[stages]), ncol = 1L)
+        allocation <- .getCumulativeMeansSimulationAllocation(designPlan, stages)
+        stageInformation <- matrix(.getMeansInformationAtSize(designPlan, designPlan$plannedSubjects[stages], allocation), ncol = 1L)
     }
     centeredEffect <- treatmentEffects - .getFutilityNullEffect(designPlan)
     if (.isTrialDesignPlanSurvival(designPlan) || inherits(designPlan, c("SimulationResultsSurvival", "SimulationResultsEnrichmentSurvival"))) {

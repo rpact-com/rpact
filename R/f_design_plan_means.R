@@ -876,11 +876,11 @@ getPowerMeans <- function(
     return(plan$groups == 2L && length(unique(plan$stDev)) == 2L)
 }
 
-.getMeansTDegreesOfFreedom <- function(plan, n) {
+.getMeansTDegreesOfFreedom <- function(plan, n, allocation = plan$allocationRatioPlanned) {
     if (!.usesWelchDegreesOfFreedom(plan)) {
         return(n - plan$groups)
     }
-    sizes <- .getNumberOfSubjectsTwoSample(n, plan$allocationRatioPlanned)
+    sizes <- .getNumberOfSubjectsTwoSample(n, allocation)
     controlWeight <- 1
     if (isTRUE(plan$meanRatio)) {
         controlWeight <- plan$thetaH0
@@ -899,7 +899,8 @@ getPowerMeans <- function(
 
 .getMeansTBoundaryDegreesOfFreedom <- function(plan, stages) {
     if (inherits(plan, "SimulationResultsMeans")) {
-        return(matrix(.getMeansTDegreesOfFreedom(plan, plan$plannedSubjects[stages]), ncol = 1L))
+        allocation <- .getCumulativeMeansSimulationAllocation(plan, stages)
+        return(matrix(.getMeansTDegreesOfFreedom(plan, plan$plannedSubjects[stages], allocation), ncol = 1L))
     }
     n <- plan$.design$informationRates[stages] %*% t(plan$maxNumberOfSubjects)
     useWelch <- plan$.isPowerObject() ||

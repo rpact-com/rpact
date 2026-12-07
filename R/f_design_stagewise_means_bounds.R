@@ -57,11 +57,19 @@
     return(sign(target) * root)
 }
 
-.getMeansInformationAtSize <- function(plan, n) {
+.getCumulativeMeansSimulationAllocation <- function(plan, stages) {
+    if (length(plan$allocationRatioPlanned) == 1L) {
+        return(plan$allocationRatioPlanned)
+    }
+    sizes <- .getNumberOfSubjectsTwoSample(diff(c(0, plan$plannedSubjects)), plan$allocationRatioPlanned)
+    return(cumsum(sizes$n1)[stages] / cumsum(sizes$n2)[stages])
+}
+
+.getMeansInformationAtSize <- function(plan, n, allocation = plan$allocationRatioPlanned) {
     if (plan$groups == 1L) {
         return(n / plan$stDev[1L]^2)
     }
-    counts <- .getNumberOfSubjectsTwoSample(n, plan$allocationRatioPlanned)
+    counts <- .getNumberOfSubjectsTwoSample(n, allocation)
     thetaMult <- if (isTRUE(plan$meanRatio)) {
         plan$thetaH0^2
     } else {
