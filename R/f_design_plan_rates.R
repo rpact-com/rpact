@@ -637,7 +637,7 @@ NULL
 #' @inheritParams param_design_with_default
 #' @inheritParams param_groups
 #' @param normalApproximation If FALSE, use exact binomial probabilities for a
-#'   one-sided, one-group group sequential design. Default is TRUE.
+#'   one-sided, one-group group sequential design or a two-stage inverse normal design. Default is TRUE.
 #' @param riskRatio If \code{TRUE}, the power for one-sided
 #'        testing of H0: \code{pi1 / pi2 = thetaH0} is calculated, default is \code{FALSE}.
 #' @inheritParams param_thetaH0
@@ -671,7 +671,10 @@ NULL
 #' maximum sample size and information rates (nearest integer, ties to even).
 #' Each look must add subjects. The design boundaries are retained. The usual
 #' effect-scale conversion uses the actual cumulative sample sizes; its Z limits
-#' are compared with the directed Z score of the one-sided exact binomial p-value.
+#' are compared with the directed Z score of the cumulative one-sided binomial p-value
+#' in group sequential designs. In two-stage inverse normal designs, the final test
+#' combines the exact binomial Z scores of the independent cohorts using the original
+#' design information weights, including when cumulative sample sizes are rounded.
 #' Equality stops for efficacy or futility. The attained null rejection probability
 #' can differ from nominal alpha because the event counts are discrete.
 #'

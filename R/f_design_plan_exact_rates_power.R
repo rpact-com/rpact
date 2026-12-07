@@ -28,12 +28,14 @@ NULL
 
 .assertExactRatesDesign <- function(plan, functionName) {
     design <- plan$.design
-    if (!.isTrialDesignGroupSequential(design) || design$kMax < 2L || design$sided != 1L ||
+    inversePower <- plan$.isPowerObject() && .isTrialDesignInverseNormal(design) && design$kMax == 2L
+    sequential <- .isTrialDesignGroupSequential(design) && design$kMax >= 2L
+    if (!(sequential || inversePower) || design$sided != 1L ||
             any(design$delayedInformation > 0, na.rm = TRUE)) {
-        stopConflictingArguments("Exact binomial power requires a one-sided group sequential design without delayed information.",
+        stopConflictingArguments("Use a one-sided group sequential design or, for power, a two-stage inverse normal design, without delayed information.",
             functionName = functionName, parameter = "normalApproximation", value = FALSE,
             relatedParameter = "design", relatedValue = .getClassName(design),
-            constraint = "one-sided group sequential design with at least two fixed analyses and no delayed information",
+            constraint = "one-sided group sequential with at least two analyses, or two-stage inverse normal power; no delayed information",
             context = list(sided = design$sided, kMax = design$kMax, delayedInformation = design$delayedInformation),
             diagnosticId = "rates.exact_power_design")
     }
@@ -62,29 +64,38 @@ NULL
 
 # Count favorable outcomes (failures for a lower-tail alternative), so the
 # rejection and futility sets are contiguous in the same direction at every look.
-.getExactRatesDecisionLimits <- function(plan, sizes) {
+.getExactRatesBinomialScores <- function(plan, n) {
+    counts <- 0:n
+    p <- if (.getDirectionUpper(plan)) {
+        stats::pbinom(counts - 1, n, plan$thetaH0, lower.tail = FALSE)
+    } else {
+        stats::pbinom(n - counts, n, plan$thetaH0)
+    }
+    # Preserve the exact Z = 0 tie at the central favorable count.
+    if (plan$thetaH0 == 0.5 && n %% 2 == 1) {
+        p[(n + 1) / 2 + 1] <- 0.5
+    }
+    return(.getOneMinusQNorm(p))
+}
+
+.getExactRatesFutilityLimits <- function(plan) {
     design <- plan$.design
     interim <- seq_len(design$kMax - 1L)
     futility <- as.numeric(.getPlanFutilityZValues(plan, interim))
     enabled <- is.na(design$futilityStops) | design$futilityStops
     futility[!enabled | futility <= C_FUTILITY_BOUNDS_MIN_VALUE] <- NA_real_
+    return(futility)
+}
+
+.getExactRatesDecisionLimits <- function(plan, sizes) {
+    design <- plan$.design
+    interim <- seq_len(design$kMax - 1L)
+    futility <- .getExactRatesFutilityLimits(plan)
     critical <- .getCriticalValues(design)
     reject <- sizes + 1
     futilityCutoff <- rep(-1, length(interim))
     for (stage in seq_along(sizes)) {
-        n <- sizes[stage]
-        counts <- 0:n
-        p <- if (.getDirectionUpper(plan)) {
-            stats::pbinom(counts - 1, n, plan$thetaH0, lower.tail = FALSE)
-        } else {
-            stats::pbinom(n - counts, n, plan$thetaH0)
-        }
-        # At the central count of an odd symmetric binomial the inclusive
-        # tail is exactly one half in both directions. Preserve the Z = 0 tie.
-        if (plan$thetaH0 == 0.5 && n %% 2 == 1) {
-            p[(n + 1) / 2 + 1] <- 0.5
-        }
-        z <- .getOneMinusQNorm(p)
+        z <- .getExactRatesBinomialScores(plan, sizes[stage])
         reject[stage] <- sum(z < critical[stage])
         if (stage < design$kMax && !is.na(futility[stage])) {
             futilityCutoff[stage] <- min(reject[stage], sum(z <= futility[stage])) - 1
@@ -93,13 +104,57 @@ NULL
     return(list(reject = reject, futility = futilityCutoff))
 }
 
+.getExactInverseNormalRatesPower <- function(plan, sizes, rates) {
+    design <- plan$.design
+    information <- design$informationRates
+    critical <- .getCriticalValues(design)
+    lower <- .getExactRatesFutilityLimits(plan)
+    secondSize <- sizes[2L] - sizes[1L]
+    first <- .getExactRatesBinomialScores(plan, sizes[1L])
+    success <- first >= critical[1L]
+    stopped <- !success & !is.na(lower) & first <= lower
+    continuing <- !(success | stopped)
+
+    # For each continuing first-stage score, find the first favorable second
+    # count that rejects. Compare the combined statistic directly to retain
+    # equality at a discrete boundary. secondSize + 1 denotes no rejection.
+    firstTerm <- sqrt(information[1L]) * first[continuing]
+    secondTerm <- sqrt(diff(information)) * .getExactRatesBinomialScores(plan, secondSize)
+    low <- rep(-1, length(firstTerm))
+    high <- rep(secondSize + 1, length(firstTerm))
+    while (any(high - low > 1)) {
+        active <- which(high - low > 1)
+        mid <- floor((low[active] + high[active]) / 2)
+        rejects <- (firstTerm[active] + secondTerm[mid + 1]) / sqrt(information[2L]) >= critical[2L]
+        high[active[rejects]] <- mid[rejects]
+        low[active[!rejects]] <- mid[!rejects]
+    }
+
+    reject <- matrix(0, 2L, length(rates))
+    futility <- matrix(0, 1L, length(rates))
+    for (i in seq_along(rates)) {
+        mass <- stats::dbinom(0:sizes[1L], sizes[1L], rates[i])
+        reject[1L, i] <- sum(mass[success])
+        futility[1L, i] <- sum(mass[stopped])
+        tail <- stats::pbinom(high - 1, secondSize, rates[i], lower.tail = FALSE)
+        reject[2L, i] <- sum(mass[continuing] * tail)
+    }
+    early <- reject[1L, ] + futility[1L, ]
+    return(list(averageSampleNumber = sizes[1L] + secondSize * (1 - early),
+        overallReject = colSums(reject), overallFutility = futility[1L, ], overallEarlyStop = early,
+        rejectPerStage = reject, futilityPerStage = futility))
+}
+
 .getExactRatesPower <- function(plan, rates = plan$pi1) {
     sizes <- as.numeric(plan$numberOfSubjects)
-    limits <- .getExactRatesDecisionLimits(plan, sizes)
     increments <- diff(c(0, sizes))
     if (!.getDirectionUpper(plan)) {
         rates <- 1 - rates
     }
+    if (.isTrialDesignInverseNormal(plan$.design)) {
+        return(.getExactInverseNormalRatesPower(plan, sizes, rates))
+    }
+    limits <- .getExactRatesDecisionLimits(plan, sizes)
     kMax <- length(sizes)
     reject <- matrix(0, kMax, length(rates))
     futility <- matrix(0, kMax - 1L, length(rates))

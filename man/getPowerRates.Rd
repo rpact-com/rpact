@@ -76,7 +76,7 @@ In these cases, a change of allocating subjects to treatment groups over the sta
 Note that internally \code{allocationRatioPlanned} is treated as a vector of length \code{kMax}, not a scalar.}
 
 \item{normalApproximation}{If FALSE, use exact binomial probabilities for a
-one-sided, one-group group sequential design. Default is TRUE.}
+one-sided, one-group group sequential design or a two-stage inverse normal design. Default is TRUE.}
 }
 \value{
 Returns a \code{\link{TrialDesignPlan}} object.
@@ -117,7 +117,10 @@ With exact binomial power, cumulative sample sizes are the rounded products of
 maximum sample size and information rates (nearest integer, ties to even).
 Each look must add subjects. The design boundaries are retained. The usual
 effect-scale conversion uses the actual cumulative sample sizes; its Z limits
-are compared with the directed Z score of the one-sided exact binomial p-value.
+are compared with the directed Z score of the cumulative one-sided binomial p-value
+in group sequential designs. In two-stage inverse normal designs, the final test
+combines the exact binomial Z scores of the independent cohorts using the original
+design information weights, including when cumulative sample sizes are rounded.
 Equality stops for efficacy or futility. The attained null rejection probability
 can differ from nominal alpha because the event counts are discrete.
 }
