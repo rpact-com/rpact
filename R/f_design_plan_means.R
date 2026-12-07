@@ -882,7 +882,7 @@ getPowerMeans <- function(
     }
     sizes <- .getNumberOfSubjectsTwoSample(n, plan$allocationRatioPlanned)
     controlWeight <- 1
-    if (inherits(plan, "TrialDesignPlanMeans") && plan$meanRatio) {
+    if (isTRUE(plan$meanRatio)) {
         controlWeight <- plan$thetaH0
     }
     return(.getWelchDegreesOfFreedom(sizes$n1, sizes$n2, plan$stDev, controlWeight))

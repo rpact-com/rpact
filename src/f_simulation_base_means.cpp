@@ -495,8 +495,11 @@ List getSimulationStepMeans(
 	}
 
     if (welch != nullptr) {
+        // Simulate the centered null contrast on the control-mean scale.
+        // Scaling the control observations also weights their observed variance by thetaH0 squared.
+        double controlSd = meanRatio ? thetaH0 * stDev2 : stDev2;
         WelchScore score = welch->simulateStage(stageSubjects, allocationRatioPlanned[k - 1],
-            alternative - thetaH0, stDev1, stDev2, directionUpper ? 1 : -1,
+            alternative - thetaH0, stDev1, controlSd, directionUpper ? 1 : -1,
             designNumber == 2, k == 1 ? 0 : informationRates[k - 2], informationRates[k - 1]);
         testResult = score.t;
         testStatistic = NumericVector::create(score.z);

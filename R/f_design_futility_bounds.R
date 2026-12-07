@@ -1647,7 +1647,7 @@ getFutilityBounds <- function(
         }
 
         plannedInformation <- NULL
-        # Fixed pooled mean ratios use the same null-contrast conversion as power plans.
+        # Fixed mean ratios use the same null-contrast conversion as power plans.
         inverseMeansT <- inherits(sourceDesignPlan, "SimulationResultsMeans") &&
             !(sourceDesignPlan$groups == 2L && isTRUE(sourceDesignPlan$meanRatio)) &&
             isFALSE(sourceDesignPlan$normalApproximation) && .isTrialDesignInverseNormal(sourceDesignPlan$.design)

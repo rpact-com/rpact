@@ -98,9 +98,9 @@
 #' The resulting \code{futilityBoundsZValueScale} applies to every alternative and iteration.
 #' With unknown variance, group sequential and inverse normal designs support fixed planned sample sizes
 #' for one-sample means and two-sample mean differences with fixed allocation. For two-sample
-#' mean ratios with fixed allocation and a common planned standard deviation, both scales
+#' mean ratios with fixed allocation, both scales
 #' use the variance of the null contrast, weighting the control variance by the squared null ratio.
-#' For mean differences, unequal planned standard deviations select Welch's test, including
+#' For mean differences and mean ratios, unequal planned standard deviations select Welch's test, including
 #' designs with explicit Z boundaries. Each group's mean and residual sum of squares
 #' are simulated separately. The test uses observed Welch-Satterthwaite degrees of
 #' freedom, while the treatment-effect limits use the planned standard deviations.
@@ -555,7 +555,7 @@ getSimulationMeans <- function(
     calcSubjectsFunctionCpp <- calcSubjectsFunctionList$calcSubjectsFunctionCpp
 
     useWelch <- !normalApproximation && .usesWelchDegreesOfFreedom(simulationResults) &&
-        !meanRatio && designNumber %in% c(1L, 2L) && (!reassessment || designNumber == 2L) &&
+        designNumber %in% c(1L, 2L) && (!reassessment || (!meanRatio && designNumber == 2L)) &&
         length(unique(allocationRatioPlanned)) == 1L
     if (useWelch && !resolveFutilityBounds && !reassessment) {
         .assertWelchSimulationGroupSizes(simulationResults, "getSimulationMeans")
@@ -661,13 +661,12 @@ getSimulationMeans <- function(
             relatedParameter = "normalApproximation", relatedValue = FALSE,
             constraint = "one fixed allocation ratio", diagnosticId = "futility.simulation_means_t_fixed_allocation")
     }
-    if (plan$groups == 2L && isTRUE(plan$meanRatio) && (adaptive || .usesWelchDegreesOfFreedom(plan))) {
-        stopConflictingArguments("Mean ratio t simulation with effect-scale futility requires fixed plannedSubjects ",
-            "and a common planned standard deviation.",
+    if (plan$groups == 2L && isTRUE(plan$meanRatio) && adaptive) {
+        stopConflictingArguments("Mean ratio t simulation with effect-scale futility requires fixed plannedSubjects.",
             functionName = functionName, parameter = "meanRatio", value = plan$meanRatio,
-            relatedParameter = "stDev", relatedValue = plan$stDev,
-            constraint = "pooled two-sample t-test with fixed stage sizes",
-            context = list(reassessment = adaptive), diagnosticId = "futility.simulation_means_ratio_fixed_pooled")
+            relatedParameter = "plannedSubjects", relatedValue = plan$plannedSubjects,
+            constraint = "fixed stage sizes without reassessment",
+            context = list(reassessment = adaptive), diagnosticId = "futility.simulation_means_ratio_fixed_sizes")
     }
     if (plan$groups == 2L && isTRUE(plan$meanRatio) && identical(design$futilityBoundsScale, "treatmentEffect")) {
         active <- is.na(design$futilityStops) | design$futilityStops
