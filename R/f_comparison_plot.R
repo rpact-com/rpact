@@ -28,7 +28,118 @@
         objects <- data$getObjects()
         data <- as.data.frame(data, harmonizeColumnNames = harmonizeColumnNames)
     }
-    return(list(data = data, objects = objects, isComparison = isComparison))
+    return(list(data = data, objects = objects, isComparison = isComparison,
+        harmonizeColumnNames = harmonizeColumnNames))
+}
+
+.getComparisonPlotIntermediateData <- function(input, xAxis, yAxis) {
+    objects <- input$objects
+    data <- input$data
+    x <- data[[xAxis]]
+    if (!input$isComparison || length(objects) != 2L ||
+            !all(vapply(objects, inherits, logical(1), "TrialDesignPlan")) ||
+            !is.numeric(x) || !all(is.finite(x)) ||
+            xAxis %in% c("groups", "maxNumberOfSubjects", "maxNumberOfEvents") ||
+            length(unique(x)) != 2L || "component" %in% names(data)) {
+        return(NULL)
+    }
+
+    generatorName <- .getGeneratorFunctionName(objects[[1L]])
+    if (!identical(generatorName, .getGeneratorFunctionName(objects[[2L]]))) {
+        return(NULL)
+    }
+    generator <- get(generatorName, envir = asNamespace("rpact"), inherits = FALSE)
+    parameters <- .getComparisonPlanParameters(generator, generatorName)
+    if (!xAxis %in% parameters) {
+        return(NULL)
+    }
+    endpointValues <- vapply(objects, function(object) {
+        value <- object[[xAxis]]
+        if (!is.numeric(value) || length(value) != 1L ||
+                !(object$isUserDefinedParameter(xAxis) || object$isDefaultParameter(xAxis))) {
+            return(NA_real_)
+        }
+        return(as.double(value))
+    }, numeric(1))
+    if (anyNA(endpointValues) || !setequal(endpointValues, x) ||
+            !setequal(data$objectNumber, seq_along(objects)) ||
+            !all(x == endpointValues[data$objectNumber])) {
+        return(NULL)
+    }
+
+    # Compare constructor inputs and design settings before attempting any fits.
+    inputs <- lapply(objects, function(object) {
+        arguments <- .getComparisonPlanInputs(object, parameters)
+        arguments[xAxis] <- NULL
+        return(arguments[sort(names(arguments))])
+    })
+    designs <- lapply(objects, function(object) {
+        design <- object$.design
+        fields <- sort(design$.getInputParameters())
+        return(list(class = class(design), inputs = stats::setNames(lapply(fields, function(field) {
+            return(design[[field]])
+        }), fields)))
+    })
+    if (!isTRUE(all.equal(inputs[[1L]], inputs[[2L]], tolerance = 0)) ||
+            !isTRUE(all.equal(designs[[1L]], designs[[2L]], tolerance = 0))) {
+        return(NULL)
+    }
+
+    endpoints <- .recalculateComparisonPlans(objects[1L], stats::setNames(list(endpointValues), xAxis),
+        "plot.TrialComparison", includeMaster = FALSE)
+    names(endpoints) <- names(objects)
+    endpointData <- as.data.frame(getComparison(objects = endpoints),
+        harmonizeColumnNames = input$harmonizeColumnNames)
+    coordinates <- .getComparisonCoordinateNames(data)
+    columns <- unique(c(coordinates, xAxis, yAxis))
+    if (!all(columns %in% names(endpointData))) {
+        return(NULL)
+    }
+    endpointData <- endpointData[columns]
+    originalData <- data[columns]
+    rownames(endpointData) <- rownames(originalData) <- NULL
+    if (!isTRUE(all.equal(endpointData, originalData))) {
+        return(NULL)
+    }
+
+    grid <- .getVariedParameterVector(sort(endpointValues), xAxis)
+    interior <- grid[grid > min(endpointValues) & grid < max(endpointValues)]
+    if (length(unique(interior)) != C_VARIED_PARAMETER_SEQUENCE_LENGTH_DEFAULT - 1L) {
+        return(NULL)
+    }
+    intermediatePlans <- .recalculateComparisonPlans(objects[1L], stats::setNames(list(interior), xAxis),
+        "plot.TrialComparison", includeMaster = FALSE)
+    calculated <- as.data.frame(getComparison(objects = c(endpoints, intermediatePlans)),
+        harmonizeColumnNames = input$harmonizeColumnNames)
+    values <- c(endpointValues, interior)
+    if (!all(names(data) %in% names(calculated)) ||
+            !identical(coordinates, .getComparisonCoordinateNames(calculated)) ||
+            !setequal(calculated$objectNumber, seq_along(values))) {
+        return(NULL)
+    }
+
+    # Each grid value must provide the same uniquely identified curves.
+    curves <- split(calculated, calculated$objectNumber)
+    reference <- curves[[1L]][coordinates]
+    rownames(reference) <- NULL
+    sameCurves <- vapply(seq_along(values), function(i) {
+        rows <- curves[[i]]
+        keys <- rows[coordinates]
+        rownames(keys) <- NULL
+        uniqueKeys <- if (length(coordinates)) {
+            !anyDuplicated(keys)
+        } else {
+            nrow(rows) == 1L
+        }
+        return(uniqueKeys && identical(keys, reference) && all(rows[[xAxis]] == values[i]) &&
+            all(vapply(rows[yAxis], function(column) {
+                return(is.numeric(column) && all(is.finite(column)))
+            }, logical(1))))
+    }, logical(1))
+    if (!all(sameCurves)) {
+        return(NULL)
+    }
+    return(rbind(data, calculated[calculated$objectNumber > 2L, names(data), drop = FALSE]))
 }
 
 .comparisonPlotColumnArgument <- function(expression, environment) {
@@ -1047,6 +1158,26 @@ getComparisonPlotParameters <- function(
     data <- input$data
     xAxis <- selection$xAxis
     yAxis <- selection$yAxis
+    pointX <- NULL
+    if (plotLineEnabled && !discreteXAxis && is.null(category) && is.null(group)) {
+        expanded <- tryCatch(.getComparisonPlotIntermediateData(input, xAxis, yAxis),
+            error = function(condition) {
+                return(NULL)
+            }, warning = function(condition) {
+                return(NULL)
+            })
+        if (!is.null(expanded)) {
+            axes <- .comparisonYAxisSettings(expanded, yAxis, yAxisSide)
+            if (is.null(axes$issue)) {
+                pointX <- unique(data[[xAxis]])
+                data <- expanded
+                selection$category <- NULL
+                selection$connectAcrossObjects <- TRUE
+                selection$yAxisTransformation <- axes$transformation
+                selection$yAxisSide <- axes$side
+            }
+        }
+    }
     category <- selection$category
     group <- selection$group
     if ("component" %in% names(data)) {
@@ -1241,24 +1372,32 @@ getComparisonPlotParameters <- function(
         }
     }
 
+    pointData <- NULL
+    if (!is.null(pointX)) {
+        pointData <- data[data[[xAxis]] %in% pointX, , drop = FALSE]
+    }
     p <- plotSettings$plotValues(p,
         plotLineEnabled = isTRUE(plotLineEnabled),
         plotPointsEnabled = isTRUE(plotPointsEnabled) && !multipleY,
         pointBorder = pointBorder,
-        showPointLegend = !plotLineEnabled && (categoryEnabled || groupEnabled)
+        showPointLegend = !plotLineEnabled && (categoryEnabled || groupEnabled),
+        pointData = pointData
     )
     if (multipleY && plotPointsEnabled) {
         if (pointBorder > 0 && plotSettings$.pointBorderEnabled) {
             p <- p + ggplot2::geom_point(
+                data = pointData,
                 colour = "white", fill = "white",
                 size = plotSettings$scaleSize(plotSettings$pointSize, TRUE),
                 stroke = pointBorder / 2.25, show.legend = FALSE
             )
         }
         if ((categoryEnabled && groupEnabled) || (categoryEnabled && mirrorModeEnabled)) {
-            p <- p + ggplot2::geom_point(size = plotSettings$scaleSize(plotSettings$pointSize, TRUE), alpha = 1)
+            p <- p + ggplot2::geom_point(data = pointData,
+                size = plotSettings$scaleSize(plotSettings$pointSize, TRUE), alpha = 1)
         } else {
             p <- p + ggplot2::geom_point(
+                data = pointData,
                 size = plotSettings$scaleSize(plotSettings$pointSize, TRUE),
                 fill = "white", alpha = 1
             )

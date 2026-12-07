@@ -371,6 +371,25 @@ compare.ParameterSet <- function(x, y, ..., includeMaster = NA) {
     return(arguments)
 }
 
+.getComparisonPlanParameters <- function(generator, generatorName) {
+    parameters <- setdiff(methods::formalArgs(generator), "...")
+    if (identical(generatorName, "getSampleSizeSurvival")) {
+        parameters <- c(parameters, "accountForObservationTimes")
+    }
+    return(parameters)
+}
+
+.getComparisonPlanInputs <- function(template, parameters) {
+    inputs <- intersect(parameters, template$.getUserDefinedParameters())
+    arguments <- setNames(lapply(inputs, function(parameter) {
+        return(template[[parameter]])
+    }), inputs)
+    if (inherits(template, "TrialDesignPlanSurvival")) {
+        arguments <- .restoreComparisonSurvivalInputs(template, arguments)
+    }
+    return(arguments)
+}
+
 .recalculateComparisonPlans <- function(templates, variations, functionName, includeMaster) {
     .assertIsSingleLogical(includeMaster, "includeMaster", naAllowed = TRUE)
     if (length(templates) != 1L || !inherits(templates[[1L]], "TrialDesignPlan")) {
@@ -384,10 +403,7 @@ compare.ParameterSet <- function(x, y, ..., includeMaster = NA) {
     template <- templates[[1L]]
     generatorName <- .getGeneratorFunctionName(template)
     generator <- get(generatorName, envir = asNamespace("rpact"), inherits = FALSE)
-    parameters <- setdiff(methods::formalArgs(generator), "...")
-    if (identical(generatorName, "getSampleSizeSurvival")) {
-        parameters <- c(parameters, "accountForObservationTimes")
-    }
+    parameters <- .getComparisonPlanParameters(generator, generatorName)
     unknown <- setdiff(names(variations), parameters)
     if (length(unknown)) {
         stopArgumentUnknown("Unknown argument for ", generatorName, ": ", unknown[1L],
@@ -420,13 +436,7 @@ compare.ParameterSet <- function(x, y, ..., includeMaster = NA) {
         }
     }
 
-    inputs <- intersect(parameters, template$.getUserDefinedParameters())
-    arguments <- setNames(lapply(inputs, function(parameter) {
-        return(template[[parameter]])
-    }), inputs)
-    if (inherits(template, "TrialDesignPlanSurvival")) {
-        arguments <- .restoreComparisonSurvivalInputs(template, arguments)
-    }
+    arguments <- .getComparisonPlanInputs(template, parameters)
     if ("design" %in% parameters && !"design" %in% names(variations)) {
         arguments$design <- template$.design$clone(deep = TRUE)
     }
@@ -3482,7 +3492,7 @@ plot.TrialComparisonSummary <- function(
         print(x)
     }
     if (is.null(data) && !.getComparisonSummaryHarmonization(x)) {
-        data <- as.data.frame(x$object, harmonizeColumnNames = FALSE)
+        return(.plotComparison(x, xAxis = xAxis, yAxis = yAxis, category = category, group = group, ...))
     }
     return(plot(x$object,
         xAxis = xAxis, yAxis = yAxis,

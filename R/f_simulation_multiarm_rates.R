@@ -83,6 +83,32 @@ NULL
     return(newSubjects)
 }
 
+.getMultiArmRatesPathFutilityBounds <- function(plan, stageResults, scenarioRate, activeStages, weights) {
+    design <- plan$.design
+    controlRow <- nrow(stageResults$subjectsPerStage)
+    bounds <- rep(NA_real_, design$kMax - 1L)
+    for (stage in activeStages) {
+        prefix <- seq_len(stage)
+        # All retained arms receive the same increment. Read one actual arm size per stage
+        # and the actual (truncated) control size, including stages with no futility stop.
+        arm <- match(TRUE, stageResults$selectedArms[-controlRow, stage])
+        if (is.na(arm)) {
+            break
+        }
+        sizes <- list(n1 = stageResults$subjectsPerStage[arm, prefix],
+            n2 = stageResults$subjectsPerStage[controlRow, prefix],
+            weights = weights[[stage]])
+        value <- design$futilityBounds[stage]
+        if (design$futilityBoundsScale == "treatmentEffect") {
+            bounds[stage] <- .getSimulationRatesBoundary(plan, stage, value, toZ = TRUE, sizes = sizes)
+        } else {
+            bounds[stage] <- value * sqrt(.getSimulationRatesWaldInformation(
+                sizes, scenarioRate, plan$piControl, plan$thetaH0))
+        }
+    }
+    return(bounds)
+}
+
 .getSimulatedStageRatesMultiArm <- function(
         design,
         directionUpper,
@@ -407,14 +433,18 @@ NULL
 #' An allocation ratio can be specified referring to the ratio of number of
 #' subjects in the active treatment groups as compared to the control group.
 #'
-#' For inverse normal designs with fixed stage sizes, a treatment-effect limit is a rate
+#' For inverse normal designs, a treatment-effect limit is a rate
 #' difference relative to the common control. Its Z boundary combines stagewise
 #' Farrington--Manning scores evaluated at the specified difference. An effect-estimate
 #' limit is null-centered and uses Wald information at the scenario rate in
 #' \code{piMaxVector} (the last arm for a user-defined effect matrix).
 #' Each intersection test uses the same boundary within a given stage and scenario.
-#' The result stores these limits in \code{futilityBoundsZValueScale}, with one row per
+#' With fixed stage sizes, the result stores these limits in \code{futilityBoundsZValueScale}, with one row per
 #' interim analysis and one common column or one column per scenario in input order.
+#' With sample size reassessment, the common intersection boundary uses the realized cohort sizes
+#' of one retained arm and the shared control on each simulation path.
+#' \code{getData(simulation)$futilityBoundZValue} reports it at reached interim analyses
+#' and is NA at disabled or final analyses.
 #'
 #' The definition of \code{piTreatmentsH1} and/or \code{piControlH1} makes only sense if \code{kMax} > 1
 #' and if \code{conditionalPower}, \code{minNumberOfSubjectsPerStage}, and
@@ -544,7 +574,17 @@ getSimulationMultiArmRates <- function(
         simulationTypeIsUserDefined = FALSE
     )
 
-    if (planFutility) {
+    pathBounds <- planFutility && .isTrialDesignInverseNormal(design) &&
+        (!is.na(simulationResults$conditionalPower) || calcSubjectsFunctionIsUserDefined)
+    if (pathBounds) {
+        interim <- seq_len(design$kMax - 1L)
+        activeStages <- setdiff(interim, which(!design$futilityStops))
+        maxFutilityZ <- pmin(C_FUTILITY_BOUNDS_MAX_VALUE, .getCriticalValues(design, interim) - 0.01)
+        weights <- lapply(interim, function(stage) {
+            rates <- design$informationRates[seq_len(stage)]
+            return(sqrt(diff(c(0, rates)) / rates[stage]))
+        })
+    } else if (planFutility) {
         .assertFixedMultiArmFutility(simulationResults, "getSimulationMultiArmRates")
         .resolvePlanFutility(simulationResults, "getSimulationMultiArmRates")
     }
@@ -621,7 +661,11 @@ getSimulationMultiArmRates <- function(
     index <- 1
 
     scenarioBounds <- simulationResults$futilityBoundsZValueScale
-    useScenarioBounds <- planFutility && ncol(scenarioBounds) > 1L
+    pathZ <- NULL
+    if (pathBounds) {
+        dataFutilityBoundZValue <- rep(NA_real_, len)
+    }
+    useScenarioBounds <- planFutility && !pathBounds && ncol(scenarioBounds) > 1L
     if (useScenarioBounds) {
         design <- design$clone(deep = TRUE)
     }
@@ -654,6 +698,10 @@ getSimulationMultiArmRates <- function(
                 selectArmsFunction = selectArmsFunction
             )
 
+            if (pathBounds) {
+                pathZ <- .getMultiArmRatesPathFutilityBounds(simulationResults, stageResults,
+                    piMaxVector[i], activeStages, weights)
+            }
             if (.isTrialDesignConditionalDunnett(design)) {
                 closedTest <- .performClosedConditionalDunnettTestForSimulation(
                     stageResults = stageResults,
@@ -664,7 +712,7 @@ getSimulationMultiArmRates <- function(
                 closedTest <- .performClosedCombinationTestForSimulationMultiArm(
                     stageResults = stageResults,
                     design = design, indices = indices,
-                    intersectionTest = intersectionTest, successCriterion = successCriterion
+                    intersectionTest = intersectionTest, successCriterion = successCriterion, pathZ = pathZ
                 )
             }
 
@@ -672,6 +720,16 @@ getSimulationMultiArmRates <- function(
             rejectedArmsBefore <- rep(FALSE, gMax)
 
             for (k in 1:kMax) {
+                if (pathBounds && k < kMax && !isFALSE(design$futilityStops[k]) &&
+                        (!is.finite(pathZ[k]) || pathZ[k] > maxFutilityZ[k])) {
+                    stopIllegalArgument("Invalid converted futility bound at stage ", k, ".",
+                        functionName = "getSimulationMultiArmRates", parameter = "futilityBounds",
+                        value = design$futilityBounds, relatedParameter = "criticalValues",
+                        relatedValue = design$criticalValues,
+                        constraint = "finite Z boundary within the continuation region at every reached interim",
+                        context = list(stage = k, iteration = j, scenario = i, zValue = pathZ[k]),
+                        diagnosticId = "futility.multiarm_rates_path_bound")
+                }
                 simulatedRejections[k, i, ] <- simulatedRejections[k, i, ] +
                     (closedTest$rejected[, k] & closedTest$selectedArms[1:gMax, k] | rejectedArmsBefore)
                 simulatedSelections[k, i, ] <- simulatedSelections[k, i, ] + closedTest$selectedArms[, k]
@@ -719,9 +777,14 @@ getSimulationMultiArmRates <- function(
                     dataTestStatistics[index] <- stageResults$testStatistics[g, k]
                     dataSuccessStop[index] <- closedTest$successStop[k]
                     if (k < kMax) {
+                        if (pathBounds) {
+                            dataFutilityBoundZValue[index] <- pathZ[k]
+                        }
                         dataFutilityStop[index] <- closedTest$futilityStop[k]
                         dataConditionalCriticalValue[index] <- stageResults$conditionalCriticalValue[k]
-                        dataConditionalPowerAchieved[index + 1] <- stageResults$conditionalPowerPerStage[k]
+                    }
+                    if (k > 1L) {
+                        dataConditionalPowerAchieved[index] <- stageResults$conditionalPowerPerStage[k - 1L]
                     }
                     dataEffectEstimate[index] <- stageResults$overallEffectSizes[g, k]
                     dataPValuesSeparate[index] <- closedTest$separatePValues[g, k]
@@ -836,6 +899,9 @@ getSimulationMultiArmRates <- function(
         futilityPerStage = dataFutilityStop
     )
 
+    if (pathBounds) {
+        data$futilityBoundZValue <- dataFutilityBoundZValue
+    }
     data <- data[!is.na(data$effectEstimate), ]
     simulationResults$.data <- data
 

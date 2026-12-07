@@ -748,10 +748,11 @@ PlotSettings <- R6::R6Class("PlotSettings",
             )
             return(p)
         },
-        plotPoints = function(p, pointBorder, ..., mapping = NULL, showLegend = FALSE) {
+        plotPoints = function(p, pointBorder, ..., mapping = NULL, showLegend = FALSE, data = NULL) {
             # plot white border around the points
             if (pointBorder > 0 && self$.pointBorderEnabled) {
                 p <- p + ggplot2::geom_point(
+                    data = data,
                     mapping = mapping,
                     color = "white",
                     size = self$scaleSize(self$pointSize, TRUE),
@@ -764,6 +765,7 @@ PlotSettings <- R6::R6Class("PlotSettings",
 
             if (!is.null(self$pointColor) && length(self$pointColor) == 1 && !is.na(self$pointColor)) {
                 p <- p + ggplot2::geom_point(
+                    data = data,
                     mapping = mapping,
                     color = self$pointColor,
                     size = self$scaleSize(self$pointSize, TRUE),
@@ -778,6 +780,7 @@ PlotSettings <- R6::R6Class("PlotSettings",
                     19
                 }
                 p <- p + ggplot2::geom_point(
+                    data = data,
                     mapping = mapping,
                     size = self$scaleSize(self$pointSize, TRUE), alpha = 1,
                     shape = pointShape, show.legend = showLegend
@@ -791,7 +794,8 @@ PlotSettings <- R6::R6Class("PlotSettings",
                 plotLineEnabled = TRUE,
                 plotPointsEnabled = TRUE,
                 pointBorder = 4,
-                showPointLegend = FALSE) {
+                showPointLegend = FALSE,
+                pointData = NULL) {
             if (plotLineEnabled) {
                 if (packageVersion("ggplot2") >= "3.4.0") {
                     p <- p + ggplot2::geom_line(linewidth = self$scaleSize(self$lineSize))
@@ -800,7 +804,7 @@ PlotSettings <- R6::R6Class("PlotSettings",
                 }
             }
             if (plotPointsEnabled) {
-                p <- self$plotPoints(p, pointBorder, showLegend = showPointLegend)
+                p <- self$plotPoints(p, pointBorder, showLegend = showPointLegend, data = pointData)
             }
             return(p)
         },

@@ -1482,7 +1482,7 @@ getFutilityBounds <- function(
 
     planForBounds <- if (is(sourceValue, "FisherInformation")) {
         sourceValue$.getDesignPlan()
-    } else if (inherits(sourceValue, c("SimulationResultsMeans", "SimulationResultsMultiArmMeans",
+    } else if (inherits(sourceValue, c("SimulationResultsMeans", "SimulationResultsMultiArmMeans", "SimulationResultsMultiArmRates",
             "SimulationResultsRates", "SimulationResultsSurvival"))) {
         sourceValue
     } else {
@@ -3573,8 +3573,7 @@ getFisherInformation <- function(
     return(length(as.numeric(getFisherInformation(designPlan, stage = 1L))))
 }
 
-.getSimulationRatesBoundary <- function(plan, stage, value, toZ) {
-    sizes <- .getSimulationRatesStageWeights(plan, stage)
+.getSimulationRatesBoundary <- function(plan, stage, value, toZ, sizes = .getSimulationRatesStageWeights(plan, stage)) {
     groupSizes <- rbind(sizes$n1, sizes$n2)
     sign <- ifelse(.getDirectionUpper(plan), 1, -1)
     riskRatio <- inherits(plan, "SimulationResultsRates") && isTRUE(plan$riskRatio)
