@@ -642,14 +642,11 @@ NULL
 #' planned subject in each group at the first active analysis. If the target is
 #' already attained there, the plan returns a numerically admissible sample size
 #' just inside the open lower limit for Welch plans, or the admissible limit otherwise.
-#' With two analyses and no delayed information, mean ratios also support nonzero
-#' directed limits on both scales. The smallest admissible sample size and all
-#' continuous target-power intervals are reported separately for each alternative.
-#' Without delayed information, one-sample means and two-sample mean differences
-#' with two to ten analyses also support
-#' signed directed futility effects. For exclusively nonpositive limits with an active negative
-#' limit, an infinite upper endpoint denotes attainment for all larger sample sizes. The plan returns the smallest admissible sample size and the
-#' continuous target-power intervals. Crossing brackets are resolved to a relative
+#' With two to ten analyses and no delayed information, one-sample means, two-sample
+#' mean differences and mean ratios support signed directed futility effects. For
+#' nonpositive limits with an active negative limit, an infinite upper endpoint
+#' denotes attainment for all larger sample sizes. For each alternative the plan
+#' returns the smallest admissible sample size and all continuous target-power intervals. Crossing brackets are resolved to a relative
 #' sample size width of at most \code{1e-7}. A numerical resolution error is reported
 #' when the search cannot separate crossings (for example near a tangency).
 #'
