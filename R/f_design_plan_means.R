@@ -765,7 +765,7 @@ getSampleSizeMeans <- function(
 #' variance this supports one-sample means and two-sample mean differences or
 #' mean ratios with a fixed positive allocation ratio. For mean ratios, planned
 #' standard deviations are relative to the control mean. Unequal planned standard
-#' deviations use Welch-Satterthwaite degrees of freedom. For mean ratios, the
+#' deviations use Welch-Satterthwaite degrees of freedom by default. For mean ratios, the
 #' control variance contribution is weighted by the squared null ratio for both
 #' the final power drift and the t transformation of the boundaries.
 #' At each look, \code{treatmentEffect} uses the directed effect standardized
@@ -776,6 +776,10 @@ getSampleSizeMeans <- function(
 #' The null-centered \code{effectEstimate} uses the Wald
 #' transformation for either variance assumption. All alternatives share the
 #' boundaries at the specified sample size. The design can be reused.
+#' With explicit \code{"pooled"} and unequal planned standard deviations, one-sided fixed and two-stage
+#' inverse normal plans integrate the distribution of the pooled t statistic at fixed cohort sizes.
+#' Treatment-effect bounds use the expected pooled variance. Effect-estimate bounds use the group-specific
+#' contrast variance. Under the null, the rejection probability can differ from the nominal alpha.
 #'
 #' @template return_object_trial_design_plan
 #' @template how_to_get_help_for_generics
@@ -851,10 +855,12 @@ getPowerMeans <- function(
         }
         .resolvePowerFutility(designPlan, "getPowerMeans")
     }
-    theta <- .getMeansPowerDrift(designPlan)
-    powerAndAverageSampleNumber <- getPowerAndAverageSampleNumber(
-        design, theta = theta, nMax = maxNumberOfSubjects
-    )
+    powerAndAverageSampleNumber <- if (.usesHeterogeneousPooledMeans(designPlan)) {
+        .getPooledMeansPower(designPlan)
+    } else {
+        theta <- .getMeansPowerDrift(designPlan)
+        getPowerAndAverageSampleNumber(design, theta = theta, nMax = maxNumberOfSubjects)
+    }
 
     designPlan$effect <- designPlan$alternative - designPlan$thetaH0
 
@@ -906,16 +912,26 @@ getPowerMeans <- function(
             diagnosticId = "planning.means_variance_method_applicability")
     }
     if (varianceMethod == "pooled" && length(unique(plan$stDev)) > 1L && !inherits(plan, "SimulationResultsMeans")) {
-        stopConflictingArguments("Pooled t plans currently require equal planned standard deviations.",
-            functionName = functionName, parameter = "varianceMethod", value = varianceMethod,
-            relatedParameter = "stDev", relatedValue = plan$stDev,
-            constraint = "equal planned standard deviations for pooled t plans",
-            diagnosticId = "planning.means_pooled_equal_variance")
+        supportedPower <- plan$.isPowerObject() && plan$.design$sided == 1L &&
+            (.isTrialDesignFixed(plan$.design) || (.isTrialDesignInverseNormal(plan$.design) && plan$.design$kMax == 2L))
+        if (!supportedPower) {
+            stopConflictingArguments("Pooled t planning requires equal planned standard deviations except for one-sided power in fixed or two-stage inverse normal designs.",
+                functionName = functionName, parameter = "varianceMethod", value = varianceMethod,
+                relatedParameter = "stDev", relatedValue = plan$stDev,
+                constraint = "equal planned SDs or one-sided fixed or two-stage inverse normal power",
+                context = list(design = .getClassName(plan$.design), kMax = plan$.design$kMax, sided = plan$.design$sided),
+                diagnosticId = "planning.means_pooled_equal_variance")
+        }
     }
     .setValueAndParameterType(plan, "varianceMethod", varianceMethod, "auto")
     if (!applicable) {
         plan$.setParameterType("varianceMethod", C_PARAM_NOT_APPLICABLE)
     }
+}
+
+.usesHeterogeneousPooledMeans <- function(plan) {
+    return(inherits(plan, c("TrialDesignPlanMeans", "SimulationResultsMeans")) && identical(plan$varianceMethod, "pooled") &&
+        length(unique(plan$stDev)) > 1L)
 }
 
 .usesWelchDegreesOfFreedom <- function(plan) {

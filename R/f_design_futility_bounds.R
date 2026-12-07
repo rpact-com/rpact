@@ -3374,9 +3374,12 @@ getFisherInformation <- function(
     }
 
     if (inherits(designPlan, "SimulationResultsMeans") && isFALSE(designPlan$normalApproximation) &&
-            (.isTrialDesignInverseNormal(designPlan$.design) || .usesHeterogeneousPooledSimulation(designPlan))) {
+            (.isTrialDesignInverseNormal(designPlan$.design) || .usesHeterogeneousPooledMeans(designPlan))) {
         allocation <- .getCumulativeMeansSimulationAllocation(designPlan, stages)
         stageInformation <- matrix(.getMeansInformationAtSize(designPlan, designPlan$plannedSubjects[stages], allocation), ncol = 1L)
+    } else if (.usesHeterogeneousPooledMeans(designPlan)) {
+        n <- design$informationRates[stages] %o% designPlan$maxNumberOfSubjects
+        stageInformation <- .getMeansInformationAtSize(designPlan, n)
     }
     standardizedFutilityBounds <- matrix(futilityBounds, nrow = nStages, ncol = nParameters)
     if (identical(boundary, "directed")) {
@@ -3739,9 +3742,12 @@ getFisherInformation <- function(
     }
 
     if (inherits(designPlan, "SimulationResultsMeans") && isFALSE(designPlan$normalApproximation) &&
-            (.isTrialDesignInverseNormal(designPlan$.design) || .usesHeterogeneousPooledSimulation(designPlan))) {
+            (.isTrialDesignInverseNormal(designPlan$.design) || .usesHeterogeneousPooledMeans(designPlan))) {
         allocation <- .getCumulativeMeansSimulationAllocation(designPlan, stages)
         stageInformation <- matrix(.getMeansInformationAtSize(designPlan, designPlan$plannedSubjects[stages], allocation), ncol = 1L)
+    } else if (.usesHeterogeneousPooledMeans(designPlan)) {
+        n <- design$informationRates[stages] %o% designPlan$maxNumberOfSubjects
+        stageInformation <- .getMeansInformationAtSize(designPlan, n)
     }
     centeredEffect <- treatmentEffects - .getFutilityNullEffect(designPlan)
     if (.isTrialDesignPlanSurvival(designPlan) || inherits(designPlan, c("SimulationResultsSurvival", "SimulationResultsEnrichmentSurvival"))) {

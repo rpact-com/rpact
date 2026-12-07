@@ -503,7 +503,7 @@ getSimulationMeans <- function(
 
     .setMeansVarianceMethod(simulationResults, varianceMethod, "getSimulationMeans")
     reassessment <- !is.na(conditionalPower) || !is.null(calcSubjectsFunction)
-    pooledGroups <- .usesHeterogeneousPooledSimulation(simulationResults)
+    pooledGroups <- .usesHeterogeneousPooledMeans(simulationResults)
     if (pooledGroups && !.isTrialDesignInverseNormal(design) &&
             (reassessment || !.isTrialDesignInverseNormalOrGroupSequential(design))) {
         stopConflictingArguments("With unequal stDev, pooled simulation requires an inverse normal design or fixed cohorts in a fixed or group sequential design.",
@@ -664,11 +664,6 @@ getSimulationMeans <- function(
     simulationResults$.data <- data
 
     return(simulationResults)
-}
-
-.usesHeterogeneousPooledSimulation <- function(plan) {
-    return(inherits(plan, "SimulationResultsMeans") && identical(plan$varianceMethod, "pooled") &&
-        length(unique(plan$stDev)) > 1L)
 }
 
 .usesWelchMeansSimulation <- function(plan) {

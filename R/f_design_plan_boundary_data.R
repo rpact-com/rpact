@@ -90,6 +90,10 @@
             sqrt(design$informationRates %*% t(maxNumberOfSubjects))
         criticalValuesEffectScaleLower <- thetaH0 - criticalValues * stDev /
             sqrt(design$informationRates %*% t(maxNumberOfSubjects))
+    } else if (.usesHeterogeneousPooledMeans(designPlan)) {
+        information <- .getMeansInformationAtSize(designPlan, design$informationRates %o% maxNumberOfSubjects)
+        criticalValuesEffectScaleUpper <- thetaH0 + criticalValues / sqrt(information)
+        criticalValuesEffectScaleLower <- thetaH0 - criticalValues / sqrt(information)
     } else if (!designPlan$meanRatio) {
         criticalValuesEffectScaleUpper <- thetaH0 + criticalValues *
             sqrt(1 + allocationRatioPlanned) *

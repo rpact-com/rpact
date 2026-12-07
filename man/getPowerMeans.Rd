@@ -86,7 +86,8 @@ Note that internally \code{allocationRatioPlanned} is treated as a vector of len
 preserves the existing design-specific choice. Use \code{"welch"} for separate group
 variance estimates, including when planned standard deviations are equal, or
 \code{"pooled"} to pool the observed variances. Unequal planned standard deviations are supported
-in inverse normal simulations with fixed or adaptive cohorts and in fixed or group sequential simulations with fixed cohorts.}
+in one-sided power calculations for fixed and two-stage inverse normal designs,
+in inverse normal simulations with fixed or adaptive cohorts, and in fixed or group sequential simulations with fixed cohorts.}
 }
 \value{
 Returns a \code{\link{TrialDesignPlan}} object.
@@ -121,7 +122,7 @@ on the \code{treatmentEffect} or \code{effectEstimate} scale. With unknown
 variance this supports one-sample means and two-sample mean differences or
 mean ratios with a fixed positive allocation ratio. For mean ratios, planned
 standard deviations are relative to the control mean. Unequal planned standard
-deviations use Welch-Satterthwaite degrees of freedom. For mean ratios, the
+deviations use Welch-Satterthwaite degrees of freedom by default. For mean ratios, the
 control variance contribution is weighted by the squared null ratio for both
 the final power drift and the t transformation of the boundaries.
 At each look, \code{treatmentEffect} uses the directed effect standardized
@@ -132,6 +133,10 @@ its own sample size and degrees of freedom before inverse normal combination.
 The null-centered \code{effectEstimate} uses the Wald
 transformation for either variance assumption. All alternatives share the
 boundaries at the specified sample size. The design can be reused.
+With explicit \code{"pooled"} and unequal planned standard deviations, one-sided fixed and two-stage
+inverse normal plans integrate the distribution of the pooled t statistic at fixed cohort sizes.
+Treatment-effect bounds use the expected pooled variance. Effect-estimate bounds use the group-specific
+contrast variance. Under the null, the rejection probability can differ from the nominal alpha.
 }
 \section{How to get help for generic functions}{
 

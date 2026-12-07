@@ -79,7 +79,8 @@ the optimal allocation ratio yielding the smallest overall sample size is determ
 preserves the existing design-specific choice. Use \code{"welch"} for separate group
 variance estimates, including when planned standard deviations are equal, or
 \code{"pooled"} to pool the observed variances. Unequal planned standard deviations are supported
-in inverse normal simulations with fixed or adaptive cohorts and in fixed or group sequential simulations with fixed cohorts.}
+in one-sided power calculations for fixed and two-stage inverse normal designs,
+in inverse normal simulations with fixed or adaptive cohorts, and in fixed or group sequential simulations with fixed cohorts.}
 }
 \value{
 Returns a \code{\link{TrialDesignPlan}} object.
