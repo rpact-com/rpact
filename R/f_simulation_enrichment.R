@@ -1050,8 +1050,11 @@ NULL
     .setValueAndParameterType(simulationResults, "effectMeasure", effectMeasure, C_EFFECT_MEASURE_DEFAULT)
 
     if (resolveSurvivalFutility) {
-        .assertFixedSurvivalIntersectionFutility(simulationResults, "getSimulationEnrichmentSurvival")
-        .resolvePlanFutility(simulationResults, "getSimulationEnrichmentSurvival")
+        reassess <- !is.na(simulationResults$conditionalPower) || simulationResults$isUserDefinedParameter("calcEventsFunction")
+        if (!reassess || !.isTrialDesignInverseNormal(design)) {
+            .assertFixedSurvivalIntersectionFutility(simulationResults, "getSimulationEnrichmentSurvival")
+            .resolvePlanFutility(simulationResults, "getSimulationEnrichmentSurvival")
+        }
     }
     return(simulationResults)
 }

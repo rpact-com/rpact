@@ -1041,9 +1041,9 @@ List performSimulationMultiArmSurvivalLoop(
 	int index = 0;
 	
     Environment ns = Environment::namespace_env("rpact");
-    Function getEffects = ns[".getMultiArmSurvivalPathEffects"];
+    Function getEffects = ns[".getSurvivalIntersectionPathEffects"];
     Function getPathBounds = ns[".getMultiArmSurvivalPathBounds"];
-    Function checkPathBounds = ns[".assertMultiArmSurvivalPathBounds"];
+    Function checkPathBounds = ns[".assertSurvivalIntersectionPathBounds"];
     RObject effects = getEffects(design, thetaH0, directionUpper,
         !R_IsNA(conditionalPower) || calcEventsFunctionIsUserDefined);
     bool pathFutility = !effects.isNULL();

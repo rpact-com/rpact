@@ -242,7 +242,7 @@ NULL
     }))
 }
 
-.getMultiArmSurvivalPathEffects <- function(design, thetaH0, directionUpper, reassess) {
+.getSurvivalIntersectionPathEffects <- function(design, thetaH0, directionUpper, reassess) {
     if (!reassess || !isTRUE(design$futilityBoundsScale %in% C_PLAN_DEPENDENT_FUTILITY_SCALES)) {
         return(NULL)
     }
@@ -278,7 +278,7 @@ NULL
     return(bounds)
 }
 
-.assertMultiArmSurvivalPathBounds <- function(bounds, effects, design, stageResults, closedTest, scenario, iteration) {
+.assertSurvivalIntersectionPathBounds <- function(bounds, effects, design, stageResults, closedTest, scenario, iteration) {
     stopStages <- which(closedTest$successStop | c(closedTest$futilityStop, FALSE))
     missedStages <- which(as.logical(stageResults$eventsNotAchieved))
     last <- min(c(length(bounds), stopStages, missedStages - 1L))
@@ -289,12 +289,21 @@ NULL
         invalid <- stages[!is.finite(bounds[stages]) | bounds[stages] > maximum]
         if (length(invalid) > 0L) {
             stage <- invalid[1L]
+            enrichment <- !is.null(stageResults$selectedPopulations)
             stopIllegalArgument("Invalid converted futility bound at stage ", stage, ".",
-                functionName = "getSimulationMultiArmSurvival", parameter = "futilityBounds",
+                functionName = if (enrichment) {
+                    "getSimulationEnrichmentSurvival"
+                } else {
+                    "getSimulationMultiArmSurvival"
+                }, parameter = "futilityBounds",
                 value = design$futilityBounds, constraint = "finite Z boundary within the continuation region",
                 relatedParameter = "criticalValues", relatedValue = design$criticalValues,
                 context = list(stage = stage, iteration = iteration, scenario = scenario, zValue = bounds[stage]),
-                diagnosticId = "futility.multiarm_survival_path_bound")
+                diagnosticId = if (enrichment) {
+                    "futility.enrichment_survival_path_bound"
+                } else {
+                    "futility.multiarm_survival_path_bound"
+                })
         }
     }
 }

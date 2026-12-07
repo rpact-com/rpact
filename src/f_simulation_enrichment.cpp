@@ -183,7 +183,12 @@ List performClosedCombinationTestForSimulationEnrichment(
     bool isDesignFisher = designClass == "TrialDesignFisher";
     bool isDesignInverseNormal = (designClass == "TrialDesignFixed") || (designClass == "TrialDesignInverseNormal");
     NumericVector directedFutilityBounds;
-    if (isDesignInverseNormal && kMax > 1) {
+    if (stageResults.containsElementNamed("futilityBoundZValue")) {
+        directedFutilityBounds = as<NumericVector>(stageResults["futilityBoundZValue"]);
+        if (directedFutilityBounds.size() != kMax - 1) {
+            stop("Expected one path-specific Z boundary for each interim analysis");
+        }
+    } else if (isDesignInverseNormal && kMax > 1) {
         Environment ns = Environment::namespace_env("rpact");
         Function getBounds = ns[".getFutilityBounds"];
         directedFutilityBounds = as<NumericVector>(getBounds(design));

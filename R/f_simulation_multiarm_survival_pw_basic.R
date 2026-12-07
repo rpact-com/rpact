@@ -761,7 +761,7 @@ NULL
     } else {
         NULL
     }
-    pathEffects <- .getMultiArmSurvivalPathEffects(design, thetaH0, directionUpper,
+    pathEffects <- .getSurvivalIntersectionPathEffects(design, thetaH0, directionUpper,
         !is.na(conditionalPower) || calcEventsFunctionIsUserDefined)
     pathZ <- NULL
     if (!is.null(pathEffects)) {
@@ -861,7 +861,7 @@ NULL
             }
 
             if (!is.null(pathZ)) {
-                .assertMultiArmSurvivalPathBounds(pathZ, pathEffects, design, stageResults, closedTest, i, j)
+                .assertSurvivalIntersectionPathBounds(pathZ, pathEffects, design, stageResults, closedTest, i, j)
             }
             rejectAtSomeStage <- FALSE
             rejectedArmsBefore <- rep(FALSE, gMax)

@@ -1484,7 +1484,7 @@ getFutilityBounds <- function(
         sourceValue$.getDesignPlan()
     } else if (inherits(sourceValue, c("SimulationResultsMeans", "SimulationResultsMultiArmMeans", "SimulationResultsMultiArmRates",
             "SimulationResultsRates", "SimulationResultsSurvival", "SimulationResultsMultiArmSurvival",
-            "SimulationResultsEnrichmentMeans", "SimulationResultsEnrichmentRates"))) {
+            "SimulationResultsEnrichmentMeans", "SimulationResultsEnrichmentRates", "SimulationResultsEnrichmentSurvival"))) {
         sourceValue
     } else {
         design

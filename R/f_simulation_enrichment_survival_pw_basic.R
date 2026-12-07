@@ -507,7 +507,7 @@ updateSubGroupVector <- function(
                     )
                 }
 
-                if (!is.na(conditionalPower)) {
+                if (!is.na(conditionalPower) || calcEventsFunctionIsUserDefined) {
                     if (!calcEventsFunctionIsUserDefined) {
                         plannedEvents[(k + 1):kMax] <- plannedEvents[k] + cumsum(rep(ceiling(newEvents), kMax - k))
                     } else {
@@ -831,6 +831,12 @@ updateSubGroupVector <- function(
     } else {
         NULL
     }
+    pathEffects <- .getSurvivalIntersectionPathEffects(design, thetaH0, directionUpper,
+        !is.na(conditionalPower) || calcEventsFunctionIsUserDefined)
+    pathZ <- NULL
+    if (!is.null(pathEffects)) {
+        dataFutilityBoundZValue <- rep(NA_real_, len)
+    }
     for (i in seq_len(cols)) {
         piecewiseActiveHazards <- if (!is.null(allPiecewiseActiveHazards)) {
             matrix(
@@ -878,12 +884,16 @@ updateSubGroupVector <- function(
                 returnRawData = returnRawData
             )
 
+            if (!is.null(pathEffects)) {
+                pathZ <- .getEnrichmentSurvivalPathBounds(stageResults, pathEffects,
+                    design$informationRates, allocationFraction[1] / allocationFraction[2])
+            }
             closedTest <- .performClosedCombinationTestForSimulationEnrichment(
                 stageResults = stageResults,
                 design = design,
                 indices = indices,
                 intersectionTest = intersectionTest,
-                successCriterion = successCriterion
+                successCriterion = successCriterion, pathZ = pathZ
             )
 
             recordRows <- ((i - 1L) * maxNumberOfIterations + j - 1L) * (gMax * 2) * kMax + seq_len((gMax * 2) * kMax)
@@ -912,6 +922,9 @@ updateSubGroupVector <- function(
                 rawDataPerStage[i, stopStage] <- rawDataPerStage[i, stopStage] + 1L
             }
 
+            if (!is.null(pathZ)) {
+                .assertSurvivalIntersectionPathBounds(pathZ, pathEffects, design, stageResults, closedTest, i, j)
+            }
             rejectAtSomeStage <- FALSE
             rejectedPopulationsBefore <- rep(FALSE, gMax)
 
@@ -986,6 +999,9 @@ updateSubGroupVector <- function(
                         dataTestStatistics[index] <- stageResults$testStatistics[g, k]
                         dataSuccessStop[index] <- closedTest$successStop[k]
                         if (k < kMax) {
+                            if (!is.null(pathZ)) {
+                                dataFutilityBoundZValue[index] <- pathZ[k]
+                            }
                             dataFutilityStop[index] <- closedTest$futilityStop[k]
                             dataConditionalCriticalValue[index] <- stageResults$conditionalCriticalValue[k]
                             dataConditionalPowerAchieved[index + 1] <- stageResults$conditionalPowerPerStage[k]
@@ -1150,6 +1166,9 @@ updateSubGroupVector <- function(
         futilityPerStage = dataFutilityStop
     )
 
+    if (!is.null(pathEffects)) {
+        data$futilityBoundZValue <- dataFutilityBoundZValue
+    }
     data <- data[!is.na(data$effectEstimate), ]
     simulationResults$.data <- data
     simulationResults$.rawData <- .createSimulationSurvivalRawData(
