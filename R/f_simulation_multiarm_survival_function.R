@@ -228,6 +228,10 @@ NULL
     if (!isTRUE(design$futilityBoundsScale %in% C_PLAN_DEPENDENT_FUTILITY_SCALES)) {
         return(NULL)
     }
+    if (.isTrialDesignInverseNormal(design) && (!is.na(plan$conditionalPower) ||
+            plan$isUserDefinedParameter("calcEventsFunction"))) {
+        return(NULL)
+    }
     .assertFixedSurvivalIntersectionFutility(plan, "getSimulationMultiArmSurvival")
     .resolvePlanFutility(plan, "getSimulationMultiArmSurvival")
     bounds <- plan$futilityBoundsZValueScale
@@ -236,4 +240,61 @@ NULL
         .setPowerFutilityScenario(scenarioDesign, bounds[, scenario])
         return(scenarioDesign)
     }))
+}
+
+.getMultiArmSurvivalPathEffects <- function(design, thetaH0, directionUpper, reassess) {
+    if (!reassess || !isTRUE(design$futilityBoundsScale %in% C_PLAN_DEPENDENT_FUTILITY_SCALES)) {
+        return(NULL)
+    }
+    effects <- design$futilityBounds
+    effects[which(!design$futilityStops)] <- NA_real_
+    if (design$futilityBoundsScale == "treatmentEffect") {
+        effects <- .getSurvivalLogFutilityEffect(effects, thetaH0) * (2 * directionUpper - 1)
+    }
+    return(effects)
+}
+
+.getMultiArmSurvivalPathBounds <- function(stageResults, effects, informationRates) {
+    bounds <- rep(NA_real_, length(effects))
+    for (stage in which(!is.na(effects))) {
+        if (isTRUE(stageResults$eventsNotAchieved[stage])) {
+            break
+        }
+        retained <- which(stageResults$selectedArms[, stage])
+        if (length(retained) == 0L) {
+            break
+        }
+        # Use the same retained arm and shared control for the entire information prefix.
+        arm <- max(retained)
+        prefix <- seq_len(stage)
+        events <- stageResults$cumulativeEventsPerStage[arm, prefix]
+        if (!is.null(stageResults$singleEventsPerStage)) {
+            events <- diff(c(0, events))
+        }
+        information <- .getPlannedSurvivalIntersectionInformation(events,
+            stageResults$allocationRatioPlanned[prefix], informationRates[prefix])
+        bounds[stage] <- effects[stage] * sqrt(information[stage])
+    }
+    return(bounds)
+}
+
+.assertMultiArmSurvivalPathBounds <- function(bounds, effects, design, stageResults, closedTest, scenario, iteration) {
+    stopStages <- which(closedTest$successStop | c(closedTest$futilityStop, FALSE))
+    missedStages <- which(as.logical(stageResults$eventsNotAchieved))
+    last <- min(c(length(bounds), stopStages, missedStages - 1L))
+    stages <- seq_len(last)
+    stages <- stages[!is.na(effects[stages])]
+    if (length(stages) > 0L) {
+        maximum <- pmin(C_FUTILITY_BOUNDS_MAX_VALUE, .getCriticalValues(design, stages) - 0.01)
+        invalid <- stages[!is.finite(bounds[stages]) | bounds[stages] > maximum]
+        if (length(invalid) > 0L) {
+            stage <- invalid[1L]
+            stopIllegalArgument("Invalid converted futility bound at stage ", stage, ".",
+                functionName = "getSimulationMultiArmSurvival", parameter = "futilityBounds",
+                value = design$futilityBounds, constraint = "finite Z boundary within the continuation region",
+                relatedParameter = "criticalValues", relatedValue = design$criticalValues,
+                context = list(stage = stage, iteration = iteration, scenario = scenario, zValue = bounds[stage]),
+                diagnosticId = "futility.multiarm_survival_path_bound")
+        }
+    }
 }

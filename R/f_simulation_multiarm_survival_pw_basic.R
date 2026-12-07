@@ -614,7 +614,7 @@ NULL
                     )
                 }
 
-                if (!is.na(conditionalPower)) {
+                if (!is.na(conditionalPower) || calcEventsFunctionIsUserDefined) {
                     if (!calcEventsFunctionIsUserDefined) {
                         plannedEvents[(k + 1):kMax] <- plannedEvents[k] + cumsum(rep(ceiling(newEvents), kMax - k))
                     } else {
@@ -761,6 +761,12 @@ NULL
     } else {
         NULL
     }
+    pathEffects <- .getMultiArmSurvivalPathEffects(design, thetaH0, directionUpper,
+        !is.na(conditionalPower) || calcEventsFunctionIsUserDefined)
+    pathZ <- NULL
+    if (!is.null(pathEffects)) {
+        dataFutilityBoundZValue <- rep(NA_real_, len)
+    }
     for (i in seq_len(cols)) {
         if (!is.null(scenarioDesigns)) {
             design <- scenarioDesigns[[i]]
@@ -807,6 +813,9 @@ NULL
                 piecewiseActiveHazards = piecewiseActiveHazards,
                 returnRawData = returnRawData
             )
+            if (!is.null(pathEffects)) {
+                pathZ <- .getMultiArmSurvivalPathBounds(stageResults, pathEffects, design$informationRates)
+            }
             closedTest <- if (.isTrialDesignConditionalDunnett(design)) {
                 .performClosedConditionalDunnettTestForSimulation(
                     stageResults = stageResults,
@@ -821,7 +830,7 @@ NULL
                     design = design,
                     indices = indices,
                     intersectionTest = intersectionTest,
-                    successCriterion = successCriterion
+                    successCriterion = successCriterion, pathZ = pathZ
                 )
             }
 
@@ -851,6 +860,9 @@ NULL
                 rawDataPerStage[i, stopStage] <- rawDataPerStage[i, stopStage] + 1L
             }
 
+            if (!is.null(pathZ)) {
+                .assertMultiArmSurvivalPathBounds(pathZ, pathEffects, design, stageResults, closedTest, i, j)
+            }
             rejectAtSomeStage <- FALSE
             rejectedArmsBefore <- rep(FALSE, gMax)
 
@@ -910,6 +922,9 @@ NULL
                         dataTestStatistics[index] <- stageResults$testStatistics[g, k]
                         dataSuccessStop[index] <- closedTest$successStop[k]
                         if (k < kMax) {
+                            if (!is.null(pathZ)) {
+                                dataFutilityBoundZValue[index] <- pathZ[k]
+                            }
                             dataFutilityStop[index] <- closedTest$futilityStop[k]
                             dataConditionalCriticalValue[index] <- stageResults$conditionalCriticalValue[k]
                             dataConditionalPowerAchieved[index + 1] <- stageResults$conditionalPowerPerStage[k]
@@ -1010,6 +1025,9 @@ NULL
 
     if (!is.null(piecewiseSurvivalTime)) {
         data$scenario <- dataScenario
+    }
+    if (!is.null(pathEffects)) {
+        data$futilityBoundZValue <- dataFutilityBoundZValue
     }
     data <- data[!is.na(data$effectEstimate), ]
 

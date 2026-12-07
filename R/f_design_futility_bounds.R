@@ -1483,7 +1483,7 @@ getFutilityBounds <- function(
     planForBounds <- if (is(sourceValue, "FisherInformation")) {
         sourceValue$.getDesignPlan()
     } else if (inherits(sourceValue, c("SimulationResultsMeans", "SimulationResultsMultiArmMeans", "SimulationResultsMultiArmRates",
-            "SimulationResultsRates", "SimulationResultsSurvival"))) {
+            "SimulationResultsRates", "SimulationResultsSurvival", "SimulationResultsMultiArmSurvival"))) {
         sourceValue
     } else {
         design
@@ -2352,6 +2352,7 @@ getFutilityBounds <- function(
 
 # Calibrate each closed test to the planned comparison of the last active arm with control.
 .getMultiArmSurvivalFutilityInformation <- function(plan, stages) {
+    .assertFixedSurvivalIntersectionFutility(plan, "getFisherInformation")
     ratios <- rep_len(plan$allocationRatioPlanned, plan$.design$kMax)
     events <- diff(c(0, plan$plannedEvents))
     rates <- plan$.design$informationRates

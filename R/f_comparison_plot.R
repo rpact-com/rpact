@@ -32,7 +32,7 @@
         harmonizeColumnNames = harmonizeColumnNames))
 }
 
-.getComparisonPlotIntermediateData <- function(input, xAxis, yAxis) {
+.getComparisonPlotIntermediateData <- function(input, xAxis, yAxis, grouping) {
     objects <- input$objects
     data <- input$data
     x <- data[[xAxis]]
@@ -41,17 +41,21 @@
             !is.numeric(x) || !all(is.finite(x)) ||
             xAxis %in% c("groups", "maxNumberOfSubjects", "maxNumberOfEvents") ||
             length(unique(x)) != 2L || "component" %in% names(data)) {
-        return(NULL)
+        return("Two comparable plans with distinct values of one continuous input are required.")
+    }
+    coordinates <- .getComparisonCoordinateNames(data)
+    if (!all(grouping %in% setdiff(coordinates, c(xAxis, yAxis)))) {
+        return("The selected category or group is not a shared curve coordinate.")
     }
 
     generatorName <- .getGeneratorFunctionName(objects[[1L]])
     if (!identical(generatorName, .getGeneratorFunctionName(objects[[2L]]))) {
-        return(NULL)
+        return("The plans use different planning functions.")
     }
     generator <- get(generatorName, envir = asNamespace("rpact"), inherits = FALSE)
     parameters <- .getComparisonPlanParameters(generator, generatorName)
     if (!xAxis %in% parameters) {
-        return(NULL)
+        return("The x-axis column is not an input of the planning function.")
     }
     endpointValues <- vapply(objects, function(object) {
         value <- object[[xAxis]]
@@ -64,7 +68,7 @@
     if (anyNA(endpointValues) || !setequal(endpointValues, x) ||
             !setequal(data$objectNumber, seq_along(objects)) ||
             !all(x == endpointValues[data$objectNumber])) {
-        return(NULL)
+        return("Each plan must provide exactly one distinct x-axis input value.")
     }
 
     # Compare constructor inputs and design settings before attempting any fits.
@@ -82,7 +86,7 @@
     })
     if (!isTRUE(all.equal(inputs[[1L]], inputs[[2L]], tolerance = 0)) ||
             !isTRUE(all.equal(designs[[1L]], designs[[2L]], tolerance = 0))) {
-        return(NULL)
+        return("The plans differ in their design or in inputs other than the x-axis parameter.")
     }
 
     endpoints <- .recalculateComparisonPlans(objects[1L], stats::setNames(list(endpointValues), xAxis),
@@ -90,22 +94,21 @@
     names(endpoints) <- names(objects)
     endpointData <- as.data.frame(getComparison(objects = endpoints),
         harmonizeColumnNames = input$harmonizeColumnNames)
-    coordinates <- .getComparisonCoordinateNames(data)
     columns <- unique(c(coordinates, xAxis, yAxis))
     if (!all(columns %in% names(endpointData))) {
-        return(NULL)
+        return("Recalculating the original plans did not reproduce the selected columns.")
     }
     endpointData <- endpointData[columns]
     originalData <- data[columns]
     rownames(endpointData) <- rownames(originalData) <- NULL
     if (!isTRUE(all.equal(endpointData, originalData))) {
-        return(NULL)
+        return("Recalculating the original plans did not reproduce their plotted values.")
     }
 
     grid <- .getVariedParameterVector(sort(endpointValues), xAxis)
     interior <- grid[grid > min(endpointValues) & grid < max(endpointValues)]
     if (length(unique(interior)) != C_VARIED_PARAMETER_SEQUENCE_LENGTH_DEFAULT - 1L) {
-        return(NULL)
+        return("The interval cannot represent the requested grid of distinct values.")
     }
     intermediatePlans <- .recalculateComparisonPlans(objects[1L], stats::setNames(list(interior), xAxis),
         "plot.TrialComparison", includeMaster = FALSE)
@@ -115,7 +118,7 @@
     if (!all(names(data) %in% names(calculated)) ||
             !identical(coordinates, .getComparisonCoordinateNames(calculated)) ||
             !setequal(calculated$objectNumber, seq_along(values))) {
-        return(NULL)
+        return("The intermediate plans did not reproduce the original curve coordinates and columns.")
     }
 
     # Each grid value must provide the same uniquely identified curves.
@@ -137,7 +140,7 @@
             }, logical(1))))
     }, logical(1))
     if (!all(sameCurves)) {
-        return(NULL)
+        return("The intermediate plans did not provide matching curves with finite results at every grid value.")
     }
     return(rbind(data, calculated[calculated$objectNumber > 2L, names(data), drop = FALSE]))
 }
@@ -990,6 +993,9 @@ getComparisonPlotParameters <- function(
 #'   With multiple y parameters and no categories, the title is Parameter.
 #'   Explicit titles, including NULL to hide titles, take precedence.
 #' @param plotLineEnabled,plotPointsEnabled Whether to show lines and points.
+#' @param intermediateValues Whether to recalculate 29 points between two input
+#'   values. `NA` (default) does so when eligible, `FALSE` uses only the
+#'   original points, and `TRUE` requires eligible curves.
 #' @param pointBorder Point border style, as used by rpact plots.
 #' @param discreteXAxis Whether numeric x ticks should use the observed values only.
 #' @param mirrorModeEnabled Whether to use fill categories without a legend.
@@ -1119,7 +1125,8 @@ getComparisonPlotParameters <- function(
         objects = NULL,
         yAxisSide = "auto",
         categoryLegendPosition = NULL,
-        parameterLegendPosition = NULL) {
+        parameterLegendPosition = NULL,
+        intermediateValues = NA) {
     xAxis <- .comparisonPlotColumnArgument(substitute(xAxis), parent.frame())
     yAxis <- .comparisonPlotColumnArgument(substitute(yAxis), parent.frame())
     category <- .comparisonPlotColumnArgument(substitute(category), parent.frame())
@@ -1134,6 +1141,7 @@ getComparisonPlotParameters <- function(
     }
     .assertComparisonLegendPosition(categoryLegendPosition, "categoryLegendPosition")
     .assertComparisonLegendPosition(parameterLegendPosition, "parameterLegendPosition")
+    .assertIsSingleLogical(intermediateValues, "intermediateValues", naAllowed = TRUE)
     categoryLegendPosition <- unname(categoryLegendPosition)
     parameterLegendPosition <- unname(parameterLegendPosition)
     for (name in c("plotLineEnabled", "plotPointsEnabled", "discreteXAxis", "shinyOptimization", "mirrorModeEnabled")) {
@@ -1159,23 +1167,46 @@ getComparisonPlotParameters <- function(
     xAxis <- selection$xAxis
     yAxis <- selection$yAxis
     pointX <- NULL
-    if (plotLineEnabled && !discreteXAxis && is.null(category) && is.null(group)) {
-        expanded <- tryCatch(.getComparisonPlotIntermediateData(input, xAxis, yAxis),
-            error = function(condition) {
-                return(NULL)
-            }, warning = function(condition) {
-                return(NULL)
-            })
-        if (!is.null(expanded)) {
+    if (is.na(intermediateValues) || intermediateValues) {
+        explicitCategory <- !is.null(category)
+        selectedCategory <- if (explicitCategory) {
+            selection$category
+        } else {
+            NULL
+        }
+        expanded <- if (plotLineEnabled && !discreteXAxis) {
+            tryCatch(.getComparisonPlotIntermediateData(input, xAxis, yAxis, c(selectedCategory, selection$group)),
+                error = conditionMessage, warning = conditionMessage)
+        } else {
+            "Intermediate values require lines and a continuous x axis."
+        }
+        if (is.data.frame(expanded)) {
             axes <- .comparisonYAxisSettings(expanded, yAxis, yAxisSide)
             if (is.null(axes$issue)) {
                 pointX <- unique(data[[xAxis]])
                 data <- expanded
-                selection$category <- NULL
+                if (!explicitCategory) {
+                    coordinates <- setdiff(.getComparisonCoordinateNames(data), c(xAxis, yAxis, selection$group))
+                    selectedCategory <- coordinates[vapply(data[coordinates], function(column) {
+                        return(length(unique(column[!is.na(column)])) > 1L)
+                    }, logical(1))]
+                }
+                selection$category <- selectedCategory
                 selection$connectAcrossObjects <- TRUE
                 selection$yAxisTransformation <- axes$transformation
                 selection$yAxisSide <- axes$side
+            } else {
+                expanded <- axes$issue$message
             }
+        }
+        if (isTRUE(intermediateValues) && !is.data.frame(expanded)) {
+            stopIllegalArgument("Cannot calculate intermediate values. ", expanded,
+                functionName = "plot.TrialComparison", parameter = "intermediateValues", value = intermediateValues,
+                constraint = "a continuous comparison with two reproducible endpoints and matching curves",
+                diagnosticId = "comparison.plot_intermediate_values_unavailable",
+                context = list(reason = expanded, xAxis = xAxis, yAxis = yAxis,
+                    category = selectedCategory, group = selection$group)
+            )
         }
     }
     category <- selection$category

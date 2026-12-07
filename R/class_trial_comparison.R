@@ -3383,6 +3383,10 @@ TrialComparisonSummary <- R6::R6Class("TrialComparisonSummary",
 #'   define joint categories. NULL selects automatically; NA_character_ or
 #'   character(0) disables categories.
 #' @param group Optional column name defining an additional grouping.
+#' @param intermediateValues Whether to recalculate 29 intermediate points for
+#'   a comparison of two values of a continuous input. `NA` (default) does so
+#'   when the plans and curve coordinates match. `FALSE` uses only the
+#'   original points. `TRUE` raises an error if recalculation is unavailable.
 #' @param ... Arguments passed to [plot.TrialComparison()], including categories,
 #'   grouping, titles and line/point settings. Explicit axis selections prevail.
 #' @param data Optional comparison data frame with additional annotation columns.
@@ -3427,7 +3431,8 @@ plot.TrialComparison <- function(
         group = NULL,
         main = NULL,
         xlab = NA_character_,
-        ylab = NA_character_) {
+        ylab = NA_character_,
+        intermediateValues = NA) {
     xAxis <- .comparisonPlotColumnArgument(substitute(xAxis), parent.frame())
     yAxis <- .comparisonPlotColumnArgument(substitute(yAxis), parent.frame())
     category <- .comparisonPlotColumnArgument(substitute(category), parent.frame())
@@ -3450,6 +3455,7 @@ plot.TrialComparison <- function(
             yAxis = yAxis,
             category = category, group = group,
             main = main, xlab = xlab, ylab = ylab,
+            intermediateValues = intermediateValues,
             objects = x$getObjects(),
             ...
         ))
@@ -3457,7 +3463,7 @@ plot.TrialComparison <- function(
     return(.plotComparison(x,
         xAxis = xAxis, yAxis = yAxis,
         category = category, group = group,
-        main = main, xlab = xlab, ylab = ylab, ...
+        main = main, xlab = xlab, ylab = ylab, intermediateValues = intermediateValues, ...
     ))
 }
 
@@ -3482,7 +3488,8 @@ plot.TrialComparisonSummary <- function(
         showSummary = FALSE,
         category = NULL,
         group = NULL,
-        data = NULL) {
+        data = NULL,
+        intermediateValues = NA) {
     xAxis <- .comparisonPlotColumnArgument(substitute(xAxis), parent.frame())
     yAxis <- .comparisonPlotColumnArgument(substitute(yAxis), parent.frame())
     category <- .comparisonPlotColumnArgument(substitute(category), parent.frame())
@@ -3492,11 +3499,12 @@ plot.TrialComparisonSummary <- function(
         print(x)
     }
     if (is.null(data) && !.getComparisonSummaryHarmonization(x)) {
-        return(.plotComparison(x, xAxis = xAxis, yAxis = yAxis, category = category, group = group, ...))
+        return(.plotComparison(x, xAxis = xAxis, yAxis = yAxis, category = category, group = group,
+            intermediateValues = intermediateValues, ...))
     }
     return(plot(x$object,
         xAxis = xAxis, yAxis = yAxis,
-        category = category, group = group, data = data, ...
+        category = category, group = group, data = data, intermediateValues = intermediateValues, ...
     ))
 }
 

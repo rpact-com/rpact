@@ -110,6 +110,15 @@ NULL
 #' with the inverse normal weights. It uses initial hazard ratios for piecewise survival
 #' scenarios. Boundaries remain fixed after arm selection. The result matrix
 #' \code{futilityBoundsZValueScale} has one row per interim analysis and one column per scenario.
+#' With event count reassessment, each reached interim uses the highest-index retained arm
+#' and the shared control throughout the information calculation for that look. Patient-wise
+#' simulations use their observed event increments. Test-statistic-based simulations use
+#' the modeled increments for that comparison under the realized event targets and selection.
+#' \code{getData(simulation)$futilityBoundZValue} reports the common directed Z boundary on
+#' each path. Disabled and final analyses have no futility boundary.
+#' A custom \code{calcEventsFunction} can be used without specifying \code{conditionalPower}.
+#' Return the next event increment for test-statistic-based simulations and the next cumulative
+#' event target for patient-wise simulations.
 #'
 #' For piecewise exponential event times, create \code{piecewiseSurvivalTime}
 #' with \code{getPiecewiseSurvivalTimeMultiArm()}. Hazard ratios are represented
