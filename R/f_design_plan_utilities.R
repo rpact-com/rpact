@@ -83,7 +83,8 @@ NULL
 
 .hasPathSpecificFutilityBounds <- function(plan) {
     return(inherits(plan, c("SimulationResultsMeans", "SimulationResultsMultiArmMeans", "SimulationResultsMultiArmRates",
-        "SimulationResultsRates", "SimulationResultsSurvival", "SimulationResultsMultiArmSurvival")) &&
+        "SimulationResultsRates", "SimulationResultsSurvival", "SimulationResultsMultiArmSurvival",
+        "SimulationResultsEnrichmentMeans", "SimulationResultsEnrichmentRates")) &&
         "futilityBoundZValue" %in% names(plan$.data))
 }
 

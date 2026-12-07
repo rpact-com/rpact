@@ -202,6 +202,10 @@ difference is zero. Stage information uses the prevalence-weighted within-subgro
 variances and the planned allocation ratio. The inverse normal weights combine these
 stages. All scenarios and intersection tests use the same interim Z boundaries, including
 after population selection. The result stores them in \code{futilityBoundsZValueScale}.
+With sample size reassessment, the common Z boundary uses the realized total cohort size
+at each stage and the original full-population reference variance and inverse normal weights.
+\code{getData(simulation)$futilityBoundZValue} reports it at reached interim analyses
+and is NA at disabled or final analyses.
 }
 \section{Treatment arm and population selection}{
 

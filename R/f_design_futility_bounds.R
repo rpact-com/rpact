@@ -1483,7 +1483,8 @@ getFutilityBounds <- function(
     planForBounds <- if (is(sourceValue, "FisherInformation")) {
         sourceValue$.getDesignPlan()
     } else if (inherits(sourceValue, c("SimulationResultsMeans", "SimulationResultsMultiArmMeans", "SimulationResultsMultiArmRates",
-            "SimulationResultsRates", "SimulationResultsSurvival", "SimulationResultsMultiArmSurvival"))) {
+            "SimulationResultsRates", "SimulationResultsSurvival", "SimulationResultsMultiArmSurvival",
+            "SimulationResultsEnrichmentMeans", "SimulationResultsEnrichmentRates"))) {
         sourceValue
     } else {
         design
@@ -2166,11 +2167,14 @@ getFutilityBounds <- function(
     return(1 / (stDev[1]^2 / n1 + thetaMult * stDev[2]^2 / n2))
 }
 
+.getEnrichmentMeansReferenceSD <- function(effectList) {
+    return(sqrt(sum(effectList$prevalences * effectList$stDevs^2)))
+}
+
 .getFisherInformationMeans <- function(designPlan, stage = NA_integer_) {
     if (inherits(designPlan, "SimulationResultsEnrichmentMeans")) {
         .assertFixedEnrichmentFutility(designPlan, "getFisherInformation")
-        strata <- designPlan$effectList
-        fullPopulationSD <- sqrt(sum(strata$prevalences * strata$stDevs^2))
+        fullPopulationSD <- .getEnrichmentMeansReferenceSD(designPlan$effectList)
         information <- .getInverseNormalMeansInformationCpp(diff(c(0, designPlan$plannedSubjects)),
             designPlan$.design$informationRates, 2L, fullPopulationSD, designPlan$allocationRatioPlanned, 1)
         return(.getFisherInformationByStage(information, stage))
@@ -2299,12 +2303,16 @@ getFutilityBounds <- function(
     return(sum(plan$effectList$prevalences * plan$effectList$piControls))
 }
 
+.getEnrichmentTreatmentRates <- function(plan) {
+    strata <- plan$effectList
+    return(as.numeric(strata$piTreatments %*% strata$prevalences))
+}
+
 .getFisherInformationRates <- function(designPlan, stage = NA_integer_) {
     if (inherits(designPlan, "SimulationResultsEnrichmentRates")) {
         .assertFixedEnrichmentFutility(designPlan, "getFisherInformation")
         sizes <- .getSimulationRatesStageWeights(designPlan, stage)
-        strata <- designPlan$effectList
-        treatmentRates <- as.numeric(strata$piTreatments %*% strata$prevalences)
+        treatmentRates <- .getEnrichmentTreatmentRates(designPlan)
         return(.getSimulationRatesWaldInformation(sizes, treatmentRates, .getEnrichmentControlRate(designPlan), 0))
     }
     if (inherits(designPlan, "SimulationResultsRates") && !is.na(stage) &&
