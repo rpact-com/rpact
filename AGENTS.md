@@ -438,6 +438,10 @@ format consistently, even when Roxygen could infer sections from their order:
   lines above their content. Keep named tags and short entries such as
   `@param x ...`, `@rdname ...`, and `@return ...` inline as shown below;
   `@export` occupies its own line.
+- Reuse matching parameter descriptions from `R/parameter_descriptions.R`
+  with `@inheritParams param_<name>`, following existing Roxygen blocks.
+  Use a local `@param` when no shared template fits. Keep function-specific
+  behavior in the description or details when the shared parameter text applies.
 - Use actual Roxygen syntax in R source: do not add Markdown bold markers to
   tags or literal HTML entities such as `&#x20;` to represent blank lines.
 

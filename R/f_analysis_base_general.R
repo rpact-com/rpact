@@ -26,15 +26,15 @@ NULL
 #'
 #' @description
 #' Combines independent stage estimates by inverse-variance weighting and calculates stage-
-#' wise and cumulative test statistics and p-values.
+#' wise and cumulative test statistics and p-values. Internal interval calculations
+#' supply the tail to invert through \code{directionUpper}. Supply a \code{DatasetGeneral}.
 #'
 #' @param ... Optional arguments used to determine the analysis stage.
-#' @param design Trial design.
-#' @param dataInput DatasetGeneral containing stage estimates and standard errors.
-#' @param thetaH0 Effect under the null hypothesis.
-#' @param directionUpper Direction of the alternative. Internal interval calculations supply
-#'   the tail to invert.
-#' @param stage Last stage to analyze.
+#' @inheritParams param_design
+#' @inheritParams param_dataInput
+#' @inheritParams param_thetaH0
+#' @inheritParams param_directionUpper
+#' @inheritParams param_stage
 #' @param userFunctionCallEnabled Whether to validate the direction supplied by a public
 #'   caller.
 #'
@@ -115,18 +115,18 @@ NULL
 #'
 #' @description
 #' Combines stage results, test decisions and repeated intervals. For a multistage group
-#' sequential design, final inference uses the stopping look.
+#' sequential design, final inference uses the stopping look. Supply a \code{DatasetGeneral}.
 #'
 #' @param ... Optional arguments including the last stage to analyze.
-#' @param design Trial design.
-#' @param dataInput DatasetGeneral containing stage estimates and standard errors.
-#' @param directionUpper Direction of the alternative.
-#' @param thetaH0 Effect under the null hypothesis.
+#' @inheritParams param_design
+#' @inheritParams param_dataInput
+#' @inheritParams param_directionUpper
+#' @inheritParams param_thetaH0
 #' @param nPlanned Planned sample size from the common analysis interface, inapplicable to
 #'   general estimates.
 #' @param allocationRatioPlanned Planned allocation ratio from the common analysis interface,
 #'   inapplicable to general estimates.
-#' @param tolerance Numerical root-finding tolerance.
+#' @inheritParams param_tolerance
 #'
 #' @return The analysis results object for the supplied design.
 #'
@@ -248,8 +248,8 @@ NULL
 #' inverts stage-wise ordering probabilities. Other designs use the selected repeated
 #' interval and its midpoint.
 #'
-#' @param stageResults StageResultsGeneral object for the observed looks.
-#' @param tolerance Numerical root-finding tolerance.
+#' @inheritParams param_stageResults
+#' @inheritParams param_tolerance
 #' @param finalStage Optional stopping look. NA indicates that final inference is unavailable.
 #' @param repeatedConfidenceIntervals Optional precomputed matrix of repeated confidence
 #'   limits.

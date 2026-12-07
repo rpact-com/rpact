@@ -2448,10 +2448,10 @@ getConditionalRejectionProbabilities <- function(stageResults, ...) {
 #' probability at the stopping look.
 #'
 #' @param ... Reserved for optional arguments.
-#' @param design Group sequential or inverse normal design.
+#' @inheritParams param_design
 #' @param stage Stopping look.
-#' @param stageResults Stage results containing the observed test statistic and information.
-#' @param tolerance Numerical root-finding tolerance.
+#' @inheritParams param_stageResults
+#' @inheritParams param_tolerance
 #' @param firstParameterName Stage-result field supplying the observed p-value or combination
 #'   statistic.
 #' @param case Selects the lower confidence limit, upper confidence limit or median unbiased

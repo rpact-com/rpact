@@ -410,6 +410,22 @@ NULL
     return(results)
 }
 
+#'
+#' @title
+#' Calculate Stage Combination Statistics
+#'
+#' @description
+#' Combines the available stage p-values using the design weights.
+#'
+#' @inheritParams param_design
+#' @param stage Last look included in the calculation.
+#' @param pValues One-sided stage p-values.
+#'
+#' @return A list of inverse normal and Fisher statistics and their weights. Statistics are
+#'   padded with missing values through the planned number of looks.
+#'
+#' @noRd
+#'
 .getStageCombinationStatistics <- function(design, stage, pValues) {
     weightsInverseNormal <- .getWeightsInverseNormal(design)
     weightsFisher <- .getWeightsFisher(design)
@@ -430,6 +446,28 @@ NULL
     ))
 }
 
+#'
+#' @title
+#' Calculate Stage Results for Means
+#'
+#' @description
+#' Calculates stage and cumulative statistics for one or two groups and combines stage
+#' p-values.
+#'
+#' @param ... Additional arguments. Where applicable, these specify the last look.
+#' @inheritParams param_design
+#' @inheritParams param_dataInput
+#' @inheritParams param_thetaH0
+#' @inheritParams param_directionUpper
+#' @inheritParams param_normalApproximation
+#' @param equalVariances Whether to pool group variances for means.
+#' @inheritParams param_stage
+#' @param userFunctionCallEnabled Whether to validate the direction as supplied by a public caller.
+#'
+#' @return A StageResultsMeans object.
+#'
+#' @noRd
+#'
 .getStageResultsMeans <- function(
         ...,
         design,
@@ -718,6 +756,33 @@ NULL
     .stopWithWrongDesignMessage(design, inclusiveConditionalDunnett = FALSE)
 }
 
+#'
+#' @title
+#' Invert a Continuous-Outcome Boundary
+#'
+#' @description
+#' Solves for the candidate effect at the target boundary. For general estimates, brackets
+#' each root on the observed effect scale and uses the dataset degrees of freedom.
+#'
+#' @param ... Additional arguments. Where applicable, these specify the last look.
+#' @inheritParams param_design
+#' @inheritParams param_dataInput
+#' @param stage Last look included in the calculation.
+#' @inheritParams param_directionUpper
+#' @inheritParams param_normalApproximation
+#' @param equalVariances Whether to pool group variances for means.
+#' @param thetaLow Lower search limit for means data.
+#' @param thetaUp Upper search limit for means data.
+#' @param firstParameterName Stage-result field supplying the statistic to invert.
+#' @param secondValue Target boundary on the selected statistic scale.
+#' @inheritParams param_tolerance
+#' @param callingFunctionInformation Description used in root-finding diagnostics.
+#'
+#' @return The effect at the boundary, or NA when a general-estimate root cannot be
+#'   bracketed.
+#'
+#' @noRd
+#'
 .getRootThetaMeans <- function(
         ...,
         design,
@@ -843,6 +908,27 @@ NULL
     return(theta)
 }
 
+#'
+#' @title
+#' Calculate Repeated Intervals for Continuous Outcomes
+#'
+#' @description
+#' Inverts opposite tails and adjusts the bounds for binding futility when applicable. Uses
+#' the stage statistics appropriate to the dataset.
+#'
+#' @param ... Additional arguments. Where applicable, these specify the last look.
+#' @inheritParams param_design
+#' @inheritParams param_dataInput
+#' @inheritParams param_normalApproximation
+#' @param equalVariances Whether to pool group variances for means.
+#' @inheritParams param_directionUpper
+#' @inheritParams param_tolerance
+#' @param firstParameterName Stage-result field supplying the statistic to invert.
+#'
+#' @return A matrix with lower and upper bounds in rows and planned looks in columns.
+#'
+#' @noRd
+#'
 .getRepeatedConfidenceIntervalsMeansAll <- function(
         ...,
         design,
@@ -1666,6 +1752,25 @@ NULL
     ))
 }
 
+#'
+#' @title
+#' Invert Stage-Wise Ordering Probabilities
+#'
+#' @description
+#' Computes the three effect roots used for final inference. Callers transform them to the
+#' endpoint effect scale.
+#'
+#' @inheritParams param_design
+#' @inheritParams param_stageResults
+#' @param finalStage Stopping look.
+#' @param firstParameterName Stage-result field supplying the statistic to invert.
+#' @inheritParams param_tolerance
+#'
+#' @return A numeric vector ordered as lower-limit root, median-unbiased root, and upper-
+#'   limit root on the solver scale.
+#'
+#' @noRd
+#'
 .getStageWiseConfidenceLimits <- function(design, stageResults, finalStage, firstParameterName, tolerance) {
     return(vapply(
         c("finalConfidenceIntervalGeneralLower", "medianUnbiasedGeneral", "finalConfidenceIntervalGeneralUpper"),
@@ -1684,6 +1789,28 @@ NULL
     ))
 }
 
+#'
+#' @title
+#' Calculate Final Inference for Means
+#'
+#' @description
+#' Determines the stopping look and calculates confidence bounds and the median-unbiased
+#' estimate for means, using stage-wise ordering where applicable.
+#'
+#' @inheritParams param_design
+#' @inheritParams param_dataInput
+#' @inheritParams param_stageResults
+#' @inheritParams param_directionUpper
+#' @inheritParams param_normalApproximation
+#' @inheritParams param_thetaH0
+#' @param stage Last look included in the calculation.
+#' @inheritParams param_tolerance
+#'
+#' @return A list with the final stage, limits, and point estimate, including standardized
+#'   results where available.
+#'
+#' @noRd
+#'
 .getFinalConfidenceIntervalMeansValues <- function(
         design,
         dataInput,
