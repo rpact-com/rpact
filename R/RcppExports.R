@@ -705,12 +705,12 @@ NULL
     .Call(`_rpact_getInverseNormalMeansInformation`, cohorts, rates, groups, stDev, allocation, controlVarianceMultiplier)
 }
 
-.getSimulationMeansFutilityZCpp <- function(directedEffect, cohortSizes, rates, groups, stDev, allocation, treatmentEffect, stagewise, controlWeight, useWelch) {
-    .Call(`_rpact_getSimulationMeansFutilityZ`, directedEffect, cohortSizes, rates, groups, stDev, allocation, treatmentEffect, stagewise, controlWeight, useWelch)
+.getSimulationMeansFutilityZCpp <- function(directedEffect, cohortSizes, rates, groups, stDev, allocation, treatmentEffect, stagewise, controlWeight, useWelch, pooledGroups = FALSE) {
+    .Call(`_rpact_getSimulationMeansFutilityZ`, directedEffect, cohortSizes, rates, groups, stDev, allocation, treatmentEffect, stagewise, controlWeight, useWelch, pooledGroups)
 }
 
-.getSimulationMeansLoopCpp <- function(alternative, kMax, maxNumberOfIterations, designNumber, informationRates, futilityBounds, alpha0Vec, criticalValues, meanRatio, thetaH0, stDev, groups, normalApproximation, plannedSubjects, directionUpper, allocationRatioPlanned, minNumberOfSubjectsPerStage, maxNumberOfSubjectsPerStage, conditionalPower, thetaH1, stDevH1, calcSubjectsFunctionType, calcSubjectsFunctionR, calcSubjectsFunctionCpp, useWelch = FALSE, pathBounds = FALSE, treatmentEffect = FALSE, stagewise = FALSE) {
-    .Call(`_rpact_getSimulationMeansLoopCpp`, alternative, kMax, maxNumberOfIterations, designNumber, informationRates, futilityBounds, alpha0Vec, criticalValues, meanRatio, thetaH0, stDev, groups, normalApproximation, plannedSubjects, directionUpper, allocationRatioPlanned, minNumberOfSubjectsPerStage, maxNumberOfSubjectsPerStage, conditionalPower, thetaH1, stDevH1, calcSubjectsFunctionType, calcSubjectsFunctionR, calcSubjectsFunctionCpp, useWelch, pathBounds, treatmentEffect, stagewise)
+.getSimulationMeansLoopCpp <- function(alternative, kMax, maxNumberOfIterations, designNumber, informationRates, futilityBounds, alpha0Vec, criticalValues, meanRatio, thetaH0, stDev, groups, normalApproximation, plannedSubjects, directionUpper, allocationRatioPlanned, minNumberOfSubjectsPerStage, maxNumberOfSubjectsPerStage, conditionalPower, thetaH1, stDevH1, calcSubjectsFunctionType, calcSubjectsFunctionR, calcSubjectsFunctionCpp, useWelch = FALSE, pathBounds = FALSE, treatmentEffect = FALSE, stagewise = FALSE, pooledGroups = FALSE) {
+    .Call(`_rpact_getSimulationMeansLoopCpp`, alternative, kMax, maxNumberOfIterations, designNumber, informationRates, futilityBounds, alpha0Vec, criticalValues, meanRatio, thetaH0, stDev, groups, normalApproximation, plannedSubjects, directionUpper, allocationRatioPlanned, minNumberOfSubjectsPerStage, maxNumberOfSubjectsPerStage, conditionalPower, thetaH1, stDevH1, calcSubjectsFunctionType, calcSubjectsFunctionR, calcSubjectsFunctionCpp, useWelch, pathBounds, treatmentEffect, stagewise, pooledGroups)
 }
 
 .getRatesWaldInformationRootCpp <- function(sizes, weights, pi1, pi2, thetaH0) {

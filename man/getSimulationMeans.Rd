@@ -60,10 +60,6 @@ That is, in case of (one-sided) testing of
 \item \emph{survival data}: a bound for testing H0: \code{hazard ratio = thetaH0 != 1} can be specified.
 \item \emph{count data}: a bound for testing H0: \code{lambda1 / lambda2 = thetaH0 != 1} can be specified.
 
-\item{varianceMethod}{Variance method for two-sample t plans. The default \code{"auto"}
-preserves the existing design-specific choice. Use \code{"welch"} for separate group
-variance estimates, including when planned standard deviations are equal, or
-\code{"pooled"} for a common variance (requires equal planned standard deviations).}
 }
 For testing a rate in one sample, a value \code{thetaH0} in (0, 1) has to be specified for
 defining the null hypothesis H0: \code{pi = thetaH0}.}
@@ -140,6 +136,12 @@ recalculation. By default, sample size recalculation is performed with condition
 \item{showStatistics}{Logical. If \code{TRUE}, summary statistics of the simulated data
 are displayed for the \code{print} command, otherwise the output is suppressed, default
 is \code{FALSE}.}
+
+\item{varianceMethod}{Variance method for two-sample t plans. The default \code{"auto"}
+preserves the existing design-specific choice. Use \code{"welch"} for separate group
+variance estimates, including when planned standard deviations are equal, or
+\code{"pooled"} to pool the observed variances. Unequal planned standard deviations are supported
+in inverse normal simulations with fixed or adaptive cohorts and in fixed or group sequential simulations with fixed cohorts.}
 }
 \value{
 Returns a \code{\link{SimulationResults}} object.
@@ -172,11 +174,15 @@ for one-sample means and two-sample mean differences or ratios. Group sequential
 a fixed allocation ratio. Inverse normal designs also allow a prespecified ratio for each cohort,
 including under sample size reassessment. For two-sample mean ratios, both scales
 use the variance of the null contrast, weighting the control variance by the squared null ratio.
-For mean differences and mean ratios, unequal planned standard deviations select Welch's test, including
+By default, unequal planned standard deviations select Welch's test, including
 designs with explicit Z boundaries. Each group's mean and residual sum of squares
 are simulated separately. The test uses observed Welch-Satterthwaite degrees of
 freedom, while the treatment-effect limits use the planned standard deviations.
-Each stage increment must allocate more than one planned subject to each group.
+Welch simulation requires more than one subject per group in each cohort.
+With explicit \code{"pooled"}, each group is sampled with its own standard deviation.
+The t test pools the observed residual sums of squares on the original outcome scale.
+Treatment-effect limits use the expected pooled variance and the pooled degrees of freedom.
+Wald effect-estimate limits use the planned group-specific variances.
 Group sizes follow the planned allocation ratio without rounding.
 Treatment-effect limits use the cumulative planned sample size for the Student t to Z
 transformation by default. Inverse normal designs also support stagewise t to Z conversion

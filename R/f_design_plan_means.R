@@ -905,7 +905,7 @@ getPowerMeans <- function(
             constraint = "two groups with normalApproximation = FALSE",
             diagnosticId = "planning.means_variance_method_applicability")
     }
-    if (varianceMethod == "pooled" && length(unique(plan$stDev)) > 1L) {
+    if (varianceMethod == "pooled" && length(unique(plan$stDev)) > 1L && !inherits(plan, "SimulationResultsMeans")) {
         stopConflictingArguments("Pooled t plans currently require equal planned standard deviations.",
             functionName = functionName, parameter = "varianceMethod", value = varianceMethod,
             relatedParameter = "stDev", relatedValue = plan$stDev,
@@ -919,7 +919,8 @@ getPowerMeans <- function(
 }
 
 .usesWelchDegreesOfFreedom <- function(plan) {
-    return(plan$groups == 2L && (identical(plan$varianceMethod, "welch") || length(unique(plan$stDev)) == 2L))
+    return(plan$groups == 2L && !identical(plan$varianceMethod, "pooled") &&
+        (identical(plan$varianceMethod, "welch") || length(unique(plan$stDev)) == 2L))
 }
 
 .getMeansTDegreesOfFreedom <- function(plan, n, allocation = plan$allocationRatioPlanned) {

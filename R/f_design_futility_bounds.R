@@ -3374,7 +3374,7 @@ getFisherInformation <- function(
     }
 
     if (inherits(designPlan, "SimulationResultsMeans") && isFALSE(designPlan$normalApproximation) &&
-            .isTrialDesignInverseNormal(designPlan$.design)) {
+            (.isTrialDesignInverseNormal(designPlan$.design) || .usesHeterogeneousPooledSimulation(designPlan))) {
         allocation <- .getCumulativeMeansSimulationAllocation(designPlan, stages)
         stageInformation <- matrix(.getMeansInformationAtSize(designPlan, designPlan$plannedSubjects[stages], allocation), ncol = 1L)
     }
@@ -3739,7 +3739,7 @@ getFisherInformation <- function(
     }
 
     if (inherits(designPlan, "SimulationResultsMeans") && isFALSE(designPlan$normalApproximation) &&
-            .isTrialDesignInverseNormal(designPlan$.design)) {
+            (.isTrialDesignInverseNormal(designPlan$.design) || .usesHeterogeneousPooledSimulation(designPlan))) {
         allocation <- .getCumulativeMeansSimulationAllocation(designPlan, stages)
         stageInformation <- matrix(.getMeansInformationAtSize(designPlan, designPlan$plannedSubjects[stages], allocation), ncol = 1L)
     }

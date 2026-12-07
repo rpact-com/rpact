@@ -48,27 +48,33 @@ NULL
     return(message)
 }
 
-.formatConsoleErrorMessage <- function(message, exceptionType) {
+.formatConsoleConditionMessage <- function(message, prefixWidth, exceptionType = "") {
     fullMessage <- paste0(exceptionType, message)
     width <- getOption("width")
-    # Reserve room for the native console prefix, including "Fehler: ".
-    prefixWidth <- max(8L, nchar(paste0(gettext("Error", domain = "R"), ": "), type = "width"))
     firstLineWidth <- max(1L, width - prefixWidth)
     if (grepl("[\r\n]", message) || nchar(fullMessage, type = "width") <= firstLineWidth ||
             !nzchar(trimws(message))) {
         return(fullMessage)
     }
 
-    lines <- strwrap(trimws(exceptionType), width = firstLineWidth + 1L)
+    lines <- character()
+    if (nzchar(exceptionType)) {
+        lines <- strwrap(trimws(exceptionType), width = firstLineWidth + 1L)
+    }
     tokenPattern <- r"{(?:[[:alnum:]_.:]+\([^()]*\)|"[^"]*"|'[^']*'|`[^`]*`)[[:punct:]]*|\S+}"
     tokens <- regmatches(message, gregexpr(tokenPattern, message, perl = TRUE))[[1L]]
     line <- ""
     previous <- ""
     for (token in tokens) {
+        lineWidth <- if (length(lines)) {
+            width
+        } else {
+            firstLineWidth
+        }
         sentenceStart <- grepl("[[:alpha:]]{3}[.!?]$", previous) && grepl("^[[:upper:]][[:lower:]]", token)
         if (!nzchar(line)) {
             line <- token
-        } else if (sentenceStart || nchar(line, type = "width") + 1L + nchar(token, type = "width") > width) {
+        } else if (sentenceStart || nchar(line, type = "width") + 1L + nchar(token, type = "width") > lineWidth) {
             lines <- c(lines, line)
             line <- token
         } else {
@@ -149,7 +155,7 @@ NULL
         call = call,
         diagnosticId = diagnosticId,
         context = context,
-        fallbackMessage = .formatConsoleErrorMessage(message, exceptionType)
+        fallbackMessage = .formatConsoleConditionMessage(message, prefixWidth = 8L, exceptionType = exceptionType)
     )
     stop(condition)
 }

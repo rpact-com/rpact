@@ -75,6 +75,10 @@
     } else {
         1
     }
+    if (.usesHeterogeneousPooledSimulation(plan)) {
+        pooledVariance <- ((counts$n1 - 1) * plan$stDev[1L]^2 + (counts$n2 - 1) * plan$stDev[2L]^2) / (n - 2)
+        return(1 / (pooledVariance * (1 / counts$n1 + thetaMult / counts$n2)))
+    }
     return(.getFisherInformationMeansTwoSample(rep_len(plan$stDev, 2L), counts$n1, counts$n2, thetaMult))
 }
 
@@ -150,7 +154,8 @@
     for (i in seq_along(stages)) {
         bounds[i, 1L] <- .getSimulationMeansFutilityZCpp(bounds[i, 1L], sizes[seq_len(stages[i])],
             plan$.design$informationRates, plan$groups, plan$stDev, allocation,
-            treatmentEffect, stagewise, controlWeight, .usesWelchDegreesOfFreedom(plan))
+            treatmentEffect, stagewise, controlWeight, .usesWelchDegreesOfFreedom(plan),
+            pooledGroups = .usesHeterogeneousPooledSimulation(plan))
     }
     return(bounds)
 }

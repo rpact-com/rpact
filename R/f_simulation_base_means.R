@@ -102,11 +102,15 @@
 #' a fixed allocation ratio. Inverse normal designs also allow a prespecified ratio for each cohort,
 #' including under sample size reassessment. For two-sample mean ratios, both scales
 #' use the variance of the null contrast, weighting the control variance by the squared null ratio.
-#' For mean differences and mean ratios, unequal planned standard deviations select Welch's test, including
+#' By default, unequal planned standard deviations select Welch's test, including
 #' designs with explicit Z boundaries. Each group's mean and residual sum of squares
 #' are simulated separately. The test uses observed Welch-Satterthwaite degrees of
 #' freedom, while the treatment-effect limits use the planned standard deviations.
-#' Each stage increment must allocate more than one planned subject to each group.
+#' Welch simulation requires more than one subject per group in each cohort.
+#' With explicit \code{"pooled"}, each group is sampled with its own standard deviation.
+#' The t test pools the observed residual sums of squares on the original outcome scale.
+#' Treatment-effect limits use the expected pooled variance and the pooled degrees of freedom.
+#' Wald effect-estimate limits use the planned group-specific variances.
 #' Group sizes follow the planned allocation ratio without rounding.
 #' Treatment-effect limits use the cumulative planned sample size for the Student t to Z
 #' transformation by default. Inverse normal designs also support stagewise t to Z conversion
@@ -499,6 +503,18 @@ getSimulationMeans <- function(
 
     .setMeansVarianceMethod(simulationResults, varianceMethod, "getSimulationMeans")
     reassessment <- !is.na(conditionalPower) || !is.null(calcSubjectsFunction)
+    pooledGroups <- .usesHeterogeneousPooledSimulation(simulationResults)
+    if (pooledGroups && !.isTrialDesignInverseNormal(design) &&
+            (reassessment || !.isTrialDesignInverseNormalOrGroupSequential(design))) {
+        stopConflictingArguments("With unequal stDev, pooled simulation requires an inverse normal design or fixed cohorts in a fixed or group sequential design.",
+            functionName = "getSimulationMeans", parameter = "varianceMethod", value = varianceMethod,
+            relatedParameter = c("design", "stDev"), relatedValue = list(design = .getClassName(design), stDev = stDev),
+            constraint = "inverse normal design, or fixed cohorts in a fixed or group sequential design",
+            context = list(reassessment = reassessment), diagnosticId = "simulation.means_pooled_design")
+    }
+    if (pooledGroups && !reassessment && !resolveFutilityBounds) {
+        .assertMeansTSimulationStageSizes(simulationResults, "getSimulationMeans")
+    }
     pathBounds <- resolveFutilityBounds && reassessment && .isTrialDesignInverseNormal(design)
     if (pathBounds && !normalApproximation) {
         .assertMeansTSimulationFutilitySupported(simulationResults, "getSimulationMeans", adaptive = TRUE)
@@ -572,7 +588,7 @@ getSimulationMeans <- function(
         .assertWelchSimulationGroupSizes(simulationResults, "getSimulationMeans")
     }
     cppResult <- .getSimulationMeansLoopCpp(
-        useWelch = useWelch,
+        useWelch = useWelch, pooledGroups = pooledGroups,
         pathBounds = pathBounds,
         treatmentEffect = identical(design$futilityBoundsScale, "treatmentEffect"),
         stagewise = .usesStagewiseMeansConversion(simulationResults),
@@ -650,6 +666,11 @@ getSimulationMeans <- function(
     return(simulationResults)
 }
 
+.usesHeterogeneousPooledSimulation <- function(plan) {
+    return(inherits(plan, "SimulationResultsMeans") && identical(plan$varianceMethod, "pooled") &&
+        length(unique(plan$stDev)) > 1L)
+}
+
 .usesWelchMeansSimulation <- function(plan) {
     if (plan$normalApproximation || !.usesWelchDegreesOfFreedom(plan)) {
         return(FALSE)
@@ -692,6 +713,10 @@ getSimulationMeans <- function(
         # The simulation loop validates each chosen increment before generating that cohort.
         return(invisible(TRUE))
     }
+    .assertMeansTSimulationStageSizes(plan, functionName)
+}
+
+.assertMeansTSimulationStageSizes <- function(plan, functionName) {
     increments <- diff(c(0, plan$plannedSubjects))
     invalid <- increments <= plan$groups
     if (plan$groups == 2L) {

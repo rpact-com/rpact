@@ -50,10 +50,6 @@ That is, in case of (one-sided) testing of
 \item \emph{survival data}: a bound for testing H0: \code{hazard ratio = thetaH0 != 1} can be specified.
 \item \emph{count data}: a bound for testing H0: \code{lambda1 / lambda2 = thetaH0 != 1} can be specified.
 
-\item{varianceMethod}{Variance method for two-sample t plans. The default \code{"auto"}
-preserves the existing design-specific choice. Use \code{"welch"} for separate group
-variance estimates, including when planned standard deviations are equal, or
-\code{"pooled"} for a common variance (requires equal planned standard deviations).}
 }
 For testing a rate in one sample, a value \code{thetaH0} in (0, 1) has to be specified for
 defining the null hypothesis H0: \code{pi = thetaH0}.}
@@ -85,6 +81,12 @@ For simulating means and rates for a two treatment groups design, it can be a ve
 It can be a vector of length \code{kMax}, too, for multi-arm and enrichment designs.
 In these cases, a change of allocating subjects to treatment groups over the stages can be assessed.
 Note that internally \code{allocationRatioPlanned} is treated as a vector of length \code{kMax}, not a scalar.}
+
+\item{varianceMethod}{Variance method for two-sample t plans. The default \code{"auto"}
+preserves the existing design-specific choice. Use \code{"welch"} for separate group
+variance estimates, including when planned standard deviations are equal, or
+\code{"pooled"} to pool the observed variances. Unequal planned standard deviations are supported
+in inverse normal simulations with fixed or adaptive cohorts and in fixed or group sequential simulations with fixed cohorts.}
 }
 \value{
 Returns a \code{\link{TrialDesignPlan}} object.
