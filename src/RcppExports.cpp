@@ -305,6 +305,20 @@ BEGIN_RCPP
     return rcpp_result_gen;
 END_RCPP
 }
+// getExactInverseRatesPathsCpp
+List getExactInverseRatesPathsCpp(List scores, NumericVector rates, NumericVector information, NumericVector critical, NumericVector lower);
+RcppExport SEXP _rpact_getExactInverseRatesPathsCpp(SEXP scoresSEXP, SEXP ratesSEXP, SEXP informationSEXP, SEXP criticalSEXP, SEXP lowerSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::traits::input_parameter< List >::type scores(scoresSEXP);
+    Rcpp::traits::input_parameter< NumericVector >::type rates(ratesSEXP);
+    Rcpp::traits::input_parameter< NumericVector >::type information(informationSEXP);
+    Rcpp::traits::input_parameter< NumericVector >::type critical(criticalSEXP);
+    Rcpp::traits::input_parameter< NumericVector >::type lower(lowerSEXP);
+    rcpp_result_gen = Rcpp::wrap(getExactInverseRatesPathsCpp(scores, rates, information, critical, lower));
+    return rcpp_result_gen;
+END_RCPP
+}
 // getInverseNormalMeansInformation
 NumericVector getInverseNormalMeansInformation(NumericVector cohorts, NumericVector rates, int groups, NumericVector stDev, NumericVector allocation, double controlVarianceMultiplier);
 RcppExport SEXP _rpact_getInverseNormalMeansInformation(SEXP cohortsSEXP, SEXP ratesSEXP, SEXP groupsSEXP, SEXP stDevSEXP, SEXP allocationSEXP, SEXP controlVarianceMultiplierSEXP) {
@@ -1176,6 +1190,7 @@ static const R_CallMethodDef CallEntries[] = {
     {"_rpact_getDesignGroupSequentialOBrienAndFlemingCpp", (DL_FUNC) &_rpact_getDesignGroupSequentialOBrienAndFlemingCpp, 7},
     {"_rpact_getDesignGroupSequentialBetaSpendingCpp", (DL_FUNC) &_rpact_getDesignGroupSequentialBetaSpendingCpp, 16},
     {"_rpact_getDesignGroupSequentialUserDefinedBetaSpendingCpp", (DL_FUNC) &_rpact_getDesignGroupSequentialUserDefinedBetaSpendingCpp, 13},
+    {"_rpact_getExactInverseRatesPathsCpp", (DL_FUNC) &_rpact_getExactInverseRatesPathsCpp, 5},
     {"_rpact_getInverseNormalMeansInformation", (DL_FUNC) &_rpact_getInverseNormalMeansInformation, 6},
     {"_rpact_getSimulationMeansFutilityZ", (DL_FUNC) &_rpact_getSimulationMeansFutilityZ, 11},
     {"_rpact_getSimulationMeansLoopCpp", (DL_FUNC) &_rpact_getSimulationMeansLoopCpp, 29},

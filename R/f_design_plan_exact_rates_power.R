@@ -28,18 +28,55 @@ NULL
 
 .assertExactRatesDesign <- function(plan, functionName) {
     design <- plan$.design
-    inverse <- .isTrialDesignInverseNormal(design) &&
-        design$kMax %in% c(2L, 3L)
-    sequential <- .isTrialDesignGroupSequential(design) && design$kMax >= 2L
-    if (!(sequential || inverse) || design$sided != 1L ||
-            any(design$delayedInformation > 0, na.rm = TRUE)) {
-        stopConflictingArguments("Use a one-sided group sequential design or an inverse normal design with two or three analyses, without delayed information.",
-            functionName = functionName, parameter = "normalApproximation", value = FALSE,
-            relatedParameter = "design", relatedValue = .getClassName(design),
-            constraint = "one-sided group sequential with at least two analyses or two- or three-stage inverse normal; no delayed information",
-            context = list(sided = design$sided, kMax = design$kMax, delayedInformation = design$delayedInformation,
-                conservative = plan$conservative),
-            diagnosticId = "rates.exact_power_design")
+    inverse <- .isTrialDesignInverseNormal(design)
+    if (!inverse && !.isTrialDesignGroupSequential(design)) {
+        stopConflictingArguments(
+            functionName, "() requires a group sequential or inverse normal design for exact binomial planning.",
+            functionName = functionName, parameter = "design", value = .getClassName(design),
+            relatedParameter = "normalApproximation", relatedValue = FALSE,
+            constraint = "group sequential or inverse normal design",
+            diagnosticId = "rates.exact_power_design"
+        )
+    }
+    if (design$sided != 1L) {
+        stopConflictingArguments(
+            functionName, "() requires a one-sided design for exact binomial planning.",
+            functionName = functionName, parameter = "sided", value = design$sided,
+            relatedParameter = "normalApproximation", relatedValue = FALSE, constraint = "sided = 1",
+            diagnosticId = "rates.exact_design_one_sided"
+        )
+    }
+    if (any(design$delayedInformation > 0, na.rm = TRUE)) {
+        stopConflictingArguments(
+            functionName, "() does not support delayed information for exact binomial planning.",
+            functionName = functionName, parameter = "delayedInformation", value = design$delayedInformation,
+            relatedParameter = "normalApproximation", relatedValue = FALSE, constraint = "no delayed information",
+            diagnosticId = "rates.exact_design_delayed_information"
+        )
+    }
+    if (design$kMax < 2L) {
+        stopArgumentOutOfRange(
+            functionName, "() requires at least two analyses for exact sequential binomial planning.",
+            functionName = functionName, parameter = "kMax", value = design$kMax, lowerBound = 2L,
+            relatedParameter = "normalApproximation", relatedValue = FALSE, constraint = "kMax >= 2",
+            diagnosticId = "rates.exact_design_minimum_analyses"
+        )
+    }
+    if (inverse) {
+        maxAnalyses <- if (plan$.isPowerObject() || isFALSE(plan$conservative)) {
+            10L
+        } else {
+            3L
+        }
+        if (design$kMax > maxAnalyses) {
+            stopArgumentOutOfRange(
+                functionName, "() supports kMax <= ", maxAnalyses, " for exact inverse normal designs.",
+                functionName = functionName, parameter = "kMax", value = design$kMax, upperBound = maxAnalyses,
+                relatedParameter = "normalApproximation", relatedValue = FALSE,
+                constraint = paste("kMax <=", maxAnalyses), context = list(design = .getClassName(design)),
+                diagnosticId = "rates.exact_inverse_normal_maximum_analyses"
+            )
+        }
     }
 }
 
@@ -104,70 +141,15 @@ NULL
     return(list(reject = reject, futility = futilityCutoff))
 }
 
-.getExactInverseRatesFinalCutoffs <- function(previousTerms, finalTerms, denominator, critical, firstTerm = 0) {
-    # The first rejecting count, or one past the largest count if none
-    # rejects. Compare the statistic directly, including equality, using
-    # the same summation order as the inverse normal simulation.
-    low <- rep(-1, length(previousTerms))
-    high <- rep(as.double(length(finalTerms)), length(previousTerms))
-    while (any(high - low > 1)) {
-        active <- which(high - low > 1)
-        mid <- floor((low[active] + high[active]) / 2)
-        statistic <- (firstTerm + (previousTerms[active] + finalTerms[mid + 1])) / denominator
-        rejects <- statistic >= critical
-        high[active[rejects]] <- mid[rejects]
-        low[active[!rejects]] <- mid[!rejects]
-    }
-    return(high)
-}
-
 .getExactInverseNormalRatesPower <- function(plan, sizes, rates) {
     design <- plan$.design
     k <- length(sizes)
-    information <- design$informationRates
-    critical <- .getCriticalValues(design)
-    lower <- .getExactRatesFutilityLimits(plan)
     cohorts <- diff(c(0, sizes))
-    weights <- sqrt(diff(c(0, information)))
-    first <- .getExactRatesBinomialScores(plan, cohorts[1L])
-    success <- first >= critical[1L]
-    stopped <- !success & !is.na(lower[1L]) & first <= lower[1L]
-    continuing <- !(success | stopped)
-    firstTerms <- weights[1L] * first[continuing]
-    mass <- vapply(rates, stats::dbinom, numeric(cohorts[1L] + 1), x = 0:cohorts[1L], size = cohorts[1L])
-    reject <- matrix(0, k, length(rates))
-    futility <- matrix(0, k - 1L, length(rates))
-    reject[1L, ] <- colSums(mass[success, , drop = FALSE])
-    futility[1L, ] <- colSums(mass[stopped, , drop = FALSE])
-    firstMass <- mass[continuing, , drop = FALSE]
-
-    finalTerms <- weights[k] * .getExactRatesBinomialScores(plan, cohorts[k])
-    if (k == 2L) {
-        cutoff <- .getExactInverseRatesFinalCutoffs(firstTerms, finalTerms, sqrt(information[k]), critical[k])
-        for (i in seq_along(rates)) {
-            tail <- stats::pbinom(cutoff - 1, cohorts[k], rates[i], lower.tail = FALSE)
-            reject[k, i] <- sum(firstMass[, i] * tail)
-        }
-    } else {
-        secondTerms <- weights[2L] * .getExactRatesBinomialScores(plan, cohorts[2L])
-        secondMass <- vapply(rates, stats::dbinom, numeric(cohorts[2L] + 1), x = 0:cohorts[2L], size = cohorts[2L])
-        finalTails <- vapply(rates, stats::pbinom, numeric(cohorts[k] + 2), q = -1:cohorts[k],
-            size = cohorts[k], lower.tail = FALSE)
-        # Process one continuing first-stage count at a time. Paths with
-        # equal total counts can have different weighted scores at stage two.
-        for (j in seq_along(firstTerms)) {
-            score <- (firstTerms[j] + secondTerms) / sqrt(information[2L])
-            success <- score >= critical[2L]
-            stopped <- !success & !is.na(lower[2L]) & score <= lower[2L]
-            continuing <- !(success | stopped)
-            cutoff <- .getExactInverseRatesFinalCutoffs(secondTerms[continuing], finalTerms,
-                sqrt(information[k]), critical[k], firstTerm = firstTerms[j])
-            reject[2L, ] <- reject[2L, ] + firstMass[j, ] * colSums(secondMass[success, , drop = FALSE])
-            futility[2L, ] <- futility[2L, ] + firstMass[j, ] * colSums(secondMass[stopped, , drop = FALSE])
-            reject[k, ] <- reject[k, ] + firstMass[j, ] * colSums(secondMass[continuing, , drop = FALSE] *
-                finalTails[cutoff + 1, , drop = FALSE])
-        }
-    }
+    scores <- lapply(cohorts, .getExactRatesBinomialScores, plan = plan)
+    paths <- .getExactInverseRatesPathsCpp(scores, rates, design$informationRates,
+        .getCriticalValues(design), .getExactRatesFutilityLimits(plan))
+    reject <- paths$reject
+    futility <- paths$futility
     early <- numeric(length(rates))
     expected <- rep(sizes[1L], length(rates))
     for (stage in seq_len(k - 1L)) {
@@ -423,9 +405,9 @@ NULL
         if (all(diff(c(0, cumulative)) >= 1)) {
             .setExactRatesCandidate(candidate, n, cumulative)
             if (any(candidate$futilityBoundsZValueScale > upper)) {
-                # With two interims a rounded cohort can shrink at the next
-                # total, bringing the second weighted limit back into range.
-                if (k == 3L && .isTrialDesignInverseNormal(design)) {
+                # With multiple interims a rounded cohort can shrink at the next
+                # total, bringing a weighted limit back into range.
+                if (k >= 3L && .isTrialDesignInverseNormal(design)) {
                     n <- n + step
                     next
                 }

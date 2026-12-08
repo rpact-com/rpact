@@ -637,7 +637,7 @@ NULL
 #' @inheritParams param_design_with_default
 #' @inheritParams param_groups
 #' @param normalApproximation If FALSE, use exact binomial probabilities for a
-#'   one-sided, one-group group sequential design or a two- or three-stage inverse normal design. Default is TRUE.
+#'   one-sided, one-group group sequential design or an inverse normal design with two to ten stages. Default is TRUE.
 #' @param riskRatio If \code{TRUE}, the power for one-sided
 #'        testing of H0: \code{pi1 / pi2 = thetaH0} is calculated, default is \code{FALSE}.
 #' @inheritParams param_thetaH0
@@ -672,10 +672,10 @@ NULL
 #' Each look must add subjects. The design boundaries are retained. The usual
 #' effect-scale conversion uses the actual cumulative sample sizes; its Z limits
 #' are compared with the directed Z score of the cumulative one-sided binomial p-value
-#' in group sequential designs. In two- or three-stage inverse normal designs, each combination test
+#' in group sequential designs. In inverse normal designs with two to ten stages, each combination test
 #' combines the exact binomial Z scores of the independent cohorts observed so far using the original
 #' design information weights, including when cumulative sample sizes are rounded.
-#' At the second interim look, both effect scales use information calculated from the
+#' At each interim look, both effect scales use information calculated from the
 #' actual cohort sizes and the same inverse normal weights as the combination test.
 #' Equality stops for efficacy or futility. The attained null rejection probability
 #' can differ from nominal alpha because the event counts are discrete.
@@ -856,7 +856,7 @@ getPowerRates <- function(
 #' for each rate and all intervals attaining target power in \code{targetPowerIntervals}.
 #' With more than ten analyses the rule must be monotone. Two groups require a fixed positive allocation ratio.
 #' Columns of \code{futilityBoundsZValueScale} contain the interim Z limits at the corresponding sample sizes.
-#' For a one-sided, one-sample group sequential or two- or three-stage inverse normal design
+#' For a one-sided, one-sample group sequential design or an inverse normal design with two to ten stages
 #' with non-binding futility on either effect scale,
 #' \code{normalApproximation = FALSE} and \code{conservative = FALSE} search integer total sample sizes
 #' in ascending order for each alternative. Cumulative sizes are \code{round(N * informationRates)};
@@ -866,7 +866,7 @@ getPowerRates <- function(
 #' Set the positive integer option
 #' \code{rpact.exactRatesSearchLimit} to change the inclusive search limit (default 1000 subjects).
 #' If any alternative has no admissible solution within this limit, the calculation raises an error.
-#' With \code{conservative = TRUE}, rpact returns \code{targetPowerIntervals} with the smallest total
+#' For group sequential and two- or three-stage inverse normal designs, \code{conservative = TRUE} returns \code{targetPowerIntervals} with the smallest total
 #' maintaining target power at every larger admissible total for each alternative. A positive
 #' active directed futility bound gives a finite design maximum, including for three-stage inverse normal designs.
 #' Rounded cohorts can leave gaps in the admissible totals. With nonpositive or disabled interim limits,

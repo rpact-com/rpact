@@ -701,6 +701,10 @@ NULL
     .Call(`_rpact_getDesignGroupSequentialUserDefinedBetaSpendingCpp`, criticalValues, kMax, userAlphaSpending, userBetaSpending, sided, informationRates, bindingFutility, tolerance, typeOfDesign, gammaA, alpha, betaAdjustment, twoSidedPower)
 }
 
+.getExactInverseRatesPathsCpp <- function(scores, rates, information, critical, lower) {
+    .Call(`_rpact_getExactInverseRatesPathsCpp`, scores, rates, information, critical, lower)
+}
+
 .getInverseNormalMeansInformationCpp <- function(cohorts, rates, groups, stDev, allocation, controlVarianceMultiplier) {
     .Call(`_rpact_getInverseNormalMeansInformation`, cohorts, rates, groups, stDev, allocation, controlVarianceMultiplier)
 }

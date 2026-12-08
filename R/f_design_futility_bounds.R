@@ -2321,9 +2321,9 @@ getFutilityBounds <- function(
         return(.getWeightedRatesInformation(designPlan, stage, designPlan$plannedSubjects))
     }
     if (.usesExactRatesStageSizes(designPlan) &&
-            .isTrialDesignInverseNormal(designPlan$.design) && designPlan$.design$kMax == 3L && !is.na(stage)) {
-        # Rounding can change the relative information of the first two
-        # cohorts. Calibrate the second interim with the original test weights.
+            .isTrialDesignInverseNormal(designPlan$.design) && designPlan$.design$kMax %in% 3:10 && !is.na(stage)) {
+        # Rounding can change the relative information of the independent
+        # cohorts. Calibrate each look with the original test weights.
         return(apply(designPlan$numberOfSubjects, 2L, .getWeightedRatesInformation,
             plan = designPlan, stage = stage))
     }
