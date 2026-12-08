@@ -21,6 +21,15 @@
 #' @include f_core_utilities.R
 NULL
 
+.validateSurvivalEventIncrements <- function(values, name, plannedEvents, conditionalPower, callback, kMax) {
+    if (!is.null(callback) && length(values) == 1L && is.na(values)) {
+        return(NA_real_)
+    }
+    return(.assertIsValidNumberOfSubjectsPerStage(values, name, plannedEvents,
+        conditionalPower, callback, kMax, endpoint = "survival",
+        calcSubjectsFunctionEnabled = !is.null(callback)))
+}
+
 .warnInCaseOfDefinedPiValue <- function(designPlan, piValueName) {
     piValue <- designPlan[[piValueName]]
     if (!is.null(piValue) && !is.na(piValue) && length(piValue) > 0) {
@@ -169,13 +178,16 @@ NULL
 #' are the expected number of subjects.
 #'
 #' \code{calcEventsFunction}\cr
-#' This function returns the number of events at given conditional power and conditional critical value for specified
-#' testing situation. The function might depend on variables
+#' The function returns the cumulative event target for the next analysis. In an inverse normal design,
+#' a user-defined function is called from stage 2 onward even when \code{conditionalPower} is omitted.
+#' It then receives \code{conditionalPower = NA}. The minimum and maximum event increments are
+#' independently optional for a user-defined function in this design. Each target must be finite and
+#' exceed the number of events already observed. The function can use
 #' \code{stage},
 #' \code{conditionalPower},
 #' \code{thetaH0},
 #' \code{plannedEvents},
-#' \code{singleEventsPerStage},
+#' \code{eventsOverStages},
 #' \code{minNumberOfEventsPerStage},
 #' \code{maxNumberOfEventsPerStage},
 #' \code{allocationRatioPlanned},
@@ -421,14 +433,14 @@ getSimulationSurvival <- function(
         "maxNumberOfEventsPerStage",
         maxNumberOfEventsPerStage, design$kMax > 1, "design is fixed ('kMax' = 1)"
     )
-    minNumberOfEventsPerStage <- .assertIsValidNumberOfSubjectsPerStage(minNumberOfEventsPerStage,
-        "minNumberOfEventsPerStage", plannedEvents, conditionalPower, NULL, design$kMax,
-        endpoint = "survival", calcSubjectsFunctionEnabled = FALSE
-    )
-    maxNumberOfEventsPerStage <- .assertIsValidNumberOfSubjectsPerStage(maxNumberOfEventsPerStage,
-        "maxNumberOfEventsPerStage", plannedEvents, conditionalPower, NULL, design$kMax,
-        endpoint = "survival", calcSubjectsFunctionEnabled = FALSE
-    )
+    inverseNormalCallback <- NULL
+    if (.isTrialDesignInverseNormal(design) && design$kMax > 1L) {
+        inverseNormalCallback <- calcEventsFunction
+    }
+    minNumberOfEventsPerStage <- .validateSurvivalEventIncrements(minNumberOfEventsPerStage,
+        "minNumberOfEventsPerStage", plannedEvents, conditionalPower, inverseNormalCallback, design$kMax)
+    maxNumberOfEventsPerStage <- .validateSurvivalEventIncrements(maxNumberOfEventsPerStage,
+        "maxNumberOfEventsPerStage", plannedEvents, conditionalPower, inverseNormalCallback, design$kMax)
 
     resolveFutilityBounds <- !is.null(design$futilityBoundsScale) &&
         design$futilityBoundsScale %in% C_PLAN_DEPENDENT_FUTILITY_SCALES
@@ -445,38 +457,21 @@ getSimulationSurvival <- function(
         endpoint = "survival",
         userFunctionCallEnabled = TRUE)
     
-    if (!is.na(conditionalPower)) {
-        if (design$kMax > 1) {
-            if (any(maxNumberOfEventsPerStage - minNumberOfEventsPerStage < 0) &&
-                    !all(is.na(maxNumberOfEventsPerStage - minNumberOfEventsPerStage))) {
-                stopIllegalArgument(
-                    "'maxNumberOfEventsPerStage' (", .arrayToString(maxNumberOfEventsPerStage),
-                    ") must be not smaller than minNumberOfEventsPerStage' (",
-                    .arrayToString(minNumberOfEventsPerStage), ")",
-                    functionName = "getSimulationSurvival",
-                    parameter = "maxNumberOfEventsPerStage",
-                    value = maxNumberOfEventsPerStage,
-                    diagnosticId = "simulation.event_bounds_inverted"
-                )
-            }
-            .setValueAndParameterType(
-                simulationResults, "minNumberOfEventsPerStage",
-                minNumberOfEventsPerStage, NA_real_
-            )
-            .setValueAndParameterType(
-                simulationResults, "maxNumberOfEventsPerStage",
-                maxNumberOfEventsPerStage, NA_real_
-            )
-        } else {
-            warnArgumentIgnoredFixedDesign("conditionalPower")
-        }
-    } else {
-        simulationResults$minNumberOfEventsPerStage <- NA_real_
-        simulationResults$maxNumberOfEventsPerStage <- NA_real_
-        simulationResults$.setParameterType("minNumberOfEventsPerStage", C_PARAM_NOT_APPLICABLE)
-        simulationResults$.setParameterType("maxNumberOfEventsPerStage", C_PARAM_NOT_APPLICABLE)
-        simulationResults$.setParameterType("conditionalPower", C_PARAM_NOT_APPLICABLE)
+    if (any(maxNumberOfEventsPerStage < minNumberOfEventsPerStage, na.rm = TRUE)) {
+        stopIllegalArgument(
+            "'maxNumberOfEventsPerStage' (", .arrayToString(maxNumberOfEventsPerStage),
+            ") must be not smaller than minNumberOfEventsPerStage' (", .arrayToString(minNumberOfEventsPerStage), ")",
+            functionName = "getSimulationSurvival",
+            parameter = "maxNumberOfEventsPerStage", value = maxNumberOfEventsPerStage,
+            relatedParameter = "minNumberOfEventsPerStage", relatedValue = minNumberOfEventsPerStage,
+            constraint = "maximum event increment at least the minimum increment at every stage",
+            diagnosticId = "simulation.event_bounds_inverted"
+        )
     }
+    .setValueAndParameterType(simulationResults, "minNumberOfEventsPerStage",
+        minNumberOfEventsPerStage, NA_real_, notApplicableIfNA = TRUE)
+    .setValueAndParameterType(simulationResults, "maxNumberOfEventsPerStage",
+        maxNumberOfEventsPerStage, NA_real_, notApplicableIfNA = TRUE)
     if (!is.na(conditionalPower) && (design$kMax == 1)) {
         warnArgumentIgnoredFixedDesign("conditionalPower")
     }
@@ -700,7 +695,8 @@ getSimulationSurvival <- function(
     }
     .setValueAndParameterType(simulationResults, "kappa", kappa, 1)
 
-    pathBounds <- resolveFutilityBounds && .isTrialDesignInverseNormal(design) && !is.na(conditionalPower)
+    pathBounds <- resolveFutilityBounds && .isTrialDesignInverseNormal(design) &&
+        (!is.na(conditionalPower) || !is.null(inverseNormalCallback))
     if (resolveFutilityBounds && !pathBounds) {
         .resolvePlanFutility(simulationResults, "getSimulationSurvival")
     }

@@ -403,7 +403,8 @@ NumericMatrix getSimulationStepResultsSurvival(
 			eventsOverStages, logRankOverStages, allocationRatioPlanned);
 
 		double stageEvents = plannedEvents[k - 1];
-		if (!R_IsNA(conditionalPower) && k > 1) {
+        bool customInverseNormalTarget = k > 1 && designNumber == 2 && calcEventsFunctionType != 0;
+		if (k > 1 && (!R_IsNA(conditionalPower) || customInverseNormalTarget)) {
 			if (calcEventsFunctionType == 1 && calcEventsFunctionR.isNotNull()) {
 				RObject proposed = as<Function>(calcEventsFunctionR)(
 						_["stage"] = k,
@@ -416,7 +417,7 @@ NumericMatrix getSimulationStepResultsSurvival(
 						_["maxNumberOfEventsPerStage"] = maxNumberOfEventsPerStage,
 						_["allocationRatioPlanned"] = allocationRatioPlanned,
 						_["conditionalCriticalValue"] = conditionalCriticalValue);
-                if (pathBounds && (Rf_xlength(proposed) != 1 || !Rf_isNumeric(proposed))) {
+                if ((pathBounds || customInverseNormalTarget) && (Rf_xlength(proposed) != 1 || !Rf_isNumeric(proposed))) {
                     Rcpp::stop("The event callback must return one numeric cumulative event target for stage %d.", k);
                 }
                 stageEvents = Rf_asReal(proposed);
@@ -436,7 +437,7 @@ NumericMatrix getSimulationStepResultsSurvival(
 		}
 
         double previousEvents = k == 1 ? 0 : eventsOverStages[k - 2];
-        if (pathBounds && (!R_FINITE(stageEvents) || stageEvents <= previousEvents)) {
+        if ((pathBounds || customInverseNormalTarget) && (!R_FINITE(stageEvents) || stageEvents <= previousEvents)) {
             Rcpp::stop("Invalid cumulative event target %g at stage %d after %g observed events.",
                 stageEvents, k, previousEvents);
         }

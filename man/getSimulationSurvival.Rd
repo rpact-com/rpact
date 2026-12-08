@@ -251,13 +251,16 @@ Note that \code{numberOfSubjects}, \code{numberOfSubjects1}, and \code{numberOfS
 are the expected number of subjects.
 
 \code{calcEventsFunction}\cr
-This function returns the number of events at given conditional power and conditional critical value for specified
-testing situation. The function might depend on variables
+The function returns the cumulative event target for the next analysis. In an inverse normal design,
+a user-defined function is called from stage 2 onward even when \code{conditionalPower} is omitted.
+It then receives \code{conditionalPower = NA}. The minimum and maximum event increments are
+independently optional for a user-defined function in this design. Each target must be finite and
+exceed the number of events already observed. The function can use
 \code{stage},
 \code{conditionalPower},
 \code{thetaH0},
 \code{plannedEvents},
-\code{singleEventsPerStage},
+\code{eventsOverStages},
 \code{minNumberOfEventsPerStage},
 \code{maxNumberOfEventsPerStage},
 \code{allocationRatioPlanned},
