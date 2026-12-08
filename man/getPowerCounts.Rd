@@ -114,6 +114,10 @@ for negative binomial distributed event numbers in two samples at given sample s
 At given design the function calculates the power, stopping probabilities, and expected sample size
 for testing the ratio of two mean rates of negative binomial distributed event numbers in two samples
 at given maximum sample size and effect.
+With fixed exposure, the total sample size may be specified directly or derived from
+\code{accrualTime} and \code{accrualIntensity}. When recruitment ends within an allocation
+block, the reported group sizes count the recruited subjects. Fixed-exposure power and
+futility conversion use the derived total and the planned allocation ratio.
 With fixed or variable exposure, a treatment-effect futility
 limit is a rate ratio standardized at the boundary rate. An effect-estimate limit is
 a directed, null-centered log rate ratio standardized with each alternative's planned
