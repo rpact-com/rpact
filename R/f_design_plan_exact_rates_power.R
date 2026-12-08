@@ -154,7 +154,7 @@ NULL
         rejectPerStage = reject, futilityPerStage = futility))
 }
 
-.getInverseRatesTargetAttained <- function(plan, alternatives, target) {
+.getInverseRatesTargetDecision <- function(plan, alternatives, target) {
     design <- plan$.design
     cohorts <- diff(c(0, as.numeric(plan$numberOfSubjects)))
     scores <- lapply(cohorts, .getExactRatesBinomialScores, plan = plan)
@@ -165,11 +165,12 @@ NULL
     }
     attained <- .getInverseRatesTargetCertifiedCpp(scores, rates, design$informationRates,
         .getCriticalValues(design), .getExactRatesFutilityLimits(plan), target)
+    exactPower <- rep(NA_real_, length(alternatives))
     if (any(!attained)) {
-        power <- .getExactRatesPower(plan, alternatives[!attained])
-        attained[!attained] <- power$overallReject >= target
+        exactPower[!attained] <- .getExactRatesPower(plan, alternatives[!attained])$overallReject
+        attained[!attained] <- exactPower[!attained] >= target
     }
-    return(attained)
+    return(list(attained = attained, exactPower = exactPower))
 }
 
 .getExactRatesPower <- function(plan, rates = plan$pi1) {
@@ -273,22 +274,12 @@ NULL
             }
         }
         if (lower > limit && boundaryLimit - lower >= limit) {
-            stopConflictingArguments("The finite design endpoint cannot be certified within the search limit ", limit, ".",
-                functionName = "getSampleSizeRates", parameter = "rpact.exactRatesSearchLimit", value = limit,
-                relatedParameter = "informationRates", relatedValue = design$informationRates,
-                constraint = "sufficient search budget to resolve rounded stage sizes at the design endpoint",
-                context = list(boundaryLimit = boundaryLimit, lastCandidate = lower),
-                diagnosticId = "rates.exact_conservative_schedule_limit")
+            return(NA_real_)
         }
         lower <- lower - 1
     }
-    if (lower > limit) {
-        stopConflictingArguments("The largest admissible sample size is ", lower,
-            "; the conservative result cannot be certified within the search limit ", limit, ".",
-            functionName = "getSampleSizeRates", parameter = "rpact.exactRatesSearchLimit", value = limit,
-            relatedParameter = "futilityBounds", relatedValue = design$futilityBounds,
-            constraint = "search limit includes the largest admissible sample size",
-            context = list(designMaximum = lower), diagnosticId = "rates.exact_conservative_search_limit")
+    if (lower < design$kMax) {
+        return(0)
     }
     return(lower)
 }
@@ -372,12 +363,13 @@ NULL
     required <- required * (1 + 32 * .Machine$double.eps)
     sizes <- .getExactRatesTailSizes(design, limit, stages, inverse)
     if (delta <= 0 || critical > C_QNORM_MAXIMUM || any(sizes <= required)) {
-        stopConflictingArguments("Power for pi1 = ", alternative,
-            " cannot be certified for all larger admissible sizes within the search limit ", limit, ".",
+        stopConflictingArguments(.getExactRatesBoundsDescription(design), "target power ", 100 * (1 - plan$getBeta()), "% for pi1 = ", alternative,
+            " cannot be certified for all larger admissible sizes within rpact.exactRatesSearchLimit = ", limit, ".",
             functionName = "getSampleSizeRates", parameter = "rpact.exactRatesSearchLimit", value = limit,
             relatedParameter = "pi1", relatedValue = alternative,
             constraint = "search limit includes a sample size certifying the power tail",
-            context = list(stages = stages, requiredStageSizesExclusive = required, targetPower = 1 - plan$getBeta()),
+            context = list(stages = stages, requiredStageSizesExclusive = required, targetPower = 1 - plan$getBeta(),
+                futilityBounds = design$futilityBounds, futilityBoundsScale = design$futilityBoundsScale),
             diagnosticId = "rates.exact_conservative_tail_limit")
     }
     lower <- 0
@@ -399,14 +391,66 @@ NULL
         higher <- higher + 1
     }
     if (higher > limit) {
-        stopConflictingArguments("No admissible certified starting size for pi1 = ", alternative,
-            " was found within the search limit ", limit, ".",
+        stopConflictingArguments(.getExactRatesBoundsDescription(design), "target power ", 100 * (1 - plan$getBeta()),
+            "% for pi1 = ", alternative, " requires an admissible certified starting size within rpact.exactRatesSearchLimit = ", limit, ".",
             functionName = "getSampleSizeRates", parameter = "rpact.exactRatesSearchLimit", value = limit,
             relatedParameter = "informationRates", relatedValue = design$informationRates,
             constraint = "strictly increasing rounded sizes at a certified starting total within the search limit",
-            context = list(alternative = alternative), diagnosticId = "rates.exact_conservative_tail_schedule")
+            context = list(alternative = alternative, targetPower = 1 - plan$getBeta(),
+                futilityBounds = design$futilityBounds, futilityBoundsScale = design$futilityBoundsScale),
+            diagnosticId = "rates.exact_conservative_tail_schedule")
     }
     return(higher)
+}
+
+.getExactRatesBoundsDescription <- function(design) {
+    return(paste0("With 'futilityBounds' = c(", paste(design$futilityBounds, collapse = ", "),
+        ") on the '", design$futilityBoundsScale, "' scale, "))
+}
+
+.stopExactRatesTargetMiss <- function(plan, alternatives, target, power, sizes, designMaximum, limit) {
+    design <- plan$.design
+    complete <- !is.na(designMaximum) && designMaximum <= limit
+    context <- list(futilityBoundsScale = design$futilityBoundsScale, targetPower = target,
+        achievedPower = power, sampleSize = sizes, designMaximum = designMaximum, conservative = plan$conservative)
+    description <- .getExactRatesBoundsDescription(design)
+    targetLabel <- paste0(100 * target, "%")
+    if (anyNA(sizes)) {
+        detail <- paste0("no admissible sample size was found for pi1 = ", paste(alternatives, collapse = ", "),
+            "; power could not be calculated (target ", targetLabel, ").")
+    } else {
+        powerLabel <- sprintf("%.1f%%", 100 * power)
+        close <- round(100 * power, 1) == round(100 * target, 1)
+        powerLabel[close] <- paste0(100 * power[close], "%")
+        powerLabel[powerLabel == targetLabel] <- paste0("<", targetLabel)
+        scenarios <- paste0("pi1 = ", alternatives, ": ", powerLabel, " (N = ", sizes, ")")
+        if (plan$conservative) {
+            label <- "power at the largest admissible sample size"
+        } else if (complete) {
+            label <- "the highest attainable power"
+        } else {
+            label <- "the highest power found within the search limit"
+        }
+        detail <- paste0(label, " falls below the target of ", targetLabel, ". ",
+            paste(scenarios, collapse = "; "), ".")
+    }
+    if (complete) {
+        diagnosticId <- if (plan$conservative) {
+            context$boundaryLimit <- designMaximum
+            "rates.exact_conservative_target_unattainable"
+        } else {
+            "rates.exact_target_unattainable"
+        }
+        stopConflictingArguments(description, detail, " Consider less stringent futility bounds.",
+            functionName = "getSampleSizeRates", parameter = "futilityBounds", value = design$futilityBounds,
+            relatedParameter = "pi1", relatedValue = alternatives, constraint = "target power within the admissible design range",
+            context = context, diagnosticId = diagnosticId)
+    }
+    stopConflictingArguments(description, detail, " The search was limited by rpact.exactRatesSearchLimit = ", limit, ".",
+        functionName = "getSampleSizeRates", parameter = "rpact.exactRatesSearchLimit", value = limit,
+        relatedParameter = "pi1", relatedValue = alternatives, constraint = "target power within the search limit",
+        context = c(context, list(futilityBounds = design$futilityBounds, lastCandidate = limit)),
+        diagnosticId = "rates.exact_sample_size_target_not_found")
 }
 
 .getExactRatesSampleSize <- function(plan) {
@@ -419,6 +463,8 @@ NULL
     alternatives <- plan$pi1
     pending <- seq_along(alternatives)
     minimum <- rep(NA_real_, length(pending))
+    diagnosticPower <- diagnosticSize <- rep(NA_real_, length(pending))
+    designMaximum <- Inf
 
     # One-sample information uses the null rate, shared by all alternatives.
     candidate <- plan$clone(deep = TRUE)
@@ -432,9 +478,28 @@ NULL
         .setExactRatesCandidate(candidate, k, seq_len(k))
         if (any(candidate$futilityBoundsZValueScale > 0)) {
             designMaximum <- .getExactRatesDesignMaximum(candidate, upper, limit)
+            if (is.na(designMaximum) || designMaximum > limit) {
+                reason <- if (is.na(designMaximum)) {
+                    "the largest admissible sample size could not be determined"
+                } else {
+                    paste("the largest admissible sample size is", designMaximum)
+                }
+                stopConflictingArguments(.getExactRatesBoundsDescription(design), reason,
+                    ". Target power ", 100 * target, "% for pi1 = ", paste(alternatives, collapse = ", "),
+                    " cannot be certified within rpact.exactRatesSearchLimit = ", limit, ".",
+                    functionName = "getSampleSizeRates", parameter = "rpact.exactRatesSearchLimit", value = limit,
+                    relatedParameter = "futilityBounds", relatedValue = design$futilityBounds,
+                    constraint = "search limit covers the finite design endpoint",
+                    context = list(pi1 = alternatives, targetPower = target, designMaximum = designMaximum,
+                        futilityBoundsScale = design$futilityBoundsScale),
+                    diagnosticId = if (is.na(designMaximum)) {
+                        "rates.exact_conservative_schedule_limit"
+                    } else {
+                        "rates.exact_conservative_search_limit"
+                    })
+            }
             starts[] <- designMaximum
         } else {
-            designMaximum <- Inf
             starts <- vapply(alternatives, .getExactRatesTailStart, numeric(1L), plan = plan, limit = limit)
         }
         n <- max(starts)
@@ -458,10 +523,19 @@ NULL
             }
             evaluating <- pending[n <= starts[pending]]
             if (plan$conservative && k >= 4L && .isTrialDesignInverseNormal(design)) {
-                attained <- .getInverseRatesTargetAttained(candidate, alternatives[evaluating], target)
+                decision <- .getInverseRatesTargetDecision(candidate, alternatives[evaluating], target)
+                attained <- decision$attained
+                exactPower <- decision$exactPower
             } else {
-                power <- .getExactRatesPower(candidate, alternatives[evaluating])
-                attained <- power$overallReject >= target
+                exactPower <- .getExactRatesPower(candidate, alternatives[evaluating])$overallReject
+                attained <- exactPower >= target
+            }
+            # For a conservative miss only the upper endpoint is decisive.
+            # Ascending search retains the first total attaining each scenario's best power.
+            if (!plan$conservative || n == designMaximum) {
+                improved <- !attained & (is.na(diagnosticPower[evaluating]) | exactPower > diagnosticPower[evaluating])
+                diagnosticPower[evaluating[improved]] <- exactPower[improved]
+                diagnosticSize[evaluating[improved]] <- n
             }
             minimum[evaluating[attained]] <- n
             if (plan$conservative) {
@@ -473,23 +547,17 @@ NULL
         }
         n <- n + step
     }
-    if (plan$conservative && is.finite(designMaximum) && anyNA(minimum)) {
-        stopConflictingArguments("No conservative sample size exists for pi1 = ",
-            .arrayToString(alternatives[is.na(minimum)]), " within the finite admissible design range.",
-            functionName = "getSampleSizeRates", parameter = "pi1", value = alternatives[is.na(minimum)],
-            relatedParameter = "futilityBounds", relatedValue = design$futilityBounds,
-            constraint = "a nonempty admissible range ending at a size attaining target power",
-            context = list(targetPower = target, boundaryLimit = designMaximum),
-            diagnosticId = "rates.exact_conservative_target_unattainable")
-    }
     if (anyNA(minimum)) {
-        stopConflictingArguments("No admissible sample size up to ", limit, " attains target power ",
-            target, " for pi1 = ", .arrayToString(alternatives[pending]), ".",
-            functionName = "getSampleSizeRates", parameter = "pi1", value = alternatives[pending],
-            relatedParameter = "rpact.exactRatesSearchLimit", relatedValue = limit,
-            constraint = "target power attained at an admissible integer sample size within the search limit",
-            context = list(targetPower = target, lastCandidate = min(n, limit)),
-            diagnosticId = "rates.exact_sample_size_target_not_found")
+        if (!plan$conservative) {
+            # Check whether the searched range already exhausted every admissible total.
+            .setExactRatesCandidate(candidate, k, seq_len(k))
+            if (any(candidate$futilityBoundsZValueScale > 0)) {
+                designMaximum <- .getExactRatesDesignMaximum(candidate, upper, limit)
+            }
+        }
+        failed <- is.na(minimum)
+        .stopExactRatesTargetMiss(plan, alternatives[failed], target, diagnosticPower[failed],
+            diagnosticSize[failed], designMaximum, limit)
     }
     sizes <- reject <- matrix(NA_real_, k, length(minimum))
     bounds <- futility <- matrix(NA_real_, k - 1L, length(minimum))

@@ -120,6 +120,8 @@ p-values of the independent cohorts using the original design weights.
 Set the positive integer option
 \code{rpact.exactRatesSearchLimit} to change the inclusive search limit (default 1000 subjects).
 If any alternative has no admissible solution within this limit, the calculation raises an error.
+For a fully searched finite design range the message reports the supplied futility bounds and scale,
+and the highest attainable power per unsuccessful alternative (power at the design maximum for conservative planning).
 For group sequential and two- to ten-stage inverse normal designs, \code{conservative = TRUE} returns \code{targetPowerIntervals} with the smallest total
 maintaining target power at every larger admissible total for each alternative. A positive
 active directed futility bound gives a finite design maximum.

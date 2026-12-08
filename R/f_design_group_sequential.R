@@ -1760,6 +1760,39 @@ C_PLAN_DEPENDENT_FUTILITY_SCALES <- c("treatmentEffect", "effectEstimate")
     return(newDesign)
 }
 
+.assertFutilityBoundsBelowEfficacy <- function(design) {
+    minimumGap <- 0.01
+    criticalValues <- .getCriticalValues(design, seq_len(design$kMax - 1L))
+    stages <- which(.getFutilityBounds(design) > criticalValues - minimumGap)
+    if (length(stages) == 0L) {
+        return(invisible(NULL))
+    }
+
+    zBounds <- .getFutilityBoundsZValue(design)
+    position <- if (isFALSE(design$directionUpper)) {
+        "above"
+    } else {
+        "below"
+    }
+    efficacy <- .applyDirectionOfAlternative(criticalValues[stages],
+        design$directionUpper, type = "negateIfLower"
+    )
+    details <- sprintf("analysis %d (futility Z = %s, efficacy Z = %s)",
+        stages, format(zBounds[stages], trim = TRUE), format(efficacy, digits = 8, trim = TRUE)
+    )
+    stopIllegalArgument(
+        "'futilityBounds' (", .arrayToString(zBounds), ") on the 'zValue' scale: ",
+        paste(details, collapse = "; "), ". Set each affected futility bound at least ",
+        minimumGap, " ", position, " its efficacy boundary.",
+        functionName = ".getDesignGroupSequential",
+        parameter = "futilityBounds", value = zBounds,
+        relatedParameter = "criticalValues", relatedValue = efficacy,
+        constraint = paste("futility Z must be at least", minimumGap, position, "efficacy Z"),
+        diagnosticId = "design.futility_bounds_too_extreme",
+        context = list(stages = stages, futilityBoundsScale = "zValue", minimumGap = minimumGap)
+    )
+}
+
 #'
 #' @param userFunctionCallEnabled if \code{TRUE}, additional parameter validation methods will be called.
 #'
@@ -2052,15 +2085,8 @@ C_PLAN_DEPENDENT_FUTILITY_SCALES <- c("treatmentEffect", "effectEstimate")
         if (length(.getFutilityBoundsZValue(design)) == 0 || all(.getFutilityBounds(design) == C_FUTILITY_BOUNDS_DEFAULT)) {
             design$.setParameterType("bindingFutility", C_PARAM_NOT_APPLICABLE)
             design$.setParameterType("futilityBounds", C_PARAM_NOT_APPLICABLE)
-        } else if (userFunctionCallEnabled &&
-                any(.getFutilityBounds(design) > .getCriticalValues(design, 1:(design$kMax - 1)) - 0.01, na.rm = TRUE)) {
-            stopIllegalArgument(
-                "'futilityBounds' (", .arrayToString(.getFutilityBoundsZValue(design)), ") ",
-                "too extreme for this situation",
-                functionName = ".getDesignGroupSequential",
-                parameter = "futilityBounds", value = .getFutilityBoundsZValue(design),
-                diagnosticId = "design.futility_bounds_too_extreme"
-            )
+        } else if (userFunctionCallEnabled) {
+            .assertFutilityBoundsBelowEfficacy(design)
         }
     }
 
