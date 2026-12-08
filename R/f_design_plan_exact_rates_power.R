@@ -29,14 +29,14 @@ NULL
 .assertExactRatesDesign <- function(plan, functionName) {
     design <- plan$.design
     inverse <- .isTrialDesignInverseNormal(design) &&
-        (design$kMax == 2L || (design$kMax == 3L && plan$.isPowerObject()))
+        (design$kMax == 2L || (design$kMax == 3L && (plan$.isPowerObject() || isFALSE(plan$conservative))))
     sequential <- .isTrialDesignGroupSequential(design) && design$kMax >= 2L
     if (!(sequential || inverse) || design$sided != 1L ||
             any(design$delayedInformation > 0, na.rm = TRUE)) {
-        stopConflictingArguments("Use a one-sided group sequential design or an inverse normal design with two analyses (two or three for power), without delayed information.",
+        stopConflictingArguments("Use a one-sided group sequential design or an inverse normal design with two or three analyses (two for conservative sample size), without delayed information.",
             functionName = functionName, parameter = "normalApproximation", value = FALSE,
             relatedParameter = "design", relatedValue = .getClassName(design),
-            constraint = "one-sided group sequential with at least two analyses or two-stage inverse normal (up to three stages for power); no delayed information",
+            constraint = "one-sided group sequential with at least two analyses or two- or three-stage inverse normal (two for conservative sample size); no delayed information",
             context = list(sided = design$sided, kMax = design$kMax, delayedInformation = design$delayedInformation,
                 conservative = plan$conservative),
             diagnosticId = "rates.exact_power_design")
@@ -397,6 +397,12 @@ NULL
         if (all(diff(c(0, cumulative)) >= 1)) {
             .setExactRatesCandidate(candidate, n, cumulative)
             if (any(candidate$futilityBoundsZValueScale > upper)) {
+                # With two interims a rounded cohort can shrink at the next
+                # total, bringing the second weighted limit back into range.
+                if (k == 3L && .isTrialDesignInverseNormal(design)) {
+                    n <- n + step
+                    next
+                }
                 break
             }
             evaluating <- pending[n <= starts[pending]]

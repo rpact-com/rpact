@@ -2320,11 +2320,12 @@ getFutilityBounds <- function(
             .isTrialDesignInverseNormalOrGroupSequential(designPlan$.design)) {
         return(.getWeightedRatesInformation(designPlan, stage, designPlan$plannedSubjects))
     }
-    if (.usesExactRatesStageSizes(designPlan) && designPlan$.isPowerObject() &&
+    if (.usesExactRatesStageSizes(designPlan) &&
             .isTrialDesignInverseNormal(designPlan$.design) && designPlan$.design$kMax == 3L && !is.na(stage)) {
         # Rounding can change the relative information of the first two
         # cohorts. Calibrate the second interim with the original test weights.
-        return(.getWeightedRatesInformation(designPlan, stage, as.numeric(designPlan$numberOfSubjects)))
+        return(apply(designPlan$numberOfSubjects, 2L, .getWeightedRatesInformation,
+            plan = designPlan, stage = stage))
     }
     nTotal <- .getNumberOfSubjects(designPlan, stage)
 

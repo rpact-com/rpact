@@ -110,17 +110,18 @@ With two to ten analyses, a nonmonotone rule returns the smallest admissible con
 for each rate and all intervals attaining target power in \code{targetPowerIntervals}.
 With more than ten analyses the rule must be monotone. Two groups require a fixed positive allocation ratio.
 Columns of \code{futilityBoundsZValueScale} contain the interim Z limits at the corresponding sample sizes.
-For a one-sided, one-sample group sequential or two-stage inverse normal design
+For a one-sided, one-sample group sequential or two- or three-stage inverse normal design
 with non-binding futility on either effect scale,
 \code{normalApproximation = FALSE} and \code{conservative = FALSE} search integer total sample sizes
 in ascending order for each alternative. Cumulative sizes are \code{round(N * informationRates)};
 each stage must add at least one subject. The first admissible size attaining at least \code{1 - beta}
 under the exact binomial test is returned. Inverse normal designs combine the exact
-p-values of the two independent cohorts using the original design weights.
+p-values of the independent cohorts using the original design weights.
 Set the positive integer option
 \code{rpact.exactRatesSearchLimit} to change the inclusive search limit (default 1000 subjects).
 If any alternative has no admissible solution within this limit, the calculation raises an error.
-With \code{conservative = TRUE}, \code{targetPowerIntervals} reports the smallest total
+For group sequential and two-stage inverse normal designs, \code{conservative = TRUE}
+returns \code{targetPowerIntervals} with the smallest total
 maintaining target power at every larger admissible total for each alternative. A positive
 active directed futility bound gives a finite design maximum. With nonpositive or disabled
 interim limits, the upper endpoint is \code{Inf} and \code{upperAtDesignLimit} is false.
