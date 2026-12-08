@@ -216,6 +216,9 @@ getComparison <- function(..., objects = NULL) {
 #' @param combine If `TRUE`, calculate all combinations of distinct values,
 #'   with the first parameter varying fastest. `FALSE` and the default `NA`
 #'   pair values by position.
+#' @param useVectorArguments Whether to batch compatible scenarios in a single
+#'   constructor call. The default `TRUE` can return one plan with multiple
+#'   scenarios. Use `FALSE` to return a separate plan per scenario.
 #'
 #' @return A `TrialComparison`. When `x` is already a comparison, it is modified
 #'   by reference when objects or variations are supplied.
@@ -256,7 +259,7 @@ getComparison <- function(..., objects = NULL) {
 #'
 #' @export
 #'
-compare <- function(x, y, ..., includeMaster = NA, combine = NA) {
+compare <- function(x, y, ..., includeMaster = NA, combine = NA, useVectorArguments = TRUE) {
     UseMethod("compare")
 }
 
@@ -271,7 +274,7 @@ compare <- function(x, y, ..., includeMaster = NA, combine = NA) {
 #'
 #' @export
 #'
-compare.ParameterSet <- function(x, y, ..., includeMaster = NA, combine = NA) {
+compare.ParameterSet <- function(x, y, ..., includeMaster = NA, combine = NA, useVectorArguments = TRUE) {
     arguments <- list(...)
     if (!missing(y)) {
         arguments <- c(list(y), arguments)
@@ -281,13 +284,14 @@ compare.ParameterSet <- function(x, y, ..., includeMaster = NA, combine = NA) {
     }
 
     if (inherits(x, "TrialComparison")) {
-        return(x$add(objects = arguments, includeMaster = includeMaster, combine = combine))
+        return(x$add(objects = arguments, includeMaster = includeMaster, combine = combine,
+            useVectorArguments = useVectorArguments))
     }
 
     variations <- .getComparisonVariations(arguments)
     if (!is.null(variations)) {
         return(getComparison(objects = .recalculateComparisonPlans(list(x), variations, "compare",
-            includeMaster, combine)))
+            includeMaster, combine, useVectorArguments)))
     }
 
     return(getComparison(x, objects = arguments))
@@ -396,9 +400,11 @@ compare.ParameterSet <- function(x, y, ..., includeMaster = NA, combine = NA) {
     return(arguments)
 }
 
-.recalculateComparisonPlans <- function(templates, variations, functionName, includeMaster, combine = NA) {
+.recalculateComparisonPlans <- function(templates, variations, functionName, includeMaster, combine = NA,
+        useVectorArguments = FALSE) {
     .assertIsSingleLogical(includeMaster, "includeMaster", naAllowed = TRUE)
     .assertIsSingleLogical(combine, "combine", naAllowed = TRUE)
+    .assertIsSingleLogical(useVectorArguments, "useVectorArguments")
     if (length(templates) != 1L || !inherits(templates[[1L]], "TrialDesignPlan")) {
         stopIllegalArgument("Supply exactly one trial design plan as the template for parameter variations",
             functionName = functionName, parameter = "template", value = templates,
@@ -480,7 +486,7 @@ compare.ParameterSet <- function(x, y, ..., includeMaster = NA, combine = NA) {
             countReferenceInput <- "lambda1"
         }
     }
-    plans <- lapply(seq_len(scenarioCount), function(scenario) {
+    scenarioInputs <- lapply(seq_len(scenarioCount), function(scenario) {
         scenarioArguments <- arguments
         for (i in seq_along(variations)) {
             index <- if (isTRUE(combine)) {
@@ -496,8 +502,15 @@ compare.ParameterSet <- function(x, y, ..., includeMaster = NA, combine = NA) {
                 !anyNA(scenarioArguments[[countReferenceInput]])) {
             scenarioArguments[inheritedCountInput] <- NULL
         }
-        return(do.call(generator, scenarioArguments))
+        return(scenarioArguments)
     })
+    plans <- if (useVectorArguments && scenarioCount > 1L) {
+        .calculateScenarioVectorPlans(generator, generatorName, scenarioInputs)
+    } else {
+        lapply(scenarioInputs, function(inputs) {
+            return(do.call(generator, inputs))
+        })
+    }
     if (isTRUE(includeMaster) || (is.na(includeMaster) && scenarioCount == 1L)) {
         return(c(templates, plans))
     }
@@ -675,6 +688,9 @@ getObjects.TrialComparison <- function(x, ...) {
 #' @param combine If `TRUE`, calculate all combinations of distinct values,
 #'   with the first parameter varying fastest. `FALSE` and the default `NA`
 #'   pair values by position.
+#' @param useVectorArguments Whether to batch compatible scenarios in a single
+#'   constructor call. The default `TRUE` can return one plan with multiple
+#'   scenarios. Use `FALSE` to return a separate plan per scenario.
 #'
 #' @return The modified comparison for `TrialComparison`.
 #'
@@ -689,7 +705,7 @@ getObjects.TrialComparison <- function(x, ...) {
 #'
 #' @export
 #'
-add <- function(x, ..., includeMaster = NA, combine = NA) {
+add <- function(x, ..., includeMaster = NA, combine = NA, useVectorArguments = TRUE) {
     UseMethod("add")
 }
 
@@ -704,8 +720,8 @@ add <- function(x, ..., includeMaster = NA, combine = NA) {
 #'
 #' @export
 #'
-add.TrialComparison <- function(x, ..., includeMaster = NA, combine = NA) {
-    return(x$add(..., includeMaster = includeMaster, combine = combine))
+add.TrialComparison <- function(x, ..., includeMaster = NA, combine = NA, useVectorArguments = TRUE) {
+    return(x$add(..., includeMaster = includeMaster, combine = combine, useVectorArguments = useVectorArguments))
 }
 
 #'
@@ -788,7 +804,7 @@ TrialComparison <- R6::R6Class("TrialComparison",
         getObjects = function() {
             return(private$.objects)
         },
-        add = function(..., objects = NULL, includeMaster = NA, combine = NA) {
+        add = function(..., objects = NULL, includeMaster = NA, combine = NA, useVectorArguments = TRUE) {
             arguments <- list(...)
             if (!is.null(objects)) {
                 arguments <- c(arguments, list(objects))
@@ -802,7 +818,7 @@ TrialComparison <- R6::R6Class("TrialComparison",
                 combined <- c(private$.objects, additions)
             } else {
                 combined <- .recalculateComparisonPlans(private$.objects, variations, "TrialComparison$add",
-                    includeMaster, combine)
+                    includeMaster, combine, useVectorArguments)
             }
             # Validate the complete candidate before changing the stored list.
             .assertComparisonObjectNames(combined, functionName = "TrialComparison$add")

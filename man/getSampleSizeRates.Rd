@@ -110,17 +110,23 @@ With two to ten analyses, a nonmonotone rule returns the smallest admissible con
 for each rate and all intervals attaining target power in \code{targetPowerIntervals}.
 With more than ten analyses the rule must be monotone. Two groups require a fixed positive allocation ratio.
 Columns of \code{futilityBoundsZValueScale} contain the interim Z limits at the corresponding sample sizes.
-For a one-sided group sequential one-sample design with non-binding futility on either effect scale,
+For a one-sided, one-sample group sequential or two-stage inverse normal design
+with non-binding futility on either effect scale,
 \code{normalApproximation = FALSE} and \code{conservative = FALSE} search integer total sample sizes
 in ascending order for each alternative. Cumulative sizes are \code{round(N * informationRates)};
 each stage must add at least one subject. The first admissible size attaining at least \code{1 - beta}
-under the exact binomial test is returned. Set the positive integer option
+under the exact binomial test is returned. Inverse normal designs combine the exact
+p-values of the two independent cohorts using the original design weights.
+Set the positive integer option
 \code{rpact.exactRatesSearchLimit} to change the inclusive search limit (default 1000 subjects).
 If any alternative has no admissible solution within this limit, the calculation raises an error.
-With \code{conservative = TRUE}, \code{targetPowerIntervals} reports the smallest total
+With \code{conservative = TRUE}, two-stage inverse normal designs require an active interim
+limit that is positive after conversion to the directed Z scale. The search starts at the last
+admissible total and verifies exact power at each smaller admissible total until the first miss.
+For both designs, \code{targetPowerIntervals} reports the smallest total
 maintaining target power at every larger admissible total for each alternative. A positive
 active directed futility bound gives a finite design maximum. With exclusively nonpositive
-active directed bounds, the upper endpoint is \code{Inf} and \code{upperAtDesignLimit} is false.
+active directed bounds in group sequential designs, the upper endpoint is \code{Inf} and \code{upperAtDesignLimit} is false.
 One-sided Hoeffding bounds at the active interim and final analyses certify power for all
 sufficiently large totals. Exact binomial probabilities determine the minimum by backward search.
 The search limit must cover the finite design maximum or an admissible certified starting total

@@ -28,15 +28,16 @@ NULL
 
 .assertExactRatesDesign <- function(plan, functionName) {
     design <- plan$.design
-    inversePower <- plan$.isPowerObject() && .isTrialDesignInverseNormal(design) && design$kMax == 2L
+    inverse <- .isTrialDesignInverseNormal(design) && design$kMax == 2L
     sequential <- .isTrialDesignGroupSequential(design) && design$kMax >= 2L
-    if (!(sequential || inversePower) || design$sided != 1L ||
+    if (!(sequential || inverse) || design$sided != 1L ||
             any(design$delayedInformation > 0, na.rm = TRUE)) {
-        stopConflictingArguments("Use a one-sided group sequential design or, for power, a two-stage inverse normal design, without delayed information.",
+        stopConflictingArguments("Use a one-sided group sequential design or a two-stage inverse normal design without delayed information.",
             functionName = functionName, parameter = "normalApproximation", value = FALSE,
             relatedParameter = "design", relatedValue = .getClassName(design),
-            constraint = "one-sided group sequential with at least two analyses, or two-stage inverse normal power; no delayed information",
-            context = list(sided = design$sided, kMax = design$kMax, delayedInformation = design$delayedInformation),
+            constraint = "one-sided group sequential with at least two analyses or two-stage inverse normal; no delayed information",
+            context = list(sided = design$sided, kMax = design$kMax, delayedInformation = design$delayedInformation,
+                conservative = plan$conservative),
             diagnosticId = "rates.exact_power_design")
     }
 }
@@ -326,6 +327,14 @@ NULL
         if (any(candidate$futilityBoundsZValueScale > 0)) {
             designMaximum <- .getExactRatesDesignMaximum(candidate, upper, limit)
             starts[] <- designMaximum
+        } else if (.isTrialDesignInverseNormal(design)) {
+            stopConflictingArguments("Conservative exact inverse normal planning requires a positive active directed futility bound.",
+                functionName = "getSampleSizeRates", parameter = "futilityBounds", value = design$futilityBounds,
+                relatedParameter = "conservative", relatedValue = plan$conservative,
+                constraint = "a positive active directed interim limit yielding a finite admissible design range",
+                context = list(scale = design$futilityBoundsScale, futilityStops = design$futilityStops,
+                    directionUpper = .getDirectionUpper(plan)),
+                diagnosticId = "rates.exact_inverse_conservative_finite_range")
         } else {
             designMaximum <- Inf
             starts <- vapply(alternatives, .getExactRatesTailStart, numeric(1L), plan = plan, limit = limit)
