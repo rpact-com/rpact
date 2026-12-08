@@ -53,6 +53,14 @@ NULL
     plan$.setParameterType("futilityBoundsZValueScale", C_PARAM_GENERATED)
 }
 
+# Applied Z boundaries use NA for a disabled comparison. Rows are interim
+# stages, so the stage mask also applies to every column of a scenario matrix.
+.getActiveFutilityZBounds <- function(zBounds, futilityStops) {
+    disabled <- !is.na(futilityStops) & !futilityStops
+    zBounds[disabled | zBounds <= C_FUTILITY_BOUNDS_MIN_VALUE] <- NA_real_
+    return(zBounds)
+}
+
 .getDirectedPlanFutilityBounds <- function(plan) {
     design <- plan$.design
     stages <- seq_len(design$kMax - 1L)

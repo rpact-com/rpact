@@ -541,6 +541,9 @@ getSimulationRates <- function(
         } else {
             futilityBounds <- .getFutilityBounds(design)
         }
+        if (!pathBounds) {
+            futilityBounds <- .getActiveFutilityZBounds(futilityBounds, design$futilityStops)
+        }
     }
 
     calcSubjectsFunctionList <- .getCalcSubjectsFunction(

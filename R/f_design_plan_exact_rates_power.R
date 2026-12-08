@@ -82,9 +82,7 @@ NULL
     design <- plan$.design
     interim <- seq_len(design$kMax - 1L)
     futility <- as.numeric(.getPlanFutilityZValues(plan, interim))
-    enabled <- is.na(design$futilityStops) | design$futilityStops
-    futility[!enabled | futility <= C_FUTILITY_BOUNDS_MIN_VALUE] <- NA_real_
-    return(futility)
+    return(.getActiveFutilityZBounds(futility, design$futilityStops))
 }
 
 .getExactRatesDecisionLimits <- function(plan, sizes) {

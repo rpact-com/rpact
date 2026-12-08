@@ -30,6 +30,8 @@
 
 * Standard errors, warnings, and console messages wrap at the console width. Preformatted text and text passed to custom condition factories retain their existing formatting.
 
+* In `getSimulationRates()`, inactive interim Z boundaries are now passed to the stopping rule as missing. Previously an exact one-sided p-value of 1, for example, could trigger a futility stop against the default internal value of -6. Simulations affected by these stops can give different results with the same seed.
+
 # rpact 5.0.0
 
 ## New features
