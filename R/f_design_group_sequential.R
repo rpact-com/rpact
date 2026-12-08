@@ -1760,7 +1760,7 @@ C_PLAN_DEPENDENT_FUTILITY_SCALES <- c("treatmentEffect", "effectEstimate")
     return(newDesign)
 }
 
-.assertFutilityBoundsBelowEfficacy <- function(design) {
+.assertFutilityBoundsBelowEfficacy <- function(design, bounds) {
     minimumGap <- 0.01
     criticalValues <- .getCriticalValues(design, seq_len(design$kMax - 1L))
     stages <- which(.getFutilityBounds(design) > criticalValues - minimumGap)
@@ -1777,19 +1777,31 @@ C_PLAN_DEPENDENT_FUTILITY_SCALES <- c("treatmentEffect", "effectEstimate")
     efficacy <- .applyDirectionOfAlternative(criticalValues[stages],
         design$directionUpper, type = "negateIfLower"
     )
-    details <- sprintf("analysis %d (futility Z = %s, efficacy Z = %s)",
-        stages, format(zBounds[stages], trim = TRUE), format(efficacy, digits = 8, trim = TRUE)
+    inputBounds <- zBounds
+    scale <- "zValue"
+    pValueDetail <- ""
+    advice <- "Set each affected futility bound"
+    if (design$.getParameterType("futilityBounds") == C_PARAM_USER_DEFINED &&
+            identical(attr(bounds, "sourceScale")$value, "pValue")) {
+        scale <- "pValue"
+        inputBounds <- attr(bounds, "sourceValue")$value
+        pValueDetail <- paste0("futility p = ", inputBounds[stages], ", ")
+        advice <- "Increase each affected p-value bound so its futility Z is"
+    }
+    details <- sprintf("analysis %d (%sfutility Z = %s, efficacy Z = %s)",
+        stages, pValueDetail, format(zBounds[stages], trim = TRUE), format(efficacy, digits = 8, trim = TRUE)
     )
     stopIllegalArgument(
-        "'futilityBounds' (", .arrayToString(zBounds), ") on the 'zValue' scale: ",
-        paste(details, collapse = "; "), ". Set each affected futility bound at least ",
+        "'futilityBounds' (", .arrayToString(inputBounds), ") on the '", scale, "' scale: ",
+        paste(details, collapse = "; "), ". ", advice, " at least ",
         minimumGap, " ", position, " its efficacy boundary.",
         functionName = ".getDesignGroupSequential",
-        parameter = "futilityBounds", value = zBounds,
+        parameter = "futilityBounds", value = inputBounds,
         relatedParameter = "criticalValues", relatedValue = efficacy,
         constraint = paste("futility Z must be at least", minimumGap, position, "efficacy Z"),
         diagnosticId = "design.futility_bounds_too_extreme",
-        context = list(stages = stages, futilityBoundsScale = "zValue", minimumGap = minimumGap)
+        context = list(stages = stages, futilityBoundsScale = scale,
+            futilityBoundsZValue = zBounds[stages], minimumGap = minimumGap)
     )
 }
 
@@ -2086,7 +2098,7 @@ C_PLAN_DEPENDENT_FUTILITY_SCALES <- c("treatmentEffect", "effectEstimate")
             design$.setParameterType("bindingFutility", C_PARAM_NOT_APPLICABLE)
             design$.setParameterType("futilityBounds", C_PARAM_NOT_APPLICABLE)
         } else if (userFunctionCallEnabled) {
-            .assertFutilityBoundsBelowEfficacy(design)
+            .assertFutilityBoundsBelowEfficacy(design, futilityBounds)
         }
     }
 
