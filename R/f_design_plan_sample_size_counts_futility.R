@@ -185,7 +185,10 @@
 
 .getCountSampleSizeFutilityScenarios <- function(plan, totalCases) {
     variable <- is.na(plan$fixedExposureTime)
-    if (variable && (!plan$.design$kMax %in% 2:10 || anyNA(plan$accrualTime) || is.na(plan$followUpTime) ||
+    durationSearch <- variable && length(plan$accrualIntensity) == 1L &&
+        !is.na(plan$accrualIntensity) && length(plan$accrualTime) == 1L && !is.na(plan$accrualTime) &&
+        is.na(plan$maxNumberOfSubjects) && is.na(plan$followUpTime) && plan$.design$kMax %in% 2:10
+    if (variable && !durationSearch && (!plan$.design$kMax %in% 2:10 || anyNA(plan$accrualTime) || is.na(plan$followUpTime) ||
             !all(is.na(plan$accrualIntensity)) || !is.na(plan$maxNumberOfSubjects))) {
         stopConflictingArguments("Variable-exposure block planning requires two to ten analyses, accrualTime and followUpTime, with sample size to be determined.",
             functionName = "getSampleSizeCounts", parameter = "futilityBoundsScale", value = plan$.design$futilityBoundsScale,
@@ -208,14 +211,19 @@
     candidate <- plan$clone(deep = TRUE)
     candidate$.design <- plan$.design$clone(deep = TRUE)
     candidate$.design$directionUpper <- .getDirectionUpper(plan)
-    solveScenario <- if (variable) {
+    solveScenario <- if (durationSearch) {
+        .getCountDurationScenario
+    } else if (variable) {
         .getVariableExposureCountScenario
     } else {
         .getCountSampleSizeFutilityScenario
     }
     scenarios <- Map(solveScenario, lambda1 = rates$lambda1, ratio = ratios,
         MoreArgs = list(plan = candidate))
-    if (variable) {
+    if (durationSearch) {
+        plan$followUpTime <- vapply(scenarios, "[[", numeric(1L), "followUp")
+        plan$.setParameterType("followUpTime", C_PARAM_GENERATED)
+    } else if (variable) {
         rows <- lapply(seq_along(scenarios), function(i) {
             return(data.frame(scenario = i, alternative = rates$lambda1[i], scenarios[[i]]$blockIntervals))
         })

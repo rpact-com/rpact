@@ -129,6 +129,12 @@ and a fixed follow-up after accrual ends. For each rate scenario,
 \code{targetPowerBlockIntervals} gives every consecutive run of whole allocation
 blocks attaining target power, with the corresponding total sample sizes.
 An infinite upper endpoint denotes an open-ended run.
+Alternatively, specify a constant \code{accrualIntensity} and \code{accrualTime}, leaving
+\code{followUpTime} and \code{maxNumberOfSubjects} unspecified. For each rate scenario the
+plan finds the earliest final analysis at or after the end of recruitment that attains the
+target power with admissible futility bounds. The final row of \code{calendarTime} is its time
+from recruitment start; \code{followUpTime} is the additional time after recruitment, possibly
+zero. The field \code{studyDuration} is the expected duration allowing for early stopping.
 Additionally, an allocation ratio = \code{n1 / n2} can be specified where \code{n1} and \code{n2} are the number
 of subjects in the two treatment groups. A null hypothesis value \code{thetaH0} can also be specified.
 }

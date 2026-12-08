@@ -184,6 +184,7 @@ Collate:
     'f_design_optimal_user.R'
     'f_design_optimal_utilities.R'
     'f_design_plan_boundary_data.R'
+    'f_design_plan_count_duration.R'
     'f_design_plan_counts.R'
     'f_design_plan_sample_size_counts_futility.R'
     'f_design_plan_means.R'
