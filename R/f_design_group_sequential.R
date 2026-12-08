@@ -1779,17 +1779,23 @@ C_PLAN_DEPENDENT_FUTILITY_SCALES <- c("treatmentEffect", "effectEstimate")
     )
     inputBounds <- zBounds
     scale <- "zValue"
-    pValueDetail <- ""
+    inputDetail <- ""
     advice <- "Set each affected futility bound"
+    sourceScale <- attr(bounds, "sourceScale")$value
     if (design$.getParameterType("futilityBounds") == C_PARAM_USER_DEFINED &&
-            identical(attr(bounds, "sourceScale")$value, "pValue")) {
-        scale <- "pValue"
+            (identical(sourceScale, "pValue") || .futilityBoundsCalculationRequiresDesign(sourceScale))) {
+        scale <- sourceScale
         inputBounds <- attr(bounds, "sourceValue")$value
-        pValueDetail <- paste0("futility p = ", inputBounds[stages], ", ")
-        advice <- "Increase each affected p-value bound so its futility Z is"
+        if (scale == "pValue") {
+            inputDetail <- paste0("futility p = ", inputBounds[stages], ", ")
+            advice <- "Increase each affected p-value bound so its futility Z is"
+        } else {
+            inputDetail <- paste0(scale, " = ", inputBounds[stages], ", ")
+            advice <- "Decrease each affected bound so its futility Z is"
+        }
     }
     details <- sprintf("analysis %d (%sfutility Z = %s, efficacy Z = %s)",
-        stages, pValueDetail, format(zBounds[stages], trim = TRUE), format(efficacy, digits = 8, trim = TRUE)
+        stages, inputDetail, format(zBounds[stages], trim = TRUE), format(efficacy, digits = 8, trim = TRUE)
     )
     stopIllegalArgument(
         "'futilityBounds' (", .arrayToString(inputBounds), ") on the '", scale, "' scale: ",
