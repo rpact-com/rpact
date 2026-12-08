@@ -110,7 +110,7 @@ With two to ten analyses, a nonmonotone rule returns the smallest admissible con
 for each rate and all intervals attaining target power in \code{targetPowerIntervals}.
 With more than ten analyses the rule must be monotone. Two groups require a fixed positive allocation ratio.
 Columns of \code{futilityBoundsZValueScale} contain the interim Z limits at the corresponding sample sizes.
-For a one-sided, one-sample group sequential or two- or three-stage inverse normal design
+For a one-sided, one-sample group sequential design or an inverse normal design with two to ten stages
 with non-binding futility on either effect scale,
 \code{normalApproximation = FALSE} and \code{conservative = FALSE} search integer total sample sizes
 in ascending order for each alternative. Cumulative sizes are \code{round(N * informationRates)};
@@ -120,15 +120,18 @@ p-values of the independent cohorts using the original design weights.
 Set the positive integer option
 \code{rpact.exactRatesSearchLimit} to change the inclusive search limit (default 1000 subjects).
 If any alternative has no admissible solution within this limit, the calculation raises an error.
-With \code{conservative = TRUE}, rpact returns \code{targetPowerIntervals} with the smallest total
+For group sequential and two- to ten-stage inverse normal designs, \code{conservative = TRUE} returns \code{targetPowerIntervals} with the smallest total
 maintaining target power at every larger admissible total for each alternative. A positive
-active directed futility bound gives a finite design maximum, including for three-stage inverse normal designs.
+active directed futility bound gives a finite design maximum.
 Rounded cohorts can leave gaps in the admissible totals. With nonpositive or disabled interim limits,
 the upper endpoint is \code{Inf} and \code{upperAtDesignLimit} is false.
 For group sequential designs, one-sided Hoeffding bounds use cumulative counts. For inverse normal designs
-they use the independent cohort counts. With three stages, lower bounds on the rounded cohort
-sizes certify every larger admissible total even if the middle cohort shrinks. Sufficiently large local
+they use the independent cohort counts. With multiple interim analyses, lower bounds on the rounded cohort
+sizes certify every larger admissible total even if an interior cohort shrinks. Sufficiently large local
 Z scores clear interim futility and their weighted sum exceeds the final efficacy boundary.
+For four or more inverse normal stages, Bernoulli concentration bounds can tighten the cohort
+requirements. During the backward search, rounding weighted scores down gives a lower bound
+on power. Candidates not certified by this bound and all reported powers use exact binomial probabilities.
 From a total certifying all larger sizes, or the finite design maximum, exact binomial
 power determines the minimum by backward search.
 The search limit must cover the finite design maximum or an admissible certified starting total

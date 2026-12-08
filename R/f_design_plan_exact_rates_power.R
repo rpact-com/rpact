@@ -62,21 +62,14 @@ NULL
             diagnosticId = "rates.exact_design_minimum_analyses"
         )
     }
-    if (inverse) {
-        maxAnalyses <- if (plan$.isPowerObject() || isFALSE(plan$conservative)) {
-            10L
-        } else {
-            3L
-        }
-        if (design$kMax > maxAnalyses) {
-            stopArgumentOutOfRange(
-                functionName, "() supports kMax <= ", maxAnalyses, " for exact inverse normal designs.",
-                functionName = functionName, parameter = "kMax", value = design$kMax, upperBound = maxAnalyses,
-                relatedParameter = "normalApproximation", relatedValue = FALSE,
-                constraint = paste("kMax <=", maxAnalyses), context = list(design = .getClassName(design)),
-                diagnosticId = "rates.exact_inverse_normal_maximum_analyses"
-            )
-        }
+    if (inverse && design$kMax > 10L) {
+        stopArgumentOutOfRange(
+            functionName, "() supports kMax <= 10 for exact inverse normal designs.",
+            functionName = functionName, parameter = "kMax", value = design$kMax, upperBound = 10L,
+            relatedParameter = "normalApproximation", relatedValue = FALSE,
+            constraint = "kMax <= 10", context = list(design = .getClassName(design)),
+            diagnosticId = "rates.exact_inverse_normal_maximum_analyses"
+        )
     }
 }
 
@@ -161,6 +154,24 @@ NULL
         rejectPerStage = reject, futilityPerStage = futility))
 }
 
+.getInverseRatesTargetAttained <- function(plan, alternatives, target) {
+    design <- plan$.design
+    cohorts <- diff(c(0, as.numeric(plan$numberOfSubjects)))
+    scores <- lapply(cohorts, .getExactRatesBinomialScores, plan = plan)
+    rates <- if (.getDirectionUpper(plan)) {
+        alternatives
+    } else {
+        1 - alternatives
+    }
+    attained <- .getInverseRatesTargetCertifiedCpp(scores, rates, design$informationRates,
+        .getCriticalValues(design), .getExactRatesFutilityLimits(plan), target)
+    if (any(!attained)) {
+        power <- .getExactRatesPower(plan, alternatives[!attained])
+        attained[!attained] <- power$overallReject >= target
+    }
+    return(attained)
+}
+
 .getExactRatesPower <- function(plan, rates = plan$pi1) {
     sizes <- as.numeric(plan$numberOfSubjects)
     increments <- diff(c(0, sizes))
@@ -214,10 +225,10 @@ NULL
 }
 
 # Every admissible rounded schedule at or above n has at least these cohort
-# sizes. Subtract the rounding errors at both ends of the middle cohort.
-.getThreeStageRatesLowerSchedule <- function(design, n) {
+# sizes. Subtract the rounding errors at both ends of each interior cohort.
+.getInverseRatesLowerSchedule <- function(design, n) {
     fractions <- diff(c(0, design$informationRates))
-    roundingError <- c(0.5, 1, 0.5)
+    roundingError <- c(0.5, rep(1, design$kMax - 2L), 0.5)
     margin <- 8 * .Machine$double.eps * n
     cohorts <- pmax(1, ceiling(n * fractions - roundingError - margin))
     return(cumsum(cohorts))
@@ -225,16 +236,16 @@ NULL
 
 .getExactRatesDesignMaximum <- function(candidate, upper, limit) {
     design <- candidate$.design
-    threeStageInverse <- .isTrialDesignInverseNormal(design) && design$kMax == 3L
-    # Positive directed bounds increase with each cohort size. For three
-    # stages, binary search on their lower schedule certifies an outer limit.
+    multipleInterimsInverse <- .isTrialDesignInverseNormal(design) && design$kMax >= 3L
+    # Positive directed bounds increase with each cohort size. With multiple
+    # interims, binary search on their lower schedule certifies an outer limit.
     positive <- as.numeric(candidate$futilityBoundsZValueScale) > 0
     lower <- 0
     higher <- as.numeric(.Machine$integer.max) + 1
     while (higher - lower > 1) {
         n <- floor((lower + higher) / 2)
-        sizes <- if (threeStageInverse) {
-            .getThreeStageRatesLowerSchedule(design, n)
+        sizes <- if (multipleInterimsInverse) {
+            .getInverseRatesLowerSchedule(design, n)
         } else {
             pmax(1, .getRoundedRatesStageSizes(design, n))
         }
@@ -254,10 +265,10 @@ NULL
             return(0)
         }
         if (all(diff(sizes) >= 1)) {
-            if (threeStageInverse) {
+            if (multipleInterimsInverse) {
                 .setExactRatesCandidate(candidate, lower, sizes)
             }
-            if (!threeStageInverse || all(candidate$futilityBoundsZValueScale <= upper)) {
+            if (!multipleInterimsInverse || all(candidate$futilityBoundsZValueScale <= upper)) {
                 break
             }
         }
@@ -283,16 +294,35 @@ NULL
 }
 
 .getExactRatesTailSizes <- function(design, n, stages, inverse) {
-    if (inverse && design$kMax == 3L) {
-        # The middle cohort can shrink at a larger total. Certify all future
+    if (inverse && design$kMax >= 3L) {
+        # An interior cohort can shrink at a larger total. Certify all future
         # admissible totals using their common cohort-size lower bounds.
-        return(diff(c(0, .getThreeStageRatesLowerSchedule(design, n))))
+        return(diff(c(0, .getInverseRatesLowerSchedule(design, n))))
     }
     sizes <- .getRoundedRatesStageSizes(design, n)
     if (inverse) {
         return(diff(c(0, sizes)))
     }
     return(sizes[stages])
+}
+
+# For Bernoulli proportions the one-sided Chernoff exponent D(q || p)
+# has second derivative 1 / (q * (1 - q)) in q and vanishes to first
+# order at p. The maximum variance between p and q therefore gives the
+# lower bound (q - p)^2 / (2 * maxVariance) on that exponent.
+.getBinomialTailSizeBound <- function(null, alternative, logLevel, logFailure) {
+    splits <- (1:15) / 16
+    thresholds <- null + splits * (alternative - null)
+    thresholds <- thresholds[thresholds > null & thresholds < alternative]
+    if (length(thresholds) == 0L) {
+        return(Inf)
+    }
+    nullPeak <- pmin(thresholds, pmax(null, 0.5))
+    alternativePeak <- pmin(alternative, pmax(thresholds, 0.5))
+    nullSizes <- -2 * logLevel * nullPeak * (1 - nullPeak) / (thresholds - null)^2
+    alternativeSizes <- -2 * logFailure * alternativePeak * (1 - alternativePeak) /
+        (alternative - thresholds)^2
+    return(min(pmax(nullSizes, alternativeSizes)))
 }
 
 .getExactRatesTailStart <- function(plan, alternative, limit) {
@@ -326,6 +356,19 @@ NULL
     }
     logFailure <- log(plan$getBeta()) - log(length(stages))
     required <- (sqrt(-logLevels) + sqrt(-logFailure))^2 / (2 * delta^2)
+    if (inverse && k >= 4L && delta > 0) {
+        null <- if (.getDirectionUpper(plan)) {
+            plan$thetaH0
+        } else {
+            1 - plan$thetaH0
+        }
+        favorableRate <- if (.getDirectionUpper(plan)) {
+            alternative
+        } else {
+            1 - alternative
+        }
+        required <- pmin(required, .getBinomialTailSizeBound(null, favorableRate, logLevels[1L], logFailure))
+    }
     required <- required * (1 + 32 * .Machine$double.eps)
     sizes <- .getExactRatesTailSizes(design, limit, stages, inverse)
     if (delta <= 0 || critical > C_QNORM_MAXIMUM || any(sizes <= required)) {
@@ -341,7 +384,7 @@ NULL
     higher <- as.numeric(limit)
     while (higher - lower > 1) {
         n <- floor((lower + higher) / 2)
-        # The actual cumulative sizes, two-stage cohort sizes and three-stage
+        # The actual cumulative sizes, two-stage cohort sizes and multistage
         # cohort lower bounds used here are all nondecreasing in n.
         sizes <- .getExactRatesTailSizes(design, n, stages, inverse)
         if (all(sizes > required)) {
@@ -414,8 +457,12 @@ NULL
                 break
             }
             evaluating <- pending[n <= starts[pending]]
-            power <- .getExactRatesPower(candidate, alternatives[evaluating])
-            attained <- power$overallReject >= target
+            if (plan$conservative && k >= 4L && .isTrialDesignInverseNormal(design)) {
+                attained <- .getInverseRatesTargetAttained(candidate, alternatives[evaluating], target)
+            } else {
+                power <- .getExactRatesPower(candidate, alternatives[evaluating])
+                attained <- power$overallReject >= target
+            }
             minimum[evaluating[attained]] <- n
             if (plan$conservative) {
                 # Descending: the first miss closes the terminal run of hits.

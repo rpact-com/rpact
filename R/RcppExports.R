@@ -705,6 +705,10 @@ NULL
     .Call(`_rpact_getExactInverseRatesPathsCpp`, scores, rates, information, critical, lower)
 }
 
+.getInverseRatesTargetCertifiedCpp <- function(scores, rates, information, critical, lower, target) {
+    .Call(`_rpact_getInverseRatesTargetCertifiedCpp`, scores, rates, information, critical, lower, target)
+}
+
 .getInverseNormalMeansInformationCpp <- function(cohorts, rates, groups, stDev, allocation, controlVarianceMultiplier) {
     .Call(`_rpact_getInverseNormalMeansInformation`, cohorts, rates, groups, stDev, allocation, controlVarianceMultiplier)
 }

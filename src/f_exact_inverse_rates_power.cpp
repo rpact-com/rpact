@@ -128,3 +128,58 @@ List getExactInverseRatesPathsCpp(List scores, NumericVector rates, NumericVecto
     paths.visit(0, 0, 0);
     return List::create(_["reject"] = paths.reject, _["futility"] = paths.futility);
 }
+
+// A path which rejects after rounding every weighted increment down also
+// rejects in the original design: moving a statistic up can only avoid
+// futility or produce earlier efficacy. This bound is used solely to prove
+// attainment; unresolved totals are evaluated by the exact path engine.
+// [[Rcpp::export(name = ".getInverseRatesTargetCertifiedCpp", rng = false)]]
+LogicalVector getInverseRatesTargetCertifiedCpp(List scores, NumericVector rates, NumericVector information,
+        NumericVector critical, NumericVector lower, double target) {
+    const int resolution = 16;
+    LogicalVector certified(rates.size());
+    for (int i = 0; i < rates.size(); ++i) {
+        std::vector<long double> mass(1, 1);
+        int first = 0;
+        long double rejected = 0;
+        for (int j = 0; j < scores.size(); ++j) {
+            NumericVector local = scores[j];
+            double root = std::sqrt(information[j]);
+            double weight = std::sqrt(information[j] - (j == 0 ? 0 : information[j - 1]));
+            // Subtract a margin before flooring, including at exact grid ties,
+            // to dominate roundoff in the original weighted comparisons.
+            std::vector<int> increment(local.size());
+            for (int x = 0; x < local.size(); ++x) {
+                increment[x] = static_cast<int>(std::floor(resolution * weight * local[x] - 1e-10));
+            }
+            int nextFirst = first + increment.front();
+            std::vector<long double> next(mass.size() + increment.back() - increment.front(), 0);
+            for (int x = 0; x < local.size(); ++x) {
+                double probability = R::dbinom(x, local.size() - 1, rates[i], false);
+                int offset = increment[x] - increment.front();
+                for (size_t s = 0; s < mass.size(); ++s) {
+                    next[s + offset] += mass[s] * probability;
+                }
+            }
+            int begin = 0, end = next.size();
+            if (j < lower.size() && !NumericVector::is_na(lower[j])) {
+                while (begin < end && (nextFirst + begin) / (resolution * root) <= lower[j]) {
+                    ++begin;
+                }
+            }
+            while (end > begin && (nextFirst + end - 1) / (resolution * root) >= critical[j]) {
+                rejected += next[--end];
+            }
+            if (rejected > target + 1e-10) {
+                certified[i] = true;
+                break;
+            }
+            if (begin == end) {
+                break;
+            }
+            mass.assign(next.begin() + begin, next.begin() + end);
+            first = nextFirst + begin;
+        }
+    }
+    return certified;
+}
