@@ -637,7 +637,7 @@ NULL
 #' @inheritParams param_design_with_default
 #' @inheritParams param_groups
 #' @param normalApproximation If FALSE, use exact binomial probabilities for a
-#'   one-sided, one-group group sequential design or a two-stage inverse normal design. Default is TRUE.
+#'   one-sided, one-group group sequential design or a two- or three-stage inverse normal design. Default is TRUE.
 #' @param riskRatio If \code{TRUE}, the power for one-sided
 #'        testing of H0: \code{pi1 / pi2 = thetaH0} is calculated, default is \code{FALSE}.
 #' @inheritParams param_thetaH0
@@ -672,9 +672,11 @@ NULL
 #' Each look must add subjects. The design boundaries are retained. The usual
 #' effect-scale conversion uses the actual cumulative sample sizes; its Z limits
 #' are compared with the directed Z score of the cumulative one-sided binomial p-value
-#' in group sequential designs. In two-stage inverse normal designs, the final test
-#' combines the exact binomial Z scores of the independent cohorts using the original
+#' in group sequential designs. In two- or three-stage inverse normal designs, each combination test
+#' combines the exact binomial Z scores of the independent cohorts observed so far using the original
 #' design information weights, including when cumulative sample sizes are rounded.
+#' At the second interim look, both effect scales use information calculated from the
+#' actual cohort sizes and the same inverse normal weights as the combination test.
 #' Equality stops for efficacy or futility. The attained null rejection probability
 #' can differ from nominal alpha because the event counts are discrete.
 #'
@@ -864,15 +866,15 @@ getPowerRates <- function(
 #' Set the positive integer option
 #' \code{rpact.exactRatesSearchLimit} to change the inclusive search limit (default 1000 subjects).
 #' If any alternative has no admissible solution within this limit, the calculation raises an error.
-#' With \code{conservative = TRUE}, two-stage inverse normal designs require an active interim
-#' limit that is positive after conversion to the directed Z scale. The search starts at the last
-#' admissible total and verifies exact power at each smaller admissible total until the first miss.
-#' For both designs, \code{targetPowerIntervals} reports the smallest total
+#' With \code{conservative = TRUE}, \code{targetPowerIntervals} reports the smallest total
 #' maintaining target power at every larger admissible total for each alternative. A positive
-#' active directed futility bound gives a finite design maximum. With exclusively nonpositive
-#' active directed bounds in group sequential designs, the upper endpoint is \code{Inf} and \code{upperAtDesignLimit} is false.
-#' One-sided Hoeffding bounds at the active interim and final analyses certify power for all
-#' sufficiently large totals. Exact binomial probabilities determine the minimum by backward search.
+#' active directed futility bound gives a finite design maximum. With nonpositive or disabled
+#' interim limits, the upper endpoint is \code{Inf} and \code{upperAtDesignLimit} is false.
+#' For group sequential designs, one-sided Hoeffding bounds use cumulative counts. For two-stage
+#' inverse normal designs they use the two independent cohort counts: sufficiently large local
+#' Z scores clear interim futility and their weighted sum exceeds the final efficacy boundary.
+#' From a total certifying all larger sizes, or the finite design maximum, exact binomial
+#' power determines the minimum by backward search.
 #' The search limit must cover the finite design maximum or an admissible certified starting total
 #' for every alternative. An insufficient limit raises an error even if a solution exists.
 #'

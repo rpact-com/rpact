@@ -120,15 +120,15 @@ p-values of the two independent cohorts using the original design weights.
 Set the positive integer option
 \code{rpact.exactRatesSearchLimit} to change the inclusive search limit (default 1000 subjects).
 If any alternative has no admissible solution within this limit, the calculation raises an error.
-With \code{conservative = TRUE}, two-stage inverse normal designs require an active interim
-limit that is positive after conversion to the directed Z scale. The search starts at the last
-admissible total and verifies exact power at each smaller admissible total until the first miss.
-For both designs, \code{targetPowerIntervals} reports the smallest total
+With \code{conservative = TRUE}, \code{targetPowerIntervals} reports the smallest total
 maintaining target power at every larger admissible total for each alternative. A positive
-active directed futility bound gives a finite design maximum. With exclusively nonpositive
-active directed bounds in group sequential designs, the upper endpoint is \code{Inf} and \code{upperAtDesignLimit} is false.
-One-sided Hoeffding bounds at the active interim and final analyses certify power for all
-sufficiently large totals. Exact binomial probabilities determine the minimum by backward search.
+active directed futility bound gives a finite design maximum. With nonpositive or disabled
+interim limits, the upper endpoint is \code{Inf} and \code{upperAtDesignLimit} is false.
+For group sequential designs, one-sided Hoeffding bounds use cumulative counts. For two-stage
+inverse normal designs they use the two independent cohort counts: sufficiently large local
+Z scores clear interim futility and their weighted sum exceeds the final efficacy boundary.
+From a total certifying all larger sizes, or the finite design maximum, exact binomial
+power determines the minimum by backward search.
 The search limit must cover the finite design maximum or an admissible certified starting total
 for every alternative. An insufficient limit raises an error even if a solution exists.
 }

@@ -19,12 +19,14 @@
 
 .scenarioVectorRegistry <- local({
     means <- list(
-        scenario = "alternative", structural = "stDev",
+        scenario = "alternative",
+        structural = "stDev",
         other = c("design", "...", "groups", "normalApproximation", "meanRatio", "thetaH0",
             "directionUpper", "allocationRatioPlanned", "varianceMethod")
     )
     rates <- list(
-        scenario = "pi1", structural = character(),
+        scenario = "pi1",
+        structural = character(),
         other = c("design", "...", "groups", "riskRatio", "thetaH0", "pi2",
             "directionUpper", "allocationRatioPlanned", "normalApproximation")
     )
@@ -36,33 +38,83 @@
             "dropoutRate1", "dropoutRate2", "dropoutTime")
     )
     counts <- list(
-        scenario = c("lambda1", "theta"), structural = c("accrualTime", "accrualIntensity"),
+        scenario = c("lambda1", "theta"),
+        structural = c("accrualTime", "accrualIntensity"),
         other = c("design", "...", "directionUpper", "lambda2", "lambda", "thetaH0", "overdispersion",
             "fixedExposureTime", "followUpTime", "maxNumberOfSubjects", "allocationRatioPlanned")
     )
+    run <- c("design", "...", "maxNumberOfIterations", "seed", "showStatistics")
+    subjects <- c("plannedSubjects", "minNumberOfSubjectsPerStage", "maxNumberOfSubjectsPerStage")
+    events <- c("plannedEvents", "minNumberOfEventsPerStage", "maxNumberOfEventsPerStage")
+    accrual <- c("accrualTime", "accrualIntensity")
+    survivalSettings <- c("thetaH0", "directionUpper", "kappa", "eventTime", "accrualIntensityType",
+        "dropoutRate1", "dropoutRate2", "dropoutTime", "maxNumberOfSubjects", "conditionalPower",
+        "thetaH1", "maxNumberOfRawDatasetsPerStage", "calcEventsFunction")
+    selection <- c("intersectionTest", "typeOfSelection", "effectMeasure", "successCriterion",
+        "epsilonValue", "rValue", "threshold", "allocationRatioPlanned")
+    shape <- c("activeArms", "typeOfShape", "gED50", "slope", "selectArmsFunction")
+    subjectSettings <- c("conditionalPower", "calcSubjectsFunction")
+    enrichment <- c("stratifiedAnalysis", "selectPopulationsFunction")
     list(
         getSampleSizeMeans = means,
         getPowerMeans = utils::modifyList(means, list(other = c(means$other, "maxNumberOfSubjects"))),
+        getSimulationMeans = list(scenario = "alternative", structural = c("stDev", "stDevH1", subjects),
+            other = c(run, subjectSettings, "groups", "normalApproximation", "meanRatio", "thetaH0",
+                "directionUpper", "allocationRatioPlanned", "thetaH1", "varianceMethod")),
+        getSimulationMultiArmMeans = list(scenario = "muMaxVector", containers = "effectMatrix",
+            structural = c(subjects, "doseLevels", "stDev", "adaptations", "thetaH1", "stDevH1"),
+            other = c(run, shape, selection, subjectSettings, "thetaH0")),
         getSampleSizeRates = utils::modifyList(rates, list(other = c(rates$other, "conservative"))),
         getPowerRates = utils::modifyList(rates, list(other = c(rates$other, "maxNumberOfSubjects"))),
+        getSimulationRates = list(scenario = "pi1", structural = subjects,
+            other = c(run, subjectSettings, "groups", "normalApproximation", "riskRatio", "thetaH0",
+                "pi2", "directionUpper", "allocationRatioPlanned", "pi1H1", "pi2H1")),
+        getSimulationMultiArmRates = list(scenario = "piMaxVector", containers = "effectMatrix",
+            structural = c(subjects, "doseLevels", "adaptations", "piTreatmentsH1"),
+            other = c(run, shape, selection, subjectSettings, "directionUpper", "piControl",
+                "thetaH0", "piControlH1")),
         getSampleSizeSurvival = utils::modifyList(survival, list(other = c(survival$other,
             "followUpTime", "accountForObservationTimes"))),
         getPowerSurvival = utils::modifyList(survival, list(other = c(survival$other, "maxNumberOfEvents"))),
+        getSimulationSurvival = list(scenario = survival$scenario,
+            structural = c(survival$structural, events, "allocation1", "allocation2"),
+            other = c(run, survivalSettings, "pi2", "median2", "longTimeSimulationAllowed")),
+        getSimulationMultiArmSurvival = list(scenario = "omegaMaxVector",
+            containers = c("effectMatrix", "piecewiseSurvivalTime"),
+            structural = c(accrual, events, "doseLevels", "adaptations"),
+            other = c(run, survivalSettings, shape, selection, "simulationType", "piControl", "correlationComputation")),
         getSampleSizeCounts = counts,
-        getPowerCounts = counts
+        getPowerCounts = counts,
+        getSimulationCounts = list(scenario = counts$scenario,
+            structural = c(accrual, "plannedCalendarTime"),
+            other = c(run, setdiff(counts$other, c("design", "...")))),
+        getSimulationEnrichmentMeans = list(scenario = character(), containers = "effectList",
+            structural = c(subjects, "adaptations", "thetaH1", "stDevH1"),
+            other = c(run, selection, subjectSettings, enrichment)),
+        getSimulationEnrichmentRates = list(scenario = character(), containers = "effectList",
+            structural = c(subjects, "adaptations", "piTreatmentH1"),
+            other = c(run, selection, subjectSettings, enrichment, "directionUpper", "piControlH1")),
+        getSimulationEnrichmentSurvival = list(scenario = character(), containers = "effectList",
+            structural = c(accrual, events, "adaptations"),
+            other = c(run, survivalSettings, selection, enrichment, "simulationType"))
     )
 })
 
 .scenarioVectorCapabilities <- function(constructor, inputs) {
     rule <- .scenarioVectorRegistry[[constructor]]
     piecewise <- inputs$piecewiseSurvivalTime
-    if (constructor %in% c("getSampleSizeSurvival", "getPowerSurvival") &&
+    if (constructor %in% c("getSampleSizeSurvival", "getPowerSurvival", "getSimulationSurvival") &&
             !is.null(piecewise) && (!is.atomic(piecewise) || any(!is.na(piecewise) & piecewise != 0))) {
         rule$structural <- c(rule$structural, "lambda1")
         rule$scenario <- intersect(rule$scenario, "hazardRatio")
     }
+    if (startsWith(constructor, "getSimulationMultiArm") &&
+            (identical(inputs$typeOfShape, "userDefined") || !is.null(inputs$effectMatrix) || !is.null(piecewise))) {
+        rule$scenario <- character()
+    }
     return(list(status = "supported", constructor = constructor, scenarioVectors = rule$scenario,
-        structuralVectors = rule$structural, maxSimultaneousVectors = 1L))
+        structuralVectors = rule$structural, scenarioContainers = as.character(rule$containers),
+        maxSimultaneousVectors = as.integer(length(rule$scenario) > 0L)))
 }
 
 #'
@@ -70,7 +122,7 @@
 #' Identify Scenario Vector Arguments
 #'
 #' @description
-#' Describes which arguments a planning function can use to calculate multiple
+#' Describes which arguments a planning or simulation function can use to calculate multiple
 #' scenarios in a single call.
 #'
 #' @param object A `ParameterSet` object.
@@ -78,12 +130,14 @@
 #'   those in the object.
 #'
 #' @return A list with `status`, `constructor`, `scenarioVectors`,
-#'   `structuralVectors`, and `maxSimultaneousVectors`. Objects without
+#'   `structuralVectors`, `scenarioContainers`, and `maxSimultaneousVectors`. Objects without
 #'   registered rules have status `"unsupported"`.
 #'
 #' @details
 #' Scenario vectors describe alternative planning situations. Structural vectors
 #' describe settings such as group standard deviations or accrual intervals.
+#' Simulation scenario containers describe scenarios using matrices, lists, or
+#' structured survival objects. They are reported separately from atomic vectors.
 #' The registered planning functions are batched along one scenario argument
 #' per call. The normal constructor validation applies to the actual values.
 #'
@@ -107,10 +161,10 @@ getScenarioVectorArguments <- function(object, overrides = list()) {
             constraint = "a named list with unique non-empty names", diagnosticId = "comparison.scenario_overrides_invalid"
         )
     }
-    if (!.getClassName(object) %in% c("TrialDesignPlanMeans", "TrialDesignPlanRates",
-            "TrialDesignPlanSurvival", "TrialDesignPlanCountData")) {
+    if (!inherits(object, "SimulationResults") && !.getClassName(object) %in% c(
+            "TrialDesignPlanMeans", "TrialDesignPlanRates", "TrialDesignPlanSurvival", "TrialDesignPlanCountData")) {
         return(list(status = "unsupported", constructor = NULL, scenarioVectors = character(),
-            structuralVectors = character(), maxSimultaneousVectors = 0L))
+            structuralVectors = character(), scenarioContainers = character(), maxSimultaneousVectors = 0L))
     }
     constructor <- .getGeneratorFunctionName(object)
     generator <- get(constructor, envir = asNamespace("rpact"), inherits = FALSE)

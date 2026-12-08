@@ -28,14 +28,15 @@ NULL
 
 .assertExactRatesDesign <- function(plan, functionName) {
     design <- plan$.design
-    inverse <- .isTrialDesignInverseNormal(design) && design$kMax == 2L
+    inverse <- .isTrialDesignInverseNormal(design) &&
+        (design$kMax == 2L || (design$kMax == 3L && plan$.isPowerObject()))
     sequential <- .isTrialDesignGroupSequential(design) && design$kMax >= 2L
     if (!(sequential || inverse) || design$sided != 1L ||
             any(design$delayedInformation > 0, na.rm = TRUE)) {
-        stopConflictingArguments("Use a one-sided group sequential design or a two-stage inverse normal design without delayed information.",
+        stopConflictingArguments("Use a one-sided group sequential design or an inverse normal design with two analyses (two or three for power), without delayed information.",
             functionName = functionName, parameter = "normalApproximation", value = FALSE,
             relatedParameter = "design", relatedValue = .getClassName(design),
-            constraint = "one-sided group sequential with at least two analyses or two-stage inverse normal; no delayed information",
+            constraint = "one-sided group sequential with at least two analyses or two-stage inverse normal (up to three stages for power); no delayed information",
             context = list(sided = design$sided, kMax = design$kMax, delayedInformation = design$delayedInformation,
                 conservative = plan$conservative),
             diagnosticId = "rates.exact_power_design")
@@ -103,44 +104,78 @@ NULL
     return(list(reject = reject, futility = futilityCutoff))
 }
 
-.getExactInverseNormalRatesPower <- function(plan, sizes, rates) {
-    design <- plan$.design
-    information <- design$informationRates
-    critical <- .getCriticalValues(design)
-    lower <- .getExactRatesFutilityLimits(plan)
-    secondSize <- sizes[2L] - sizes[1L]
-    first <- .getExactRatesBinomialScores(plan, sizes[1L])
-    success <- first >= critical[1L]
-    stopped <- !success & !is.na(lower) & first <= lower
-    continuing <- !(success | stopped)
-
-    # For each continuing first-stage score, find the first favorable second
-    # count that rejects. Compare the combined statistic directly to retain
-    # equality at a discrete boundary. secondSize + 1 denotes no rejection.
-    firstTerm <- sqrt(information[1L]) * first[continuing]
-    secondTerm <- sqrt(diff(information)) * .getExactRatesBinomialScores(plan, secondSize)
-    low <- rep(-1, length(firstTerm))
-    high <- rep(secondSize + 1, length(firstTerm))
+.getExactInverseRatesFinalCutoffs <- function(previousTerms, finalTerms, denominator, critical, firstTerm = 0) {
+    # The first rejecting count, or one past the largest count if none
+    # rejects. Compare the statistic directly, including equality, using
+    # the same summation order as the inverse normal simulation.
+    low <- rep(-1, length(previousTerms))
+    high <- rep(as.double(length(finalTerms)), length(previousTerms))
     while (any(high - low > 1)) {
         active <- which(high - low > 1)
         mid <- floor((low[active] + high[active]) / 2)
-        rejects <- (firstTerm[active] + secondTerm[mid + 1]) / sqrt(information[2L]) >= critical[2L]
+        statistic <- (firstTerm + (previousTerms[active] + finalTerms[mid + 1])) / denominator
+        rejects <- statistic >= critical
         high[active[rejects]] <- mid[rejects]
         low[active[!rejects]] <- mid[!rejects]
     }
+    return(high)
+}
 
-    reject <- matrix(0, 2L, length(rates))
-    futility <- matrix(0, 1L, length(rates))
-    for (i in seq_along(rates)) {
-        mass <- stats::dbinom(0:sizes[1L], sizes[1L], rates[i])
-        reject[1L, i] <- sum(mass[success])
-        futility[1L, i] <- sum(mass[stopped])
-        tail <- stats::pbinom(high - 1, secondSize, rates[i], lower.tail = FALSE)
-        reject[2L, i] <- sum(mass[continuing] * tail)
+.getExactInverseNormalRatesPower <- function(plan, sizes, rates) {
+    design <- plan$.design
+    k <- length(sizes)
+    information <- design$informationRates
+    critical <- .getCriticalValues(design)
+    lower <- .getExactRatesFutilityLimits(plan)
+    cohorts <- diff(c(0, sizes))
+    weights <- sqrt(diff(c(0, information)))
+    first <- .getExactRatesBinomialScores(plan, cohorts[1L])
+    success <- first >= critical[1L]
+    stopped <- !success & !is.na(lower[1L]) & first <= lower[1L]
+    continuing <- !(success | stopped)
+    firstTerms <- weights[1L] * first[continuing]
+    mass <- vapply(rates, stats::dbinom, numeric(cohorts[1L] + 1), x = 0:cohorts[1L], size = cohorts[1L])
+    reject <- matrix(0, k, length(rates))
+    futility <- matrix(0, k - 1L, length(rates))
+    reject[1L, ] <- colSums(mass[success, , drop = FALSE])
+    futility[1L, ] <- colSums(mass[stopped, , drop = FALSE])
+    firstMass <- mass[continuing, , drop = FALSE]
+
+    finalTerms <- weights[k] * .getExactRatesBinomialScores(plan, cohorts[k])
+    if (k == 2L) {
+        cutoff <- .getExactInverseRatesFinalCutoffs(firstTerms, finalTerms, sqrt(information[k]), critical[k])
+        for (i in seq_along(rates)) {
+            tail <- stats::pbinom(cutoff - 1, cohorts[k], rates[i], lower.tail = FALSE)
+            reject[k, i] <- sum(firstMass[, i] * tail)
+        }
+    } else {
+        secondTerms <- weights[2L] * .getExactRatesBinomialScores(plan, cohorts[2L])
+        secondMass <- vapply(rates, stats::dbinom, numeric(cohorts[2L] + 1), x = 0:cohorts[2L], size = cohorts[2L])
+        finalTails <- vapply(rates, stats::pbinom, numeric(cohorts[k] + 2), q = -1:cohorts[k],
+            size = cohorts[k], lower.tail = FALSE)
+        # Process one continuing first-stage count at a time. Paths with
+        # equal total counts can have different weighted scores at stage two.
+        for (j in seq_along(firstTerms)) {
+            score <- (firstTerms[j] + secondTerms) / sqrt(information[2L])
+            success <- score >= critical[2L]
+            stopped <- !success & !is.na(lower[2L]) & score <= lower[2L]
+            continuing <- !(success | stopped)
+            cutoff <- .getExactInverseRatesFinalCutoffs(secondTerms[continuing], finalTerms,
+                sqrt(information[k]), critical[k], firstTerm = firstTerms[j])
+            reject[2L, ] <- reject[2L, ] + firstMass[j, ] * colSums(secondMass[success, , drop = FALSE])
+            futility[2L, ] <- futility[2L, ] + firstMass[j, ] * colSums(secondMass[stopped, , drop = FALSE])
+            reject[k, ] <- reject[k, ] + firstMass[j, ] * colSums(secondMass[continuing, , drop = FALSE] *
+                finalTails[cutoff + 1, , drop = FALSE])
+        }
     }
-    early <- reject[1L, ] + futility[1L, ]
-    return(list(averageSampleNumber = sizes[1L] + secondSize * (1 - early),
-        overallReject = colSums(reject), overallFutility = futility[1L, ], overallEarlyStop = early,
+    early <- numeric(length(rates))
+    expected <- rep(sizes[1L], length(rates))
+    for (stage in seq_len(k - 1L)) {
+        early <- early + reject[stage, ] + futility[stage, ]
+        expected <- expected + cohorts[stage + 1L] * (1 - early)
+    }
+    return(list(averageSampleNumber = expected, overallReject = colSums(reject),
+        overallFutility = colSums(futility), overallEarlyStop = early,
         rejectPerStage = reject, futilityPerStage = futility))
 }
 
@@ -244,6 +279,14 @@ NULL
     return(lower)
 }
 
+.getExactRatesTailSizes <- function(design, n, stages, inverse) {
+    sizes <- .getRoundedRatesStageSizes(design, n)
+    if (inverse) {
+        return(diff(c(0, sizes)))
+    }
+    return(sizes[stages])
+}
+
 .getExactRatesTailStart <- function(plan, alternative, limit) {
     design <- plan$.design
     k <- design$kMax
@@ -257,17 +300,27 @@ NULL
 
     # Count favorable outcomes. At stage size m, an observed proportion above
     # q0 + sqrt(-log(a)/(2*m)) has exact null p-value < a (Hoeffding).
-    # Use a = 1/2 to clear every nonpositive interim Z limit, and the final
-    # local level to reject. Under q1 = q0 + delta, missing this proportion
+    # Under q1 = q0 + delta, missing this proportion
     # costs at most beta / length(stages) once the stage size exceeds required.
-    # A union bound suffices for dependent cumulative looks. Every rounded
-    # stage size is nondecreasing in N, so the certificate holds thereafter.
-    logLevels <- c(rep(log(0.5), length(stages) - 1L), stats::pnorm(-critical, log.p = TRUE))
+    # A union bound then gives failure probability at most beta.
+    inverse <- .isTrialDesignInverseNormal(design)
+    if (inverse) {
+        # If both independent cohort Z scores exceed h, the first clears a
+        # nonpositive futility limit and the weighted sum clears the final
+        # critical value. Round h upwards to protect the weighted comparison.
+        stages <- seq_len(k)
+        weights <- sqrt(diff(c(0, design$informationRates)) / design$informationRates[k])
+        critical <- max(0, critical) / sum(weights) + 32 * .Machine$double.eps * max(1, critical)
+        logLevels <- rep(stats::pnorm(-critical, log.p = TRUE), k)
+    } else {
+        # Cumulative looks clear nonpositive interim limits at p < 1/2.
+        logLevels <- c(rep(log(0.5), length(stages) - 1L), stats::pnorm(-critical, log.p = TRUE))
+    }
     logFailure <- log(plan$getBeta()) - log(length(stages))
     required <- (sqrt(-logLevels) + sqrt(-logFailure))^2 / (2 * delta^2)
     required <- required * (1 + 32 * .Machine$double.eps)
-    sizes <- .getRoundedRatesStageSizes(design, limit)
-    if (delta <= 0 || critical > C_QNORM_MAXIMUM || any(sizes[stages] <= required)) {
+    sizes <- .getExactRatesTailSizes(design, limit, stages, inverse)
+    if (delta <= 0 || critical > C_QNORM_MAXIMUM || any(sizes <= required)) {
         stopConflictingArguments("Power for pi1 = ", alternative,
             " cannot be certified for all larger admissible sizes within the search limit ", limit, ".",
             functionName = "getSampleSizeRates", parameter = "rpact.exactRatesSearchLimit", value = limit,
@@ -280,8 +333,10 @@ NULL
     higher <- as.numeric(limit)
     while (higher - lower > 1) {
         n <- floor((lower + higher) / 2)
-        sizes <- .getRoundedRatesStageSizes(design, n)
-        if (all(sizes[stages] > required)) {
+        # In a two-look design round(t*N) and N - round(t*N) both grow
+        # monotonically. This binary search concerns sizes, not power.
+        sizes <- .getExactRatesTailSizes(design, n, stages, inverse)
+        if (all(sizes > required)) {
             higher <- n
         } else {
             lower <- n
@@ -327,14 +382,6 @@ NULL
         if (any(candidate$futilityBoundsZValueScale > 0)) {
             designMaximum <- .getExactRatesDesignMaximum(candidate, upper, limit)
             starts[] <- designMaximum
-        } else if (.isTrialDesignInverseNormal(design)) {
-            stopConflictingArguments("Conservative exact inverse normal planning requires a positive active directed futility bound.",
-                functionName = "getSampleSizeRates", parameter = "futilityBounds", value = design$futilityBounds,
-                relatedParameter = "conservative", relatedValue = plan$conservative,
-                constraint = "a positive active directed interim limit yielding a finite admissible design range",
-                context = list(scale = design$futilityBoundsScale, futilityStops = design$futilityStops,
-                    directionUpper = .getDirectionUpper(plan)),
-                diagnosticId = "rates.exact_inverse_conservative_finite_range")
         } else {
             designMaximum <- Inf
             starts <- vapply(alternatives, .getExactRatesTailStart, numeric(1L), plan = plan, limit = limit)

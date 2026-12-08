@@ -2247,9 +2247,9 @@ getFutilityBounds <- function(
     return(1 / (pi1 * (1 - pi1) / n1 + pi2 * (1 - pi2) / n2))
 }
 
-.getSimulationRatesStageWeights <- function(plan, stage) {
+.getSimulationRatesStageWeights <- function(plan, stage, subjects = plan$plannedSubjects) {
     stages <- seq_len(stage)
-    total <- diff(c(0, plan$plannedSubjects[stages]))
+    total <- diff(c(0, subjects[stages]))
     sizes <- list(n1 = total)
     if (inherits(plan, "SimulationResultsMultiArmRates")) {
         allocation <- rep_len(plan$allocationRatioPlanned, plan$.design$kMax)[stages]
@@ -2291,8 +2291,8 @@ getFutilityBounds <- function(
     }, numeric(1L)))
 }
 
-.getSimulationRatesInformation <- function(plan, stage) {
-    sizes <- .getSimulationRatesStageWeights(plan, stage)
+.getWeightedRatesInformation <- function(plan, stage, subjects) {
+    sizes <- .getSimulationRatesStageWeights(plan, stage, subjects)
     groupSizes <- rbind(sizes$n1, sizes$n2)
     if (plan$groups == 1L) {
         return(.getRatesWaldInformationRootCpp(groupSizes, sizes$weights, NA_real_, NA_real_, plan$thetaH0)^2)
@@ -2318,7 +2318,13 @@ getFutilityBounds <- function(
     }
     if (inherits(designPlan, "SimulationResultsRates") && !is.na(stage) &&
             .isTrialDesignInverseNormalOrGroupSequential(designPlan$.design)) {
-        return(.getSimulationRatesInformation(designPlan, stage))
+        return(.getWeightedRatesInformation(designPlan, stage, designPlan$plannedSubjects))
+    }
+    if (.usesExactRatesStageSizes(designPlan) && designPlan$.isPowerObject() &&
+            .isTrialDesignInverseNormal(designPlan$.design) && designPlan$.design$kMax == 3L && !is.na(stage)) {
+        # Rounding can change the relative information of the first two
+        # cohorts. Calibrate the second interim with the original test weights.
+        return(.getWeightedRatesInformation(designPlan, stage, as.numeric(designPlan$numberOfSubjects)))
     }
     nTotal <- .getNumberOfSubjects(designPlan, stage)
 

@@ -14,16 +14,18 @@ those in the object.}
 }
 \value{
 A list with \code{status}, \code{constructor}, \code{scenarioVectors},
-\code{structuralVectors}, and \code{maxSimultaneousVectors}. Objects without
+\code{structuralVectors}, \code{scenarioContainers}, and \code{maxSimultaneousVectors}. Objects without
 registered rules have status \code{"unsupported"}.
 }
 \description{
-Describes which arguments a planning function can use to calculate multiple
+Describes which arguments a planning or simulation function can use to calculate multiple
 scenarios in a single call.
 }
 \details{
 Scenario vectors describe alternative planning situations. Structural vectors
 describe settings such as group standard deviations or accrual intervals.
+Simulation scenario containers describe scenarios using matrices, lists, or
+structured survival objects. They are reported separately from atomic vectors.
 The registered planning functions are batched along one scenario argument
 per call. The normal constructor validation applies to the actual values.
 }
