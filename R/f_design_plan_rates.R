@@ -866,13 +866,14 @@ getPowerRates <- function(
 #' Set the positive integer option
 #' \code{rpact.exactRatesSearchLimit} to change the inclusive search limit (default 1000 subjects).
 #' If any alternative has no admissible solution within this limit, the calculation raises an error.
-#' For group sequential and two-stage inverse normal designs, \code{conservative = TRUE}
-#' returns \code{targetPowerIntervals} with the smallest total
+#' With \code{conservative = TRUE}, rpact returns \code{targetPowerIntervals} with the smallest total
 #' maintaining target power at every larger admissible total for each alternative. A positive
-#' active directed futility bound gives a finite design maximum. With nonpositive or disabled
-#' interim limits, the upper endpoint is \code{Inf} and \code{upperAtDesignLimit} is false.
-#' For group sequential designs, one-sided Hoeffding bounds use cumulative counts. For two-stage
-#' inverse normal designs they use the two independent cohort counts: sufficiently large local
+#' active directed futility bound gives a finite design maximum, including for three-stage inverse normal designs.
+#' Rounded cohorts can leave gaps in the admissible totals. With nonpositive or disabled interim limits,
+#' the upper endpoint is \code{Inf} and \code{upperAtDesignLimit} is false.
+#' For group sequential designs, one-sided Hoeffding bounds use cumulative counts. For inverse normal designs
+#' they use the independent cohort counts. With three stages, lower bounds on the rounded cohort
+#' sizes certify every larger admissible total even if the middle cohort shrinks. Sufficiently large local
 #' Z scores clear interim futility and their weighted sum exceeds the final efficacy boundary.
 #' From a total certifying all larger sizes, or the finite design maximum, exact binomial
 #' power determines the minimum by backward search.

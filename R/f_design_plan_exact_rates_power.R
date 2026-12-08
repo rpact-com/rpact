@@ -29,14 +29,14 @@ NULL
 .assertExactRatesDesign <- function(plan, functionName) {
     design <- plan$.design
     inverse <- .isTrialDesignInverseNormal(design) &&
-        (design$kMax == 2L || (design$kMax == 3L && (plan$.isPowerObject() || isFALSE(plan$conservative))))
+        design$kMax %in% c(2L, 3L)
     sequential <- .isTrialDesignGroupSequential(design) && design$kMax >= 2L
     if (!(sequential || inverse) || design$sided != 1L ||
             any(design$delayedInformation > 0, na.rm = TRUE)) {
-        stopConflictingArguments("Use a one-sided group sequential design or an inverse normal design with two or three analyses (two for conservative sample size), without delayed information.",
+        stopConflictingArguments("Use a one-sided group sequential design or an inverse normal design with two or three analyses, without delayed information.",
             functionName = functionName, parameter = "normalApproximation", value = FALSE,
             relatedParameter = "design", relatedValue = .getClassName(design),
-            constraint = "one-sided group sequential with at least two analyses or two- or three-stage inverse normal (two for conservative sample size); no delayed information",
+            constraint = "one-sided group sequential with at least two analyses or two- or three-stage inverse normal; no delayed information",
             context = list(sided = design$sided, kMax = design$kMax, delayedInformation = design$delayedInformation,
                 conservative = plan$conservative),
             diagnosticId = "rates.exact_power_design")
@@ -231,17 +231,33 @@ NULL
     plan$futilityBoundsZValueScale <- .getDirectedPlanFutilityBounds(plan)
 }
 
+# Every admissible rounded schedule at or above n has at least these cohort
+# sizes. Subtract the rounding errors at both ends of the middle cohort.
+.getThreeStageRatesLowerSchedule <- function(design, n) {
+    fractions <- diff(c(0, design$informationRates))
+    roundingError <- c(0.5, 1, 0.5)
+    margin <- 8 * .Machine$double.eps * n
+    cohorts <- pmax(1, ceiling(n * fractions - roundingError - margin))
+    return(cumsum(cohorts))
+}
+
 .getExactRatesDesignMaximum <- function(candidate, upper, limit) {
     design <- candidate$.design
-    # Only the boundary test is monotone. Flat or empty rounded stages can
-    # occur inside the search and are checked separately for admissibility.
+    threeStageInverse <- .isTrialDesignInverseNormal(design) && design$kMax == 3L
+    # Positive directed bounds increase with each cohort size. For three
+    # stages, binary search on their lower schedule certifies an outer limit.
+    positive <- as.numeric(candidate$futilityBoundsZValueScale) > 0
     lower <- 0
     higher <- as.numeric(.Machine$integer.max) + 1
     while (higher - lower > 1) {
         n <- floor((lower + higher) / 2)
-        sizes <- .getRoundedRatesStageSizes(design, n)
-        .setExactRatesCandidate(candidate, n, pmax(1, sizes))
-        if (any(candidate$futilityBoundsZValueScale > upper)) {
+        sizes <- if (threeStageInverse) {
+            .getThreeStageRatesLowerSchedule(design, n)
+        } else {
+            pmax(1, .getRoundedRatesStageSizes(design, n))
+        }
+        .setExactRatesCandidate(candidate, n, sizes)
+        if (any(candidate$futilityBoundsZValueScale[positive] > upper[positive])) {
             higher <- n
         } else {
             lower <- n
@@ -256,7 +272,12 @@ NULL
             return(0)
         }
         if (all(diff(sizes) >= 1)) {
-            break
+            if (threeStageInverse) {
+                .setExactRatesCandidate(candidate, lower, sizes)
+            }
+            if (!threeStageInverse || all(candidate$futilityBoundsZValueScale <= upper)) {
+                break
+            }
         }
         if (lower > limit && boundaryLimit - lower >= limit) {
             stopConflictingArguments("The finite design endpoint cannot be certified within the search limit ", limit, ".",
@@ -280,6 +301,11 @@ NULL
 }
 
 .getExactRatesTailSizes <- function(design, n, stages, inverse) {
+    if (inverse && design$kMax == 3L) {
+        # The middle cohort can shrink at a larger total. Certify all future
+        # admissible totals using their common cohort-size lower bounds.
+        return(diff(c(0, .getThreeStageRatesLowerSchedule(design, n))))
+    }
     sizes <- .getRoundedRatesStageSizes(design, n)
     if (inverse) {
         return(diff(c(0, sizes)))
@@ -305,8 +331,8 @@ NULL
     # A union bound then gives failure probability at most beta.
     inverse <- .isTrialDesignInverseNormal(design)
     if (inverse) {
-        # If both independent cohort Z scores exceed h, the first clears a
-        # nonpositive futility limit and the weighted sum clears the final
+        # If every independent cohort Z score exceeds h, all interim
+        # combinations clear nonpositive limits and the final sum clears its
         # critical value. Round h upwards to protect the weighted comparison.
         stages <- seq_len(k)
         weights <- sqrt(diff(c(0, design$informationRates)) / design$informationRates[k])
@@ -333,8 +359,8 @@ NULL
     higher <- as.numeric(limit)
     while (higher - lower > 1) {
         n <- floor((lower + higher) / 2)
-        # In a two-look design round(t*N) and N - round(t*N) both grow
-        # monotonically. This binary search concerns sizes, not power.
+        # The actual cumulative sizes, two-stage cohort sizes and three-stage
+        # cohort lower bounds used here are all nondecreasing in n.
         sizes <- .getExactRatesTailSizes(design, n, stages, inverse)
         if (all(sizes > required)) {
             higher <- n
