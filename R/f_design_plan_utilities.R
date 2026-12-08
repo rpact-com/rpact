@@ -26,26 +26,60 @@ NULL
     plan$.setParameterType("futilityBoundsPValueScale", C_PARAM_GENERATED)
 }
 
+.assertPlanFutilityContinuationRegion <- function(plan, directed, functionName) {
+    design <- plan$.design
+    minimumGap <- 0.01
+    critical <- .getCriticalValues(design, seq_len(nrow(directed)))
+    violations <- which(!is.finite(directed) | directed > critical - minimumGap, arr.ind = TRUE)
+    if (nrow(violations) == 0L) {
+        return(invisible(NULL))
+    }
+
+    stage <- violations[, 1L]
+    scenario <- violations[, 2L]
+    labels <- .getFisherInformationSituationLabels(plan, ncol(directed))
+    scenarioText <- paste("scenario", scenario)
+    if (!is.null(labels)) {
+        if (ncol(directed) == 1L && startsWith(labels, "common to all ")) {
+            scenarioText <- rep(labels, length(stage))
+        } else {
+            scenarioText <- paste0(scenarioText, " (", labels[scenario], ")")
+        }
+    }
+    upper <- .getDirectionUpper(plan, ncol(directed))[scenario]
+    sign <- ifelse(upper, 1, -1)
+    z <- directed[violations] * sign
+    efficacy <- critical[stage] * sign
+    scale <- design$futilityBoundsScale
+    input <- design$futilityBounds[stage]
+    requirement <- ifelse(is.finite(z),
+        paste("futility Z must be at least", minimumGap, ifelse(upper, "below", "above"), "efficacy Z"),
+        "the conversion must yield a finite futility Z")
+    details <- paste0(scenarioText, ", analysis ", stage, ": ", scale, " = ", input,
+        ", futility Z = ", format(z, digits = 8, trim = TRUE),
+        ", efficacy Z = ", format(efficacy, digits = 8, trim = TRUE), " (", requirement, ").")
+    stopIllegalArgument("'futilityBounds' on the '", scale, "' scale: ", paste(details, collapse = " "),
+        functionName = functionName, parameter = "futilityBounds", value = design$futilityBounds,
+        constraint = "finite Z boundaries and a valid continuation region at every interim analysis",
+        relatedParameter = "criticalValues", relatedValue = design$criticalValues,
+        context = list(zValues = directed, futilityBoundsScale = scale, minimumGap = minimumGap,
+            violations = data.frame(stage = stage, scenario = scenario, input = input,
+                futilityZ = z, efficacyZ = efficacy, directionUpper = upper)),
+        diagnosticId = if (.isTrialDesignPlanMeans(plan)) {
+            "futility.means_continuation_region"
+        } else {
+            "futility.plan_continuation_region"
+        }
+    )
+}
+
 .resolvePlanFutility <- function(plan, functionName) {
     design <- plan$.design
     if (inherits(plan, "SimulationResultsMeans") && !isTRUE(plan$normalApproximation)) {
         .assertMeansTSimulationFutilitySupported(plan, functionName)
     }
-    stages <- seq_len(design$kMax - 1L)
     directed <- .getDirectedPlanFutilityBounds(plan)
-    if (any(!is.finite(directed)) || any(directed > .getCriticalValues(design, stages) - 0.01)) {
-        stopIllegalArgument("Converted futility bounds must be finite and below the efficacy boundary.",
-            functionName = functionName, parameter = "futilityBounds", value = design$futilityBounds,
-            constraint = "finite Z boundaries and a valid continuation region at every interim analysis",
-            relatedParameter = "criticalValues", relatedValue = design$criticalValues,
-            context = list(zValues = directed),
-            diagnosticId = if (.isTrialDesignPlanMeans(plan)) {
-                "futility.means_continuation_region"
-            } else {
-                "futility.plan_continuation_region"
-            }
-        )
-    }
+    .assertPlanFutilityContinuationRegion(plan, directed, functionName)
     if (ncol(directed) == 1L) {
         .setPowerFutilityScenario(design, directed[, 1L])
     }
