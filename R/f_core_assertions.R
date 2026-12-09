@@ -4118,7 +4118,8 @@ NULL
         forbiddenParamNames,
         params,
         ...,
-        requiredParamNames = character()) {
+        requiredParamNames = character(),
+        allowThetaVector = FALSE) {
     theta <- numeric(0)
     for (existingParamName in existingParamNames) {
         existingParamValue <- params[[existingParamName]]
@@ -4162,7 +4163,7 @@ NULL
         }
     }
 
-    if (length(theta) > 1) {
+    if (length(theta) > 1 && !allowThetaVector) {
         existingParamNames <- existingParamNames[existingParamNames != "theta"]
         stopIllegalArgument("'theta' cannot be specified as vector if ",
             sQuote(existingParamNames[1]), " is specified",
@@ -4203,7 +4204,8 @@ NULL
         lambda,
         theta,
         thetaH0,
-        overdispersion) {
+        overdispersion,
+        allowMeanRateScenarios = FALSE) {
     .assertIsSingleInteger(sided, "sided", validateType = FALSE)
     if (sided != 1 && sided != 2) {
         stopIllegalArgument("'sided' (", sided, ") must be defined as 1 or 2",
@@ -4233,7 +4235,8 @@ NULL
         "overdispersion" = overdispersion
     )
 
-    .assertIsValidCountsParameterCombination(c("lambda", "theta"), c("lambda1", "lambda2"), params)
+    .assertIsValidCountsParameterCombination(c("lambda", "theta"), c("lambda1", "lambda2"), params,
+        allowThetaVector = allowMeanRateScenarios)
     .assertIsValidCountsParameterCombination("lambda", c("lambda1", "lambda2"), params, requiredParamNames = "theta")
     .assertIsValidCountsParameterCombination(c("lambda2", "theta"), c("lambda1", "lambda"), params)
     .assertIsValidCountsParameterCombination(c("lambda1", "theta"), c("lambda2", "lambda"), params)

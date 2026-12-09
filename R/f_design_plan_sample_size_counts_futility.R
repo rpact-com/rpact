@@ -114,11 +114,12 @@
         diagnosticId = "futility.counts_no_target_block")
 }
 
-.getCountScenarioTargetIntervals <- function(result, index, plan, ratio) {
+.getCountScenarioTargetIntervals <- function(result, index, plan, ratio, lambda2) {
     if (is.null(result$intervals)) {
         # In a mixed plan the monotone scenario also needs its continuous entry
         # point, which may lie between the selected block and its predecessor.
         scenario <- result$curve
+        plan$lambda2 <- lambda2
         plan$lambda1 <- scenario$alternative
         plan$theta <- plan$lambda1 / plan$lambda2
         plan$allocationRatioPlanned <- ratio
@@ -135,7 +136,8 @@
     return(.getScenarioTargetIntervals(result, index, result$curve$alternative))
 }
 
-.getCountSampleSizeFutilityScenario <- function(plan, lambda1, ratio) {
+.getCountSampleSizeFutilityScenario <- function(plan, lambda1, lambda2, ratio) {
+    plan$lambda2 <- lambda2
     block <- .getCountAllocationBlock(ratio)
     blockSize <- sum(block)
     plan$lambda1 <- lambda1
@@ -206,7 +208,11 @@
     }
     rates <- .getCountDataPlanningRates(plan, totalCases, ratios)
     plan$lambda1 <- rates$lambda1
-    plan$lambda2 <- rates$lambda2[1L]
+    plan$lambda2 <- if (length(unique(rates$lambda2)) == 1L) {
+        rates$lambda2[1L]
+    } else {
+        rates$lambda2
+    }
     .setDirectionUpperDesignPlan(plan)
     candidate <- plan$clone(deep = TRUE)
     candidate$.design <- plan$.design$clone(deep = TRUE)
@@ -218,7 +224,7 @@
     } else {
         .getCountSampleSizeFutilityScenario
     }
-    scenarios <- Map(solveScenario, lambda1 = rates$lambda1, ratio = ratios,
+    scenarios <- Map(solveScenario, lambda1 = rates$lambda1, lambda2 = rates$lambda2, ratio = ratios,
         MoreArgs = list(plan = candidate))
     if (durationSearch) {
         plan$followUpTime <- vapply(scenarios, "[[", numeric(1L), "followUp")
@@ -231,7 +237,7 @@
         plan$.setParameterType("targetPowerBlockIntervals", C_PARAM_GENERATED)
     } else if (any(vapply(scenarios, .hasSampleSizeTargetIntervals, logical(1L)))) {
         rows <- Map(.getCountScenarioTargetIntervals, result = scenarios, index = seq_along(scenarios),
-            ratio = ratios, MoreArgs = list(plan = candidate))
+            ratio = ratios, lambda2 = rates$lambda2, MoreArgs = list(plan = candidate))
         plan$targetPowerIntervals <- do.call(rbind, rows)
         plan$.setParameterType("targetPowerIntervals", C_PARAM_GENERATED)
     }
@@ -278,7 +284,8 @@
     return(sum((probabilities[3L, ] - probabilities[2L, ])[efficacy]))
 }
 
-.getVariableExposureCountScenario <- function(plan, lambda1, ratio) {
+.getVariableExposureCountScenario <- function(plan, lambda1, lambda2, ratio) {
+    plan$lambda2 <- lambda2
     plan$lambda1 <- lambda1
     plan$theta <- lambda1 / plan$lambda2
     plan$allocationRatioPlanned <- ratio

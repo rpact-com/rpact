@@ -114,6 +114,9 @@ for negative binomial distributed event numbers in two samples at given sample s
 At given design the function calculates the power, stopping probabilities, and expected sample size
 for testing the ratio of two mean rates of negative binomial distributed event numbers in two samples
 at given maximum sample size and effect.
+On either effect-based futility scale, a single mean rate (\code{lambda}) can be combined
+with multiple rate ratios (\code{theta}). The treatment and control rates are derived
+separately for each scenario using its planned allocation ratio.
 With fixed exposure, the total sample size may be specified directly or derived from
 \code{accrualTime} and \code{accrualIntensity}. When recruitment ends within an allocation
 block, the reported group sizes count the recruited subjects. Fixed-exposure power and

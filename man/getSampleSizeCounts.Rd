@@ -113,6 +113,9 @@ of negative binomial distributed event numbers in two samples at given effect.
 The sample size calculation is performed either for a fixed exposure time or a variable exposure time with fixed follow-up.
 For the variable exposure time case, at given maximum sample size the necessary follow-up time is calculated.
 The planned calendar time of interim stages is calculated if an accrual time is defined.
+On either effect-based futility scale, a single mean rate (\code{lambda}) can be combined
+with multiple rate ratios (\code{theta}). The treatment and control rates are derived
+separately for each scenario using its planned allocation ratio.
 With fixed exposure and one-sided, non-binding effect-scale futility, each scenario uses
 the smallest whole allocation block count attaining the target power. For example, a
 3:1 ratio allows total sizes 4, 8, 12, and so on. The allocation must be fixed.

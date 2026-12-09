@@ -474,7 +474,8 @@
         lambda = lambda,
         theta = theta,
         thetaH0 = thetaH0,
-        overdispersion = overdispersion
+        overdispersion = overdispersion,
+        allowMeanRateScenarios = .isPlanDependentFutilityDesign(design)
     )
 
     if (design$sided == 2 && thetaH0 != 1) {
@@ -484,7 +485,7 @@
         )
     }
 
-    if (!is.na(lambda2) && !anyNA(theta)) {
+    if (!anyNA(theta) && (!is.na(lambda2) || !is.na(lambda))) {
         totalCases <- length(theta)
     } else if (!anyNA(lambda1)) {
         totalCases <- length(lambda1)
@@ -595,6 +596,9 @@
 #' The sample size calculation is performed either for a fixed exposure time or a variable exposure time with fixed follow-up.
 #' For the variable exposure time case, at given maximum sample size the necessary follow-up time is calculated.
 #' The planned calendar time of interim stages is calculated if an accrual time is defined.
+#' On either effect-based futility scale, a single mean rate (\code{lambda}) can be combined
+#' with multiple rate ratios (\code{theta}). The treatment and control rates are derived
+#' separately for each scenario using its planned allocation ratio.
 #' With fixed exposure and one-sided, non-binding effect-scale futility, each scenario uses
 #' the smallest whole allocation block count attaining the target power. For example, a
 #' 3:1 ratio allows total sizes 4, 8, 12, and so on. The allocation must be fixed.
@@ -705,7 +709,7 @@ getSampleSizeCounts <- function(
     if (planFutility) {
         scenarios <- .getCountSampleSizeFutilityScenarios(designPlan, totalCases)
         lambda1 <- designPlan$lambda1
-        lambda2 <- designPlan$lambda2
+        scenarioControlRates <- rep_len(designPlan$lambda2, totalCases)
     } else if (design$kMax > 1) {
         designPlan$rejectPerStage <- matrix(designCharacteristics$rejectionProbabilities, ncol = 1)
         designPlan$.setParameterType("rejectPerStage", C_PARAM_GENERATED)
@@ -761,6 +765,7 @@ getSampleSizeCounts <- function(
         if (planFutility || !is.na(fixedExposureTime)) {
             if (planFutility) {
                 scenario <- scenarios[[iCase]]
+                lambda2 <- scenarioControlRates[iCase]
                 n1[iCase] <- scenario$n1
                 n2[iCase] <- scenario$n2
                 shift <- scenario$information * log(lambda1[iCase] / lambda2 / thetaH0)^2
@@ -1049,7 +1054,11 @@ getSampleSizeCounts <- function(
     }
 
     designPlan$lambda1 <- lambda1
-    designPlan$lambda2 <- lambda2
+    if (planFutility) {
+        lambda2 <- designPlan$lambda2
+    } else {
+        designPlan$lambda2 <- lambda2
+    }
     designPlan$allocationRatioPlanned <- allocationRatioPlanned
 
     .setDirectionUpperDesignPlan(designPlan)
@@ -1206,6 +1215,9 @@ getSampleSizeCounts <- function(
 #' At given design the function calculates the power, stopping probabilities, and expected sample size
 #' for testing the ratio of two mean rates of negative binomial distributed event numbers in two samples
 #' at given maximum sample size and effect.
+#' On either effect-based futility scale, a single mean rate (\code{lambda}) can be combined
+#' with multiple rate ratios (\code{theta}). The treatment and control rates are derived
+#' separately for each scenario using its planned allocation ratio.
 #' With fixed exposure, the total sample size may be specified directly or derived from
 #' \code{accrualTime} and \code{accrualIntensity}. When recruitment ends within an allocation
 #' block, the reported group sizes count the recruited subjects. Fixed-exposure power and
@@ -1340,6 +1352,13 @@ getPowerCounts <- function(
         }
     }
 
+    hasMeanRate <- !is.na(lambda) && !anyNA(theta)
+    if (hasMeanRate) {
+        rates <- .getCountDataPlanningRates(designPlan, totalCases, allocationRatioPlanned)
+        lambda1 <- rates$lambda1
+        designPlan$lambda1 <- lambda1
+        designPlan$lambda2 <- rates$lambda2
+    }
     if (planFutility) {
         designPlan$maxNumberOfSubjects <- nTotal
         .resolvePowerFutility(designPlan, "getPowerCounts")
@@ -1354,9 +1373,8 @@ getPowerCounts <- function(
         if (useScenarioBounds) {
             .setPowerFutilityScenario(calculationDesign, scenarioBounds[, iCase])
         }
-        if (!is.na(lambda) && !anyNA(theta)) {
-            lambda2 <- (1 + allocationRatioPlanned) * lambda / (1 + allocationRatioPlanned * theta[iCase])
-            lambda1[iCase] <- lambda2 * theta[iCase]
+        if (hasMeanRate) {
+            lambda2 <- rates$lambda2[iCase]
         }
         if (!is.na(fixedExposureTime)) {
             varianceEstimate <- .getVarianceEstimate(lambda1[iCase], lambda2, allocationRatioPlanned,
@@ -1382,7 +1400,9 @@ getPowerCounts <- function(
     }
 
     designPlan$lambda1 <- lambda1
-    designPlan$lambda2 <- lambda2
+    if (!hasMeanRate) {
+        designPlan$lambda2 <- lambda2
+    }
 
     designPlan$maxNumberOfSubjects <- n1 + n2
     designPlan$.setParameterType(

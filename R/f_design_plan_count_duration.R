@@ -83,7 +83,8 @@
     return(.findFirstCountDuration(middle, right, search))
 }
 
-.getCountDurationScenario <- function(plan, lambda1, ratio) {
+.getCountDurationScenario <- function(plan, lambda1, lambda2, ratio) {
+    plan$lambda2 <- lambda2
     plan$lambda1 <- lambda1
     plan$theta <- lambda1 / plan$lambda2
     plan$allocationRatioPlanned <- ratio

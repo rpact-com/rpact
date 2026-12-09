@@ -3581,7 +3581,7 @@ getFisherInformation <- function(
             return(ncol(designPlan$futilityBoundsZValueScale))
         }
         if (designPlan$.isPowerObject()) {
-            return(1L)
+            return(length(designPlan$lambda2))
         }
         return(length(designPlan$lambda1))
     }
