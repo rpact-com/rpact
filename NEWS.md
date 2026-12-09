@@ -6,6 +6,175 @@
 * `getDesignFixed()`, `getDesignGroupSequential()`, and `getDesignInverseNormal()` now accept `power` as an alternative to `beta`, with `power = 1 - beta`. Consistent double specifications are accepted. The existing meaning of the returned `design$power` is unchanged.
 * `compare()` and `add()` can now calculate variants of a trial design plan from named arguments or a named list. By default, a single variant is compared with the original plan, while multiple variants replace it. Use `includeMaster` to override this behavior. For example, `getSampleSizeMeans(alternative = 1) |> compare(stDev = 2)` compares the original plan with one recalculated variant. Use `combine = TRUE` to calculate all distinct combinations of the supplied values. Compatible scenarios are grouped in one plan using native vector arguments. Set `useVectorArguments = FALSE` to retain one plan per scenario. `getScenarioVectorArguments()` describes which constructor inputs support this optimization. It also reports scenario vectors and structured scenario inputs for the exported simulation constructors. Survival plan variants retain recruitment inputs and can vary `accountForObservationTimes` for sample size calculations. Count plans can switch from two rates to `theta` with `lambda` or `lambda2`, or from `theta` and any of `lambda`, `lambda1`, or `lambda2` to two explicit rates.
 * `getComparison()`, `compare()`, and `add()` support existing `getAnalysisResults()` results, retaining observed stages and arm or population coordinates. Use named arguments such as `thetaH0` and `stage` in `compare()` or `add()` to recalculate variants from the original analysis inputs. These comparison functions also accept completed stage results, datasets, and closed combination or conditional Dunnett test results, preserving their stage, group, population, or hypothesis coordinates. Named `thetaH0` and `stage` variants also work for results from `getStageResults()`.
+* **Futility bounds in group sequential and inverse normal designs.** Designs now retain supplied
+  bounds on their input scale in `futilityBounds`. Read `futilityBoundsScale` to identify that scale
+  and `futilityBoundsZValue` to obtain the operative Z boundaries. In scripts that used
+  `design$futilityBounds` as Z values in rpact 5.0.0, use `design$futilityBoundsZValue`. For
+  example, a supplied p-value now remains a p-value in `futilityBounds`. One-sided designs with
+  manual, non-binding futility also accept treatment-effect limits and null-centered effect-estimate
+  limits.
+
+  Pass a power or sample size plan as `design` to `getAnalysisResults()` or `getStageResults()` to
+  apply its interim Z boundaries. Specify `scenario` if the planned boundaries or directions differ
+  across scenarios. Non-binding conditional rejection probabilities can also be obtained from stage
+  results using the design alone.
+
+  Design errors for violations of the required 0.01 separation from efficacy on the Z scale identify
+  every affected interim analysis and show both boundaries. For `pValue`, `reverseCondPower`,
+  `condPowerAtObserved`, and `predictivePower` input, they also show the supplied value at each
+  affected analysis. For either effect scale, the constructor identifies the selected scale and each
+  conflicting design argument and value. Fixed power and simulation plans report each affected
+  interim analysis and scenario, including the supplied treatment effect or effect estimate, the
+  converted Z boundary, and the signed efficacy boundary.
+
+  * **Sample size**
+    * **Means.** With monotone limits, `getSampleSizeMeans(normalApproximation = TRUE)` solves for
+      target power separately for each alternative and returns the corresponding interim Z
+      boundaries. With two to ten analyses and nonmonotone limits, it returns the smallest
+      admissible sample size and all continuous target-power intervals per alternative in
+      `targetPowerIntervals`. With unknown variance, one-sample means, two-sample mean differences,
+      and two-sample mean ratios with equal or unequal planned standard deviations support active
+      limits at the null on either effect scale. The calculation uses t-adjusted power at each
+      candidate sample size. With two to ten analyses, one-sample t plans and two-sample pooled and
+      Welch t plans for differences and ratios also support signed limits and return all numerically
+      resolved target-power intervals, including open-ended intervals for exclusively nonpositive
+      directed limits.
+    * **Rates.** `getSampleSizeRates()` solves for each alternative rate using the variance
+      correction from `getPowerRates()`. With normal approximation and two to ten analyses, it
+      supports nonmonotone limits and returns the smallest admissible sample size and all continuous
+      target-power intervals per alternative in `targetPowerIntervals`. If effect-scale limits
+      restrict admissible sample sizes, the continuation-region diagnostic gives the input bounds
+      and scale, the rate scenario, and the limiting interim analysis with its signed Z boundaries.
+    * **Exact rates.** For group sequential and two- to ten-stage inverse normal designs with
+      futility on either effect scale, `getSampleSizeRates(conservative = FALSE)` returns the first
+      admissible integer total attaining target power for each alternative within a configurable
+      search limit. Conservative planning with a positive active directed futility bound returns the
+      smallest total maintaining target power through the finite design maximum. With nonpositive or
+      disabled interim limits, it certifies target power for all sufficiently large totals and
+      returns the smallest total maintaining target power over the open-ended admissible range. If
+      an exact plan misses target power, the diagnostic reports the input bounds and scale and the
+      affected alternatives. It also indicates whether the full design range was searched or the
+      configured limit ended the search.
+    * **Survival.** `getSampleSizeSurvival()` solves for the required event count at each
+      alternative hazard ratio before calculating sample sizes and analysis times. With two to ten
+      analyses and nonmonotone limits, it returns the smallest admissible event count and all
+      continuous target-power intervals per alternative in `targetPowerIntervals`.
+
+  * **Power**
+    * **Means.** `getPowerMeans()` calculates `futilityBoundsZValueScale` from planned Fisher
+      information at each interim. With unknown variance, one-sample means, two-sample mean
+      differences, and two-sample mean ratios support t-transformed treatment-effect limits and Wald
+      effect-estimate limits. With unequal planned standard deviations, treatment-effect limits use
+      stage-specific Welch–Satterthwaite degrees of freedom. For mean ratios, both the boundary
+      transformation and the power drift weight the control variance contribution by the squared
+      null ratio. The weighting can also change analytical power with explicit Z boundaries in
+      two-sample Welch plans with unequal standard deviations and a null ratio other than one. The
+      shared t-power calculation bounds the noncentral t failure probability in the extreme tail.
+    * **Two-sample t methods.** `getSampleSizeMeans()`, `getPowerMeans()`, and
+      `getSimulationMeans()` accept `varianceMethod`. The default `"auto"` preserves the previous
+      method selection. Use `"welch"` to select Welch even with equal planned standard deviations,
+      or `"pooled"` to select a pooled t test. With unequal standard deviations, one-sided fixed and
+      two- to ten-stage inverse normal power plans support explicit pooling. They integrate the
+      pooled test distribution for each alternative and calculate the actual null rejection
+      probability. For inverse normal means with unknown variance, sample size, power, and
+      simulation support cumulative (default) or stagewise treatment-effect conversion.
+      `getFutilityBounds()` offers the same choice.
+    * **Rates.** `getPowerRates()` supports both scales and uses scenario-specific Z boundaries when
+      information depends on the alternative rate. One-sided, one-sample group sequential and two-
+      to ten-stage inverse normal plans support exact binomial power at fixed stage sizes on both
+      scales. Inverse normal power combines exact p-values from the independent cohorts observed at
+      each analysis. Exact one-sample rate power and sample size calculations preserve the central
+      binomial p-value of 0.5 for odd stage sizes under a null rate of 0.5, keeping its comparison
+      with a zero futility boundary consistent.
+    * **Survival.** `getPowerSurvival()` converts hazard-ratio and null-centered log-effect limits
+      using planned event counts and allocation.
+
+  * **Simulation**
+    * **Means.** `getSimulationMeans()` uses planned interim information to convert both scales with
+      normal approximation and in group sequential and inverse normal one-sample, pooled two-sample,
+      and Welch t simulations with fixed sample sizes and allocation. Pooled and Welch two-sample
+      mean-ratio simulations support both scales with fixed stage sizes or adaptive inverse normal
+      sample size reassessment, including cumulative and stagewise treatment-effect conversion in
+      inverse normal designs. Inverse normal two-sample t simulations also support prespecified
+      cohort-specific allocation ratios. With inverse normal sample size reassessment, both scales
+      use the cohort sizes selected on each path for normal and t-test simulations. `getData()`
+      reports the directed boundary at each reached interim in `futilityBoundZValue`.
+    * **Explicit pooling with unequal standard deviations.** `getSimulationMeans()` supports fixed
+      cohorts and adaptive inverse normal cohort sizes. Each adaptive interim boundary uses the
+      group sizes reached on that path. The simulation samples each group with its own standard
+      deviation and pools the observed residual sums of squares. Treatment-effect limits use the
+      expected pooled variance, while Wald effect-estimate limits use group-specific variances. The
+      draws can differ from the rpact 5.0.0 pooled simulation even with the same seed.
+    * **Welch simulation and reproducibility.** With
+      `getSimulationMeans(normalApproximation = FALSE)` and unequal planned `stDev`, Welch
+      simulations draw group means and variances separately to calculate the statistic and its
+      degrees of freedom. This also applies to mean differences and mean ratios with explicit Z
+      boundaries in group sequential designs with fixed cohort sizes and a constant allocation
+      ratio, and in inverse normal designs with fixed or reassessed cohort sizes, including
+      cohort-specific allocation ratios. With the same seed and Z boundaries, interim decisions,
+      estimated power, and expected sample size can differ. A different interim result can also
+      change the next cohort size under reassessment. Use `varianceMethod = "legacy"` to reproduce
+      the rpact 5.0.0 two-sample t simulation with design-resolved futility bounds.
+    * **Rates.** `getSimulationRates()` converts both scales and applies the resulting Z bounds to
+      each rate scenario. Adaptive inverse normal simulations recalculate the limits from the
+      realized group sizes on each path, including for supported exact tests.
+    * **Survival.** `getSimulationSurvival()` uses planned events and allocation to convert both
+      scales for every simulated hazard ratio. With inverse normal event reassessment, both scales
+      use the observed event increments on each simulation path.
+    * **Multi-arm and enrichment means.** Inverse normal multi-arm simulations calibrate a common
+      intersection-test boundary on either scale using one active arm and the shared control. With
+      sample size reassessment, each path uses its realized cohort sizes and reports the applied Z
+      boundary at each reached interim. Inverse normal enrichment simulations with fixed stage sizes
+      calibrate both scales to the planned full population and retain those Z boundaries after
+      population selection. With reassessment, they use the realized cohort sizes and the original
+      full-population reference variance.
+    * **Multi-arm and enrichment rates.** Multi-arm simulations with fixed or reassessed stage sizes
+      use weighted Farrington–Manning scores for rate-difference limits and the scenario reference
+      rate in `piMaxVector` for Wald effect-estimate limits. Enrichment simulations with fixed or
+      reassessed stage sizes use prevalence-weighted full-population rates, with a common
+      treatment-effect limit or scenario-specific Wald effect-estimate limits.
+    * **Multi-arm and enrichment survival.** With fixed event counts, multi-arm simulations use the
+      planned share of events in the last active arm and the shared control to calculate one
+      intersection-test boundary per stage and scenario on either scale. With reassessment, they use
+      the event increments for the highest-index retained arm and the shared control on each path.
+      Enrichment simulations with fixed targets calibrate both scales to the planned full-population
+      events and allocation before selection. With reassessment, they combine the path-specific
+      event increments across disjoint retained subsets and report one Z boundary per reached
+      interim. The patient-wise C++ engine in `getSimulationEnrichmentSurvival()` applies the
+      directed Z boundary for p-value input. Equivalent p-value and explicit Z limits give identical
+      decisions with the same seed.
+    * **Event reassessment callbacks.** In inverse normal `getSimulationSurvival()`, a supplied
+      `calcEventsFunction` sets the next cumulative event target even when `conditionalPower` is
+      omitted. Minimum and maximum event increments are optional. In patient-wise
+      `getSimulationMultiArmSurvival()` and `getSimulationEnrichmentSurvival()`, the callback
+      likewise sets the next event target when `conditionalPower` is omitted. Under those settings,
+      rpact 5.0.0 used the planned target in `getSimulationSurvival()` and could retain it after
+      evaluating the callback in the two patient-wise engines. If the callback returns a different
+      target, event counts, stopping decisions, and rejection probabilities can differ with the same
+      seed.
+
+  * **Counts**
+    * **Sample size.** With fixed individual exposure and monotone limits on either effect scale,
+      `getSampleSizeCounts()` finds the smallest whole allocation block count attaining target power
+      for each rate scenario. With two to ten analyses and nonmonotone limits, it reports all
+      continuous target-power intervals and selects the smallest feasible whole-block sample size
+      across those intervals.
+    * **Sample size with accrual and follow-up.** With constant or piecewise constant accrual
+      intensity and specified accrual times, `getSampleSizeCounts()` finds the earliest final
+      analysis at or after the end of recruitment that attains target power for each rate scenario
+      on either scale. With two to ten analyses and variable exposure based on accrual and
+      follow-up, it returns all runs of whole allocation blocks attaining target power in
+      `targetPowerBlockIntervals` and selects the smallest feasible sample size per rate scenario.
+    * **Power.** `getPowerCounts()` converts rate-ratio and directed log-effect limits for Poisson
+      and negative-binomial scenarios with fixed exposure or variable exposure based on accrual and
+      follow-up. With fixed exposure, it also accepts a recruitment schedule (`accrualTime` and
+      `accrualIntensity`) to determine sample size on either scale. When a mean rate (`lambda`) and
+      multiple rate ratios (`theta`) are supplied, sample size and power plans on either scale
+      derive separate treatment and control rates for each ratio. With a fixed total sample size and
+      uniform accrual duration, follow-up is determined separately for each scenario, including
+      incomplete allocation blocks.
+    * **Simulation.** Count-data simulations with fixed or variable exposure convert both scales
+      using planned individual exposure at each interim calendar time.
 
 ## Improvements, issues, and changes
 
@@ -13,8 +182,6 @@
 * Fixed the sign of critical values and futility bounds in console and Markdown output from `print()` and `summary()` for one-sided trial design plans and simulation results when `directionUpper = FALSE` is specified in the planning or simulation call and left unspecified in the design. In `print()` output, default futility bounds on the z-value scale are displayed as `Inf` for a lower alternative and `-Inf` for an upper alternative. The design object is unchanged.
 * Corrected treatment-effect-scale futility bounds for lower alternatives so that stages without a futility stopping rule do not report a finite boundary. Power summaries for means also omit these stage values in previously calculated plans.
 * Fixed Markdown output for Fisher information. Both `print()` and `summary()` now support Markdown tables by stage and planning situation.
-* Group sequential and inverse normal designs now retain supplied futility bounds on their input scale in `futilityBounds`. Read `futilityBoundsScale` for that scale and `futilityBoundsZValue` for the operative Z boundaries. If a futility boundary violates the required 0.01 separation from efficacy on the Z scale, the design error identifies each affected interim analysis and its two boundaries. For input on the `pValue`, `reverseCondPower`, `condPowerAtObserved`, or `predictivePower` scale, it also reports the supplied value at each affected analysis. Fixed power and simulation plans report each affected interim analysis and scenario with its supplied treatment effect or effect estimate, converted Z boundary, and signed efficacy boundary. Scripts that previously passed `design$futilityBounds` to a calculation expecting Z values should use `design$futilityBoundsZValue` for design-resolved bounds; for example, an input on the p-value scale is now retained as a p-value. In development versions using this field model, the patient-wise C++ engine in `getSimulationEnrichmentSurvival()` could compare the raw p-value bound directly with a Z statistic. It now uses the directed Z boundary, so equivalent p-value and explicit Z limits give identical decisions with the same seed. Earlier stopping and rejection results for p-value input can therefore differ. One-sided designs with manual, non-binding futility also accept treatment effects and null-centered effect estimates. If design settings conflict with either effect scale, the constructor identifies the selected scale and each conflicting argument and value. Pass the power or sample size plan as `design` to `getAnalysisResults()` or `getStageResults()` to apply its interim Z boundaries. Specify `scenario` when planned boundaries or directions differ. Non-binding conditional rejection probabilities can also be obtained from stage results using the design alone. For these scales, `getPowerMeans()` calculates `futilityBoundsZValueScale` from the planned Fisher information at each interim analysis. With unknown variance, power plans for one-sample means, two-sample mean differences, and two-sample mean ratios support t-transformed treatment-effect limits and Wald effect-estimate limits. With unequal planned standard deviations, treatment-effect boundaries use stage-specific Welch-Satterthwaite degrees of freedom. For mean ratios, both the boundary transformation and the power drift weight the control variance contribution by the squared null ratio. In two-sample Welch t power calculations with unequal standard deviations and a null ratio other than one, earlier calculations used unweighted variance contributions for the degrees of freedom. Recalculating the same plan can therefore change analytical power even with explicit Z boundaries. `getPowerRates()` also accepts these scales and uses scenario-specific Z boundaries when the information depends on the alternative rate. One-sided, one-sample group sequential and two- to ten-stage inverse normal rate plans support exact binomial power at fixed stage sizes on both futility scales. Inverse normal power combines the exact p-values from the independent cohorts observed at each analysis. For group sequential and two- to ten-stage inverse normal designs with futility on either effect scale and `conservative = FALSE`, exact sample size planning returns the first admissible integer total attaining target power for each alternative within a configurable search limit. For group sequential and two- to ten-stage inverse normal designs with a positive active directed futility bound, conservative exact planning reports the smallest total maintaining target power through the finite design maximum. For group sequential and two- to ten-stage inverse normal designs with nonpositive or disabled interim limits, it certifies target power for all sufficiently large totals and returns the smallest total maintaining target power over the open-ended admissible range. When effect-scale futility limits the admissible sample sizes in a normal-approximation rate plan, the continuation-region diagnostic identifies the input bounds, scale, rate scenario and limiting interim analysis with its signed Z boundaries. If an exact rate sample size plan misses target power, its diagnostic identifies the input futility bounds and scale and the affected alternatives. It distinguishes a fully searched design range from a search stopped by the configured limit. Exact one-sample rate power and sample size calculations preserve the central binomial p-value of 0.5 for odd stage sizes under a null rate of 0.5. In earlier development versions, rounding could put this outcome on the other side of a zero futility boundary, changing exact power and the minimum sample size. `getPowerSurvival()` converts hazard-ratio and null-centered log-effect limits using the planned event counts and allocation. `getSimulationMeans()` uses planned interim information to convert both scales with normal approximation and for group sequential and inverse normal one-sample, pooled two-sample and Welch t simulations with fixed sample sizes and allocation. For pooled and Welch two-sample mean ratios with fixed stage sizes or adaptive inverse normal sample size reassessment, simulations support both effect scales, including cumulative and stagewise treatment-effect conversion in inverse normal designs. Two-sample t plans in `getPowerMeans()`, `getSampleSizeMeans()`, and `getSimulationMeans()` accept `varianceMethod`. The default `"auto"` preserves the previous method selection. Use `"welch"` to specify Welch even for equal planned standard deviations, or `"pooled"` for a pooled t test. `getSimulationMeans()` also supports explicit pooling under unequal planned standard deviations with fixed cohorts and with adaptive cohort sizes in inverse normal designs. Each adaptive interim boundary uses the group sizes reached on that simulation path. It samples each group with its own standard deviation and pools the observed residual sums of squares. Treatment-effect limits use the expected pooled variance, while Wald effect-estimate limits use the group-specific variances. One-sided fixed and two- to ten-stage inverse normal power plans also support explicit pooling with unequal standard deviations. They integrate the pooled test distribution for each alternative, including the actual rejection probability under the null. The simulation draws differ from the historical pooled simulation, even with the same seed. For two-sample mean differences and mean ratios with unequal planned standard deviations, simulations now calculate Welch statistics from simulated group means and variances, including for designs with explicit Z limits. Inverse normal designs support cumulative (default) or stagewise treatment-effect conversion for means with unknown variance across sample size, power and simulation. The same choice is available in `getFutilityBounds()`. Inverse normal two-sample t simulations also support prespecified cohort-specific allocation ratios. **Reproducibility note:** For two-group `getSimulationMeans(normalApproximation = FALSE)` with unequal planned standard deviations (`stDev`), the switch from the pooled-t simulation method to Welch's test also affects existing designs with explicit Z limits. This applies to mean differences and mean ratios in group sequential designs with fixed cohort sizes and a constant allocation ratio, and in inverse normal designs with fixed or reassessed cohort sizes. Inverse normal designs with a different planned ratio at each stage were the last to switch. Welch simulations draw group means and variances separately to calculate the statistic and its degrees of freedom. Even with the same seed and Z limits, interim decisions, estimated power and the expected number of subjects can differ. With reassessment, a different interim result can also change the next cohort size. With sample size reassessment in inverse normal means simulations (normal approximation or t test), both input scales use the cohort sizes selected on each path. `getData()` reports the directed Z boundary at each reached interim analysis in `futilityBoundZValue`. `getSimulationRates()` also converts both scales and applies the corresponding Z limits to each simulated rate scenario. Adaptive inverse normal rate simulations recalculate these limits using the realized group sizes on each path, including for supported exact tests. `getSimulationSurvival()` uses the planned events and allocation to convert both scales for all simulated hazard ratios. With event reassessment in inverse normal designs, both scales use the observed event increments on each simulation path. For inverse normal multi-arm means simulations, both scales calibrate a common intersection-test boundary using one active arm and the shared control. With sample size reassessment, each path uses its realized cohort sizes and reports the applied Z boundary at each reached interim. Multi-arm rate simulations with fixed or adaptively reassessed stage sizes use weighted Farrington-Manning scores for rate-difference limits and the scenario reference rate in `piMaxVector` for Wald effect-estimate limits. For multi-arm survival simulations with fixed event counts, both scales use the planned share of events in the last active arm and the shared control to calculate one intersection-test boundary per stage and scenario. With event count reassessment, both scales use the event increments for the highest-index retained arm and the shared control on each path. In `getSimulationSurvival()` with an inverse normal design, a user-supplied `calcEventsFunction` now sets the next cumulative event target even without `conditionalPower`. Minimum and maximum event increments are optional for this callback. Earlier versions ignored the callback when target conditional power was omitted, so event counts, futility decisions, and power can change with the same seed. In patient-wise `getSimulationMultiArmSurvival()` and `getSimulationEnrichmentSurvival()`, a user-supplied `calcEventsFunction` now sets the next event target even when `conditionalPower` is omitted. Earlier runs could evaluate the callback but retain the planned target. If the callback returns a different target, the same seed can now yield different event counts, stopping decisions and rejection probabilities. Inverse normal enrichment means simulations with fixed stage sizes calibrate both scales to the planned full population and retain the same Z boundaries after population selection. With sample size reassessment, enrichment means simulations use the realized cohort sizes on each path and the original full-population reference variance. Enrichment rate simulations with fixed or adaptively reassessed stage sizes use prevalence-weighted full-population rates, with a common treatment-effect limit or scenario-specific Wald limits for effect estimates. Enrichment survival simulations with fixed event targets calibrate both scales to the planned events and allocation of the full population before selection. With event count reassessment, they combine the path-specific event increments across disjoint retained subsets and report one Z boundary per reached interim analysis. Count-data power calculations with fixed exposure or with variable exposure based on accrual and follow-up convert rate-ratio and directed log-effect futility limits for Poisson and negative-binomial scenarios. With fixed exposure, `getPowerCounts()` also accepts a recruitment schedule (`accrualTime` and `accrualIntensity`) to determine the sample size on both effect scales. Count-data simulations with fixed or variable exposure convert both scales using planned individual exposure at each interim calendar time. For fixed individual exposure and monotone limits on either scale, `getSampleSizeCounts()` finds the smallest whole allocation block count attaining target power for each rate scenario. With two to ten analyses, it also handles nonmonotone limits, reports all continuous target-power intervals, and selects the smallest feasible whole-block sample size across those intervals. When a mean rate (`lambda`) and multiple rate ratios (`theta`) are supplied, count-data sample size and power plans on either effect scale use the treatment and control rates derived separately for each ratio. With a fixed total sample size and uniform accrual duration, follow-up is determined separately for each scenario, including incomplete allocation blocks. With a constant or piecewise constant accrual intensity and specified accrual times, `getSampleSizeCounts()` determines the earliest final analysis at or after recruitment ends that attains target power for each rate scenario on either effect scale. For two to ten analyses with variable exposure based on accrual and follow-up, it returns all attaining runs of whole allocation blocks in `targetPowerBlockIntervals` and selects the smallest feasible sample size per rate scenario. For monotone limits, `getSampleSizeMeans(normalApproximation = TRUE)` solves for the sample size attaining the target power separately for each alternative and returns the corresponding interim Z boundaries. With unknown variance, one-sample means, two-sample mean differences and two-sample mean ratios with equal or unequal planned standard deviations support active limits at the null on either scale, using the t-adjusted power at each candidate sample size. One-sample t plans and two-sample pooled and Welch t plans for mean differences and mean ratios with two to ten analyses also support signed futility limits, including open-ended target intervals for exclusively nonpositive directed limits and return all numerically resolved target-power intervals. The shared t-power calculation bounds the noncentral t failure probability in the extreme tail. `getSampleSizeRates()` does the same for each alternative rate using the variance correction from `getPowerRates()`. For survival, `getSampleSizeSurvival()` solves for the required event count at each alternative hazard ratio before calculating sample sizes and analysis times. With two to ten analyses, means and rates plans with normal approximation and survival plans support nonmonotone rules: the smallest admissible sample size (event count for survival) is returned together with all continuous target-power intervals per alternative in `targetPowerIntervals`. Use `varianceMethod = "legacy"` in `getSimulationMeans()` to reproduce the rpact 5.0.0 two-sample t simulation with design-resolved futility bounds.
-
 * Trial comparison plot diagnostics now report the `category` and `group` candidates from `getComparisonPlotParameters()` in data-frame column order. Category suggestions list varying object identifiers first, followed by varying factor, character, and logical columns. Group suggestions use the same profile comparison as `as.data.frame(removeConstantParameters = TRUE)` for trial comparisons.
 * Trial comparison plots draw lines only when at least one curve has two or more observations with both axis values available. Point-only plots still show legends for varying categories and groups.
 * Fixed `getObjectRCode()` reconstruction of numeric sequences whose step size loses precision when printed. For example, code previously generated for `seq(0.35, 1, length.out = 10)` could reconstruct slightly different information rates and hence different integer stage sample sizes. Regenerate the code from the original object to reproduce its rates and sample sizes.

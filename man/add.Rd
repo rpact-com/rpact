@@ -15,8 +15,8 @@ add(x, ..., includeMaster = NA, combine = NA, useVectorArguments = TRUE)
 \item{...}{For \code{TrialComparison}, designs, plans, datasets, simulation or analysis results,
 lists or comparisons to append. The optional named argument \code{objects} is appended
 after the other arguments, with the same rules as \code{\link[=getComparison]{getComparison()}}.
-When the comparison contains one trial design plan or analysis result, supply named parameter
-variations directly or as a named list to calculate variants,
+When the comparison contains one trial design plan, analysis result, or stage
+result, supply named parameter variations directly or as a named list,
 as described in \code{\link[=compare]{compare()}}.}
 
 \item{includeMaster}{For parameter variations, whether to retain the original

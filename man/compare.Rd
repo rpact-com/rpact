@@ -16,7 +16,7 @@ compare(x, y, ..., includeMaster = NA, combine = NA, useVectorArguments = TRUE)
 May also be a named list of parameter variations.}
 
 \item{...}{Additional objects to add or named arguments to vary in a trial
-design plan or analysis result. With neither \code{y} nor \code{...}, the comparison contains only \code{x}
+design plan, analysis result, or stage result. With neither \code{y} nor \code{...}, the comparison contains only \code{x}
 or the objects already contained in \code{x}.}
 
 \item{includeMaster}{For parameter variations, whether to retain the original
@@ -53,13 +53,13 @@ When supplied with objects, the input validation and collection rules of
 \code{\link[=getComparison]{getComparison()}} apply, and objects are retained by reference.
 
 To calculate variants, supply named arguments directly or in a named list.
-The starting plan or analysis result supplies the other inputs. Use exact
-argument names from the planning function or from \code{\link[=getAnalysisResults]{getAnalysisResults()}},
-for example \code{thetaH0} or \code{stage} for an analysis. Analysis variants are
-calculated separately using the original design and full dataset. If a
-saved result lacks these inputs, recreate it with \code{\link[=getAnalysisResults]{getAnalysisResults()}}.
+The starting plan or result supplies the other inputs. Use exact argument
+names from the planning function. For results from \code{\link[=getAnalysisResults]{getAnalysisResults()}} or
+\code{\link[=getStageResults]{getStageResults()}}, you can vary \code{thetaH0} or \code{stage}. Each analysis variant
+uses the original design and full dataset. If a saved result lacks these inputs,
+recreate it with the original analysis function.
 Use \code{includeMaster} to retain the starting object alongside the variants.
-An existing comparison must contain exactly one plan or analysis result.
+An existing comparison must contain exactly one supported plan or result.
 By default, values are paired by position and length-one inputs are reused.
 With \code{combine = TRUE}, each combination of distinct values gives one variant.
 Use a list of values for a parameter that takes a vector in each variant,
