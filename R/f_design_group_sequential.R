@@ -1202,7 +1202,7 @@ getDesignInverseNormal <- function(
     planBounds <- NULL
     if (futilityBoundsScale %in% C_PLAN_DEPENDENT_FUTILITY_SCALES) {
         planBounds <- .validatePlanDependentFutilityInput(futilityBounds, kMax, sided,
-            bindingFutility, typeOfDesign[1], typeBetaSpending, designClass)
+            bindingFutility, typeOfDesign[1], typeBetaSpending, designClass, futilityBoundsScale)
         if (is.na(kMax)) {
             kMax <- length(planBounds) + 1L
         }
@@ -1294,7 +1294,9 @@ C_PLAN_DEPENDENT_FUTILITY_SCALES <- c("treatmentEffect", "effectEstimate")
         identical(design$.getParameterType("futilityBoundsZValue"), C_PARAM_PLAN_DEPENDENT))
 }
 
-.validatePlanDependentFutilityInput <- function(bounds, kMax, sided, binding, designType, spending, designClass) {
+.validatePlanDependentFutilityInput <- function(
+        bounds, kMax, sided, binding, designType, spending, designClass, futilityBoundsScale,
+        delayedInformation = NULL) {
     caller <- if (designClass == C_CLASS_NAME_TRIAL_DESIGN_INVERSE_NORMAL) {
         "getDesignInverseNormal"
     } else {
@@ -1304,13 +1306,30 @@ C_PLAN_DEPENDENT_FUTILITY_SCALES <- c("treatmentEffect", "effectEstimate")
     .assertIsSingleNumber(kMax, "kMax", naAllowed = TRUE)
     .assertIsSingleNumber(sided, "sided")
     .assertIsValidSidedParameter(sided)
-    if (!identical(spending, "none") || designType %in% c("PT", "WToptimum") || sided != 1 || isTRUE(binding)) {
-        stopConflictingArguments("Plan-dependent futility bounds require a one-sided design with manual, non-binding futility.",
-            functionName = caller, parameter = "futilityBounds", value = bounds,
-            relatedParameter = c("sided", "bindingFutility", "typeOfDesign", "typeBetaSpending"),
-            relatedValue = list(sided, binding, designType, spending),
-            constraint = "manual non-binding futility in a one-sided design",
-            diagnosticId = "futility.plan_dependent_design"
+    supplied <- list(sided = sided, bindingFutility = binding, typeOfDesign = designType,
+        typeBetaSpending = spending, delayedInformation = delayedInformation)
+    conflicts <- c(sided = sided != 1, bindingFutility = isTRUE(binding),
+        typeOfDesign = designType %in% c("PT", "WToptimum"), typeBetaSpending = spending != "none",
+        delayedInformation = any(delayedInformation > 0, na.rm = TRUE))
+    if (any(conflicts)) {
+        supplied <- supplied[conflicts]
+        requirements <- c(sided = "'sided' = 1", bindingFutility = "'bindingFutility' = FALSE",
+            typeOfDesign = "a 'typeOfDesign' supporting manual effect-scale bounds (e.g., \"P\")",
+            typeBetaSpending = "'typeBetaSpending' = \"none\"", delayedInformation = "no positive 'delayedInformation'")
+        requirement <- .getConcatenatedValues(unname(requirements[conflicts]), mode = "and")
+        values <- paste0("'", names(supplied), "' = ", vapply(supplied, deparse1, character(1), control = "keepNA"))
+        diagnosticId <- if (identical(names(supplied), "delayedInformation")) {
+            "futility.delayed_response_requires_design_bounds"
+        } else {
+            "futility.plan_dependent_design"
+        }
+        stopConflictingArguments(caller, "() requires ", requirement,
+            " when 'futilityBoundsScale' = \"", futilityBoundsScale, "\". ",
+            ifelse(length(values) == 1L, "The supplied value is ", "The supplied values are "),
+            .getConcatenatedValues(values, mode = "and"), ".",
+            functionName = caller, parameter = "futilityBoundsScale", value = futilityBoundsScale,
+            relatedParameter = names(supplied), relatedValue = supplied,
+            constraint = requirement, diagnosticId = diagnosticId
         )
     }
     bounds <- .assertIsNumericVector(bounds, "futilityBounds", naAllowed = FALSE)
@@ -2543,19 +2562,10 @@ getDesignGroupSequential <- function(
     .assertIsLogicalVector(futilityStops, "futilityStops", naAllowed = TRUE)
 
     designClass <- C_CLASS_NAME_TRIAL_DESIGN_GROUP_SEQUENTIAL
-    if (futilityBoundsScale %in% C_PLAN_DEPENDENT_FUTILITY_SCALES && any(delayedInformation > 0, na.rm = TRUE)) {
-        stopConflictingArguments("Delayed response designs require design-level Z boundaries.",
-            functionName = "getDesignGroupSequential", parameter = "delayedInformation", value = delayedInformation,
-            relatedParameter = "futilityBoundsScale", relatedValue = futilityBoundsScale,
-            constraint = "no delayed information for plan-dependent bounds",
-            diagnosticId = "futility.delayed_response_requires_design_bounds"
-        )
-    }
-
     planBounds <- NULL
     if (futilityBoundsScale %in% C_PLAN_DEPENDENT_FUTILITY_SCALES) {
         planBounds <- .validatePlanDependentFutilityInput(futilityBounds, kMax, sided,
-            bindingFutility, typeOfDesign[1], typeBetaSpending, designClass)
+            bindingFutility, typeOfDesign[1], typeBetaSpending, designClass, futilityBoundsScale, delayedInformation)
         if (is.na(kMax)) {
             kMax <- length(planBounds) + 1L
         }
