@@ -2481,6 +2481,33 @@ getFutilityBounds <- function(
     accrualIntensity <- designPlan$accrualIntensity
 
     if (!anyNA(accrualIntensity)) {
+        variableEffectPlan <- .isTrialDesignPlanCountData(designPlan) && is.na(designPlan$fixedExposureTime) &&
+            isTRUE(designPlan$.design$futilityBoundsScale %in% C_PLAN_DEPENDENT_FUTILITY_SCALES)
+        if (variableEffectPlan && (designPlan$.isSampleSizeObject() || length(accrualIntensity) > 1L)) {
+            expectedSubjects <- sum(diff(c(0, accrualTime)) * accrualIntensity)
+            if (ceiling(expectedSubjects) < 2) {
+                functionName <- if (designPlan$.isSampleSizeObject()) {
+                    "getSampleSizeCounts"
+                } else {
+                    "getPowerCounts"
+                }
+                stopConflictingArguments("The recruitment schedule must enroll subjects in both groups.",
+                    functionName = functionName, parameter = "accrualIntensity", value = accrualIntensity,
+                    relatedParameter = "accrualTime", relatedValue = designPlan$accrualTime,
+                    constraint = "at least two recruited subjects", diagnosticId = "counts.duration_recruitment")
+            }
+        }
+        if (variableEffectPlan && length(accrualIntensity) > 1L) {
+            # Splitting an interval at the same intensity must preserve every recruitment time.
+            ends <- c(diff(accrualIntensity) != 0, TRUE)
+            accrualTime <- accrualTime[ends]
+            accrualIntensity <- accrualIntensity[ends]
+            # A final recruitment pause contributes exposure but enrolls no subjects.
+            if (utils::tail(accrualIntensity, 1L) == 0 && length(accrualIntensity) > 1L) {
+                accrualTime <- utils::head(accrualTime, -1L)
+                accrualIntensity <- utils::head(accrualIntensity, -1L)
+            }
+        }
         recruitmentTimes <- .generateRecruitmentTimes(
             allocationRatio,
             accrualTime,

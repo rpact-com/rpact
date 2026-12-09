@@ -547,7 +547,8 @@
         followUpTime = followUpTime,
         accrualTime = accrualTime,
         accrualIntensity = accrualIntensity,
-        maxNumberOfSubjects = maxNumberOfSubjects
+        maxNumberOfSubjects = maxNumberOfSubjects,
+        allowPiecewiseFollowUp = !sampleSizeEnabled && .isPlanDependentFutilityDesign(design)
     )
 
     designPlan$criticalValuesPValueScale <- matrix(design$stageLevels, ncol = 1)
@@ -615,7 +616,7 @@
 #' \code{targetPowerBlockIntervals} gives every consecutive run of whole allocation
 #' blocks attaining target power, with the corresponding total sample sizes.
 #' An infinite upper endpoint denotes an open-ended run.
-#' Alternatively, specify a constant \code{accrualIntensity} and \code{accrualTime}, leaving
+#' Alternatively, specify a constant or piecewise constant \code{accrualIntensity} and \code{accrualTime}, leaving
 #' \code{followUpTime} and \code{maxNumberOfSubjects} unspecified. For each rate scenario the
 #' plan finds the earliest final analysis at or after the end of recruitment that attains the
 #' target power with admissible futility bounds. The final row of \code{calendarTime} is its time
@@ -823,7 +824,6 @@ getSampleSizeCounts <- function(
             if (planFutility && !is.null(scenario$followUp)) {
                 recruit1 <- scenario$recruitment$recruit1
                 recruit2 <- scenario$recruitment$recruit2
-                studyTime[iCase] <- accrualTime + scenario$followUp
                 calendarTime[, iCase] <- scenario$calendarTime
             } else if (!anyNA(accrualTime)) {
                 recruit1 <- seq(0, accrualTime, length.out = n1[iCase])
@@ -1228,7 +1228,8 @@ getSampleSizeCounts <- function(
 #' Fisher information. The resulting interim Z boundaries are stored in
 #' \code{futilityBoundsZValueScale}. With variable exposure, each group's final information
 #' uses individual observation times through the end of follow-up. Interim information
-#' is the corresponding design information fraction of that final information.
+#' is the corresponding design information fraction of that final information. On either effect
+#' scale, follow-up can be specified after the last interval of a piecewise recruitment schedule.
 #' The power calculation is performed either for a fixed exposure time or a variable exposure time with fixed follow-up
 #' where the information over the stages is calculated according to the specified information rate in the design.
 #' Additionally, an allocation ratio = \code{n1 / n2} can be specified where \code{n1} and \code{n2} are the number
@@ -1331,14 +1332,9 @@ getPowerCounts <- function(
     overallReject <- rep(NA_real_, totalCases)
 
     if (!anyNA(accrualIntensity)) {
-        # build up general recruitment times
-        recruitmentTimes <- .generateRecruitmentTimes(
-            allocationRatioPlanned,
-            accrualTime,
-            accrualIntensity
-        )
-        recruit1 <- recruitmentTimes$recruit[recruitmentTimes$treatments == 1]
-        recruit2 <- recruitmentTimes$recruit[recruitmentTimes$treatments == 2]
+        recruitment <- .getCountDataRecruitmentTimes(designPlan, allocationRatioPlanned, NA_real_)
+        recruit1 <- recruitment$recruit1
+        recruit2 <- recruitment$recruit2
         n1 <- length(recruit1)
         n2 <- length(recruit2)
         nTotal <- n1 + n2

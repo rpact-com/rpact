@@ -187,8 +187,7 @@
 
 .getCountSampleSizeFutilityScenarios <- function(plan, totalCases) {
     variable <- is.na(plan$fixedExposureTime)
-    durationSearch <- variable && length(plan$accrualIntensity) == 1L &&
-        !is.na(plan$accrualIntensity) && length(plan$accrualTime) == 1L && !is.na(plan$accrualTime) &&
+    durationSearch <- variable && !anyNA(plan$accrualIntensity) && !anyNA(plan$accrualTime) &&
         is.na(plan$maxNumberOfSubjects) && is.na(plan$followUpTime) && plan$.design$kMax %in% 2:10
     if (variable && !durationSearch && (!plan$.design$kMax %in% 2:10 || anyNA(plan$accrualTime) || is.na(plan$followUpTime) ||
             !all(is.na(plan$accrualIntensity)) || !is.na(plan$maxNumberOfSubjects))) {

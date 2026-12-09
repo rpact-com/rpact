@@ -127,7 +127,8 @@ a directed, null-centered log rate ratio standardized with each alternative's pl
 Fisher information. The resulting interim Z boundaries are stored in
 \code{futilityBoundsZValueScale}. With variable exposure, each group's final information
 uses individual observation times through the end of follow-up. Interim information
-is the corresponding design information fraction of that final information.
+is the corresponding design information fraction of that final information. On either effect
+scale, follow-up can be specified after the last interval of a piecewise recruitment schedule.
 The power calculation is performed either for a fixed exposure time or a variable exposure time with fixed follow-up
 where the information over the stages is calculated according to the specified information rate in the design.
 Additionally, an allocation ratio = \code{n1 / n2} can be specified where \code{n1} and \code{n2} are the number

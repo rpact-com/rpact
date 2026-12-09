@@ -21,7 +21,7 @@
 .getCountDurationState <- function(followUp, plan, recruitment) {
     plan$followUpTime <- followUp
     information <- .getFisherInformationCountDataAtAnalysisTime(plan$lambda1, plan$lambda2,
-        plan$overdispersion, NA_real_, plan$accrualTime + followUp, recruitment$recruit1, recruitment$recruit2)
+        plan$overdispersion, NA_real_, max(plan$accrualTime) + followUp, recruitment$recruit1, recruitment$recruit2)
     plan$maxInformation <- information
     bounds <- if (information == 0) {
         rep(0, plan$.design$kMax - 1L)
@@ -89,12 +89,6 @@
     plan$theta <- lambda1 / plan$lambda2
     plan$allocationRatioPlanned <- ratio
     .assertIsInOpenInterval(ratio, "allocationRatioPlanned", lower = 0, upper = Inf)
-    if (plan$accrualIntensity <= 0 || ceiling(plan$accrualTime * plan$accrualIntensity) < 2) {
-        stopConflictingArguments("The recruitment schedule must enroll subjects in both groups.",
-            functionName = "getSampleSizeCounts", parameter = "accrualIntensity", value = plan$accrualIntensity,
-            relatedParameter = "accrualTime", relatedValue = plan$accrualTime,
-            constraint = "at least two recruited subjects", diagnosticId = "counts.duration_recruitment")
-    }
     recruitment <- .getCountDataRecruitmentTimes(plan, ratio, NA_real_)
     n1 <- length(recruitment$recruit1)
     n2 <- length(recruitment$recruit2)
@@ -161,7 +155,7 @@
         recruit1 = recruitment$recruit1, recruit2 = recruitment$recruit2, fixedExposureTime = NA_real_,
         lambda1 = lambda1, lambda2 = plan$lambda2, thetaH0 = plan$thetaH0, overdispersion = plan$overdispersion)
     return(list(n1 = n1, n2 = n2, followUp = selected$time, recruitment = recruitment,
-        calendarTime = c(calendar, plan$accrualTime + selected$time), information = information,
+        calendarTime = c(calendar, max(plan$accrualTime) + selected$time), information = information,
         expectedInformation = power$averageSampleNumber * (information / n),
         reject = as.numeric(power$rejectPerStage[, 3L]), futility = as.numeric(power$futilityPerStage[, 3L]),
         bounds = as.numeric(plan$futilityBoundsZValueScale), achievedPower = power$overallReject[3L]))

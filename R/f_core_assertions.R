@@ -4340,7 +4340,8 @@ NULL
         accrualIntensity,
         maxNumberOfSubjects,
         accrualIntensityValidationEnabled = TRUE,
-        accrualTimeIsMandatory = FALSE) {
+        accrualTimeIsMandatory = FALSE,
+        allowPiecewiseFollowUp = FALSE) {
     .assertIsSingleLogical(sampleSizeEnabled, "sampleSizeEnabled")
     .assertIsSingleNumber(fixedExposureTime, "fixedExposureTime", naAllowed = TRUE)
     .assertIsInOpenInterval(fixedExposureTime, "fixedExposureTime", lower = 0, upper = NULL, naAllowed = TRUE)
@@ -4413,7 +4414,7 @@ NULL
             value = accrualTime
         )
     }
-    if (!is.na(followUpTime) && length(accrualTime) > 2) {
+    if (!is.na(followUpTime) && length(accrualTime) > 2 && !allowPiecewiseFollowUp) {
         stopIllegalArgument("'accrualTime' (", .arrayToString(accrualTime), ") ",
             "has more than two elements; ",
             "'followUpTime' (", followUpTime, ") can only be specified if ",
@@ -4422,7 +4423,9 @@ NULL
             parameter = "accrualTime",
             value = accrualTime,
             relatedParameter = "followUpTime",
-            relatedValue = followUpTime
+            relatedValue = followUpTime,
+            constraint = "follow-up requires a supported accrual schedule",
+            diagnosticId = "counts.piecewise_follow_up_unsupported"
         )
     }
     if (!is.na(maxNumberOfSubjects) && length(accrualTime) > 2) {
@@ -4511,14 +4514,16 @@ NULL
             relatedValue = accrualIntensity
         )
     }
-    if (!anyNA(accrualIntensity) && (length(accrualIntensity) > 1) &&
+    if (!anyNA(accrualIntensity) && (length(accrualIntensity) > 1 || length(accrualTime) > 2) &&
             length(accrualTime) != length(accrualIntensity) + 1) {
         stopIllegalArgument("'accrualTime' (", .arrayToString(accrualTime), ") and ",
             "'accrualIntensity' (", .arrayToString(accrualIntensity), ") does not match",
             functionName = ".assertAreValidParametersCountData",
             parameter = "accrualTime", value = accrualTime,
             relatedParameter = "accrualIntensity",
-            relatedValue = accrualIntensity
+            relatedValue = accrualIntensity,
+            constraint = "one recruitment intensity per accrual interval",
+            diagnosticId = "counts.accrual_interval_count_mismatch"
         )
     }
     if (accrualIntensityValidationEnabled && anyNA(accrualIntensity) &&
