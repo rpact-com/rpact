@@ -161,7 +161,7 @@ for testing means in a one or two treatment groups testing situation.
 }
 \details{
 For two-sample t simulations, \code{varianceMethod = "legacy"} uses the
-noncentral t simulation and effect estimation from rpact 5.0.0 to reproduce
+noncentral t simulation and effect estimation from rpact <= 5.0.0 to reproduce
 historical results. With unequal standard deviations, this is a distributional
 approximation. The legacy method does not support plan-dependent futility scales.
 

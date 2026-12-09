@@ -465,8 +465,16 @@ NULL
         }
 
         if (!normalApproximation) {
-            stopIllegalArgument("only normal approximation case is implemented for two groups",
-                functionName = ".createDesignPlanRates",
+            functionName <- switch(objectType, sampleSize = "getSampleSizeRates", power = "getPowerRates")
+            stopConflictingArguments(
+                functionName, "() requires 'normalApproximation' = TRUE when 'groups' = 2. ",
+                "The supplied values are 'groups' = ", groups, " and 'normalApproximation' = ", normalApproximation, ".",
+                functionName = functionName,
+                parameter = "normalApproximation",
+                value = normalApproximation,
+                relatedParameter = "groups",
+                relatedValue = groups,
+                constraint = "normalApproximation must be TRUE when groups = 2",
                 diagnosticId = "rates.two_group_normal_approximation_required"
             )
         }

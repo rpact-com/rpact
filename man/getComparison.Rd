@@ -16,7 +16,7 @@ getComparison(..., objects = NULL)
 \item{...}{Designs, design characteristics, plans, simulations,
 \code{PowerAndAverageSampleNumberResult}, \code{EventProbabilities}, \code{NumberOfSubjects},
 \code{ConditionalPowerResults} (including subclasses), \code{PerformanceScore},
-\code{FisherInformation}, or \code{TrialDesignOptimalConditionalErrorCharacteristics}
+\code{FisherInformation}, \code{TrialDesignOptimalConditionalErrorCharacteristics}, or \code{AnalysisResults}
 objects, lists thereof,
 \code{TrialComparison} objects, or \code{TrialComparisonSummary} objects. Entries
 from \code{...} precede entries from \code{objects}.}

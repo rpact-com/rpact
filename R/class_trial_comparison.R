@@ -39,7 +39,7 @@ NULL
 #' @param ... Designs, design characteristics, plans, simulations,
 #'   `PowerAndAverageSampleNumberResult`, `EventProbabilities`, `NumberOfSubjects`,
 #'   `ConditionalPowerResults` (including subclasses), `PerformanceScore`,
-#'   `FisherInformation`, or `TrialDesignOptimalConditionalErrorCharacteristics`
+#'   `FisherInformation`, `TrialDesignOptimalConditionalErrorCharacteristics`, or `AnalysisResults`
 #'   objects, lists thereof,
 #'   `TrialComparison` objects, or `TrialComparisonSummary` objects. Entries
 #'   from `...` precede entries from `objects`.
@@ -200,18 +200,18 @@ getComparison <- function(..., objects = NULL) {
 #' Start or Extend a Trial Comparison
 #'
 #' @description
-#' S3 generic for comparing existing trial planning objects. The `ParameterSet`
+#' S3 generic for comparing trial planning objects and analysis results. The `ParameterSet`
 #' method creates a comparison or appends to an existing `TrialComparison`.
 #'
-#' @param x A supported trial planning object or a `TrialComparison`.
+#' @param x A supported trial planning object, analysis result, or `TrialComparison`.
 #' @param y A trial design, design characteristics, sample size or power plan,
-#'   simulation result, list of supported objects, or `TrialComparison` to add.
+#'   simulation or analysis result, list of supported objects, or `TrialComparison` to add.
 #'   May also be a named list of parameter variations.
 #' @param ... Additional objects to add or named arguments to vary in a trial
-#'   design plan. With neither `y` nor `...`, the comparison contains only `x`
+#'   design plan or analysis result. With neither `y` nor `...`, the comparison contains only `x`
 #'   or the objects already contained in `x`.
 #' @param includeMaster For parameter variations, whether to retain the original
-#'   plan as the first entry. The default `NA` retains it for one variant
+#'   object as the first entry. The default `NA` retains it for one variant
 #'   and omits it for multiple variants.
 #' @param combine If `TRUE`, calculate all combinations of distinct values,
 #'   with the first parameter varying fastest. `FALSE` and the default `NA`
@@ -229,15 +229,18 @@ getComparison <- function(..., objects = NULL) {
 #' `TrialDesignCharacteristics`, `TrialDesignPlan`, `SimulationResults`,
 #' `PowerAndAverageSampleNumberResult`, `EventProbabilities`, `NumberOfSubjects`,
 #' `ConditionalPowerResults` (including subclasses), `PerformanceScore`,
-#' `FisherInformation`, and `TrialDesignOptimalConditionalErrorCharacteristics`.
+#' `FisherInformation`, `TrialDesignOptimalConditionalErrorCharacteristics`, and `AnalysisResults`.
 #' When supplied with objects, the input validation and collection rules of
 #' [getComparison()] apply, and objects are retained by reference.
 #'
 #' To calculate variants, supply named arguments directly or in a named list.
-#' The argument names must match the planning function exactly. The starting
-#' plan supplies the other inputs. Use `includeMaster` to control whether
-#' the starting plan is included alongside the calculated variants.
-#' An existing comparison must contain exactly one plan to use this syntax.
+#' The starting plan or analysis result supplies the other inputs. Use exact
+#' argument names from the planning function or from [getAnalysisResults()],
+#' for example `thetaH0` or `stage` for an analysis. Analysis variants are
+#' calculated separately using the original design and full dataset. If a
+#' saved result lacks these inputs, recreate it with [getAnalysisResults()].
+#' Use `includeMaster` to retain the starting object alongside the variants.
+#' An existing comparison must contain exactly one plan or analysis result.
 #' By default, values are paired by position and length-one inputs are reused.
 #' With `combine = TRUE`, each combination of distinct values gives one variant.
 #' Use a list of values for a parameter that takes a vector in each variant,
@@ -405,23 +408,28 @@ compare.ParameterSet <- function(x, y, ..., includeMaster = NA, combine = NA, us
     .assertIsSingleLogical(includeMaster, "includeMaster", naAllowed = TRUE)
     .assertIsSingleLogical(combine, "combine", naAllowed = TRUE)
     .assertIsSingleLogical(useVectorArguments, "useVectorArguments")
-    if (length(templates) != 1L || !inherits(templates[[1L]], "TrialDesignPlan")) {
-        stopIllegalArgument("Supply exactly one trial design plan as the template for parameter variations",
+    if (length(templates) != 1L || !inherits(templates[[1L]], c("TrialDesignPlan", "AnalysisResults"))) {
+        stopIllegalArgument("Supply exactly one trial design plan or analysis result as the template for parameter variations",
             functionName = functionName, parameter = "template", value = templates,
-            constraint = "exactly one trial design plan",
+            constraint = "exactly one trial design plan or analysis result",
             diagnosticId = "comparison.variation_template_invalid"
         )
     }
 
     template <- templates[[1L]]
-    generatorName <- .getGeneratorFunctionName(template)
+    isAnalysis <- inherits(template, "AnalysisResults")
+    generatorName <- if (isAnalysis) {
+        "getAnalysisResults"
+    } else {
+        .getGeneratorFunctionName(template)
+    }
     generator <- get(generatorName, envir = asNamespace("rpact"), inherits = FALSE)
     parameters <- .getComparisonPlanParameters(generator, generatorName)
     unknown <- setdiff(names(variations), parameters)
     if (length(unknown)) {
         stopArgumentUnknown("Unknown argument for ", generatorName, ": ", unknown[1L],
             functionName = functionName, parameter = unknown[1L], value = variations[[unknown[1L]]],
-            constraint = "an exact formal argument of the planning function",
+            constraint = "an exact supported argument of the constructor",
             diagnosticId = "comparison.variation_argument_unknown",
             context = list(generator = generatorName)
         )
@@ -459,9 +467,20 @@ compare.ParameterSet <- function(x, y, ..., includeMaster = NA, combine = NA, us
         scenarioCount <- nrow(grid)
     }
 
-    arguments <- .getComparisonPlanInputs(template, parameters)
-    if ("design" %in% parameters && !"design" %in% names(variations)) {
-        arguments$design <- template$.design$clone(deep = TRUE)
+    if (isAnalysis) {
+        arguments <- attr(template, "rpact.analysis.inputs", exact = TRUE)
+        if (is.null(arguments)) {
+            stopIllegalArgument("Recalculate the template with getAnalysisResults() before varying its arguments",
+                functionName = functionName, parameter = "template", value = template,
+                constraint = "analysis result with original analysis inputs",
+                diagnosticId = "comparison.analysis_inputs_missing"
+            )
+        }
+    } else {
+        arguments <- .getComparisonPlanInputs(template, parameters)
+        if ("design" %in% parameters && !"design" %in% names(variations)) {
+            arguments$design <- template$.design$clone(deep = TRUE)
+        }
     }
 
     inheritedCountInput <- character()
@@ -504,17 +523,20 @@ compare.ParameterSet <- function(x, y, ..., includeMaster = NA, combine = NA, us
         }
         return(scenarioArguments)
     })
-    plans <- if (useVectorArguments && scenarioCount > 1L) {
+    results <- if (!isAnalysis && useVectorArguments && scenarioCount > 1L) {
         .calculateScenarioVectorPlans(generator, generatorName, scenarioInputs)
     } else {
         lapply(scenarioInputs, function(inputs) {
+            if (isAnalysis && inherits(inputs[["design"]], c("TrialDesign", "TrialDesignPlan"))) {
+                inputs$design <- inputs$design$clone(deep = TRUE)
+            }
             return(do.call(generator, inputs))
         })
     }
     if (isTRUE(includeMaster) || (is.na(includeMaster) && scenarioCount == 1L)) {
-        return(c(templates, plans))
+        return(c(templates, results))
     }
-    return(plans)
+    return(results)
 }
 
 .restoreComparisonSurvivalInputs <- function(template, arguments) {
@@ -676,14 +698,14 @@ getObjects.TrialComparison <- function(x, ...) {
 #' delegates to `$add()` and modifies the existing comparison by reference.
 #'
 #' @param x An object supporting an `add()` method, such as a `TrialComparison`.
-#' @param ... For `TrialComparison`, designs, plans, simulations, lists or
+#' @param ... For `TrialComparison`, designs, plans, simulation or analysis results, lists or
 #'   comparisons to append. The optional named argument `objects` is appended
 #'   after the other arguments, with the same rules as [getComparison()].
-#'   When the comparison contains one trial design plan, supply named parameter
+#'   When the comparison contains one trial design plan or analysis result, supply named parameter
 #'   variations directly or as a named list to calculate variants,
 #'   as described in [compare()].
 #' @param includeMaster For parameter variations, whether to retain the original
-#'   plan as the first entry. The default `NA` retains it for one variant
+#'   object as the first entry. The default `NA` retains it for one variant
 #'   and omits it for multiple variants.
 #' @param combine If `TRUE`, calculate all combinations of distinct values,
 #'   with the first parameter varying fastest. `FALSE` and the default `NA`

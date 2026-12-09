@@ -290,14 +290,14 @@
 #'
 #' @description
 #' Combines existing designs, design characteristics, sample size or power plans,
-#' and simulation results into a data frame without recalculating or modifying
+#' simulation results, and analysis results into a data frame without recalculating or modifying
 #' the objects.
 #'
 #' @param objects A non-empty list of objects inheriting from `TrialDesign`,
 #'   `TrialDesignCharacteristics`, `TrialDesignPlan`, `SimulationResults`, or
 #'   `PowerAndAverageSampleNumberResult`, `EventProbabilities`, `NumberOfSubjects`,
 #'   `ConditionalPowerResults`, `PerformanceScore`, `FisherInformation`, or
-#'   `TrialDesignOptimalConditionalErrorCharacteristics`.
+#'   `TrialDesignOptimalConditionalErrorCharacteristics`, or `AnalysisResults`.
 #'   Optional names are retained in the column `objectName`.
 #' @param ... Further arguments. Currently unused.
 #' @param niceColumnNamesEnabled If `TRUE`, use descriptive column names.

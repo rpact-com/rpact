@@ -314,6 +314,21 @@ getAnalysisResults <- function(
     on.exit(base::options("rpact.analysis.repeated.p.values.warnings.enabled" = "TRUE"))
     designAndDataInput <- .getDesignAndDataInput(design = design, dataInput = dataInput,
         scenario = scenario, analysisFunction = "getAnalysisResults", planThetaH0 = thetaH0, ...)
+    # Preserve the unresolved design and all observations for analysis variants.
+    analysisInputs <- c(list(
+        dataInput = designAndDataInput$dataInput$clone(deep = TRUE),
+        directionUpper = directionUpper,
+        thetaH0 = thetaH0,
+        nPlanned = nPlanned,
+        allocationRatioPlanned = allocationRatioPlanned,
+        stage = stage,
+        maxInformation = maxInformation,
+        informationEpsilon = informationEpsilon,
+        scenario = scenario
+    ), list(...))
+    if (!missing(design) && !inherits(design, "Dataset")) {
+        analysisInputs$design <- design$clone(deep = TRUE)
+    }
     thetaH0 <- designAndDataInput$options$thetaH0
     analysisOptions <- designAndDataInput$options
     analysisOptions$thetaH0 <- NULL
@@ -427,6 +442,7 @@ getAnalysisResults <- function(
         }
     }
 
+    attr(result, "rpact.analysis.inputs") <- analysisInputs
     return(result)
 }
 

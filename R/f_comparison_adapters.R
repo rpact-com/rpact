@@ -21,7 +21,7 @@
 .getComparisonAdapter <- function(object) {
     classes <- c("EventProbabilities", "NumberOfSubjects",
         "TrialDesignOptimalConditionalErrorCharacteristics", "ConditionalPowerResults",
-        "PerformanceScore", "FisherInformation")
+        "PerformanceScore", "FisherInformation", "AnalysisResults")
     for (className in classes) {
         if (inherits(object, className)) {
             return(className)
@@ -94,6 +94,19 @@
     if (is.null(adapter)) {
         return(NULL)
     }
+    if (adapter == "AnalysisResults") {
+        dataset <- object$getDataInput()
+        endpoint <- if (dataset$isDatasetMeans()) {
+            "Means"
+        } else if (dataset$isDatasetRates()) {
+            "Rates"
+        } else if (dataset$isDatasetSurvival()) {
+            "Survival"
+        } else {
+            "Undefined"
+        }
+        return(list(target = "Analysis", endpoint = endpoint))
+    }
     target <- switch(adapter,
         EventProbabilities = "Event probability",
         NumberOfSubjects = "Recruitment",
@@ -163,6 +176,32 @@
     }
     if (adapter == "ConditionalPowerResults") {
         return(.getComparisonConditionalPowerData(object))
+    }
+    if (adapter == "AnalysisResults") {
+        data <- as.data.frame(object, niceColumnNamesEnabled = FALSE)
+        stage <- object$.stageResults$stage
+        if (!"stages" %in% names(data) && nrow(data) %in% c(stage, object$.design$kMax)) {
+            data$stages <- seq_len(nrow(data))
+        }
+        if ("stages" %in% names(data)) {
+            if (inherits(object, "AnalysisResultsMultiHypotheses")) {
+                stageCount <- length(unique(data$stages))
+                hypothesisCount <- nrow(data) %/% stageCount
+                if (inherits(object, "AnalysisResultsMultiArm")) {
+                    data$treatmentArm <- rep(seq_len(hypothesisCount), stageCount)
+                }
+                # Analysis matrices index hypotheses first and stages second, including square matrices.
+                for (parameter in intersect(names(data), names(object))) {
+                    values <- object[[parameter]]
+                    if (is.matrix(values) && identical(dim(values), c(hypothesisCount, stageCount))) {
+                        data[[parameter]] <- as.vector(values)
+                    }
+                }
+            }
+            data <- data[is.na(data$stages) | data$stages <= stage, , drop = FALSE]
+        }
+        data$observedStage <- rep(stage, nrow(data))
+        return(.addComparisonContext(data, object))
     }
     data <- as.data.frame(object, niceColumnNamesEnabled = FALSE,
         includeAllParameters = includeAllParameters, strict = strict)

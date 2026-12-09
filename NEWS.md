@@ -6,6 +6,8 @@
 * `getDesignFixed()`, `getDesignGroupSequential()`, and `getDesignInverseNormal()` now accept `power` as an alternative to `beta`, with `power = 1 - beta`. Consistent double specifications are accepted. The existing meaning of the returned `design$power` is unchanged.
 * `compare()` and `add()` can now calculate variants of a trial design plan from named arguments or a named list. By default, a single variant is compared with the original plan, while multiple variants replace it. Use `includeMaster` to override this behavior. For example, `getSampleSizeMeans(alternative = 1) |> compare(stDev = 2)` compares the original plan with one recalculated variant. Use `combine = TRUE` to calculate all distinct combinations of the supplied values. Compatible scenarios are grouped in one plan using native vector arguments. Set `useVectorArguments = FALSE` to retain one plan per scenario. `getScenarioVectorArguments()` describes which constructor inputs support this optimization. It also reports scenario vectors and structured scenario inputs for the exported simulation constructors. Survival plan variants retain recruitment inputs and can vary `accountForObservationTimes` for sample size calculations. Count plans can switch from two rates to `theta` with `lambda` or `lambda2`, or from `theta` and any of `lambda`, `lambda1`, or `lambda2` to two explicit rates.
 
+* `getComparison()`, `compare()`, and `add()` support existing `getAnalysisResults()` results, retaining observed stages and arm or population coordinates. Use named arguments such as `thetaH0` and `stage` in `compare()` or `add()` to recalculate variants from the original analysis inputs.
+
 ## Improvements, issues, and changes
 
 * Fixed `summary()` for `getSimulationMultiArmSurvival()` with a single simulation scenario. It now shows all available stage-wise values for the number of subjects, selected active arms, analysis time, and achieved conditional power.
@@ -33,6 +35,8 @@
 * In `getSimulationRates()`, inactive interim Z boundaries are now passed to the stopping rule as missing. Previously an exact one-sided p-value of 1, for example, could trigger a futility stop against the default internal value of -6. Simulations affected by these stops can give different results with the same seed.
 
 * With variable exposure and a specified whole-number sample size, `getPowerCounts()` now truncates the final allocation block at the requested total. Previously, when the planned group sizes were fractional, both recruitment sequences were rounded up, so an extra subject could contribute information. Power and effect-scale Z boundaries can therefore differ for these plans.
+
+* For two-group rate plans, `getSampleSizeRates()` and `getPowerRates()` now identify the calling function and the conflicting values of `groups` and `normalApproximation` when exact calculation is requested.
 
 # rpact 5.0.0
 

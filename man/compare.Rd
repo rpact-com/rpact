@@ -10,18 +10,18 @@ compare(x, y, ..., includeMaster = NA, combine = NA, useVectorArguments = TRUE)
 \method{compare}{ParameterSet}(x, y, ..., includeMaster = NA, combine = NA, useVectorArguments = TRUE)
 }
 \arguments{
-\item{x}{A supported trial planning object or a \code{TrialComparison}.}
+\item{x}{A supported trial planning object, analysis result, or \code{TrialComparison}.}
 
 \item{y}{A trial design, design characteristics, sample size or power plan,
-simulation result, list of supported objects, or \code{TrialComparison} to add.
+simulation or analysis result, list of supported objects, or \code{TrialComparison} to add.
 May also be a named list of parameter variations.}
 
 \item{...}{Additional objects to add or named arguments to vary in a trial
-design plan. With neither \code{y} nor \code{...}, the comparison contains only \code{x}
+design plan or analysis result. With neither \code{y} nor \code{...}, the comparison contains only \code{x}
 or the objects already contained in \code{x}.}
 
 \item{includeMaster}{For parameter variations, whether to retain the original
-plan as the first entry. The default \code{NA} retains it for one variant
+object as the first entry. The default \code{NA} retains it for one variant
 and omits it for multiple variants.}
 
 \item{combine}{If \code{TRUE}, calculate all combinations of distinct values,
@@ -37,7 +37,7 @@ A \code{TrialComparison}. When \code{x} is already a comparison, it is modified
 by reference when objects or variations are supplied.
 }
 \description{
-S3 generic for comparing existing trial planning objects. The \code{ParameterSet}
+S3 generic for comparing trial planning objects and analysis results. The \code{ParameterSet}
 method creates a comparison or appends to an existing \code{TrialComparison}.
 
 The \code{ParameterSet} method starts or extends a trial comparison.
@@ -48,15 +48,18 @@ For supported \code{ParameterSet} objects, \code{compare(x, y)} calls
 \code{TrialDesignCharacteristics}, \code{TrialDesignPlan}, \code{SimulationResults},
 \code{PowerAndAverageSampleNumberResult}, \code{EventProbabilities}, \code{NumberOfSubjects},
 \code{ConditionalPowerResults} (including subclasses), \code{PerformanceScore},
-\code{FisherInformation}, and \code{TrialDesignOptimalConditionalErrorCharacteristics}.
+\code{FisherInformation}, \code{TrialDesignOptimalConditionalErrorCharacteristics}, and \code{AnalysisResults}.
 When supplied with objects, the input validation and collection rules of
 \code{\link[=getComparison]{getComparison()}} apply, and objects are retained by reference.
 
 To calculate variants, supply named arguments directly or in a named list.
-The argument names must match the planning function exactly. The starting
-plan supplies the other inputs. Use \code{includeMaster} to control whether
-the starting plan is included alongside the calculated variants.
-An existing comparison must contain exactly one plan to use this syntax.
+The starting plan or analysis result supplies the other inputs. Use exact
+argument names from the planning function or from \code{\link[=getAnalysisResults]{getAnalysisResults()}},
+for example \code{thetaH0} or \code{stage} for an analysis. Analysis variants are
+calculated separately using the original design and full dataset. If a
+saved result lacks these inputs, recreate it with \code{\link[=getAnalysisResults]{getAnalysisResults()}}.
+Use \code{includeMaster} to retain the starting object alongside the variants.
+An existing comparison must contain exactly one plan or analysis result.
 By default, values are paired by position and length-one inputs are reused.
 With \code{combine = TRUE}, each combination of distinct values gives one variant.
 Use a list of values for a parameter that takes a vector in each variant,
