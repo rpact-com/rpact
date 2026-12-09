@@ -372,7 +372,9 @@ NULL
 #' supplied estimate. For later group sequential and inverse normal stops
 #' with early stopping rules, the helper uses stage-wise ordering. For
 #' inverse normal designs, the solver uses the supplied stage standard errors
-#' to return the roots in effect units. Final
+#' to return the roots in effect units. With early efficacy stopping and binding
+#' futility both disabled, inverse normal final limits are the terminal repeated
+#' limits and the point estimate inverts the zero combination statistic. Final
 #' limits and the point estimate are unavailable for Fisher stops after look one.
 #'
 #' @noRd
@@ -400,7 +402,8 @@ NULL
             finalConfidenceInterval <- medianUnbiased + c(-1, 1) * criticalValue * dataInput$getStandardError(finalStage)
         } else if (.isTrialDesignInverseNormal(design) && noEarlyStopping) {
             limits <- .getRepeatedConfidenceIntervalsContinuous(
-                design, dataInput, stage = finalStage, directionUpper = stageResults$directionUpper,
+                design = design, dataInput = dataInput, stage = finalStage,
+                directionUpper = stageResults$directionUpper,
                 tolerance = tolerance
             )
             finalConfidenceInterval <- limits[, finalStage]
