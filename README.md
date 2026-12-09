@@ -145,7 +145,7 @@ getSampleSizeMeans(
 
 Fixed sample analysis, two-sided significance level 5%, power 80%. The
 results were calculated for a two-sample t-test, H0: mu(1) - mu(2) = 0,
-H1: effect = 5, standard deviation = 12.
+H1: effect = 5, Pooled t-test, standard deviation = 12.
 
 | Stage                             | Fixed  |
 |-----------------------------------|--------|
@@ -210,7 +210,7 @@ getDesignGroupSequential(
 Sequential analysis with a maximum of two looks (group sequential
 design), one-sided overall significance level 2.5%, power 80%. The
 results were calculated for a two-sample t-test, H0: mu(1) - mu(2) = 0,
-H1: effect = 5, standard deviation = 12.
+H1: effect = 5, Pooled t-test, standard deviation = 12.
 
 | Stage                                             | 1      | 2      |
 |---------------------------------------------------|--------|--------|

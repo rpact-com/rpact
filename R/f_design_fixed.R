@@ -71,6 +71,7 @@ getDesignFixed <- function(
     .assertIsValidSidedParameter(sided)
     .assertIsSingleLogical(directionUpper, "directionUpper", naAllowed = TRUE)
     .assertIsSingleLogical(twoSidedPower, "twoSidedPower", naAllowed = TRUE)
+    .warnInCaseOfUnknownArguments(functionName = "getDesignFixed", exceptionEnabled = TRUE, ...)
 
     if (is.na(alpha)) {
         alpha <- 0.025

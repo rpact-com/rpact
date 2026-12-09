@@ -2534,7 +2534,8 @@ getFutilityBounds <- function(
 
     if (.isTrialDesignPlanCountData(designPlan) && is.na(designPlan$fixedExposureTime) &&
             isTRUE(maxNumberOfSubjects == floor(maxNumberOfSubjects)) &&
-            (designPlan$.isPowerObject() || designPlan$.design$futilityBoundsScale %in% C_PLAN_DEPENDENT_FUTILITY_SCALES)) {
+            (designPlan$.isPowerObject() ||
+                isTRUE(designPlan$.design$futilityBoundsScale %in% C_PLAN_DEPENDENT_FUTILITY_SCALES))) {
         .assertIsInClosedInterval(maxNumberOfSubjects, "maxNumberOfSubjects", lower = 2, upper = NULL)
         treatments <- .getCountTreatmentAssignments(maxNumberOfSubjects, .getFraction(allocationRatio))
         n <- list(n1 = sum(treatments == 1L), n2 = sum(treatments == 2L))

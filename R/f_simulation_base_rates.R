@@ -541,7 +541,7 @@ getSimulationRates <- function(
         } else {
             futilityBounds <- .getFutilityBounds(design)
         }
-        if (!pathBounds) {
+        if (design$kMax > 1L && !pathBounds) {
             futilityBounds <- .getActiveFutilityZBounds(futilityBounds, design$futilityStops)
         }
     }

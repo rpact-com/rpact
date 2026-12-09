@@ -91,7 +91,7 @@ with suitable arguments to create a design plan for a dataset of means.
 
 \item{\code{futilityBoundsZValueScale}}{Operative interim Z boundaries in the direction of rejection, calculated from planned Fisher information. A matrix with one row per interim analysis and one column shared by all alternatives in a power calculation or simulation. In a sample size plan, each column corresponds to the sample size (means) or event count (survival) determined for that alternative, in input order. NULL for bounds determined in the design.}
 
-    \item{\code{targetPowerIntervals}}{For means and rates, target-power intervals from the continuous nonmonotone search contain continuous total sample sizes. For conservative exact one-sample rates planning, each row gives the terminal range of admissible integer totals attaining target power for that alternative. Each row gives the one-based scenario, alternative (pi1 for rates), lower and upper total sample sizes, and upperAtDesignLimit indicating a finite admissibility limit. NULL when neither search applies.}
+\item{\code{targetPowerIntervals}}{For means and rates, target-power intervals from the continuous nonmonotone search contain continuous total sample sizes. For conservative exact one-sample rates planning, each row gives the terminal range of admissible integer totals attaining target power for that alternative. Each row gives the one-based scenario, alternative (pi1 for rates), lower and upper total sample sizes, and upperAtDesignLimit indicating a finite admissibility limit. NULL when neither search applies.}
 }}
 
 \keyword{internal}
