@@ -87,8 +87,18 @@ jobs:
 
       - uses: r-lib/actions/setup-r-dependencies@v2
         with:
-          extra-packages: any::covr, any::xml2, any::emmeans, local::_dev/agents/coverage-validator
+          extra-packages: any::covr, any::xml2, any::emmeans
           needs: coverage
+
+      - name: Install private validator and required dependencies
+        shell: Rscript {0}
+        run: |
+          library(pak, lib.loc = Sys.getenv("R_LIB_FOR_PAK"))
+          pak::pkg_install(
+            "local::_dev/agents/coverage-validator",
+            dependencies = c("Depends", "Imports", "LinkingTo")
+          )
+          stopifnot(requireNamespace("rpact.validator", quietly = TRUE))
 
       - name: Add private tests
         run: |
