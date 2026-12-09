@@ -26,6 +26,22 @@ NULL
             isTRUE(plan$.design$futilityBoundsScale %in% C_PLAN_DEPENDENT_FUTILITY_SCALES))))
 }
 
+.assertExactRatesSided <- function(design, functionName) {
+    if (design$sided != 1L) {
+        stopConflictingArguments(
+            functionName, "() requires a one-sided design ('sided' = 1) for exact one-sample binomial planning. ",
+            "The supplied design has 'sided' = ", design$sided, " and 'normalApproximation' = FALSE.",
+            functionName = functionName, parameter = "sided", value = design$sided,
+            relatedParameter = "normalApproximation", relatedValue = FALSE, constraint = "sided = 1",
+            diagnosticId = if (functionName == "getSampleSizeRates") {
+                "rates.two_sided_exact_sample_size_unsupported"
+            } else {
+                "rates.exact_design_one_sided"
+            }
+        )
+    }
+}
+
 .assertExactRatesDesign <- function(plan, functionName) {
     design <- plan$.design
     inverse <- .isTrialDesignInverseNormal(design)
@@ -38,14 +54,7 @@ NULL
             diagnosticId = "rates.exact_power_design"
         )
     }
-    if (design$sided != 1L) {
-        stopConflictingArguments(
-            functionName, "() requires a one-sided design for exact binomial planning.",
-            functionName = functionName, parameter = "sided", value = design$sided,
-            relatedParameter = "normalApproximation", relatedValue = FALSE, constraint = "sided = 1",
-            diagnosticId = "rates.exact_design_one_sided"
-        )
-    }
+    .assertExactRatesSided(design, functionName)
     if (any(design$delayedInformation > 0, na.rm = TRUE)) {
         stopConflictingArguments(
             functionName, "() does not support delayed information for exact binomial planning.",
@@ -84,12 +93,15 @@ NULL
     .assertIsInClosedInterval(n, "maxNumberOfSubjects", lower = 1, upper = .Machine$integer.max)
     .assertIsSingleInteger(n, "maxNumberOfSubjects", validateType = FALSE)
     sizes <- .getRoundedRatesStageSizes(design, n)
-    if (any(diff(c(0, sizes)) < 1)) {
-        stopConflictingArguments("Every exact binomial analysis must add at least one subject.",
+    emptyStages <- which(diff(c(0, sizes)) < 1)
+    if (length(emptyStages) > 0L) {
+        stopConflictingArguments("getPowerRates() requires at least one subject to be added at each exact binomial ",
+            "analysis. With 'maxNumberOfSubjects' = ", n, ", the rounded cumulative sample sizes are c(",
+            paste(sizes, collapse = ", "), "). ", paste0("Analysis ", emptyStages, " adds 0 subjects.", collapse = " "),
             functionName = "getPowerRates", parameter = "maxNumberOfSubjects", value = n,
             relatedParameter = "informationRates", relatedValue = design$informationRates,
             constraint = "strictly increasing positive rounded cumulative sizes",
-            context = list(cumulativeSubjects = sizes), diagnosticId = "rates.exact_power_stage_sizes")
+            context = list(cumulativeSubjects = sizes, stages = emptyStages), diagnosticId = "rates.exact_power_stage_sizes")
     }
     return(sizes)
 }
@@ -363,7 +375,7 @@ NULL
     required <- required * (1 + 32 * .Machine$double.eps)
     sizes <- .getExactRatesTailSizes(design, limit, stages, inverse)
     if (delta <= 0 || critical > C_QNORM_MAXIMUM || any(sizes <= required)) {
-        stopConflictingArguments(.getExactRatesBoundsDescription(design), "target power ", 100 * (1 - plan$getBeta()), "% for pi1 = ", alternative,
+        stopConflictingArguments(.getRatesFutilityBoundsDescription(design), "target power ", 100 * (1 - plan$getBeta()), "% for pi1 = ", alternative,
             " cannot be certified for all larger admissible sizes within rpact.exactRatesSearchLimit = ", limit, ".",
             functionName = "getSampleSizeRates", parameter = "rpact.exactRatesSearchLimit", value = limit,
             relatedParameter = "pi1", relatedValue = alternative,
@@ -391,7 +403,7 @@ NULL
         higher <- higher + 1
     }
     if (higher > limit) {
-        stopConflictingArguments(.getExactRatesBoundsDescription(design), "target power ", 100 * (1 - plan$getBeta()),
+        stopConflictingArguments(.getRatesFutilityBoundsDescription(design), "target power ", 100 * (1 - plan$getBeta()),
             "% for pi1 = ", alternative, " requires an admissible certified starting size within rpact.exactRatesSearchLimit = ", limit, ".",
             functionName = "getSampleSizeRates", parameter = "rpact.exactRatesSearchLimit", value = limit,
             relatedParameter = "informationRates", relatedValue = design$informationRates,
@@ -403,17 +415,12 @@ NULL
     return(higher)
 }
 
-.getExactRatesBoundsDescription <- function(design) {
-    return(paste0("With 'futilityBounds' = c(", paste(design$futilityBounds, collapse = ", "),
-        ") on the '", design$futilityBoundsScale, "' scale, "))
-}
-
 .stopExactRatesTargetMiss <- function(plan, alternatives, target, power, sizes, designMaximum, limit) {
     design <- plan$.design
     complete <- !is.na(designMaximum) && designMaximum <= limit
     context <- list(futilityBoundsScale = design$futilityBoundsScale, targetPower = target,
         achievedPower = power, sampleSize = sizes, designMaximum = designMaximum, conservative = plan$conservative)
-    description <- .getExactRatesBoundsDescription(design)
+    description <- .getRatesFutilityBoundsDescription(design)
     targetLabel <- paste0(100 * target, "%")
     if (anyNA(sizes)) {
         detail <- paste0("no admissible sample size was found for pi1 = ", paste(alternatives, collapse = ", "),
@@ -484,7 +491,7 @@ NULL
                 } else {
                     paste("the largest admissible sample size is", designMaximum)
                 }
-                stopConflictingArguments(.getExactRatesBoundsDescription(design), reason,
+                stopConflictingArguments(.getRatesFutilityBoundsDescription(design), reason,
                     ". Target power ", 100 * target, "% for pi1 = ", paste(alternatives, collapse = ", "),
                     " cannot be certified within rpact.exactRatesSearchLimit = ", limit, ".",
                     functionName = "getSampleSizeRates", parameter = "rpact.exactRatesSearchLimit", value = limit,

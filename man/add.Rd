@@ -12,8 +12,8 @@ add(x, ..., includeMaster = NA, combine = NA, useVectorArguments = TRUE)
 \arguments{
 \item{x}{An object supporting an \code{add()} method, such as a \code{TrialComparison}.}
 
-\item{...}{For \code{TrialComparison}, designs, plans, simulation or analysis results, lists or
-comparisons to append. The optional named argument \code{objects} is appended
+\item{...}{For \code{TrialComparison}, designs, plans, datasets, simulation or analysis results,
+lists or comparisons to append. The optional named argument \code{objects} is appended
 after the other arguments, with the same rules as \code{\link[=getComparison]{getComparison()}}.
 When the comparison contains one trial design plan or analysis result, supply named parameter
 variations directly or as a named list to calculate variants,

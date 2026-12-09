@@ -29,9 +29,8 @@ NULL
 #'
 #' @description
 #' Creates a comparison of existing designs, design characteristics, sample size
-#' or power plans, simulation results, and power/ASN results without recalculating
-#' them. A single
-#' comparison summary returns its underlying comparison.
+#' or power plans, simulation results, power/ASN results, datasets, and
+#' analysis results without recalculating them. A single comparison summary returns its underlying comparison.
 #'
 #' @param objects Optional objects, lists of objects, `TrialComparison` objects,
 #'   or `TrialComparisonSummary` objects.
@@ -39,8 +38,8 @@ NULL
 #' @param ... Designs, design characteristics, plans, simulations,
 #'   `PowerAndAverageSampleNumberResult`, `EventProbabilities`, `NumberOfSubjects`,
 #'   `ConditionalPowerResults` (including subclasses), `PerformanceScore`,
-#'   `FisherInformation`, `TrialDesignOptimalConditionalErrorCharacteristics`, or `AnalysisResults`
-#'   objects, lists thereof,
+#'   `FisherInformation`, `TrialDesignOptimalConditionalErrorCharacteristics`, `AnalysisResults`,
+#'   `StageResults`, `Dataset`, or `ClosedCombinationTestResults` objects, lists thereof,
 #'   `TrialComparison` objects, or `TrialComparisonSummary` objects. Entries
 #'   from `...` precede entries from `objects`.
 #'
@@ -51,6 +50,9 @@ NULL
 #' @details
 #' The comparison retains references to its objects. Changes to an original
 #' object are reflected in subsequent comparisons; no comparison data are cached.
+#' Dataset rows follow [getLongFormat()]. Stage results retain observed stages and
+#' any arm or population coordinates. Closed test results identify individual
+#' and intersection hypotheses by `hypothesisType` and `hypothesis`.
 #' `$getObjects()` and [getObjects()] return the named list of references. Replacing entries in
 #' that returned list does not change the comparison. `length()` is the number
 #' of objects and `names()` returns their supplied names (or `NULL`). Retrieve
@@ -203,9 +205,8 @@ getComparison <- function(..., objects = NULL) {
 #' S3 generic for comparing trial planning objects and analysis results. The `ParameterSet`
 #' method creates a comparison or appends to an existing `TrialComparison`.
 #'
-#' @param x A supported trial planning object, analysis result, or `TrialComparison`.
-#' @param y A trial design, design characteristics, sample size or power plan,
-#'   simulation or analysis result, list of supported objects, or `TrialComparison` to add.
+#' @param x A supported object described below, or a `TrialComparison`.
+#' @param y A supported object, list of supported objects, or `TrialComparison` to add.
 #'   May also be a named list of parameter variations.
 #' @param ... Additional objects to add or named arguments to vary in a trial
 #'   design plan or analysis result. With neither `y` nor `...`, the comparison contains only `x`
@@ -229,7 +230,8 @@ getComparison <- function(..., objects = NULL) {
 #' `TrialDesignCharacteristics`, `TrialDesignPlan`, `SimulationResults`,
 #' `PowerAndAverageSampleNumberResult`, `EventProbabilities`, `NumberOfSubjects`,
 #' `ConditionalPowerResults` (including subclasses), `PerformanceScore`,
-#' `FisherInformation`, `TrialDesignOptimalConditionalErrorCharacteristics`, and `AnalysisResults`.
+#' `FisherInformation`, `TrialDesignOptimalConditionalErrorCharacteristics`, `AnalysisResults`,
+#' `StageResults`, `Dataset`, and `ClosedCombinationTestResults`.
 #' When supplied with objects, the input validation and collection rules of
 #' [getComparison()] apply, and objects are retained by reference.
 #'
@@ -698,8 +700,8 @@ getObjects.TrialComparison <- function(x, ...) {
 #' delegates to `$add()` and modifies the existing comparison by reference.
 #'
 #' @param x An object supporting an `add()` method, such as a `TrialComparison`.
-#' @param ... For `TrialComparison`, designs, plans, simulation or analysis results, lists or
-#'   comparisons to append. The optional named argument `objects` is appended
+#' @param ... For `TrialComparison`, designs, plans, datasets, simulation or analysis results,
+#'   lists or comparisons to append. The optional named argument `objects` is appended
 #'   after the other arguments, with the same rules as [getComparison()].
 #'   When the comparison contains one trial design plan or analysis result, supply named parameter
 #'   variations directly or as a named list to calculate variants,

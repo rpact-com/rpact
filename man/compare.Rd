@@ -10,10 +10,9 @@ compare(x, y, ..., includeMaster = NA, combine = NA, useVectorArguments = TRUE)
 \method{compare}{ParameterSet}(x, y, ..., includeMaster = NA, combine = NA, useVectorArguments = TRUE)
 }
 \arguments{
-\item{x}{A supported trial planning object, analysis result, or \code{TrialComparison}.}
+\item{x}{A supported object described below, or a \code{TrialComparison}.}
 
-\item{y}{A trial design, design characteristics, sample size or power plan,
-simulation or analysis result, list of supported objects, or \code{TrialComparison} to add.
+\item{y}{A supported object, list of supported objects, or \code{TrialComparison} to add.
 May also be a named list of parameter variations.}
 
 \item{...}{Additional objects to add or named arguments to vary in a trial
@@ -48,7 +47,8 @@ For supported \code{ParameterSet} objects, \code{compare(x, y)} calls
 \code{TrialDesignCharacteristics}, \code{TrialDesignPlan}, \code{SimulationResults},
 \code{PowerAndAverageSampleNumberResult}, \code{EventProbabilities}, \code{NumberOfSubjects},
 \code{ConditionalPowerResults} (including subclasses), \code{PerformanceScore},
-\code{FisherInformation}, \code{TrialDesignOptimalConditionalErrorCharacteristics}, and \code{AnalysisResults}.
+\code{FisherInformation}, \code{TrialDesignOptimalConditionalErrorCharacteristics}, \code{AnalysisResults},
+\code{StageResults}, \code{Dataset}, and \code{ClosedCombinationTestResults}.
 When supplied with objects, the input validation and collection rules of
 \code{\link[=getComparison]{getComparison()}} apply, and objects are retained by reference.
 

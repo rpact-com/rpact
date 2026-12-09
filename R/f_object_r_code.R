@@ -648,7 +648,8 @@ getObjectRCode <- function(
     if (inherits(obj[["piecewiseSurvivalTime"]], "PiecewiseSurvivalTimeMultiGroup")) {
         stringWrapParagraphWidth <- NULL
     }
-    if (inherits(obj, c("FisherInformation", "TrialDesignOptimalConditionalErrorCharacteristics"))) {
+    if (inherits(obj, c("FisherInformation", "TrialDesignOptimalConditionalErrorCharacteristics",
+            "ClosedCombinationTestResults"))) {
         return(.getComparisonSpecialRCode(obj, leadingArguments, includeDefaultParameters,
             prefix, postfix, stringWrapPrefix, newArgumentValues, tolerance,
             pipeOperator, pipeOperatorPostfix, output, explicitPrint))

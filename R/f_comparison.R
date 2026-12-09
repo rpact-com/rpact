@@ -290,14 +290,15 @@
 #'
 #' @description
 #' Combines existing designs, design characteristics, sample size or power plans,
-#' simulation results, and analysis results into a data frame without recalculating or modifying
+#' simulation results, datasets, and analysis results into a data frame without recalculating or modifying
 #' the objects.
 #'
 #' @param objects A non-empty list of objects inheriting from `TrialDesign`,
 #'   `TrialDesignCharacteristics`, `TrialDesignPlan`, `SimulationResults`, or
 #'   `PowerAndAverageSampleNumberResult`, `EventProbabilities`, `NumberOfSubjects`,
 #'   `ConditionalPowerResults`, `PerformanceScore`, `FisherInformation`, or
-#'   `TrialDesignOptimalConditionalErrorCharacteristics`, or `AnalysisResults`.
+#'   `TrialDesignOptimalConditionalErrorCharacteristics`, `AnalysisResults`, `StageResults`,
+#'   `Dataset`, or `ClosedCombinationTestResults`.
 #'   Optional names are retained in the column `objectName`.
 #' @param ... Further arguments. Currently unused.
 #' @param niceColumnNamesEnabled If `TRUE`, use descriptive column names.
@@ -427,6 +428,10 @@
         }
         if (!inherits(obj, c("TrialDesign", "PerformanceScore")) && inherits(design, "TrialDesign")) {
             designData <- .getComparisonSourceData(design, includeAllParameters, strict)
+            if (inherits(design, "TrialDesignConditionalDunnett") && !"stages" %in% names(designData)) {
+                # The compact Dunnett export omits the stage column.
+                designData$stages <- seq_len(design$kMax)
+            }
             missing <- setdiff(names(designData), names(df))
             stageColumn <- intersect(c("stages", "stage"), names(df))
             if ("stage" %in% stageColumn) {

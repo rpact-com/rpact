@@ -95,9 +95,15 @@ NULL
     critical <- .getCriticalValues(plan$.design, seq_along(unitBounds))
     limits <- rep(Inf, length(unitBounds))
     positive <- unitBounds > 0
-    limits[positive] <- (pmin(C_FUTILITY_BOUNDS_MAX_VALUE, critical[positive] - 0.01) / unitBounds[positive])^2
+    maximumZ <- pmin(C_FUTILITY_BOUNDS_MAX_VALUE, critical - 0.01)
+    limits[positive] <- (maximumZ[positive] / unitBounds[positive])^2
     stage <- which.min(limits)
-    return(list(maximum = limits[stage], stage = stage))
+    return(list(maximum = limits[stage], stage = stage, maximumZ = maximumZ[stage]))
+}
+
+.getRatesFutilityBoundsDescription <- function(design) {
+    return(paste0("With 'futilityBounds' = c(", paste(design$futilityBounds, collapse = ", "),
+        ") on the '", design$futilityBoundsScale, "' scale, "))
 }
 
 .stopUnreachableSampleSizePower <- function(plan, scenario, limit, target, power) {
@@ -109,6 +115,38 @@ NULL
             constraint = "target power attainable within the enrollment-limited event count",
             context = list(maximumEvents = limit$maximum, targetPower = target, achievedPower = power),
             diagnosticId = "futility.sample_size_target_unreachable")
+    }
+    if (.isTrialDesignPlanRates(plan)) {
+        design <- plan$.design
+        rates <- paste0("'pi1' = ", scenario$alternative)
+        if (plan$groups == 2L) {
+            rates <- paste0(rates, ", 'pi2' = ", plan$pi2)
+        }
+        detail <- ""
+        context <- list(futilityBoundsScale = design$futilityBoundsScale, targetPower = target,
+            achievedPower = power, maximumN = limit$maximum, thetaH0 = plan$thetaH0)
+        if (plan$groups == 2L) {
+            context$pi2 <- plan$pi2
+        }
+        if (is.finite(limit$maximum)) {
+            stage <- limit$stage
+            context$stage <- stage
+            context$inputBound <- design$futilityBounds[stage]
+            sign <- ifelse(.getDirectionUpper(plan), 1, -1)
+            context$futilityZ <- sign * limit$maximumZ
+            context$efficacyZ <- sign * .getCriticalValues(design, stage)
+            detail <- paste0(" Analysis ", stage, " limits the sample size: the input bound of ", context$inputBound,
+                " corresponds to futility Z = ", signif(context$futilityZ, 6),
+                " at the largest admissible sample size (efficacy Z = ", signif(context$efficacyZ, 6), ").")
+        }
+        stopConflictingArguments("'futilityBounds' (", paste(design$futilityBounds, collapse = ", "),
+            ") on the '", design$futilityBoundsScale, "' scale: no admissible sample size attains the target power of ",
+            100 * target, "% for ", rates, " and 'thetaH0' = ", plan$thetaH0,
+            ".", detail, " Consider less stringent futility bounds.",
+            functionName = scenario$functionName, parameter = "futilityBounds", value = design$futilityBounds,
+            relatedParameter = scenario$parameter, relatedValue = scenario$alternative,
+            constraint = "target power attainable in the admissible sample size range",
+            context = context, diagnosticId = "futility.sample_size_target_unreachable")
     }
     stopConflictingArguments("Target power ", target, " cannot be reached for alternative ", scenario$alternative,
         " within the continuation region at stage ", limit$stage, ".",

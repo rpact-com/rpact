@@ -2,7 +2,7 @@
 ## |  rpact: Confirmatory Adaptive Clinical Trial Design and Analysis
 ## |  This file is part of the rpact R package.
 ## |
-## |  RPACT — Statistical Tools for Drug Development
+## |  RPACT â€” Statistical Tools for Drug Development
 ## |
 ## |  Authors: Gernot Wassmer, PhD, and Friedrich Pahlke, PhD
 ## |  SPDX-FileCopyrightText: RPACT GmbH, Germany <info@rpact.com>
@@ -344,6 +344,50 @@ NULL
     }
 }
 
+# Report every affected planning scenario with the rates used for its contrast.
+.assertRatesPlanningAlternatives <- function(functionName, groups, riskRatio, pi1, pi2, thetaH0) {
+    if (groups == 2L && riskRatio && pi2 == 0) {
+        undefined <- which(pi1 == 0)
+        if (length(undefined) > 0L) {
+            stopConflictingArguments(functionName, "() cannot calculate the risk ratio. ",
+                paste0("Scenario ", undefined, ": 'pi1' = 0 and 'pi2' = 0.", collapse = " "),
+                " With 'riskRatio' = TRUE, 'pi1 / pi2' is undefined for these rates.",
+                functionName = functionName, parameter = "pi1", value = pi1, relatedParameter = "pi2",
+                relatedValue = pi2, constraint = "defined risk ratio in every scenario",
+                context = list(scenarios = undefined, riskRatio = riskRatio),
+                diagnosticId = "rates.undefined_risk_ratio")
+        }
+    }
+    if (functionName != "getSampleSizeRates") {
+        return(invisible(NULL))
+    }
+
+    if (groups == 1L) {
+        affected <- which(pi1 == thetaH0)
+        details <- paste0("'pi1' = ", pi1[affected])
+    } else {
+        if (riskRatio) {
+            effect <- pi1 / pi2
+            contrast <- "'pi1 / pi2'"
+        } else {
+            effect <- pi1 - pi2
+            contrast <- "'pi1 - pi2'"
+        }
+        affected <- which(abs(effect - thetaH0) < 1e-12)
+        details <- paste0("'pi1' = ", pi1[affected], " and 'pi2' = ", pi2,
+            " give ", contrast, " = ", effect[affected])
+    }
+    if (length(affected) > 0L) {
+        stopConflictingArguments(functionName, "() cannot determine a sample size at the null effect. ",
+            paste0("Scenario ", affected, ": ", details, ", equal to 'thetaH0' = ", thetaH0, ".", collapse = " "),
+            functionName = functionName, parameter = "pi1", value = pi1,
+            relatedParameter = "thetaH0", relatedValue = thetaH0,
+            constraint = "planning alternative must differ from the null in each scenario",
+            context = list(scenarios = affected, groups = groups, pi2 = pi2, riskRatio = riskRatio),
+            diagnosticId = "planning.alternative_equals_null")
+    }
+}
+
 #
 # note that 'maxNumberOfSubjects' is only applicable for 'objectType' = "power"
 #
@@ -362,6 +406,7 @@ NULL
         normalApproximation = TRUE,
         conservative = TRUE) {
     objectType <- match.arg(objectType)
+    functionName <- switch(objectType, sampleSize = "getSampleSizeRates", power = "getPowerRates")
 
     .assertIsTrialDesignInverseNormalOrGroupSequentialOrFixed(design)
     .assertIsValidAlphaAndBeta(design$alpha, design$beta)
@@ -392,80 +437,25 @@ NULL
     pi2 <- .setPi2(designPlan, pi2,
         endpoint = "rates", applyToObject = (groups == 2L), closedInterval = (groups == 2L))
 
+    .assertRatesPlanningAlternatives(functionName, groups, riskRatio, pi1, pi2, thetaH0)
     if (groups == 1L) {
-        if (!anyNA(pi1) && any(pi1 == thetaH0) && objectType == "sampleSize") {
-            stopIllegalArgument("any 'pi1' (", .arrayToString(pi1), ") must be != 'thetaH0' (", thetaH0, ")",
-                functionName = ".createDesignPlanRates",
-                parameter = "pi1", value = pi1,
-                relatedParameter = "thetaH0",
-                relatedValue = thetaH0,
-                diagnosticId = "planning.alternative_equals_null"
-            )
-        }
-
         .assertIsInOpenInterval(thetaH0, "thetaH0", lower = 0, upper = 1)
-
-        if (!normalApproximation && design$sided == 2 && (objectType == "sampleSize")) {
-            stopIllegalArgument("exact sample size calculation not available for two-sided testing",
-                functionName = ".createDesignPlanRates",
-                diagnosticId = "rates.two_sided_exact_sample_size_unsupported"
-            )
-        }
-
-        if (normalApproximation && !conservative && (objectType == "sampleSize")) {
-            stopIllegalArgument("'conservative' (", conservative, ") has no effect on sample size calculation",
-                functionName = ".createDesignPlanRates",
-                parameter = "conservative", value = conservative,
-                diagnosticId = "rates.conservative_not_applicable"
-            )
+        if (!normalApproximation && objectType == "sampleSize") {
+            .assertExactRatesSided(design, functionName)
         }
     } else if (groups == 2L) {
-        if (
-            !anyNA(c(pi1, pi2)) &&
-                any(abs(pi1 - pi2 - thetaH0) < 1e-12) &&
-                (objectType == "sampleSize") &&
-                !riskRatio
-            ) {
-            stopIllegalArgument("any 'pi1 - pi2' (", .arrayToString(pi1 - pi2), ") ",
-                "must be != 'thetaH0' (", thetaH0, ")",
-                functionName = ".createDesignPlanRates",
-                parameter = "pi1 - pi2", value = pi1 - pi2,
-                relatedParameter = "thetaH0",
-                relatedValue = thetaH0,
-                diagnosticId = "planning.alternative_equals_null"
-            )
-        }
-
-        if (
-            !anyNA(c(pi1, pi2)) &&
-                any(abs(pi1 / pi2 - thetaH0) < 1e-12) &&
-                (objectType == "sampleSize") &&
-                riskRatio
-            ) {
-            stopIllegalArgument("any 'pi1 / pi2' (", .arrayToString(pi1 / pi2), ") ",
-                "must be != 'thetaH0' (", thetaH0, ")",
-                functionName = ".createDesignPlanRates",
-                parameter = "pi1 / pi2", value = pi1 / pi2,
-                relatedParameter = "thetaH0",
-                relatedValue = thetaH0,
-                diagnosticId = "planning.alternative_equals_null"
-            )
-        }
-
-        if (
-            design$sided == 2 &&
-                ((thetaH0 != 0 && !riskRatio) ||
-                    (thetaH0 != 1 && riskRatio))
-            ) {
-            stopIllegalArgument("two-sided case ",
-                "is implemented only for superiority testing",
-                functionName = ".createDesignPlanRates",
-                diagnosticId = "planning.two_sided_requires_superiority"
-            )
+        requiredNull <- as.numeric(riskRatio)
+        if (design$sided == 2 && thetaH0 != requiredNull) {
+            stopConflictingArguments(functionName, "() requires 'thetaH0' = ", requiredNull,
+                " for a two-sided comparison of ", ifelse(riskRatio, "risk ratios", "rate differences"),
+                " ('sided' = 2, 'riskRatio' = ", riskRatio, "). The supplied value is 'thetaH0' = ", thetaH0, ".",
+                functionName = functionName, parameter = "thetaH0", value = thetaH0,
+                relatedParameter = c("sided", "riskRatio"), relatedValue = list(design$sided, riskRatio),
+                constraint = paste("two-sided superiority null equals", requiredNull),
+                diagnosticId = "planning.two_sided_requires_superiority")
         }
 
         if (!normalApproximation) {
-            functionName <- switch(objectType, sampleSize = "getSampleSizeRates", power = "getPowerRates")
             stopConflictingArguments(
                 functionName, "() requires 'normalApproximation' = TRUE when 'groups' = 2. ",
                 "The supplied values are 'groups' = ", groups, " and 'normalApproximation' = ", normalApproximation, ".",
@@ -479,34 +469,37 @@ NULL
             )
         }
 
-        if (!conservative) {
-            stopIllegalArgument("'conservative' (", conservative, ") ",
-                "has no effect on sample size calculation for two groups",
-                functionName = ".createDesignPlanRates",
-                parameter = "conservative", value = conservative,
-                diagnosticId = "rates.conservative_not_applicable"
-            )
-        }
-
         if (is.na(allocationRatioPlanned)) {
             allocationRatioPlanned <- C_ALLOCATION_RATIO_DEFAULT
         }
 
-        if (allocationRatioPlanned < 0) {
-            stopIllegalArgument("'allocationRatioPlanned' (", allocationRatioPlanned, ") must be >= 0",
-                functionName = ".createDesignPlanRates",
-                parameter = "allocationRatioPlanned", value = allocationRatioPlanned
+        if (objectType == "sampleSize" && allocationRatioPlanned < 0) {
+            stopArgumentOutOfRange(functionName, "() requires 'allocationRatioPlanned' >= 0 for two groups. ",
+                "The supplied value is 'allocationRatioPlanned' = ", allocationRatioPlanned, ".",
+                functionName = functionName, parameter = "allocationRatioPlanned", value = allocationRatioPlanned,
+                lowerBound = 0, constraint = "nonnegative allocation ratio",
+                context = list(groups = groups), diagnosticId = "rates.sample_size_nonnegative_allocation_ratio"
             )
         }
 
         if (riskRatio && thetaH0 <= 0) {
-            stopIllegalArgument("null hypothesis risk ratio is not allowed be negative ",
-                "or zero, ", "i.e., 'thetaH0' must be > 0 if 'riskRatio' = TRUE",
-                functionName = ".createDesignPlanRates",
-                parameter = "thetaH0",
-                relatedParameter = "riskRatio", value = thetaH0
+            stopArgumentOutOfRange(functionName, "() requires 'thetaH0' > 0 when 'riskRatio' = TRUE. ",
+                "The supplied value is 'thetaH0' = ", thetaH0, ".",
+                functionName = functionName, parameter = "thetaH0", value = thetaH0, lowerBound = 0,
+                relatedParameter = "riskRatio", relatedValue = riskRatio,
+                constraint = "positive null risk ratio", diagnosticId = "rates.positive_null_risk_ratio"
             )
         }
+    }
+
+    if (!conservative && (normalApproximation || groups == 2L)) {
+        stopConflictingArguments(functionName, "() accepts 'conservative' = FALSE only for exact one-sample ",
+            "binomial planning. The supplied values are 'groups' = ", groups, ", 'normalApproximation' = ",
+            normalApproximation, " and 'conservative' = FALSE. Omit 'conservative' or use its default TRUE.",
+            functionName = functionName, parameter = "conservative", value = conservative,
+            relatedParameter = c("groups", "normalApproximation"), relatedValue = list(groups, normalApproximation),
+            constraint = "conservative = FALSE requires one group and exact planning",
+            diagnosticId = "rates.conservative_not_applicable")
     }
 
     designPlan$criticalValuesPValueScale <- matrix(design$stageLevels, ncol = 1)
@@ -522,6 +515,21 @@ NULL
     }
 
     if (objectType == "power") {
+        if (!is.na(allocationRatioPlanned) && allocationRatioPlanned <= 0) {
+            stopArgumentOutOfRange("getPowerRates() requires 'allocationRatioPlanned' > 0",
+                ifelse(groups == 2L, " for two groups", ""), ". The supplied value is 'allocationRatioPlanned' = ",
+                allocationRatioPlanned, ".", functionName = "getPowerRates", parameter = "allocationRatioPlanned",
+                value = allocationRatioPlanned, lowerBound = 0, constraint = "strictly positive allocation ratio",
+                context = list(groups = groups), diagnosticId = "rates.power_positive_allocation_ratio"
+            )
+        }
+        if (length(maxNumberOfSubjects) == 1L && is.na(maxNumberOfSubjects) && !is.nan(maxNumberOfSubjects)) {
+            stopMissingArgument(functionName, "() requires 'maxNumberOfSubjects'. Supply the planned maximum ",
+                ifelse(groups == 2L, "total sample size across both groups.", "sample size."),
+                functionName = functionName, parameter = "maxNumberOfSubjects", value = maxNumberOfSubjects,
+                constraint = "planned maximum sample size required for power", context = list(groups = groups),
+                diagnosticId = "rates.power_sample_size_required")
+        }
         .assertIsValidMaxNumberOfSubjects(maxNumberOfSubjects)
         .setValueAndParameterType(designPlan, "maxNumberOfSubjects", maxNumberOfSubjects, NA_real_)
 
@@ -748,12 +756,6 @@ getPowerRates <- function(
         allocationRatioPlanned = allocationRatioPlanned,
         ...
     )
-
-    if (!is.na(allocationRatioPlanned) && allocationRatioPlanned <= 0) {
-        stopIllegalArgument("allocation ratio must be > 0",
-            functionName = "getPowerRates"
-        )
-    }
 
     cumulativeSubjects <- NULL
     if (!normalApproximation) {
