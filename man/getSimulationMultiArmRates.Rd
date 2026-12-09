@@ -71,7 +71,7 @@ If \code{"userDefined"} is selected, \code{effectMatrix} has to be entered.}
 
 \item{piMaxVector}{Range of assumed probabilities for the treatment group with
 highest response for \code{"linear"} and \code{"sigmoidEmax"} model,
-default is \code{seq(0, 1, 0.2)}.}
+default is \code{seq(0.2, 0.5, 0.1)}.}
 
 \item{piControl}{If specified, the assumed probability in the control arm
 for simulation and under which the sample size recalculation is performed, default is
