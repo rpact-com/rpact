@@ -138,6 +138,9 @@ plan finds the earliest final analysis at or after the end of recruitment that a
 target power with admissible futility bounds. The final row of \code{calendarTime} is its time
 from recruitment start; \code{followUpTime} is the additional time after recruitment, possibly
 zero. The field \code{studyDuration} is the expected duration allowing for early stopping.
+With a prespecified total sample size and uniform accrual duration, omit accrual intensity
+and follow-up time to solve for follow-up. The final allocation block is truncated at the
+specified total. Recruitment is equally spaced within each group over the accrual period.
 Additionally, an allocation ratio = \code{n1 / n2} can be specified where \code{n1} and \code{n2} are the number
 of subjects in the two treatment groups. A null hypothesis value \code{thetaH0} can also be specified.
 }

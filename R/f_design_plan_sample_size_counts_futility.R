@@ -187,8 +187,8 @@
 
 .getCountSampleSizeFutilityScenarios <- function(plan, totalCases) {
     variable <- is.na(plan$fixedExposureTime)
-    durationSearch <- variable && !anyNA(plan$accrualIntensity) && !anyNA(plan$accrualTime) &&
-        is.na(plan$maxNumberOfSubjects) && is.na(plan$followUpTime) && plan$.design$kMax %in% 2:10
+    durationSearch <- variable && (!anyNA(plan$accrualIntensity) || !is.na(plan$maxNumberOfSubjects)) &&
+        !anyNA(plan$accrualTime) && is.na(plan$followUpTime) && plan$.design$kMax %in% 2:10
     if (variable && !durationSearch && (!plan$.design$kMax %in% 2:10 || anyNA(plan$accrualTime) || is.na(plan$followUpTime) ||
             !all(is.na(plan$accrualIntensity)) || !is.na(plan$maxNumberOfSubjects))) {
         stopConflictingArguments("Variable-exposure block planning requires two to ten analyses, accrualTime and followUpTime, with sample size to be determined.",

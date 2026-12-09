@@ -2532,7 +2532,15 @@ getFutilityBounds <- function(
         )
     }
 
-    n <- .getNumberOfSubjectsTwoSample(maxNumberOfSubjects, allocationRatio)
+    if (.isTrialDesignPlanCountData(designPlan) && is.na(designPlan$fixedExposureTime) &&
+            isTRUE(maxNumberOfSubjects == floor(maxNumberOfSubjects)) &&
+            (designPlan$.isPowerObject() || designPlan$.design$futilityBoundsScale %in% C_PLAN_DEPENDENT_FUTILITY_SCALES)) {
+        .assertIsInClosedInterval(maxNumberOfSubjects, "maxNumberOfSubjects", lower = 2, upper = NULL)
+        treatments <- .getCountTreatmentAssignments(maxNumberOfSubjects, .getFraction(allocationRatio))
+        n <- list(n1 = sum(treatments == 1L), n2 = sum(treatments == 2L))
+    } else {
+        n <- .getNumberOfSubjectsTwoSample(maxNumberOfSubjects, allocationRatio)
+    }
     return(list(
         recruit1 = seq(0, accrualTime, length.out = n$n1),
         recruit2 = seq(0, accrualTime, length.out = n$n2)

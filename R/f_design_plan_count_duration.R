@@ -89,7 +89,7 @@
     plan$theta <- lambda1 / plan$lambda2
     plan$allocationRatioPlanned <- ratio
     .assertIsInOpenInterval(ratio, "allocationRatioPlanned", lower = 0, upper = Inf)
-    recruitment <- .getCountDataRecruitmentTimes(plan, ratio, NA_real_)
+    recruitment <- .getCountDataRecruitmentTimes(plan, ratio, plan$maxNumberOfSubjects)
     n1 <- length(recruitment$recruit1)
     n2 <- length(recruitment$recruit2)
     plan$maxNumberOfSubjects <- n1 + n2

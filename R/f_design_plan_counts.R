@@ -187,24 +187,20 @@
     recruit[length(recruit)] <- accrualTime[length(accrualTime)]
 
     allocationFraction <- .getFraction(allocationRatio)
-    allocation1 <- allocationFraction[1]
-    allocation2 <- allocationFraction[2]
-    .warnInCaseOfExtremeAllocationRatios(allocation1, allocation2)
-
-    treatments <- c()
-    while (length(treatments) < maxNumberOfSubjects) {
-        if (allocation1 > allocation2) {
-            treatments <- c(treatments, rep(c(1, 2), allocation2), rep(1, allocation1 - allocation2))
-        } else {
-            treatments <- c(treatments, rep(c(1, 2), allocation1), rep(2, allocation2 - allocation1))
-        }
-    }
-    treatments <- treatments[1:maxNumberOfSubjects]
+    .warnInCaseOfExtremeAllocationRatios(allocationFraction[1L], allocationFraction[2L])
+    treatments <- .getCountTreatmentAssignments(maxNumberOfSubjects, allocationFraction)
 
     return(data.frame(
         treatments = treatments,
         recruit = recruit
     ))
+}
+
+# Within a block alternate treatment and control, then fill the larger arm.
+.getCountTreatmentAssignments <- function(n, allocationFraction) {
+    position <- (seq_len(n) - 1) %% sum(allocationFraction)
+    paired <- position < 2 * min(allocationFraction)
+    return(ifelse(paired, 1 + position %% 2, which.max(allocationFraction)))
 }
 
 #'
@@ -503,6 +499,11 @@
     .setValueAndParameterType(designPlan, "accrualTime", accrualTime, NA_real_, notApplicableIfNA = TRUE)
     .setValueAndParameterType(designPlan, "accrualIntensity", accrualIntensity, NA_real_, notApplicableIfNA = TRUE)
     .setValueAndParameterType(designPlan, "followUpTime", followUpTime, NA_real_, notApplicableIfNA = TRUE)
+    if (sampleSizeEnabled && .isPlanDependentFutilityDesign(design) && is.na(fixedExposureTime) &&
+            !is.na(maxNumberOfSubjects)) {
+        .assertIsInClosedInterval(maxNumberOfSubjects, "maxNumberOfSubjects", lower = 2, upper = .Machine$integer.max)
+        .assertIsSingleInteger(maxNumberOfSubjects, "maxNumberOfSubjects", validateType = FALSE)
+    }
     .setValueAndParameterType(
         designPlan,
         "maxNumberOfSubjects",
@@ -622,6 +623,9 @@
 #' target power with admissible futility bounds. The final row of \code{calendarTime} is its time
 #' from recruitment start; \code{followUpTime} is the additional time after recruitment, possibly
 #' zero. The field \code{studyDuration} is the expected duration allowing for early stopping.
+#' With a prespecified total sample size and uniform accrual duration, omit accrual intensity
+#' and follow-up time to solve for follow-up. The final allocation block is truncated at the
+#' specified total. Recruitment is equally spaced within each group over the accrual period.
 #' Additionally, an allocation ratio = \code{n1 / n2} can be specified where \code{n1} and \code{n2} are the number
 #' of subjects in the two treatment groups. A null hypothesis value \code{thetaH0} can also be specified.
 #'
@@ -1230,6 +1234,8 @@ getSampleSizeCounts <- function(
 #' uses individual observation times through the end of follow-up. Interim information
 #' is the corresponding design information fraction of that final information. On either effect
 #' scale, follow-up can be specified after the last interval of a piecewise recruitment schedule.
+#' With variable exposure and a prespecified whole-number total, an incomplete final allocation
+#' block uses the usual within-block order. Recruitment is equally spaced within each group.
 #' The power calculation is performed either for a fixed exposure time or a variable exposure time with fixed follow-up
 #' where the information over the stages is calculated according to the specified information rate in the design.
 #' Additionally, an allocation ratio = \code{n1 / n2} can be specified where \code{n1} and \code{n2} are the number
@@ -1331,8 +1337,8 @@ getPowerCounts <- function(
     earlyStop <- rep(NA_real_, totalCases)
     overallReject <- rep(NA_real_, totalCases)
 
-    if (!anyNA(accrualIntensity)) {
-        recruitment <- .getCountDataRecruitmentTimes(designPlan, allocationRatioPlanned, NA_real_)
+    if (!anyNA(accrualIntensity) || (is.na(fixedExposureTime) && maxNumberOfSubjects == floor(maxNumberOfSubjects))) {
+        recruitment <- .getCountDataRecruitmentTimes(designPlan, allocationRatioPlanned, maxNumberOfSubjects)
         recruit1 <- recruitment$recruit1
         recruit2 <- recruitment$recruit2
         n1 <- length(recruit1)
