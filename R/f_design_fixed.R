@@ -60,12 +60,42 @@
 #'
 getDesignFixed <- function(
         alpha = NA_real_,
-        ..., 
+        ...,
         beta = NA_real_,
         sided = 1L, # C_SIDED_DEFAULT
         directionUpper = NA,
         twoSidedPower = NA,
         power = NA_real_) {
+    extraArguments <- match.call(expand.dots = FALSE)$...
+    argumentNames <- names(extraArguments)
+    unnamedPositions <- if (is.null(argumentNames)) {
+        seq_along(extraArguments)
+    } else {
+        which(!nzchar(argumentNames))
+    }
+    if (length(unnamedPositions) > 0L) {
+        unnamedValues <- vector("list", length(unnamedPositions))
+        formattedValues <- rep("<missing>", length(unnamedPositions))
+        for (index in seq_along(unnamedPositions)) {
+            position <- unnamedPositions[index]
+            if (!identical(extraArguments[[position]], quote(expr = ))) {
+                value <- ...elt(position)
+                unnamedValues[index] <- list(value)
+                formattedValues[index] <- deparse1(value)
+            }
+        }
+        stopArgumentUnknown(
+            "All arguments except 'alpha' must be named in getDesignFixed(). ",
+            "Unmatched unnamed argument values: ", paste(formattedValues, collapse = ", "), ".",
+            functionName = "getDesignFixed",
+            parameter = "...",
+            value = unnamedValues,
+            constraint = "all arguments except alpha must be named",
+            diagnosticId = "validation.fixed_design_arguments_must_be_named",
+            context = list(unnamedPositionsInDots = unnamedPositions)
+        )
+    }
+
     beta <- .resolveDesignBeta(beta, power, "getDesignFixed")
     .assertIsValidAlphaAndBeta(alpha = alpha, beta = beta, naAllowed = TRUE)
     .assertIsValidSidedParameter(sided)
