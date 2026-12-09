@@ -362,7 +362,9 @@ C_PARAMETER_NAMES <- createDictionary("C_PARAMETER_NAMES", list(
     plannedCalendarTime = "Planned calendar time",
     efficacyStops = "Efficacy stops",
     futilityStops = "Futility stops",
-    stdErrorEstimate = "Standard error estimate"
+    stdErrorEstimate = "Standard error estimate",
+    component = "Component",
+    componentIndex = "Component index"
 ))
 
 C_PARAMETER_NAMES_PLOT_SETTINGS <- createDictionary("C_PARAMETER_NAMES_PLOT_SETTINGS", list(

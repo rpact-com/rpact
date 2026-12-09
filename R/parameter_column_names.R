@@ -344,5 +344,7 @@ C_TABLE_COLUMN_NAMES <- createDictionary("C_TABLE_COLUMN_NAMES", list(
     plannedCalendarTime = "Planned calendar time",
     efficacyStops = "Efficacy stops",
     futilityStops = "Futility stops",
-    stdErrorEstimate = "Standard error estimate"
+    stdErrorEstimate = "Standard error estimate",
+    component = "Component",
+    componentIndex = "Component index"
 ))
