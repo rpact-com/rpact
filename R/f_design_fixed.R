@@ -60,12 +60,13 @@
 #'
 getDesignFixed <- function(
         alpha = NA_real_,
-        ..., 
         beta = NA_real_,
         sided = 1L, # C_SIDED_DEFAULT
         directionUpper = NA,
         twoSidedPower = NA,
+        ...,
         power = NA_real_) {
+    .warnInCaseOfUnknownArguments(functionName = "getDesignFixed", ...)
     beta <- .resolveDesignBeta(beta, power, "getDesignFixed")
     .assertIsValidAlphaAndBeta(alpha = alpha, beta = beta, naAllowed = TRUE)
     .assertIsValidSidedParameter(sided)

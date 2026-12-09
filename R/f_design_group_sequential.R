@@ -1422,11 +1422,25 @@ getDesignInverseNormal <- function(
     }
 }
 
+#'
+#' @title
+#' Get Group Sequential Design Argument Defaults
+#'
+#' @description
+#' Returns the argument defaults shared by group sequential and inverse normal designs.
+#'
+#' @param designFun Optional design function whose arguments are checked for coverage.
+#'
+#' @return A named list of default values.
+#'
+#' @noRd
+#'
 .getDesignGroupSequentialDefaultValues <- function(designFun = NULL) {
     defaultValues <- list(
         kMax = NA_integer_,
         alpha = NA_real_,
         beta = NA_real_,
+        power = NA_real_,
         sided = C_SIDED_DEFAULT,
         informationRates = NA_real_,
         futilityBounds = NA_real_,
