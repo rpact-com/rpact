@@ -349,7 +349,7 @@ NULL
     if (groups == 2L && riskRatio && pi2 == 0) {
         undefined <- which(pi1 == 0)
         if (length(undefined) > 0L) {
-            stopConflictingArguments(functionName, "() cannot calculate the risk ratio. ",
+            stopConflictingArguments("The risk ratio cannot be calculated. ",
                 paste0("Scenario ", undefined, ": 'pi1' = 0 and 'pi2' = 0.", collapse = " "),
                 " With 'riskRatio' = TRUE, 'pi1 / pi2' is undefined for these rates.",
                 functionName = functionName, parameter = "pi1", value = pi1, relatedParameter = "pi2",
@@ -378,7 +378,7 @@ NULL
             " give ", contrast, " = ", effect[affected])
     }
     if (length(affected) > 0L) {
-        stopConflictingArguments(functionName, "() cannot determine a sample size at the null effect. ",
+        stopConflictingArguments("The sample size cannot be determined at the null effect. ",
             paste0("Scenario ", affected, ": ", details, ", equal to 'thetaH0' = ", thetaH0, ".", collapse = " "),
             functionName = functionName, parameter = "pi1", value = pi1,
             relatedParameter = "thetaH0", relatedValue = thetaH0,
@@ -446,7 +446,7 @@ NULL
     } else if (groups == 2L) {
         requiredNull <- as.numeric(riskRatio)
         if (design$sided == 2 && thetaH0 != requiredNull) {
-            stopConflictingArguments(functionName, "() requires 'thetaH0' = ", requiredNull,
+            stopConflictingArguments("Two-sided testing requires 'thetaH0' = ", requiredNull,
                 " for a two-sided comparison of ", ifelse(riskRatio, "risk ratios", "rate differences"),
                 " ('sided' = 2, 'riskRatio' = ", riskRatio, "). The supplied value is 'thetaH0' = ", thetaH0, ".",
                 functionName = functionName, parameter = "thetaH0", value = thetaH0,
@@ -457,7 +457,7 @@ NULL
 
         if (!normalApproximation) {
             stopConflictingArguments(
-                functionName, "() requires 'normalApproximation' = TRUE when 'groups' = 2. ",
+                "Two-group planning requires 'normalApproximation' = TRUE when 'groups' = 2. ",
                 "The supplied values are 'groups' = ", groups, " and 'normalApproximation' = ", normalApproximation, ".",
                 functionName = functionName,
                 parameter = "normalApproximation",
@@ -474,7 +474,7 @@ NULL
         }
 
         if (objectType == "sampleSize" && allocationRatioPlanned < 0) {
-            stopArgumentOutOfRange(functionName, "() requires 'allocationRatioPlanned' >= 0 for two groups. ",
+            stopArgumentOutOfRange("Sample size planning requires 'allocationRatioPlanned' >= 0 for two groups. ",
                 "The supplied value is 'allocationRatioPlanned' = ", allocationRatioPlanned, ".",
                 functionName = functionName, parameter = "allocationRatioPlanned", value = allocationRatioPlanned,
                 lowerBound = 0, constraint = "nonnegative allocation ratio",
@@ -483,7 +483,7 @@ NULL
         }
 
         if (riskRatio && thetaH0 <= 0) {
-            stopArgumentOutOfRange(functionName, "() requires 'thetaH0' > 0 when 'riskRatio' = TRUE. ",
+            stopArgumentOutOfRange("Risk-ratio testing requires 'thetaH0' > 0 when 'riskRatio' = TRUE. ",
                 "The supplied value is 'thetaH0' = ", thetaH0, ".",
                 functionName = functionName, parameter = "thetaH0", value = thetaH0, lowerBound = 0,
                 relatedParameter = "riskRatio", relatedValue = riskRatio,
@@ -493,7 +493,7 @@ NULL
     }
 
     if (!conservative && (normalApproximation || groups == 2L)) {
-        stopConflictingArguments(functionName, "() accepts 'conservative' = FALSE only for exact one-sample ",
+        stopConflictingArguments("'conservative' = FALSE is supported only for exact one-sample ",
             "binomial planning. The supplied values are 'groups' = ", groups, ", 'normalApproximation' = ",
             normalApproximation, " and 'conservative' = FALSE. Omit 'conservative' or use its default TRUE.",
             functionName = functionName, parameter = "conservative", value = conservative,
@@ -516,7 +516,7 @@ NULL
 
     if (objectType == "power") {
         if (!is.na(allocationRatioPlanned) && allocationRatioPlanned <= 0) {
-            stopArgumentOutOfRange("getPowerRates() requires 'allocationRatioPlanned' > 0",
+            stopArgumentOutOfRange("Power calculation requires 'allocationRatioPlanned' > 0",
                 ifelse(groups == 2L, " for two groups", ""), ". The supplied value is 'allocationRatioPlanned' = ",
                 allocationRatioPlanned, ".", functionName = "getPowerRates", parameter = "allocationRatioPlanned",
                 value = allocationRatioPlanned, lowerBound = 0, constraint = "strictly positive allocation ratio",
@@ -524,7 +524,7 @@ NULL
             )
         }
         if (length(maxNumberOfSubjects) == 1L && is.na(maxNumberOfSubjects) && !is.nan(maxNumberOfSubjects)) {
-            stopMissingArgument(functionName, "() requires 'maxNumberOfSubjects'. Supply the planned maximum ",
+            stopMissingArgument("Power calculation requires 'maxNumberOfSubjects'. Supply the planned maximum ",
                 ifelse(groups == 2L, "total sample size across both groups.", "sample size."),
                 functionName = functionName, parameter = "maxNumberOfSubjects", value = maxNumberOfSubjects,
                 constraint = "planned maximum sample size required for power", context = list(groups = groups),

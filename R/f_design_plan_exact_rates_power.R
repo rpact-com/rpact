@@ -29,7 +29,7 @@ NULL
 .assertExactRatesSided <- function(design, functionName) {
     if (design$sided != 1L) {
         stopConflictingArguments(
-            functionName, "() requires a one-sided design ('sided' = 1) for exact one-sample binomial planning. ",
+            "Exact one-sample binomial planning requires a one-sided design ('sided' = 1). ",
             "The supplied design has 'sided' = ", design$sided, " and 'normalApproximation' = FALSE.",
             functionName = functionName, parameter = "sided", value = design$sided,
             relatedParameter = "normalApproximation", relatedValue = FALSE, constraint = "sided = 1",
@@ -47,7 +47,7 @@ NULL
     inverse <- .isTrialDesignInverseNormal(design)
     if (!inverse && !.isTrialDesignGroupSequential(design)) {
         stopConflictingArguments(
-            functionName, "() requires a group sequential or inverse normal design for exact binomial planning.",
+            "Exact binomial planning requires a group sequential or inverse normal design.",
             functionName = functionName, parameter = "design", value = .getClassName(design),
             relatedParameter = "normalApproximation", relatedValue = FALSE,
             constraint = "group sequential or inverse normal design",
@@ -57,7 +57,7 @@ NULL
     .assertExactRatesSided(design, functionName)
     if (any(design$delayedInformation > 0, na.rm = TRUE)) {
         stopConflictingArguments(
-            functionName, "() does not support delayed information for exact binomial planning.",
+            "Exact binomial planning does not support delayed information.",
             functionName = functionName, parameter = "delayedInformation", value = design$delayedInformation,
             relatedParameter = "normalApproximation", relatedValue = FALSE, constraint = "no delayed information",
             diagnosticId = "rates.exact_design_delayed_information"
@@ -65,7 +65,7 @@ NULL
     }
     if (design$kMax < 2L) {
         stopArgumentOutOfRange(
-            functionName, "() requires at least two analyses for exact sequential binomial planning.",
+            "Exact sequential binomial planning requires at least two analyses.",
             functionName = functionName, parameter = "kMax", value = design$kMax, lowerBound = 2L,
             relatedParameter = "normalApproximation", relatedValue = FALSE, constraint = "kMax >= 2",
             diagnosticId = "rates.exact_design_minimum_analyses"
@@ -73,7 +73,7 @@ NULL
     }
     if (inverse && design$kMax > 10L) {
         stopArgumentOutOfRange(
-            functionName, "() supports kMax <= 10 for exact inverse normal designs.",
+            "Exact inverse normal designs require kMax <= 10.",
             functionName = functionName, parameter = "kMax", value = design$kMax, upperBound = 10L,
             relatedParameter = "normalApproximation", relatedValue = FALSE,
             constraint = "kMax <= 10", context = list(design = .getClassName(design)),
@@ -95,8 +95,8 @@ NULL
     sizes <- .getRoundedRatesStageSizes(design, n)
     emptyStages <- which(diff(c(0, sizes)) < 1)
     if (length(emptyStages) > 0L) {
-        stopConflictingArguments("getPowerRates() requires at least one subject to be added at each exact binomial ",
-            "analysis. With 'maxNumberOfSubjects' = ", n, ", the rounded cumulative sample sizes are c(",
+        stopConflictingArguments("Each exact binomial analysis requires at least one subject in its new cohort. ",
+            "With 'maxNumberOfSubjects' = ", n, ", the rounded cumulative sample sizes are c(",
             paste(sizes, collapse = ", "), "). ", paste0("Analysis ", emptyStages, " adds 0 subjects.", collapse = " "),
             functionName = "getPowerRates", parameter = "maxNumberOfSubjects", value = n,
             relatedParameter = "informationRates", relatedValue = design$informationRates,

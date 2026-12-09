@@ -531,26 +531,36 @@ getStageResults <- function(
         scenario = NULL) {
     designAndDataInput <- .getDesignAndDataInput(design = design, dataInput = dataInput,
         scenario = scenario, analysisFunction = "getStageResults", ...)
+    # Retain the original options and all observations before endpoint processing.
+    analysisInputs <- c(list(
+        dataInput = designAndDataInput$dataInput$clone(deep = TRUE),
+        stage = stage,
+        directionUpper = directionUpper,
+        scenario = scenario
+    ), list(...))
+    if (!missing(design) && !inherits(design, "Dataset")) {
+        analysisInputs$design <- design$clone(deep = TRUE)
+    }
     analysisOptions <- designAndDataInput$options
     design <- designAndDataInput$design
     dataInput <- designAndDataInput$dataInput
 
     if (.isEnrichmentDataset(dataInput)) {
-        return(.getStageResultsEnrichment(
+        result <- .getStageResultsEnrichment(
             design = design,
             dataInput = dataInput,
             stage = stage,
             directionUpper = directionUpper,
             ...
-        ))
+        )
     } else if (.isMultiArmDataset(dataInput)) {
-        return(.getStageResultsMultiArm(
+        result <- .getStageResultsMultiArm(
             design = design,
             dataInput = dataInput,
             stage = stage,
             directionUpper = directionUpper,
             ...
-        ))
+        )
     } else {
         stage <- .getStageFromOptionalArguments(...,
             dataInput = dataInput, design = design, stage = stage
@@ -569,10 +579,12 @@ getStageResults <- function(
         } else {
             .fireDataInputNotSupportedException(dataInput)
         }
-        return(do.call(fun, c(list(design = design, dataInput = dataInput, stage = stage,
-            directionUpper = directionUpper, userFunctionCallEnabled = TRUE), analysisOptions)))
+        result <- do.call(fun, c(list(design = design, dataInput = dataInput, stage = stage,
+            directionUpper = directionUpper, userFunctionCallEnabled = TRUE), analysisOptions))
     }
 
+    attr(result, "rpact.analysis.inputs") <- analysisInputs
+    return(result)
 }
 
 .getStageFromOptionalArguments <- function(..., dataInput, design, showWarnings = FALSE) {
