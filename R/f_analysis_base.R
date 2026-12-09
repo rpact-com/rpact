@@ -22,7 +22,25 @@
 #' @include f_object_r_code.R
 NULL
 
-.getDesignAndDataInput <- function(..., design, dataInput) {
+#'
+#' @title
+#' Resolve the Design and Dataset for Analysis
+#'
+#' @description
+#' Resolves an explicitly supplied design, a design attached to the dataset,
+#' or the default analysis design. Checks that a general-estimates dataset
+#' uses the form required by the resolved design.
+#'
+#' @param ... Optional arguments used to resolve the default design.
+#' @param design A trial design or a dataset supplied as the first argument.
+#' @param dataInput The dataset when supplied separately.
+#' @param functionName The public caller to identify in a dataset mismatch error.
+#'
+#' @return A list containing the design and a deep copy of the dataset.
+#'
+#' @noRd
+#'
+.getDesignAndDataInput <- function(..., design, dataInput, functionName) {
     if (missing(design) && missing(dataInput)) {
         stopMissingArgument(sQuote("dataInput"), " must be specified",
             functionName = ".getDesignAndDataInput",
@@ -50,6 +68,9 @@ NULL
 
     .assertIsTrialDesign(design)
     .assertIsDataset(dataInput)
+    if (dataInput$isDatasetGeneral()) {
+        .assertGeneralInputMatchesDesign(design, dataInput, functionName)
+    }
     design <- .resetPipeOperatorQueue(design)
 
     return(list(
@@ -58,6 +79,7 @@ NULL
     ))
 }
 
+#'
 #' @title
 #' Get Analysis Results
 #'
@@ -125,6 +147,14 @@ NULL
 #' conditional rejection probability (CRP), conditional power, Repeated Confidence Intervals (RCIs),
 #' repeated overall p-values, and final stage p-values, median unbiased effect estimates,
 #' and final confidence intervals.
+#'
+#' For a \code{\link{DatasetGeneral}} with multiple looks, group sequential designs require
+#' cumulative estimates (\code{cumEst}, \code{cumSe}, optional \code{cumDf}). Inverse normal and Fisher
+#' combination designs require stage-wise estimates (\code{est}, \code{se}, optional \code{df}).
+#' Fixed designs accept either form. Supplying the wrong form for the design raises an error.
+#' For stage-wise inputs, the analysis reports statistics for each observed stage and
+#' the applicable combination test statistics and inference. Overall estimates,
+#' standard errors, degrees of freedom, and their tests require cumulative input.
 #'
 #' For designs with more than two treatments arms (multi-arm designs) or enrichment designs
 #' a closed combination test is performed.
@@ -198,7 +228,9 @@ getAnalysisResults <- function(
         maxInformation = NULL,
         informationEpsilon = NULL) {
     on.exit(base::options("rpact.analysis.repeated.p.values.warnings.enabled" = "TRUE"))
-    designAndDataInput <- .getDesignAndDataInput(design = design, dataInput = dataInput, ...)
+    designAndDataInput <- .getDesignAndDataInput(
+        design = design, dataInput = dataInput, functionName = "getAnalysisResults", ...
+    )
     design <- designAndDataInput$design
     dataInput <- designAndDataInput$dataInput
     
@@ -312,6 +344,7 @@ getAnalysisResults <- function(
     return(result)
 }
 
+#'
 #' @title
 #' Get Stage Results
 #'
@@ -367,6 +400,9 @@ getAnalysisResults <- function(
 #'
 #' @details
 #' Calculates and returns the stage results of the specified design and data input at the specified stage.
+#' For general estimates, use the input form required by the design as described in
+#' \code{\link{getAnalysisResults}}.
+#' Overall results for general estimates are available only with cumulative input.
 #'
 #' @return Returns a \code{\link{StageResults}} object.
 #' \itemize{
@@ -391,7 +427,9 @@ getStageResults <- function(
         ...,
         stage = NA_integer_,
         directionUpper = NA) {
-    designAndDataInput <- .getDesignAndDataInput(design = design, dataInput = dataInput, ...)
+    designAndDataInput <- .getDesignAndDataInput(
+        design = design, dataInput = dataInput, functionName = "getStageResults", ...
+    )
     design <- designAndDataInput$design
     dataInput <- designAndDataInput$dataInput
 
@@ -508,6 +546,8 @@ getStageResults <- function(
 #' @details
 #' Returns the test actions of the specified design and
 #' stage results at the specified stage.
+#' A single-look group sequential design with stage-wise general estimates
+#' uses the supplied look's p-value.
 #'
 #' @return Returns a \code{\link[base]{character}} vector of length \code{kMax}
 #' Returns a \code{\link[base]{numeric}} vector of length \code{kMax}
@@ -566,18 +606,25 @@ getTestActions <- function(stageResults, ...) {
             }
         }
     } else if (.isTrialDesignGroupSequential(design)) {
+        overallPValues <- stageResults$overallPValues
+        # For a single-look group sequential design with stage-wise input,
+        # the test action uses the stage-wise p-value.
+        if (stageResults$isDatasetGeneral() && design$kMax == 1 &&
+                stageResults$isNotApplicableParameter("overallPValues")) {
+            overallPValues <- stageResults$pValues
+        }
         for (k in 1:stageResults$stage) {
             if (design$sided == 1) {
                 if (k < design$kMax) {
-                    if (.getOneMinusQNorm(stageResults$overallPValues[k]) > criticalValues[k]) {
+                    if (.getOneMinusQNorm(overallPValues[k]) > criticalValues[k]) {
                         testActions[k] <- "reject and stop"
-                    } else if (.getOneMinusQNorm(stageResults$overallPValues[k]) < .getFutilityBounds(design, k)) {
+                    } else if (.getOneMinusQNorm(overallPValues[k]) < .getFutilityBounds(design, k)) {
                         testActions[k] <- "accept and stop"
                     } else {
                         testActions[k] <- "continue"
                     }
                 } else {
-                    if (.getOneMinusQNorm(stageResults$overallPValues[k]) > criticalValues[k]) {
+                    if (.getOneMinusQNorm(overallPValues[k]) > criticalValues[k]) {
                         testActions[k] <- "reject"
                     } else {
                         testActions[k] <- "accept"
@@ -586,13 +633,13 @@ getTestActions <- function(stageResults, ...) {
             }
             if (design$sided == 2) {
                 if (k < design$kMax) {
-                    if (abs(.getOneMinusQNorm(stageResults$overallPValues[k])) > criticalValues[k]) {
+                    if (abs(.getOneMinusQNorm(overallPValues[k])) > criticalValues[k]) {
                         testActions[k] <- "reject and stop"
                     } else {
                         testActions[k] <- "continue"
                     }
                 } else {
-                    if (abs(.getOneMinusQNorm(stageResults$overallPValues[k])) > criticalValues[k]) {
+                    if (abs(.getOneMinusQNorm(overallPValues[k])) > criticalValues[k]) {
                         testActions[k] <- "reject"
                     } else {
                         testActions[k] <- "accept"
@@ -683,6 +730,8 @@ getTestActions <- function(stageResults, ...) {
 #' It can be calculated at each stage of the trial and can thus be used as a monitoring tool.
 #'
 #' The repeated confidence intervals are provided up to the specified stage.
+#' For general estimates, the dataset must use the input form required by the design
+#' as described in \code{\link{getAnalysisResults}}.
 #'
 #' @return Returns a \code{\link[base]{matrix}} with \code{2} rows
 #' and \code{kMax} columns containing the lower RCI limits in the first row and
@@ -703,15 +752,17 @@ getRepeatedConfidenceIntervals <- function(
         stage = NA_integer_) {
     .assertIsValidTolerance(tolerance)
 
+    designAndDataInput <- .getDesignAndDataInput(
+        design = design, dataInput = dataInput, functionName = "getRepeatedConfidenceIntervals", ...
+    )
+    design <- designAndDataInput$design
+    dataInput <- designAndDataInput$dataInput
+
     directionUpperDefault <- ifelse(dataInput$isDatasetSurvival(), 
         C_DIRECTION_UPPER_SURVIVAL_DEFAULT, C_DIRECTION_UPPER_DEFAULT)
     directionUpper <- .assertIsValidDirectionUpper(directionUpper, design,
         objectType = "analysis", userFunctionCallEnabled = TRUE, 
         default = directionUpperDefault)
-
-    designAndDataInput <- .getDesignAndDataInput(design = design, dataInput = dataInput, ...)
-    design <- designAndDataInput$design
-    dataInput <- designAndDataInput$dataInput
 
     if (.isEnrichmentDataset(dataInput)) {
         return(.getRepeatedConfidenceIntervalsEnrichment(
@@ -737,19 +788,8 @@ getRepeatedConfidenceIntervals <- function(
     .assertIsValidDataInput(dataInput = dataInput, design = design, stage = stage)
     on.exit(dataInput$.trim())
 
-    if (dataInput$isDatasetGeneral()) {
-        return(.getRepeatedConfidenceIntervalsGeneral(
-            design = design,
-            dataInput = dataInput,
-            directionUpper = directionUpper,
-            tolerance = tolerance,
-            stage = stage,
-            ...
-        ))
-    }
-
-    if (dataInput$isDatasetMeans()) {
-        return(.getRepeatedConfidenceIntervalsMeans(
+    if (dataInput$isDatasetGeneral() || dataInput$isDatasetMeans()) {
+        return(.getRepeatedConfidenceIntervalsContinuous(
             design = design,
             dataInput = dataInput,
             directionUpper = directionUpper,
@@ -1577,6 +1617,7 @@ getFinalPValue <- function(stageResults, ...) {
     return(v)
 }
 
+#'
 #' @title
 #' Get Final Confidence Interval
 #'
@@ -1609,9 +1650,11 @@ getFinalPValue <- function(stageResults, ...) {
 #' @details
 #' Depending on \code{design} and \code{dataInput} the final confidence interval and median unbiased estimate
 #' that is based on the stage-wise ordering of the sample space will be calculated and returned.
-#' Additionally, a non-standardized ("general") version is provided,
-#' the estimated standard deviation must be used to obtain
-#' the confidence interval for the parameter of interest.
+#' For general estimates in group sequential and inverse normal designs, final inference uses the
+#' first stopping look or the final planned look, whichever comes first. At an interim look where
+#' the trial continues, final inference is unavailable. Confidence limits after look one use the
+#' sequential normal model on the boundary scale. For Fisher combination tests with general
+#' estimates, a final confidence interval is available only when stopping at the first look.
 #'
 #' For the inverse normal combination test design with more than two
 #' stages, a warning informs that the validity of the confidence interval is theoretically shown only if
@@ -1622,8 +1665,8 @@ getFinalPValue <- function(stageResults, ...) {
 #'   \item \code{finalStage},
 #'   \item \code{medianUnbiased},
 #'   \item \code{finalConfidenceInterval},
-#'   \item \code{medianUnbiasedGeneral}, and
-#'   \item \code{finalConfidenceIntervalGeneral}.
+#'   \item \code{medianUnbiasedGeneral} and \code{finalConfidenceIntervalGeneral} for endpoints
+#'     that also return inference on the standardized scale.
 #' }
 #'
 #' @family analysis functions
@@ -1642,7 +1685,9 @@ getFinalConfidenceInterval <- function(
         stage = NA_integer_) {
     .assertIsValidTolerance(tolerance)
 
-    designAndDataInput <- .getDesignAndDataInput(design = design, dataInput = dataInput, ...)
+    designAndDataInput <- .getDesignAndDataInput(
+        design = design, dataInput = dataInput, functionName = "getFinalConfidenceInterval", ...
+    )
     design <- designAndDataInput$design
     dataInput <- designAndDataInput$dataInput
 
@@ -1673,14 +1718,14 @@ getFinalConfidenceInterval <- function(
 
     finalConfidenceInterval <- NULL
     if (dataInput$isDatasetGeneral()) {
-        finalConfidenceInterval <- .getFinalConfidenceIntervalGeneral(
+        stageResults <- .getStageResultsGeneral(
             design = design,
             dataInput = dataInput,
             directionUpper = directionUpper,
-            tolerance = tolerance,
-            stage = stage,
-            ...
+            thetaH0 = thetaH0,
+            stage = stage
         )
+        finalConfidenceInterval <- .getFinalConfidenceIntervalGeneral(stageResults, tolerance)
     } else if (dataInput$isDatasetMeans()) {
         finalConfidenceInterval <- .getFinalConfidenceIntervalMeans(
             design = design,
@@ -2445,6 +2490,86 @@ getConditionalRejectionProbabilities <- function(stageResults, ...) {
     )
 }
 
+#'
+#' @title
+#' Find the Three Roots for Stage-Wise Final Inference
+#'
+#' @description
+#' Inverts the stage-wise ordering probability at the stopping look for the
+#' lower confidence limit, median-unbiased estimate, and upper confidence limit.
+#'
+#' @param design The group sequential or inverse normal design.
+#' @param stageResults The observed stage results.
+#' @param finalStage The stopping look.
+#' @param firstParameterName The stage-result field containing the observed
+#'   cumulative p-value or combination statistic.
+#' @param tolerance The numerical tolerance for root finding.
+#'
+#' @return A numeric vector containing the lower, median, and upper roots, in
+#'   that order. For inverse normal general estimates, the roots are in effect units.
+#'
+#' @noRd
+#'
+.getStageWiseConfidenceLimits <- function(design, stageResults, finalStage, firstParameterName, tolerance) {
+    if (.isTrialDesignInverseNormal(design) && design$kMax > 2 && !.isNoEarlyEfficacy(design)) {
+        # Wassmer and Brannath (2025), Section 10.4, p. 323, state this caveat for
+        # rpact's stage-wise final interval in a three-stage inverse normal
+        # example. See also Section 9.4 for the limits of exact intervals for
+        # multistage combination tests and alternative constructions.
+        message(
+            "Calculation of final confidence interval performed for kMax = ",
+            design$kMax,
+            " (for kMax > 2, it is theoretically shown that it is valid only ",
+            "if no sample size change was performed)"
+        )
+    }
+    return(vapply(
+        c("finalConfidenceIntervalGeneralLower", "medianUnbiasedGeneral", "finalConfidenceIntervalGeneralUpper"),
+        function(case) {
+            return(.getDecisionMatrixRoot(
+                design = design,
+                stage = finalStage,
+                stageResults = stageResults,
+                tolerance = tolerance,
+                firstParameterName = firstParameterName,
+                case = case
+            ))
+        },
+        numeric(1),
+        USE.NAMES = FALSE
+    ))
+}
+
+#'
+#' @title
+#' Invert a Stage-Wise Ordering Probability
+#'
+#' @description
+#' Varies the candidate effect and shifts the decision boundaries on the
+#' normal scale until the probability reaches the requested tail level.
+#'
+#' @param ... Reserved for optional arguments.
+#' @param design The group sequential or inverse normal design.
+#' @param stage The stopping look.
+#' @param stageResults The observed stage results.
+#' @param tolerance The numerical tolerance for root finding.
+#' @param firstParameterName The stage-result field containing the observed
+#'   cumulative p-value or combination statistic.
+#' @param case The lower limit, upper limit, or median-unbiased estimate to invert.
+#'
+#' @return A numeric root, or `NA` if unavailable. For inverse normal general
+#'   estimates, the root is an effect shift in the units of the input estimates.
+#'   In the other cases, the root is returned on the solver scale.
+#'
+#' @details
+#' For group sequential general estimates, the solver scale uses the
+#' cumulative standard error at the stopping look as its unit. For inverse
+#' normal general estimates, the solver uses the boundary shift at the stopping
+#' look as its unit. It converts the root to effect units using the combination
+#' weights and supplied stage-wise standard errors.
+#'
+#' @noRd
+#'
 .getDecisionMatrixRoot <- function(
         ...,
         design,
@@ -2458,12 +2583,41 @@ getConditionalRejectionProbabilities <- function(stageResults, ...) {
             "medianUnbiasedGeneral"
         )) {
     case <- match.arg(case)
+    generalEstimates <- stageResults$isDatasetGeneral()
+    looks <- seq_len(stage)
     firstValue <- stageResults[[firstParameterName]][stage]
     if (.isTrialDesignGroupSequential(design)) {
         firstValue <- .getOneMinusQNorm(firstValue)
     }
 
-    if (firstValue >= 8) {
+    lower <- -C_UPPER_BOUNDS_DEFAULT
+    upper <- C_UPPER_BOUNDS_DEFAULT
+    effectPerUnitShift <- 1
+    if (generalEstimates) {
+        if (.isTrialDesignGroupSequential(design)) {
+            if (is.infinite(stageResults$overallDegreesOfFreedom[stage])) {
+                # With a normal reference, use the signed statistic directly
+                # to avoid loss of precision from converting through a p-value.
+                directionSign <- ifelse(isFALSE(stageResults$directionUpper), -1, 1)
+                firstValue <- directionSign * stageResults$overallTestStatistics[stage]
+            }
+            # On the normal scale, shifts across looks are proportional to sqrt(information).
+            informationScale <- sqrt(design$informationRates[looks] / design$informationRates[stage])
+        } else {
+            weights <- stageResults$weightsInverseNormal[looks]
+            stageStandardErrors <- stageResults$getDataInput()$getStandardErrorsUpTo(stage)
+            # In the normal-scale model, a unit effect shift contributes 1 / SE
+            # at each stage. Combine these shifts with the design's weights.
+            informationScale <- cumsum(weights / stageStandardErrors) / sqrt(cumsum(weights^2))
+            # Give the solver a unit shift at the stopping look and save the
+            # conversion back to effect units. The tolerance then uses the normal scale.
+            effectPerUnitShift <- 1 / informationScale[stage]
+            informationScale <- informationScale / informationScale[stage]
+        }
+        # Widen the search interval to cover shifts around the observed stopping statistic.
+        lower <- min(lower, firstValue - C_UPPER_BOUNDS_DEFAULT)
+        upper <- max(upper, firstValue + C_UPPER_BOUNDS_DEFAULT)
+    } else if (firstValue >= C_UPPER_BOUNDS_DEFAULT) {
         return(NA_real_)
     }
 
@@ -2475,10 +2629,16 @@ getConditionalRejectionProbabilities <- function(stageResults, ...) {
                 row1part1 <- rep(C_FUTILITY_BOUNDS_DEFAULT, stage - 1)
             }
             row1part2 <- C_FUTILITY_BOUNDS_DEFAULT
+            if (generalEstimates) {
+                row1part1[row1part1 == C_FUTILITY_BOUNDS_DEFAULT] <- -Inf
+                row1part2 <- -Inf
+            }
             row2part1 <- .getCriticalValues(design, 1:(stage - 1))
             row2part2 <- firstValue
 
-            if (.isTrialDesignGroupSequential(design)) {
+            if (generalEstimates) {
+                row1part3 <- theta * informationScale
+            } else if (.isTrialDesignGroupSequential(design)) {
                 if (stageResults$isDatasetSurvival()) {
                     row1part3 <- theta * sqrt(design$informationRates[1:stage] /
                         design$informationRates[stage]) *
@@ -2497,9 +2657,7 @@ getConditionalRejectionProbabilities <- function(stageResults, ...) {
                                 stageResults$overallSampleSizes2[stage])
                     }
                 }
-            }
-
-            if (.isTrialDesignInverseNormal(design)) {
+            } else if (.isTrialDesignInverseNormal(design)) {
                 if (stageResults$isDatasetSurvival()) {
                     events <- stageResults$getDataInput()$getEventsUpTo(stage)
                     adjInfRate <- cumsum(stageResults$weightsInverseNormal[1:stage] * sqrt(events[1:stage])) /
@@ -2547,9 +2705,12 @@ getConditionalRejectionProbabilities <- function(stageResults, ...) {
                 )
             }
         },
-        lower = -8,
-        upper = 8,
+        lower = lower,
+        upper = upper,
         tolerance = tolerance,
         callingFunctionInformation = ".getDecisionMatrixRoot"
     )
+    # Convert the inverse normal general-estimate root to an effect shift.
+    # For every other case the factor is 1, so the solver root is returned as is.
+    return(result * effectPerUnitShift)
 }

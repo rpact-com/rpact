@@ -92,6 +92,13 @@ Do not weaken tests just to make them pass.
 
 Keep documentation synchronized with the implementation.
 
+Every new or modified named function in `R/` must have current Roxygen
+documentation, including internal helpers. Add a block for an undocumented
+function and use `@noRd` when its documentation belongs in the source only.
+Document inline R6 methods in their class's Roxygen block and local helpers in
+the enclosing function's block. Follow the formatting rules in `AGENTS.md` and
+regenerate and review any affected help topics.
+
 When changing exported functions or user-visible behavior, review and update as needed:
 - roxygen comments
 - parameter descriptions

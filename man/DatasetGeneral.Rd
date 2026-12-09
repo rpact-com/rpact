@@ -4,30 +4,51 @@
 \alias{DatasetGeneral}
 \title{Dataset of General Estimates}
 \description{
-Class for a dataset of general estimates with optional degrees of freedom and standard errors.
+Class for stage-wise or cumulative general estimates with standard errors and optional degrees of freedom.
 }
 \details{
-This object cannot be created directly; use \code{\link{getDataset}} with
-\code{est}, \code{se}, and optionally \code{df} to create a dataset of general estimates.
-If \code{df} is omitted, it is internally set to \code{Inf} for every stage,
-corresponding to a normal approximation.
+Use \code{\link{getDataset}} with \code{est}, \code{se}, and optional \code{df} to provide
+independent stage-wise estimates for an inverse normal or Fisher combination test. Use
+\code{cumEst}, \code{cumSe}, and optional \code{cumDf} to provide cumulative estimates
+at successive looks for a group sequential test. Fixed single-look designs accept either form.
+Positive fractional degrees of freedom are supported. The default of \code{Inf} uses a
+normal reference distribution at every look.
 
 The estimates are endpoint-independent. Test statistics and information are
 calculated directly from estimates, standard errors, and degrees of freedom.
-Stage-wise test statistics are calculated as \code{(estimate - thetaH0) / se}.
-Cumulative estimates use inverse-variance weighting, with cumulative standard
-errors and Satterthwaite degrees of freedom calculated on the same scale.
+Test statistics are calculated as \code{(estimate - thetaH0) / standardError},
+using the stage-wise or cumulative inputs as supplied. Cumulative results
+are only available when the dataset supplies cumulative estimates.
 }
 \section{Fields}{
 
 \describe{
 \item{\code{stages}}{The stage numbers of the trial. Is a numeric vector of length \code{kMax} containing whole numbers.}
 
-\item{\code{estimates}}{Stage-wise estimates.}
+\item{\code{estimates}}{The supplied stage-wise or cumulative estimates.}
 
-\item{\code{degreesOfFreedom}}{Stage-wise degrees of freedom. If omitted on input, these are set to \code{Inf}.}
+\item{\code{degreesOfFreedom}}{The corresponding degrees of freedom. If omitted, these are set to \code{Inf}.}
 
-\item{\code{standardErrors}}{Stage-wise standard errors.}
+\item{\code{standardErrors}}{The supplied stage-wise or cumulative standard errors.}
 }}
+
+\section{\code{.initByDataFrame(dataFrame)}}{
+
+Reads one complete stage-wise or cumulative set of inputs and records its
+form. Validates the standard errors and degrees of freedom and defaults
+omitted degrees of freedom to \code{Inf}.
+}
+
+\section{\code{.getDataFrameColumnCaption(parameterName, niceColumnNamesEnabled)}}{
+
+Uses \code{cumEst}, \code{cumSe}, and \code{cumDf} as machine-readable column names for
+cumulative input. Other columns and display captions use the inherited method.
+}
+
+\section{\code{.toString(startWithUpperCase)}}{
+
+Returns the dataset label, identifying cumulative input when present and
+capitalizing the initial letter when requested.
+}
 
 \keyword{internal}

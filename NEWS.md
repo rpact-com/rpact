@@ -3,7 +3,7 @@
 ## New features
 
 * `getSimulationMultiArmMeans()`, `getSimulationMultiArmRates()`, `getSimulationMultiArmSurvival()`, and `getSimulationEnrichmentSurvival()` now support user-defined null hypothesis values through `thetaH0`, enabling non-inferiority simulations. Defaults are `0` for mean and rate differences and `1` for hazard ratios. Test statistics, conditional power, and sample size or event number recalculations account for the specified null value.
-* `getDesignFixed()`, `getDesignGroupSequential()`, and `getDesignInverseNormal()` now accept `power` as an alternative to `beta`, with `power = 1 - beta`. Consistent double specifications are accepted. The existing meaning of the returned `design$power` is unchanged.
+* `getDesignFixed()`, `getDesignGroupSequential()`, and `getDesignInverseNormal()` now accept `power` as an alternative to `beta`, with `power = 1 - beta`. Consistent double specifications are accepted. In `getDesignFixed()`, the existing arguments still accept positional calls. The existing meaning of the returned `design$power` is unchanged.
 
 ## Improvements, issues, and changes
 
@@ -11,6 +11,7 @@
 * Fixed the sign of critical values and futility bounds in console and Markdown output from `print()` and `summary()` for one-sided trial design plans and simulation results when `directionUpper = FALSE` is specified in the planning or simulation call and left unspecified in the design. In `print()` output, default futility bounds on the z-value scale are displayed as `Inf` for a lower alternative and `-Inf` for an upper alternative. The design object is unchanged.
 * Corrected treatment-effect-scale futility bounds for lower alternatives so that stages without a futility stopping rule do not report a finite boundary. Power summaries for means also omit these stage values in previously calculated plans.
 * Fixed Markdown output for Fisher information. Both `print()` and `summary()` now support Markdown tables by stage and planning situation.
+* Fixed two-sided confidence intervals for general estimates. For designs with multiple looks, group sequential tests require cumulative estimates and standard errors (`cumEst`, `cumSe`, and optional `cumDf`), and inverse normal and Fisher combination tests require stage-wise inputs (`est`, `se`, and optional `df`). Fixed single-look designs accept either form. Omitting degrees of freedom uses the normal reference distribution. Overall results and observed information rates for general estimates require cumulative input. For group sequential and inverse normal designs, final intervals and median-unbiased estimates use stage-wise ordering at the stopping look.
 
 # rpact 5.0.0
 
