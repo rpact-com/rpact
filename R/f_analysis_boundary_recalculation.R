@@ -342,6 +342,12 @@ getObservedInformationRates <- function(
         return(result)
     }
 
+    if (isTRUE(design$futilityBoundsScale %in% C_PLAN_DEPENDENT_FUTILITY_SCALES)) {
+        stopConflictingArguments("Automatic boundary recalculation with 'maxInformation' cannot remap planned effect-scale futility bounds.",
+            functionName = "getAnalysisResults", parameter = "maxInformation", value = maxInformation,
+            relatedParameter = "futilityBoundsScale", relatedValue = design$futilityBoundsScale,
+            constraint = "original analysis stages for planned Z boundaries", diagnosticId = "analysis.planned_futility_recalculation")
+    }
     if (design$typeOfDesign == "asUser") {
         stopIllegalArgument("recalculation of the information rates not possible ",
             "for user-defined alpha spending designs",

@@ -1170,7 +1170,7 @@ NULL
     if (stage == kMax - 1) {
         shiftedFutilityBounds <- c()
     } else {
-        shiftedFutilityBounds <- .getFutilityBounds(design, (stage + 1):(kMax - 1)) *
+        shiftedFutilityBounds <- .getConditionalPowerFutilityBounds(design, (stage + 1):(kMax - 1)) *
             sqrt(sum(weights[1:stage]^2) + cumsum(weights[(stage + 1):(kMax - 1)]^2)) /
             sqrt(cumsum(weights[(stage + 1):(kMax - 1)]^2)) -
             .getOneMinusQNorm(stageResults$overallPValues[stage]) *
@@ -1308,7 +1308,7 @@ NULL
     if (stage == kMax - 1) {
         shiftedFutilityBounds <- c()
     } else {
-        shiftedFutilityBounds <- .getFutilityBounds(design, (stage + 1):(kMax - 1)) *
+        shiftedFutilityBounds <- .getConditionalPowerFutilityBounds(design, (stage + 1):(kMax - 1)) *
             sqrt(sum(weights[1:stage]^2) + cumsum(weights[(stage + 1):(kMax - 1)]^2)) /
             sqrt(cumsum(weights[(stage + 1):(kMax - 1)]^2)) -
             c(weights[1:stage] %*% .getOneMinusQNorm(stageResults$pValues[1:stage])) /

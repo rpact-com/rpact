@@ -850,6 +850,16 @@ getObjectRCode <- function(
         functionName <- .getGeneratorFunctionName(obj)
     }
 
+    # Reconstruct the selected analysis scenario without requiring its planning object.
+    if (.isTrialDesign(obj) && isTRUE(obj$futilityBoundsScale %in% C_PLAN_DEPENDENT_FUTILITY_SCALES) &&
+            obj$isDerivedParameter("futilityBoundsZValue")) {
+        obj <- obj$clone(deep = TRUE)
+        obj$futilityBounds <- obj$futilityBoundsZValue
+        obj$futilityBoundsScale <- "zValue"
+        obj$.setParameterType("futilityBounds", C_PARAM_USER_DEFINED)
+        obj$.setParameterType("futilityBoundsScale", C_PARAM_DEFAULT_VALUE)
+        obj$.setParameterType("directionUpper", C_PARAM_USER_DEFINED)
+    }
     objNames <- names(obj)
 
     objNames <- objNames[objNames != "effectList"]

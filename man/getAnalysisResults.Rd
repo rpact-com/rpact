@@ -14,11 +14,14 @@ getAnalysisResults(
   allocationRatioPlanned = 1,
   stage = NA_integer_,
   maxInformation = NULL,
-  informationEpsilon = NULL
+  informationEpsilon = NULL,
+  scenario = NULL
 )
 }
 \arguments{
-\item{design}{The trial design.}
+\item{design}{A trial design or a compatible single-hypothesis means, rates or survival
+power or sample size plan. A plan supplies its null hypothesis, test settings
+and the interim Z boundaries calculated for the selected scenario.}
 
 \item{dataInput}{The summary data used for calculating the test results.
 This is an element of \code{DatasetGeneral}, \code{DatasetMeans},
@@ -120,6 +123,8 @@ defines the maximum distance from the observed information to the maximum inform
 Updates at the final analysis in case the observed information at the final
 analysis is smaller ("under-running") than the planned maximum information \code{maxInformation}, default is 0.
 Alternatively, a floating-point number > 0 and < 1 can be specified to define a relative information epsilon.}
+
+\item{scenario}{One-based plan scenario index. Required when interim Z boundaries or test directions differ between scenarios.}
 }
 \value{
 Returns an \code{\link{AnalysisResults}} object.
