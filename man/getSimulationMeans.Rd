@@ -160,6 +160,11 @@ Returns the simulated power, stopping probabilities, conditional power, and expe
 for testing means in a one or two treatment groups testing situation.
 }
 \details{
+For two-sample t simulations, \code{varianceMethod = "legacy"} uses the
+noncentral t simulation and effect estimation from rpact 5.0.0 to reproduce
+historical results. With unequal standard deviations, this is a distributional
+approximation. The legacy method does not support plan-dependent futility scales.
+
 At given design the function simulates the power, stopping probabilities, conditional power, and expected
 sample size at given number of subjects and parameter configuration.
 Additionally, an allocation ratio = n1/n2 can be specified where n1 and n2 are the number

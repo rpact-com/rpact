@@ -896,10 +896,13 @@ getPowerMeans <- function(
 .setMeansVarianceMethod <- function(plan, varianceMethod, functionName) {
     .assertIsSingleCharacter(varianceMethod, "varianceMethod")
     methods <- c("auto", "pooled", "welch")
+    if (inherits(plan, "SimulationResultsMeans")) {
+        methods <- c(methods, "legacy")
+    }
     if (!varianceMethod %in% methods) {
         stopIllegalArgument("Unknown variance method ", sQuote(varianceMethod), ".",
             functionName = functionName, parameter = "varianceMethod", value = varianceMethod,
-            constraint = "auto, pooled or welch", context = list(allowedValues = methods),
+            constraint = paste(methods, collapse = ", "), context = list(allowedValues = methods),
             diagnosticId = "planning.means_variance_method")
     }
     applicable <- plan$groups == 2L && !plan$normalApproximation
@@ -935,7 +938,7 @@ getPowerMeans <- function(
 }
 
 .usesWelchDegreesOfFreedom <- function(plan) {
-    return(plan$groups == 2L && !identical(plan$varianceMethod, "pooled") &&
+    return(plan$groups == 2L && !identical(plan$varianceMethod, "pooled") && !identical(plan$varianceMethod, "legacy") &&
         (identical(plan$varianceMethod, "welch") || length(unique(plan$stDev)) == 2L))
 }
 

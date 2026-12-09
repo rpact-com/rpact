@@ -88,6 +88,11 @@
 #' @inheritParams param_showStatistics
 #'
 #' @details
+#' For two-sample t simulations, \code{varianceMethod = "legacy"} uses the
+#' noncentral t simulation and effect estimation from rpact <= 5.0.0 to reproduce
+#' historical results. With unequal standard deviations, this is a distributional
+#' approximation. The legacy method does not support plan-dependent futility scales.
+#'
 #' At given design the function simulates the power, stopping probabilities, conditional power, and expected
 #' sample size at given number of subjects and parameter configuration.
 #' Additionally, an allocation ratio = n1/n2 can be specified where n1 and n2 are the number
@@ -269,6 +274,18 @@ getSimulationMeans <- function(
 
     resolveFutilityBounds <- !is.null(design$futilityBoundsScale) &&
         design$futilityBoundsScale %in% C_PLAN_DEPENDENT_FUTILITY_SCALES
+    if (resolveFutilityBounds && identical(varianceMethod, "legacy")) {
+        stopConflictingArguments(
+            "'varianceMethod' = 'legacy' is unavailable with plan-dependent futility bounds.",
+            functionName = "getSimulationMeans",
+            parameter = "varianceMethod",
+            value = varianceMethod,
+            constraint = "legacy simulation requires a design-resolved futility scale",
+            relatedParameter = "futilityBoundsScale",
+            relatedValue = design$futilityBoundsScale,
+            diagnosticId = "simulation.means_legacy_futility_scale"
+        )
+    }
     if (resolveFutilityBounds) {
         design <- design$clone(deep = TRUE)
     }
