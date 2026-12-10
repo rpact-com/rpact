@@ -33,7 +33,8 @@ NULL
         factory <- getOption("rpact.warning.factory.condition")
     }
     
-    condition <- simpleWarning(message, call = if (isTRUE(call.)) call else NULL)
+    condition <- simpleWarning(.formatConsoleConditionMessage(message, prefixWidth = 9L),
+        call = if (isTRUE(call.)) call else NULL)
     class(condition) <- unique(c(warningClass, class(condition)))
     if (is.function(factory) || isTRUE(getOption("rpact.warning.context", FALSE))) {
         if (is.null(functionName) && !is.null(call)) {
@@ -51,7 +52,7 @@ NULL
             customCondition <- tryCatch(
                 do.call(factory, c(diagnosticContext, list(class = warningClass)), quote = TRUE),
                 error = function(e) {
-                    message("Error in warning condition factory: ", conditionMessage(e))
+                    .rpactMessage("Error in warning condition factory: ", conditionMessage(e))
                     NULL
                 }
             )

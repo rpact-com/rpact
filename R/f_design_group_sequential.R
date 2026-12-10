@@ -287,9 +287,9 @@ getGroupSequentialProbabilities <- function(decisionMatrix, informationRates) {
             .assertAreValidInformationRates(design$informationRates, design$kMax)
         }
 
-        if (.isDefinedArgument(design$futilityBounds)) {
+        if (.isDefinedArgument(.getFutilityBoundsZValue(design))) {
             .assertAreValidFutilityBounds(
-                futilityBounds = design$futilityBounds,
+                futilityBounds = .getFutilityBoundsZValue(design),
                 kMax = design$kMax,
                 directionUpper = design$directionUpper
             )
@@ -302,7 +302,7 @@ getGroupSequentialProbabilities <- function(decisionMatrix, informationRates) {
     .setKmaxBasedOnAlphaSpendingDefintion(design)
 
     design$informationRates <- .getValidatedInformationRates(design)
-    design$futilityBounds <- .getValidatedFutilityBounds(design,
+    design$futilityBoundsZValue <- .getValidatedFutilityBounds(design,
         twoSidedWarningForDefaultValues = twoSidedWarningForDefaultValues
     )
 
@@ -357,7 +357,7 @@ getGroupSequentialProbabilities <- function(decisionMatrix, informationRates) {
         }
         kMax <- length(userAlphaSpending)
         if (kMax > 1 && all(userAlphaSpending[1:(kMax - 1)] == 0)) {
-            message("Changed type of design to ", sQuote(C_TYPE_OF_DESIGN_NO_EARLY_EFFICACY))
+            .rpactMessage("Changed type of design to ", sQuote(C_TYPE_OF_DESIGN_NO_EARLY_EFFICACY))
             typeOfDesign <- C_TYPE_OF_DESIGN_NO_EARLY_EFFICACY
         }
     }
@@ -424,6 +424,7 @@ getGroupSequentialProbabilities <- function(decisionMatrix, informationRates) {
     design$optimizationCriterion <- optimizationCriterion
     design$typeBetaSpending <- typeBetaSpending
     design$futilityBounds <- futilityBounds
+    design$futilityBoundsZValue <- futilityBounds
     design$informationRates <- informationRates
     design$userAlphaSpending <- userAlphaSpending
     design$userBetaSpending <- userBetaSpending
@@ -580,14 +581,14 @@ getGroupSequentialProbabilities <- function(decisionMatrix, informationRates) {
     design$.setParameterType("betaSpent", C_PARAM_GENERATED)
     design$.setParameterType("power", C_PARAM_GENERATED)
 
-    design$futilityBounds <- futilityBounds[1:(design$kMax - 1)]
+    design$futilityBoundsZValue <- futilityBounds[1:(design$kMax - 1)]
     design$criticalValues <- criticalValues
     design$.setParameterType("futilityBounds", C_PARAM_GENERATED)
     design$.setParameterType("criticalValues", C_PARAM_GENERATED)
 
     .calculateAlphaSpent(design)
 
-    design$futilityBounds[design$futilityBounds == 0] <- NA_real_
+    design$futilityBoundsZValue[.getFutilityBoundsZValue(design) == 0] <- NA_real_
 
     .assertIsValidBetaSpent(design)
 
@@ -881,8 +882,8 @@ getGroupSequentialProbabilities <- function(decisionMatrix, informationRates) {
         design$twoSidedPower
     )
 
-    design$futilityBounds <- cppResult$futilityBounds
-    design$futilityBounds <- .applyDirectionOfAlternative(design$futilityBounds,
+    design$futilityBoundsZValue <- cppResult$futilityBounds
+    design$futilityBoundsZValue <- .applyDirectionOfAlternative(.getFutilityBoundsZValue(design),
         design$directionUpper,
         type = "negateIfLower", phase = "design"
     )
@@ -936,8 +937,8 @@ getGroupSequentialProbabilities <- function(decisionMatrix, informationRates) {
         design$twoSidedPower
     )
 
-    design$futilityBounds <- cppResult$futilityBounds
-    design$futilityBounds <- .applyDirectionOfAlternative(design$futilityBounds,
+    design$futilityBoundsZValue <- cppResult$futilityBounds
+    design$futilityBoundsZValue <- .applyDirectionOfAlternative(.getFutilityBoundsZValue(design),
         design$directionUpper,
         type = "negateIfLower", phase = "design"
     )
@@ -1101,6 +1102,12 @@ getGroupSequentialProbabilities <- function(decisionMatrix, informationRates) {
 #' Provides adjusted boundaries and defines a group sequential design for its use in
 #' the inverse normal combination test.
 #'
+#' @param treatmentEffectConversion Conversion of futility bounds for means with unknown variance.
+#'   The default, \code{"cumulative"}, transforms the treatment effect using the cumulative
+#'   sample size and degrees of freedom at the analysis. With \code{"stagewise"}, the same
+#'   treatment effect at that analysis is standardized separately for each contributing
+#'   stage, transformed from Student t to Z, and combined with the inverse normal design weights.
+#'   Null-centered effect estimates use the Wald transformation under either setting.
 #' @inheritParams getDesignGroupSequential
 #'
 #' @template details_group_sequential_design
@@ -1164,13 +1171,24 @@ getDesignInverseNormal <- function(
             "pValue",
             "reverseCondPower",
             "condPowerAtObserved",
-            "predictivePower"
+            "predictivePower",
+            "treatmentEffect",
+            "effectEstimate"
         ),
         directionUpper = NA,
         betaAdjustment = NA,
         constantBoundsHP = 3,
         twoSidedPower = NA,
-        tolerance = 1e-08) {
+        tolerance = 1e-08,
+        power = NA_real_,
+        treatmentEffectConversion = c("cumulative", "stagewise")) {
+    conversionType <- if (missing(treatmentEffectConversion)) {
+        C_PARAM_DEFAULT_VALUE
+    } else {
+        C_PARAM_USER_DEFINED
+    }
+    treatmentEffectConversion <- match.arg(treatmentEffectConversion)
+    beta <- .resolveDesignBeta(beta, power, "getDesignInverseNormal")
     .warnInCaseOfUnknownArguments(functionName = "getDesignInverseNormal", ...)
 
     typeBetaSpending <- .matchArgument(typeBetaSpending, C_TYPE_OF_DESIGN_BS_NONE)
@@ -1181,6 +1199,15 @@ getDesignInverseNormal <- function(
 
     designClass <- C_CLASS_NAME_TRIAL_DESIGN_INVERSE_NORMAL
 
+    planBounds <- NULL
+    if (futilityBoundsScale %in% C_PLAN_DEPENDENT_FUTILITY_SCALES) {
+        planBounds <- .validatePlanDependentFutilityInput(futilityBounds, kMax, sided,
+            bindingFutility, typeOfDesign[1], typeBetaSpending, designClass, futilityBoundsScale)
+        if (is.na(kMax)) {
+            kMax <- length(planBounds) + 1L
+        }
+        futilityBounds <- NA_real_
+    }
     design <- NULL
     if (!all(is.na(futilityBounds)) && .futilityBoundsCalculationRequiresDesign(futilityBoundsScale)) {
         design <- .getDesignGroupSequentialOrWithInterimStops(
@@ -1215,14 +1242,18 @@ getDesignInverseNormal <- function(
 
     futilityBounds <- .getFutilityBoundsFromArgs(
         futilityBounds = futilityBounds,
-        futilityBoundsScale = futilityBoundsScale,
+        futilityBoundsScale = if (is.null(planBounds)) {
+            futilityBoundsScale
+        } else {
+            "zValue"
+        },
         functionName = "getDesignGroupSequential",
         design = design,
         directionUpper = directionUpper,
         ...
     )
 
-    return(.getDesignGroupSequentialOrWithInterimStops(
+    design <- .getDesignGroupSequentialOrWithInterimStops(
         designClass = designClass,
         kMax = kMax,
         alpha = alpha,
@@ -1249,7 +1280,108 @@ getDesignInverseNormal <- function(
         tolerance = tolerance,
         efficacyStops = efficacyStops,
         futilityStops = futilityStops
-    ))
+    )
+    .setDesignFutilityBoundsFields(design, futilityBounds, futilityBoundsScale, planBounds)
+    design$treatmentEffectConversion <- treatmentEffectConversion
+    design$.setParameterType("treatmentEffectConversion", conversionType)
+    return(design)
+}
+
+C_PLAN_DEPENDENT_FUTILITY_SCALES <- c("treatmentEffect", "effectEstimate")
+
+.isPlanDependentFutilityDesign <- function(design) {
+    return(!is.null(design$futilityBoundsScale) && design$futilityBoundsScale %in% C_PLAN_DEPENDENT_FUTILITY_SCALES &&
+        identical(design$.getParameterType("futilityBoundsZValue"), C_PARAM_PLAN_DEPENDENT))
+}
+
+.validatePlanDependentFutilityInput <- function(
+        bounds, kMax, sided, binding, designType, spending, designClass, futilityBoundsScale,
+        delayedInformation = NULL) {
+    caller <- if (designClass == C_CLASS_NAME_TRIAL_DESIGN_INVERSE_NORMAL) {
+        "getDesignInverseNormal"
+    } else {
+        "getDesignGroupSequential"
+    }
+    .assertIsSingleLogical(binding, "bindingFutility", naAllowed = TRUE)
+    .assertIsSingleNumber(kMax, "kMax", naAllowed = TRUE)
+    .assertIsSingleNumber(sided, "sided")
+    .assertIsValidSidedParameter(sided)
+    supplied <- list(sided = sided, bindingFutility = binding, typeOfDesign = designType,
+        typeBetaSpending = spending, delayedInformation = delayedInformation)
+    conflicts <- c(sided = sided != 1, bindingFutility = isTRUE(binding),
+        typeOfDesign = designType %in% c("PT", "WToptimum"), typeBetaSpending = spending != "none",
+        delayedInformation = any(delayedInformation > 0, na.rm = TRUE))
+    if (any(conflicts)) {
+        supplied <- supplied[conflicts]
+        requirements <- c(sided = "'sided' = 1", bindingFutility = "'bindingFutility' = FALSE",
+            typeOfDesign = "a 'typeOfDesign' supporting manual effect-scale bounds (e.g., \"P\")",
+            typeBetaSpending = "'typeBetaSpending' = \"none\"", delayedInformation = "no positive 'delayedInformation'")
+        requirement <- .getConcatenatedValues(unname(requirements[conflicts]), mode = "and")
+        values <- paste0("'", names(supplied), "' = ", vapply(supplied, deparse1, character(1), control = "keepNA"))
+        diagnosticId <- if (identical(names(supplied), "delayedInformation")) {
+            "futility.delayed_response_requires_design_bounds"
+        } else {
+            "futility.plan_dependent_design"
+        }
+        stopConflictingArguments(caller, "() requires ", requirement,
+            " when 'futilityBoundsScale' = \"", futilityBoundsScale, "\". ",
+            ifelse(length(values) == 1L, "The supplied value is ", "The supplied values are "),
+            .getConcatenatedValues(values, mode = "and"), ".",
+            functionName = caller, parameter = "futilityBoundsScale", value = futilityBoundsScale,
+            relatedParameter = names(supplied), relatedValue = supplied,
+            constraint = requirement, diagnosticId = diagnosticId
+        )
+    }
+    bounds <- .assertIsNumericVector(bounds, "futilityBounds", naAllowed = FALSE)
+    if (!length(bounds) || any(!is.finite(bounds))) {
+        stopIllegalArgument("Provide finite interim futility bounds.", functionName = caller,
+            parameter = "futilityBounds", value = bounds, constraint = "finite interim bounds",
+            diagnosticId = "futility.finite_plan_bounds")
+    }
+    if (!is.na(kMax) && length(bounds) != kMax - 1L) {
+        stopArgumentLengthOutOfBounds("Provide one futility bound per interim analysis.", functionName = caller,
+            parameter = "futilityBounds", value = bounds, expectedLength = kMax - 1L, actualLength = length(bounds),
+            relatedParameter = "kMax", relatedValue = kMax, constraint = "one bound per interim analysis",
+            diagnosticId = "futility.plan_bound_length")
+    }
+    return(bounds)
+}
+
+.setDesignFutilityBoundsFields <- function(design, bounds, scale = "zValue", planBounds = NULL) {
+    if (!is.null(planBounds)) {
+        design$futilityBounds <- planBounds
+        design$futilityBoundsScale <- scale
+        design$futilityBoundsZValue <- rep(NA_real_, design$kMax - 1L)
+        design$.setParameterType("futilityBounds", C_PARAM_USER_DEFINED)
+        design$.setParameterType("futilityBoundsScale", C_PARAM_USER_DEFINED)
+        design$.setParameterType("futilityBoundsZValue", C_PARAM_PLAN_DEPENDENT)
+        return(invisible(NULL))
+    }
+    boundsType <- design$.getParameterType("futilityBounds")
+    if (boundsType == C_PARAM_USER_DEFINED && !all(is.na(bounds))) {
+        if (scale != "zValue" && identical(attr(bounds, "sourceScale")$value, scale)) {
+            design$futilityBounds <- attr(bounds, "sourceValue")$value
+        } else {
+            scale <- "zValue"
+            design$futilityBounds <- as.numeric(bounds)
+        }
+    } else {
+        scale <- "zValue"
+        design$futilityBounds <- design$futilityBoundsZValue
+    }
+    design$futilityBoundsScale <- scale
+    if (boundsType == C_PARAM_NOT_APPLICABLE) {
+        design$.setParameterType("futilityBoundsScale", C_PARAM_NOT_APPLICABLE)
+    } else if (scale == "zValue") {
+        design$.setParameterType("futilityBoundsScale", C_PARAM_DEFAULT_VALUE)
+    } else {
+        design$.setParameterType("futilityBoundsScale", C_PARAM_USER_DEFINED)
+    }
+    if (scale == "zValue" && identical(as.numeric(design$futilityBounds), as.numeric(design$futilityBoundsZValue))) {
+        design$.setParameterType("futilityBoundsZValue", C_PARAM_NOT_APPLICABLE)
+    } else {
+        design$.setParameterType("futilityBoundsZValue", C_PARAM_DERIVED)
+    }
 }
 
 .isBoundaryStoppingActivated <- function(boundaryStops) {
@@ -1425,6 +1557,7 @@ getDesignInverseNormal <- function(
         kMax = NA_integer_,
         alpha = NA_real_,
         beta = NA_real_,
+        power = NA_real_,
         sided = C_SIDED_DEFAULT,
         informationRates = NA_real_,
         futilityBounds = NA_real_,
@@ -1599,15 +1732,15 @@ getDesignInverseNormal <- function(
 
     newDesign <- do.call(.getDesignGroupSequential, args)
     newDesign$criticalValues[which(!efficacyStops)] <- Inf
-    newDesign$futilityBounds[which(!futilityStops)] <- .getFutilityBoundsDefaultValue(newDesign)
+    newDesign$futilityBoundsZValue[which(!futilityStops)] <- .getFutilityBoundsDefaultValue(newDesign)
 
     newDesign$efficacyStops <- efficacyStops
     newDesign$.setParameterType("efficacyStops", C_PARAM_USER_DEFINED)
 
-    if (betaSpendingEnabled) {
-        if (coreDesign$sided == 2) {
-            newDesign$futilityBounds[which(!futilityStops)] <- 0
-        }
+    if (betaSpendingEnabled && coreDesign$sided == 2) {
+        newDesign$futilityBoundsZValue[which(!futilityStops)] <- 0
+    }
+    if (betaSpendingEnabled || .isBoundaryStoppingActivated(futilityStops)) {
         newDesign$futilityStops <- futilityStops
         newDesign$.setParameterType("futilityStops", C_PARAM_USER_DEFINED)
     }
@@ -1642,7 +1775,59 @@ getDesignInverseNormal <- function(
         newDesign$stageLevels[indices] <- 0
     }
 
+    .setDesignFutilityBoundsFields(newDesign, futilityBounds)
     return(newDesign)
+}
+
+.assertFutilityBoundsBelowEfficacy <- function(design, bounds) {
+    minimumGap <- 0.01
+    criticalValues <- .getCriticalValues(design, seq_len(design$kMax - 1L))
+    stages <- which(.getFutilityBounds(design) > criticalValues - minimumGap)
+    if (length(stages) == 0L) {
+        return(invisible(NULL))
+    }
+
+    zBounds <- .getFutilityBoundsZValue(design)
+    position <- if (isFALSE(design$directionUpper)) {
+        "above"
+    } else {
+        "below"
+    }
+    efficacy <- .applyDirectionOfAlternative(criticalValues[stages],
+        design$directionUpper, type = "negateIfLower"
+    )
+    inputBounds <- zBounds
+    scale <- "zValue"
+    inputDetail <- ""
+    advice <- "Set each affected futility bound"
+    sourceScale <- attr(bounds, "sourceScale")$value
+    if (design$.getParameterType("futilityBounds") == C_PARAM_USER_DEFINED &&
+            (identical(sourceScale, "pValue") || .futilityBoundsCalculationRequiresDesign(sourceScale))) {
+        scale <- sourceScale
+        inputBounds <- attr(bounds, "sourceValue")$value
+        if (scale == "pValue") {
+            inputDetail <- paste0("futility p = ", inputBounds[stages], ", ")
+            advice <- "Increase each affected p-value bound so its futility Z is"
+        } else {
+            inputDetail <- paste0(scale, " = ", inputBounds[stages], ", ")
+            advice <- "Decrease each affected bound so its futility Z is"
+        }
+    }
+    details <- sprintf("analysis %d (%sfutility Z = %s, efficacy Z = %s)",
+        stages, inputDetail, format(zBounds[stages], trim = TRUE), format(efficacy, digits = 8, trim = TRUE)
+    )
+    stopIllegalArgument(
+        "'futilityBounds' (", .arrayToString(inputBounds), ") on the '", scale, "' scale: ",
+        paste(details, collapse = "; "), ". ", advice, " at least ",
+        minimumGap, " ", position, " its efficacy boundary.",
+        functionName = ".getDesignGroupSequential",
+        parameter = "futilityBounds", value = inputBounds,
+        relatedParameter = "criticalValues", relatedValue = efficacy,
+        constraint = paste("futility Z must be at least", minimumGap, position, "efficacy Z"),
+        diagnosticId = "design.futility_bounds_too_extreme",
+        context = list(stages = stages, futilityBoundsScale = scale,
+            futilityBoundsZValue = zBounds[stages], minimumGap = minimumGap)
+    )
 }
 
 #'
@@ -1934,18 +2119,11 @@ getDesignInverseNormal <- function(
     }
 
     if (.hasApplicableFutilityBounds(design)) {
-        if (length(design$futilityBounds) == 0 || all(.getFutilityBounds(design) == C_FUTILITY_BOUNDS_DEFAULT)) {
+        if (length(.getFutilityBoundsZValue(design)) == 0 || all(.getFutilityBounds(design) == C_FUTILITY_BOUNDS_DEFAULT)) {
             design$.setParameterType("bindingFutility", C_PARAM_NOT_APPLICABLE)
             design$.setParameterType("futilityBounds", C_PARAM_NOT_APPLICABLE)
-        } else if (userFunctionCallEnabled &&
-                any(.getFutilityBounds(design) > .getCriticalValues(design, 1:(design$kMax - 1)) - 0.01, na.rm = TRUE)) {
-            stopIllegalArgument(
-                "'futilityBounds' (", .arrayToString(design$futilityBounds), ") ",
-                "too extreme for this situation",
-                functionName = ".getDesignGroupSequential",
-                parameter = "futilityBounds", value = design$futilityBounds,
-                diagnosticId = "design.futility_bounds_too_extreme"
-            )
+        } else if (userFunctionCallEnabled) {
+            .assertFutilityBoundsBelowEfficacy(design, futilityBounds)
         }
     }
 
@@ -1962,8 +2140,10 @@ getDesignInverseNormal <- function(
         type = "negateIfLower", phase = "design"
     )
 
-    design$futilityBounds[!is.na(design$futilityBounds) & .getFutilityBounds(design) <=
+    design$futilityBoundsZValue[!is.na(.getFutilityBoundsZValue(design)) & .getFutilityBounds(design) <=
         C_FUTILITY_BOUNDS_DEFAULT] <- .getFutilityBoundsDefaultValue(design)
+
+    .setDesignFutilityBoundsFields(design, futilityBounds)
 
     if (design$kMax == 1) {
         if (!identical(design$informationRates, 1)) {
@@ -2246,14 +2426,20 @@ getDesignInverseNormal <- function(
 #' @inheritParams param_kMax
 #' @inheritParams param_alpha
 #' @inheritParams param_beta
+#' @inheritParams param_power
 #' @inheritParams param_sided
 #' @inheritParams param_typeOfDesign
 #' @inheritParams param_informationRates
 #' @param futilityBounds The futility bounds, defined on the scale defined by \code{futilityBoundsScale}.
-#'        (numeric vector of length \code{kMax - 1}).
+#'        (numeric vector of length \code{kMax - 1}). The returned design retains the
+#'        supplied scale and values. Use \code{design$futilityBoundsZValue} for the
+#'        operative Z boundaries. Automatically generated boundaries use the Z scale.
 #' @param futilityBoundsScale Character. The scale of the futility bounds.
 #'        Must be one of \code{"zValue"}, \code{"pValue"}, \code{"reverseCondPower"},
-#'        \code{"condPowerAtObserved"}, or \code{"predictivePower"}.
+#'        \code{"condPowerAtObserved"}, \code{"predictivePower"}, \code{"treatmentEffect"},
+#'        or \code{"effectEstimate"}. The last two scales require manual, non-binding
+#'        futility in a one-sided design. Their Z boundaries are calculated by
+#'        \code{getPowerMeans()}, \code{getSampleSizeMeans()}, \code{getSampleSizeRates()}, and \code{getSampleSizeSurvival()} (all three sample size functions support nonmonotone rules with two to ten analyses; positive directed limits are supported in one-sample, pooled two-sample and Welch t plans with two to ten analyses, and rates require normal approximation), \code{getPowerRates()}, \code{getPowerSurvival()}, \code{getSimulationMeans()}, \code{getSimulationRates()}, or \code{getSimulationSurvival()} using the plan assumptions.
 #'        Default is \code{"zValue"}.
 #' @inheritParams param_bindingFutility
 #' @inheritParams param_directionUpper
@@ -2355,14 +2541,18 @@ getDesignGroupSequential <- function(
             "pValue",
             "reverseCondPower",
             "condPowerAtObserved",
-            "predictivePower"
+            "predictivePower",
+            "treatmentEffect",
+            "effectEstimate"
         ),
         directionUpper = NA,
         betaAdjustment = NA,
         constantBoundsHP = 3,
         twoSidedPower = NA,
         delayedInformation = NA_real_,
-        tolerance = 1e-08) {
+        tolerance = 1e-08,
+        power = NA_real_) {
+    beta <- .resolveDesignBeta(beta, power, "getDesignGroupSequential")
     .warnInCaseOfUnknownArguments(functionName = "getDesignGroupSequential", ...)
 
     typeBetaSpending <- .matchArgument(typeBetaSpending, C_TYPE_OF_DESIGN_BS_NONE)
@@ -2372,7 +2562,15 @@ getDesignGroupSequential <- function(
     .assertIsLogicalVector(futilityStops, "futilityStops", naAllowed = TRUE)
 
     designClass <- C_CLASS_NAME_TRIAL_DESIGN_GROUP_SEQUENTIAL
-
+    planBounds <- NULL
+    if (futilityBoundsScale %in% C_PLAN_DEPENDENT_FUTILITY_SCALES) {
+        planBounds <- .validatePlanDependentFutilityInput(futilityBounds, kMax, sided,
+            bindingFutility, typeOfDesign[1], typeBetaSpending, designClass, futilityBoundsScale, delayedInformation)
+        if (is.na(kMax)) {
+            kMax <- length(planBounds) + 1L
+        }
+        futilityBounds <- NA_real_
+    }
     design <- NULL
     if (!all(is.na(futilityBounds)) && .futilityBoundsCalculationRequiresDesign(futilityBoundsScale)) {
         design <- .getDesignGroupSequentialOrWithInterimStops(
@@ -2407,14 +2605,18 @@ getDesignGroupSequential <- function(
 
     futilityBounds <- .getFutilityBoundsFromArgs(
         futilityBounds = futilityBounds,
-        futilityBoundsScale = futilityBoundsScale,
+        futilityBoundsScale = if (is.null(planBounds)) {
+            futilityBoundsScale
+        } else {
+            "zValue"
+        },
         functionName = "getDesignGroupSequential",
         design = design,
         directionUpper = directionUpper,
         ...
     )
 
-    return(.getDesignGroupSequentialOrWithInterimStops(
+    design <- .getDesignGroupSequentialOrWithInterimStops(
         designClass = designClass,
         kMax = kMax,
         alpha = alpha,
@@ -2441,7 +2643,9 @@ getDesignGroupSequential <- function(
         tolerance = tolerance,
         efficacyStops = efficacyStops,
         futilityStops = futilityStops
-    ))
+    )
+    .setDesignFutilityBoundsFields(design, futilityBounds, futilityBoundsScale, planBounds)
+    return(design)
 }
 
 .getFixedSampleSize <- function(..., alpha, beta, sided, twoSidedPower) {
@@ -2541,13 +2745,18 @@ getDesignCharacteristics <- function(design = NULL, ...) {
         }
 
         design$informationRates <- .getValidatedInformationRates(design, writeToDesign = FALSE)
+        boundsField <- if (is.null(design$futilityBoundsZValue)) {
+            "futilityBounds"
+        } else {
+            "futilityBoundsZValue"
+        }
 
         if ((design$typeOfDesign == C_TYPE_OF_DESIGN_PT ||
                 .isBetaSpendingDesignType(design$typeBetaSpending)) && design$sided == 2 && design$kMax == 2) {
-            design$futilityBounds[is.na(design$futilityBounds)] <- 0
+            design[[boundsField]][is.na(.getFutilityBoundsZValue(design))] <- 0
         }
 
-        design$futilityBounds <- .getValidatedFutilityBounds(design,
+        design[[boundsField]] <- .getValidatedFutilityBounds(design,
             writeToDesign = FALSE, twoSidedWarningForDefaultValues = FALSE
         )
     }
@@ -2599,7 +2808,7 @@ getDesignCharacteristics <- function(design = NULL, ...) {
     }
 
     informationRates <- design$informationRates
-    futilityBounds <- design$futilityBounds
+    futilityBounds <- .getFutilityBoundsZValue(design)
     futilityBounds <- .applyDirectionOfAlternative(futilityBounds, design$directionUpper,
         type = "negateIfLower", phase = "design", syncLength = TRUE
     )

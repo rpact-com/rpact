@@ -94,6 +94,61 @@ spans multiple categories, apply all relevant files:
 - **Tasks involving GitHub:** Read
   [.github/agents/rpact_github.agent.md](.github/agents/rpact_github.agent.md).
 
+## NEWS entries
+
+**Only the latest version (the topmost version section) of `NEWS.md` may be
+edited. All older version sections are immutable historical release notes.**
+Never add, change, delete, move, reformat, or duplicate entries in an older
+version, even if an entry appears incorrect or concerns the same feature.
+Read older versions only to establish release history; finding a matching
+entry there never authorizes editing it. Document changes to previously
+released functionality exclusively in the latest version.
+
+Before editing, identify the exact boundaries of the topmost version section:
+from the first version heading up to, but not including, the next version
+heading. Restrict every insertion and replacement to that range. Repeated
+subsection headings such as `## New features` are not sufficient edit anchors;
+never use a file-wide replacement that could affect older version sections.
+All instructions below to append, revise, or extend entries apply only within
+this topmost version section.
+
+Before adding or updating an entry in `NEWS.md`, review the existing entries
+in the latest version and read earlier versions as historical reference only.
+Classify the change relative to previously released functionality, not merely
+relative to the last commit.
+
+- Append new list entries at the bottom of the relevant subsection's list
+  within the latest version,
+  never at the top. Keep existing entries in their current order; revise an
+  existing entry in place when it covers the change.
+- First determine whether the change introduces a genuinely new feature by
+  checking whether that feature already appears in earlier NEWS entries.
+  Function or class names alone do not establish that it is the same feature;
+  compare the functionality described.
+- Then check whether the latest version already contains an entry for the
+  same topic or feature, especially under `## New features`. If a new feature
+  is already described there, further development since the last commit is
+  a refinement of that unreleased feature. Revise and, where needed, extend
+  its existing entry to describe the resulting functionality. Do not add
+  another standalone feature bullet for that refinement.
+- Add a standalone entry under `## New features` only for a genuinely new
+  feature that is not already covered by an entry in the latest version.
+- For a bug fix or optimization, add an entry under
+  `## Improvements, issues, and changes` only if it does not concern an
+  unreleased new feature already listed under `## New features` in the latest
+  version. Fixes and optimizations of such features belong in the existing
+  feature entry, not in a separate improvements bullet. For changes to
+  previously released functionality, use the latest version's improvements
+  subsection and revise an existing entry there if it already covers the
+  same change. Never revise the entry in the version that originally
+  introduced the functionality.
+
+After editing `NEWS.md`, inspect the diff and verify that all older version
+sections, starting with the second version heading, are byte-for-byte
+unchanged from their pre-edit state. If the edit touched that historical
+content, undo only those unintended changes before completing the task,
+preserving any changes that were already present before the task.
+
 ## Parameter applicability and visibility
 
 In rpact, parameter applicability and visibility must always be controlled
@@ -257,6 +312,20 @@ the validation branch, rather than embedding those choices only in the message.
   assume metadata will be attached by the default `simpleError` fallback;
   inspect metadata through an appropriate configured condition factory when
   testing it.
+
+## Required warning and message handling in R code
+
+- Use the appropriate warning helper in [R/f_warning_handling.R](R/f_warning_handling.R)
+  for warnings issued by rpact. Supply meaningful diagnostic metadata where
+  applicable. The only direct `warning()` call in package R code is the
+  existing `base::warning(condition)` in `.warnWithContext()`.
+- Use `.rpactMessage()` in [R/f_message_handling.R](R/f_message_handling.R)
+  for console notices and `.rpactStartupMessage()` for suppressible package
+  startup notices. The corresponding base calls belong only in this file.
+  Keep the shared console formatter responsible for automatic line wrapping.
+- Review direct calls to `warning()`, `message()`, and `packageStartupMessage()`
+  in executable package R code when changing these paths. User-facing code
+  examples may demonstrate public base R functions.
 
 ## Braces in R conditionals
 

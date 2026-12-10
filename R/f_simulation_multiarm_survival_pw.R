@@ -103,6 +103,23 @@ NULL
 #' active treatment arm, followed by the shared control arm. Each arm uses its
 #' own finishing analysis, including active arms discontinued at an interim.
 #'
+#' For inverse normal designs with fixed event counts, treatment-effect bounds are hazard ratios.
+#' Effect-estimate bounds are directed, null-centered log hazard ratios. The common boundary
+#' for all intersection tests in a scenario uses the planned event share of the last active
+#' arm and control with all arms present. The calculation combines the information increments
+#' with the inverse normal weights. It uses initial hazard ratios for piecewise survival
+#' scenarios. Boundaries remain fixed after arm selection. The result matrix
+#' \code{futilityBoundsZValueScale} has one row per interim analysis and one column per scenario.
+#' With event count reassessment, each reached interim uses the highest-index retained arm
+#' and the shared control throughout the information calculation for that look. Patient-wise
+#' simulations use their observed event increments. Test-statistic-based simulations use
+#' the modeled increments for that comparison under the realized event targets and selection.
+#' \code{getData(simulation)$futilityBoundZValue} reports the common directed Z boundary on
+#' each path. Disabled and final analyses have no futility boundary.
+#' A custom \code{calcEventsFunction} can be used without specifying \code{conditionalPower}.
+#' Return the next event increment for test-statistic-based simulations and the next cumulative
+#' event target for patient-wise simulations.
+#'
 #' For piecewise exponential event times, create \code{piecewiseSurvivalTime}
 #' with \code{getPiecewiseSurvivalTimeMultiArm()}. Hazard ratios are represented
 #' as an active-arm-by-interval-by-situation array; equivalently, they can be
@@ -188,6 +205,9 @@ getSimulationMultiArmSurvival <- function(
         calcEventsFunction = NULL,
         selectArmsFunction = NULL,
         showStatistics = FALSE) {
+    if (isTRUE(design$futilityBoundsScale %in% C_PLAN_DEPENDENT_FUTILITY_SCALES)) {
+        design <- design$clone(deep = TRUE)
+    }
     simulationType <- match.arg(simulationType)
     maxNumberOfRawDatasetsPerStage <- .assertIsValidMaxNumberOfRawDatasetsPerStage(
         maxNumberOfRawDatasetsPerStage)
@@ -252,7 +272,7 @@ getSimulationMultiArmSurvival <- function(
             )
         }
 
-        message(
+        .rpactMessage(
             "Note: 'simulationType' = \"testStatisticBased\" simulates normally ",
             "distributed log-rank test statistics instead of patient-wise survival data. ",
             "To simulate patient-wise survival data, specify ",
@@ -570,7 +590,7 @@ getSimulationMultiArmSurvival <- function(
         maxNumberOfRawDatasetsPerStage)
 
     if (isFALSE(cppEnabled)) {
-        message(
+        .rpactMessage(
             "Note: 'simulationType' = \"patientWiseBasic\" simulates patient-wise ",
             "survival data using R code instead of C++ code. ",
             "This approach is less efficient and should only be used for testing purposes. ",
@@ -636,6 +656,7 @@ getSimulationMultiArmSurvival <- function(
         piecewiseSurvivalTime = piecewiseSurvivalTime
     )
 
+    scenarioDesigns <- .resolveMultiArmSurvivalFutility(simulationResults)
     design <- simulationResults$.design
     successCriterion <- simulationResults$successCriterion
     effectMeasure <- simulationResults$effectMeasure
@@ -742,6 +763,7 @@ getSimulationMultiArmSurvival <- function(
 
         .performSimulationMultiArmSurvivalLoopCpp(
             cols = cols,
+            scenarioDesigns = scenarioDesigns,
             maxNumberOfIterations = maxNumberOfIterations,
             design = design,
             weights = weights,
@@ -786,6 +808,7 @@ getSimulationMultiArmSurvival <- function(
     } else {
         .performSimulationMultiArmSurvivalLoop(
             cols = cols,
+            scenarioDesigns = scenarioDesigns,
             maxNumberOfIterations = maxNumberOfIterations,
             design = design,
             directionUpper = directionUpper,

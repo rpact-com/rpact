@@ -917,7 +917,7 @@ NULL
         intersectionTest = C_INTERSECTION_TEST_MULTIARMED_DEFAULT,
         tolerance = C_ANALYSIS_TOLERANCE_DEFAULT) {
     if (!normalApproximation) {
-        message("Repeated confidence intervals will be calculated under the normal approximation")
+        .rpactMessage("Repeated confidence intervals will be calculated under the normal approximation")
         normalApproximation <- TRUE
     }
 
@@ -957,7 +957,7 @@ NULL
         intersectionTest = C_INTERSECTION_TEST_MULTIARMED_DEFAULT,
         tolerance = C_ANALYSIS_TOLERANCE_DEFAULT) {
     if (!normalApproximation) {
-        message(
+        .rpactMessage(
             "Repeated confidence intervals will be ",
             "calculated under the normal approximation"
         )

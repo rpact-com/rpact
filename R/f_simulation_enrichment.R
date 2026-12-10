@@ -184,7 +184,8 @@ NULL
         design,
         indices,
         intersectionTest,
-        successCriterion) {
+        successCriterion,
+        pathZ = NULL) {
     if (.isTrialDesignGroupSequential(design) && (design$kMax > 1)) {
         stopIllegalArgument("Group sequential design cannot be used for enrichment designs with population selection",
             functionName = ".performClosedCombinationTestForSimulationEnrichment",
@@ -217,6 +218,9 @@ NULL
 
     separatePValues <- stageResults$separatePValues
 
+    if (is.null(pathZ) && !.isTrialDesignFisher(design) && kMax > 1L) {
+        pathZ <- .getFutilityBounds(design)
+    }
     for (k in 1:kMax) {
         for (i in 1:(2^gMax - 1)) {
             if (!all(is.na(separatePValues[indices[i, ] == 1, k]))) {
@@ -304,7 +308,7 @@ NULL
             } else {
                 rejectedIntersections[i, k] <- (overallAdjustedTestStatistics[i, k] >= criticalValues[k])
                 if (k < kMax) {
-                    futilityIntersections[i, k] <- (overallAdjustedTestStatistics[i, k] <= .getFutilityBounds(design, k))
+                    futilityIntersections[i, k] <- !is.na(pathZ[k]) && overallAdjustedTestStatistics[i, k] <= pathZ[k]
                 }
             }
 
@@ -398,6 +402,10 @@ NULL
         piecewiseSurvivalTime = NULL) {
     endpoint <- match.arg(endpoint)
     simulationType <- match.arg(simulationType)
+    resolveSurvivalFutility <- endpoint == "survival" && isTRUE(design$futilityBoundsScale %in% C_PLAN_DEPENDENT_FUTILITY_SCALES)
+    if (resolveSurvivalFutility) {
+        design <- design$clone(deep = TRUE)
+    }
 
     .assertIsSingleNumber(threshold, "threshold", naAllowed = FALSE)
 
@@ -1041,5 +1049,12 @@ NULL
     .setValueAndParameterType(simulationResults, "successCriterion", successCriterion, C_SUCCESS_CRITERION_DEFAULT)
     .setValueAndParameterType(simulationResults, "effectMeasure", effectMeasure, C_EFFECT_MEASURE_DEFAULT)
 
+    if (resolveSurvivalFutility) {
+        reassess <- !is.na(simulationResults$conditionalPower) || simulationResults$isUserDefinedParameter("calcEventsFunction")
+        if (!reassess || !.isTrialDesignInverseNormal(design)) {
+            .assertFixedSurvivalIntersectionFutility(simulationResults, "getSimulationEnrichmentSurvival")
+            .resolvePlanFutility(simulationResults, "getSimulationEnrichmentSurvival")
+        }
+    }
     return(simulationResults)
 }

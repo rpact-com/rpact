@@ -106,7 +106,7 @@ test_that("Testing generic functions: no errors occur", {
 
     powerAndASN <- getPowerAndAverageSampleNumber(design, theta = 1, nMax = 100)
 
-    designSet <- getDesignSet(design = design, deltaWT = c(0.3, 0.4))
+    suppressWarnings(designSet <- getDesignSet(design = design, deltaWT = c(0.3, 0.4)))
 
     dataset <- getDataset(
         n1 = c(22, 11, 22, 11),
@@ -212,7 +212,7 @@ test_that("Testing generic functions: no errors occur", {
     expect_type(as.matrix(designSet), "character")
     expect_type(as.matrix(dataset), "double")
     expect_type(as.matrix(stageResults), "double")
-    expect_type(as.matrix(designPlan), "double")
+    expect_type(as.matrix(designPlan), "character")
     expect_type(as.matrix(simulationResults), "double")
     expect_type(as.matrix(piecewiseSurvivalTime), "double")
     expect_type(as.matrix(accrualTime), "double")

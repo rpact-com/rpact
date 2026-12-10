@@ -101,6 +101,18 @@
 #' Additionally, an allocation ratio = n1/n2 can be specified where n1 and n2 are the number
 #' of subjects in the two treatment groups.
 #'
+#' For one-sided designs with manual, non-binding futility, \code{getFutilityBounds()}
+#' converts treatment effects and null-centered Wald effect estimates before simulation.
+#' A rate, rate difference, or risk ratio gives one common column in
+#' \code{futilityBoundsZValueScale}. Two-group Wald limits give one column per
+#' alternative in the order of \code{pi1}. Conversion uses the planned group sizes
+#' and the test weights. With sample size reassessment in an inverse normal design,
+#' both scales use the realized group sizes on each path and the original combination
+#' weights. Read \code{getData(simulation)$futilityBoundZValue} for the directed Z limit
+#' at each reached interim. Disabled and final analyses have no applied limit (NA).
+#' With exact tests, the planned score- or Wald-based Z limits are applied to
+#' the Z statistics obtained from the exact p-values.
+#'
 #' The definition of \code{pi1H1} and/or \code{pi2H1} makes only sense if \code{kMax} > 1
 #' and if \code{conditionalPower}, \code{minNumberOfSubjectsPerStage}, and
 #' \code{maxNumberOfSubjectsPerStage} (or \code{calcSubjectsFunction}) are defined.
@@ -274,6 +286,13 @@ getSimulationRates <- function(
         )
     }
 
+    resolveFutilityBounds <- !is.null(design$futilityBoundsScale) &&
+        design$futilityBoundsScale %in% C_PLAN_DEPENDENT_FUTILITY_SCALES
+    if (resolveFutilityBounds) {
+        design <- design$clone(deep = TRUE)
+        design$futilityBoundsZValue <- rep(NA_real_, design$kMax - 1L)
+        design$.setParameterType("futilityBoundsZValue", C_PARAM_PLAN_DEPENDENT)
+    }
     simulationResults <- SimulationResultsRates$new(design, showStatistics = showStatistics)
     
     directionUpper <- .setDirectionUpper(
@@ -496,12 +515,35 @@ getSimulationRates <- function(
         designNumber <- 3L
     }
 
+    pathBounds <- resolveFutilityBounds && .isTrialDesignInverseNormal(design) &&
+        (!is.na(conditionalPower) || !is.null(calcSubjectsFunction))
     if (.isTrialDesignFisher(design)) {
         alpha0Vec <- design$alpha0Vec
         futilityBounds <- rep(NA_real_, design$kMax - 1)
     } else {
         alpha0Vec <- rep(NA_real_, design$kMax - 1)
-        futilityBounds <- .getFutilityBounds(design)
+        if (pathBounds) {
+            futilityBounds <- design$futilityBounds
+            futilityBounds[which(!design$futilityStops)] <- NA_real_
+            if (design$futilityBoundsScale == "treatmentEffect") {
+                if (groups == 2L) {
+                    futilityBounds <- if (riskRatio) {
+                        futilityBounds * pi2
+                    } else {
+                        futilityBounds + pi2
+                    }
+                }
+                .assertIsInClosedInterval(futilityBounds, "implied pi1", lower = 0, upper = 1, naAllowed = TRUE)
+            }
+        } else if (resolveFutilityBounds) {
+            .resolvePlanFutility(simulationResults, "getSimulationRates")
+            futilityBounds <- simulationResults$futilityBoundsZValueScale
+        } else {
+            futilityBounds <- .getFutilityBounds(design)
+        }
+        if (design$kMax > 1L && !pathBounds) {
+            futilityBounds <- .getActiveFutilityZBounds(futilityBounds, design$futilityStops)
+        }
     }
 
     calcSubjectsFunctionList <- .getCalcSubjectsFunction(
@@ -538,10 +580,15 @@ getSimulationRates <- function(
         thetaH0                     = thetaH0,
         calcSubjectsFunctionType    = calcSubjectsFunctionType,
         calcSubjectsFunctionR       = calcSubjectsFunctionR,
-        calcSubjectsFunctionCpp     = calcSubjectsFunctionCpp
+        calcSubjectsFunctionCpp     = calcSubjectsFunctionCpp,
+        pathBounds                  = pathBounds,
+        treatmentEffect             = identical(design$futilityBoundsScale, "treatmentEffect")
     )
 
     data <- cppResult$data
+    if (pathBounds) {
+        data$futilityBoundZValue <- cppResult$pathZ
+    }
     data <- data[!is.na(data$pi1), ]
     simulationResults$.data <- data
 

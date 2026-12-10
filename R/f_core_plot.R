@@ -208,7 +208,7 @@ NULL
             return(unique(typeNumbers))
         }
 
-        message("Available plot types: ", .arrayToString(tolower(
+        .rpactMessage("Available plot types: ", .arrayToString(tolower(
             getAvailablePlotTypes(x, output = "caption")
         ), encapsulate = TRUE))
         stopIllegalArgument("'type' (", .arrayToString(type), ") could not be identified",
@@ -267,7 +267,7 @@ NULL
         } else if ("cowplot" %in% rownames(installed.packages())) {
             plotCmd <- "cowplot::plot_grid(plotlist = plotList)"
         } else {
-            message(
+            .rpactMessage(
                 "Unable to create grid plot because neither 'ggpubr', 'gridExtra', nor 'cowplot' are installed. ",
                 "Install one of these packages to enable grid plots"
             )
@@ -780,7 +780,7 @@ getAvailablePlotTypes <- function(
 
     if (all(c("futilityBounds", "criticalValues") %in% yParameterNames)) {
         yParameterNames[1] <- paste0(
-            "c(", objectName, "$futilityBounds, ",
+            "c(", objectName, "$futilityBoundsZValue, ",
             objectName, "$criticalValues[length(", objectName, "$criticalValues)])"
         )
     } else if (identical(yParameterNames, c("futilityBoundsEffectScale", "criticalValuesEffectScale"))) {
@@ -911,6 +911,9 @@ getAvailablePlotTypes <- function(
         ))
     }
 
+    if ("futilityBounds" %in% yParameterNames && "futilityBoundsZValue" %in% names(data)) {
+        data$futilityBounds <- data$futilityBoundsZValue
+    }
     if (!.isTrialDesignSet(parameterSet)) {
         variedParameters <- logical(0)
         if ("stages" %in% colnames(data)) {
@@ -1761,8 +1764,8 @@ getAvailablePlotTypes <- function(
         return(C_POSITION_OUTSIDE_PLOT)
     }
 
-    if (.isTrialDesignWithValidFutilityBounds(designMaster) &&
-            yParameterName1 == "futilityBounds" && yParameterName2 == "criticalValues") {
+    if (yParameterName1 == "futilityBounds" && yParameterName2 == "criticalValues" &&
+            .isTrialDesignWithValidFutilityBounds(designMaster)) {
         return(C_POSITION_RIGHT_BOTTOM)
     }
 

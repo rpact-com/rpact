@@ -2,7 +2,7 @@
 ## |  rpact: Confirmatory Adaptive Clinical Trial Design and Analysis
 ## |  This file is part of the rpact R package.
 ## |
-## |  RPACT — Statistical Tools for Drug Development
+## |  RPACT â€” Statistical Tools for Drug Development
 ## |
 ## |  Authors: Gernot Wassmer, PhD, and Friedrich Pahlke, PhD
 ## |  SPDX-FileCopyrightText: RPACT GmbH, Germany <info@rpact.com>
@@ -344,6 +344,50 @@ NULL
     }
 }
 
+# Report every affected planning scenario with the rates used for its contrast.
+.assertRatesPlanningAlternatives <- function(functionName, groups, riskRatio, pi1, pi2, thetaH0) {
+    if (groups == 2L && riskRatio && pi2 == 0) {
+        undefined <- which(pi1 == 0)
+        if (length(undefined) > 0L) {
+            stopConflictingArguments("The risk ratio cannot be calculated. ",
+                paste0("Scenario ", undefined, ": 'pi1' = 0 and 'pi2' = 0.", collapse = " "),
+                " With 'riskRatio' = TRUE, 'pi1 / pi2' is undefined for these rates.",
+                functionName = functionName, parameter = "pi1", value = pi1, relatedParameter = "pi2",
+                relatedValue = pi2, constraint = "defined risk ratio in every scenario",
+                context = list(scenarios = undefined, riskRatio = riskRatio),
+                diagnosticId = "rates.undefined_risk_ratio")
+        }
+    }
+    if (functionName != "getSampleSizeRates") {
+        return(invisible(NULL))
+    }
+
+    if (groups == 1L) {
+        affected <- which(pi1 == thetaH0)
+        details <- paste0("'pi1' = ", pi1[affected])
+    } else {
+        if (riskRatio) {
+            effect <- pi1 / pi2
+            contrast <- "'pi1 / pi2'"
+        } else {
+            effect <- pi1 - pi2
+            contrast <- "'pi1 - pi2'"
+        }
+        affected <- which(abs(effect - thetaH0) < 1e-12)
+        details <- paste0("'pi1' = ", pi1[affected], " and 'pi2' = ", pi2,
+            " give ", contrast, " = ", effect[affected])
+    }
+    if (length(affected) > 0L) {
+        stopConflictingArguments("The sample size cannot be determined at the null effect. ",
+            paste0("Scenario ", affected, ": ", details, ", equal to 'thetaH0' = ", thetaH0, ".", collapse = " "),
+            functionName = functionName, parameter = "pi1", value = pi1,
+            relatedParameter = "thetaH0", relatedValue = thetaH0,
+            constraint = "planning alternative must differ from the null in each scenario",
+            context = list(scenarios = affected, groups = groups, pi2 = pi2, riskRatio = riskRatio),
+            diagnosticId = "planning.alternative_equals_null")
+    }
+}
+
 #
 # note that 'maxNumberOfSubjects' is only applicable for 'objectType' = "power"
 #
@@ -362,6 +406,7 @@ NULL
         normalApproximation = TRUE,
         conservative = TRUE) {
     objectType <- match.arg(objectType)
+    functionName <- switch(objectType, sampleSize = "getSampleSizeRates", power = "getPowerRates")
 
     .assertIsTrialDesignInverseNormalOrGroupSequentialOrFixed(design)
     .assertIsValidAlphaAndBeta(design$alpha, design$beta)
@@ -387,95 +432,40 @@ NULL
         userFunctionCallEnabled = !identical(objectType, "sampleSize"))
     
     pi1 <- .setPi1(designPlan, pi1,
-        type = objectType, endpoint = "rates", closedInterval = (groups == 2L))
+        type = objectType, endpoint = "rates",
+        closedInterval = groups == 2L || (objectType == "power" && !normalApproximation))
     pi2 <- .setPi2(designPlan, pi2,
         endpoint = "rates", applyToObject = (groups == 2L), closedInterval = (groups == 2L))
 
+    .assertRatesPlanningAlternatives(functionName, groups, riskRatio, pi1, pi2, thetaH0)
     if (groups == 1L) {
-        if (!anyNA(pi1) && any(pi1 == thetaH0) && objectType == "sampleSize") {
-            stopIllegalArgument("any 'pi1' (", .arrayToString(pi1), ") must be != 'thetaH0' (", thetaH0, ")",
-                functionName = ".createDesignPlanRates",
-                parameter = "pi1", value = pi1,
-                relatedParameter = "thetaH0",
-                relatedValue = thetaH0,
-                diagnosticId = "planning.alternative_equals_null"
-            )
-        }
-
         .assertIsInOpenInterval(thetaH0, "thetaH0", lower = 0, upper = 1)
-
-        if (!normalApproximation && design$sided == 2 && (objectType == "sampleSize")) {
-            stopIllegalArgument("exact sample size calculation not available for two-sided testing",
-                functionName = ".createDesignPlanRates",
-                diagnosticId = "rates.two_sided_exact_sample_size_unsupported"
-            )
-        }
-
-        if (normalApproximation && !conservative && (objectType == "sampleSize")) {
-            stopIllegalArgument("'conservative' (", conservative, ") has no effect on sample size calculation",
-                functionName = ".createDesignPlanRates",
-                parameter = "conservative", value = conservative,
-                diagnosticId = "rates.conservative_not_applicable"
-            )
+        if (!normalApproximation && objectType == "sampleSize") {
+            .assertExactRatesSided(design, functionName)
         }
     } else if (groups == 2L) {
-        if (
-            !anyNA(c(pi1, pi2)) &&
-                any(abs(pi1 - pi2 - thetaH0) < 1e-12) &&
-                (objectType == "sampleSize") &&
-                !riskRatio
-            ) {
-            stopIllegalArgument("any 'pi1 - pi2' (", .arrayToString(pi1 - pi2), ") ",
-                "must be != 'thetaH0' (", thetaH0, ")",
-                functionName = ".createDesignPlanRates",
-                parameter = "pi1 - pi2", value = pi1 - pi2,
-                relatedParameter = "thetaH0",
-                relatedValue = thetaH0,
-                diagnosticId = "planning.alternative_equals_null"
-            )
-        }
-
-        if (
-            !anyNA(c(pi1, pi2)) &&
-                any(abs(pi1 / pi2 - thetaH0) < 1e-12) &&
-                (objectType == "sampleSize") &&
-                riskRatio
-            ) {
-            stopIllegalArgument("any 'pi1 / pi2' (", .arrayToString(pi1 / pi2), ") ",
-                "must be != 'thetaH0' (", thetaH0, ")",
-                functionName = ".createDesignPlanRates",
-                parameter = "pi1 / pi2", value = pi1 / pi2,
-                relatedParameter = "thetaH0",
-                relatedValue = thetaH0,
-                diagnosticId = "planning.alternative_equals_null"
-            )
-        }
-
-        if (
-            design$sided == 2 &&
-                ((thetaH0 != 0 && !riskRatio) ||
-                    (thetaH0 != 1 && riskRatio))
-            ) {
-            stopIllegalArgument("two-sided case ",
-                "is implemented only for superiority testing",
-                functionName = ".createDesignPlanRates",
-                diagnosticId = "planning.two_sided_requires_superiority"
-            )
+        requiredNull <- as.numeric(riskRatio)
+        if (design$sided == 2 && thetaH0 != requiredNull) {
+            stopConflictingArguments("Two-sided testing requires 'thetaH0' = ", requiredNull,
+                " for a two-sided comparison of ", ifelse(riskRatio, "risk ratios", "rate differences"),
+                " ('sided' = 2, 'riskRatio' = ", riskRatio, "). The supplied value is 'thetaH0' = ", thetaH0, ".",
+                functionName = functionName, parameter = "thetaH0", value = thetaH0,
+                relatedParameter = c("sided", "riskRatio"), relatedValue = list(design$sided, riskRatio),
+                constraint = paste("two-sided superiority null equals", requiredNull),
+                diagnosticId = "planning.two_sided_requires_superiority")
         }
 
         if (!normalApproximation) {
-            stopIllegalArgument("only normal approximation case is implemented for two groups",
-                functionName = ".createDesignPlanRates",
+            stopConflictingArguments(
+                "Two-group planning requires 'normalApproximation' = TRUE when 'groups' = 2. ",
+                "The supplied values are 'groups' = ", groups, " and 'normalApproximation' = ", normalApproximation, ".",
+                functionName = functionName,
+                parameter = "normalApproximation",
+                value = normalApproximation,
+                relatedParameter = "groups",
+                relatedValue = groups,
+                constraint = "normalApproximation must be TRUE when groups = 2",
                 diagnosticId = "rates.two_group_normal_approximation_required"
-            )
-        }
-
-        if (!conservative) {
-            stopIllegalArgument("'conservative' (", conservative, ") ",
-                "has no effect on sample size calculation for two groups",
-                functionName = ".createDesignPlanRates",
-                parameter = "conservative", value = conservative,
-                diagnosticId = "rates.conservative_not_applicable"
             )
         }
 
@@ -483,21 +473,33 @@ NULL
             allocationRatioPlanned <- C_ALLOCATION_RATIO_DEFAULT
         }
 
-        if (allocationRatioPlanned < 0) {
-            stopIllegalArgument("'allocationRatioPlanned' (", allocationRatioPlanned, ") must be >= 0",
-                functionName = ".createDesignPlanRates",
-                parameter = "allocationRatioPlanned", value = allocationRatioPlanned
+        if (objectType == "sampleSize" && allocationRatioPlanned < 0) {
+            stopArgumentOutOfRange("Sample size planning requires 'allocationRatioPlanned' >= 0 for two groups. ",
+                "The supplied value is 'allocationRatioPlanned' = ", allocationRatioPlanned, ".",
+                functionName = functionName, parameter = "allocationRatioPlanned", value = allocationRatioPlanned,
+                lowerBound = 0, constraint = "nonnegative allocation ratio",
+                context = list(groups = groups), diagnosticId = "rates.sample_size_nonnegative_allocation_ratio"
             )
         }
 
         if (riskRatio && thetaH0 <= 0) {
-            stopIllegalArgument("null hypothesis risk ratio is not allowed be negative ",
-                "or zero, ", "i.e., 'thetaH0' must be > 0 if 'riskRatio' = TRUE",
-                functionName = ".createDesignPlanRates",
-                parameter = "thetaH0",
-                relatedParameter = "riskRatio", value = thetaH0
+            stopArgumentOutOfRange("Risk-ratio testing requires 'thetaH0' > 0 when 'riskRatio' = TRUE. ",
+                "The supplied value is 'thetaH0' = ", thetaH0, ".",
+                functionName = functionName, parameter = "thetaH0", value = thetaH0, lowerBound = 0,
+                relatedParameter = "riskRatio", relatedValue = riskRatio,
+                constraint = "positive null risk ratio", diagnosticId = "rates.positive_null_risk_ratio"
             )
         }
+    }
+
+    if (!conservative && (normalApproximation || groups == 2L)) {
+        stopConflictingArguments("'conservative' = FALSE is supported only for exact one-sample ",
+            "binomial planning. The supplied values are 'groups' = ", groups, ", 'normalApproximation' = ",
+            normalApproximation, " and 'conservative' = FALSE. Omit 'conservative' or use its default TRUE.",
+            functionName = functionName, parameter = "conservative", value = conservative,
+            relatedParameter = c("groups", "normalApproximation"), relatedValue = list(groups, normalApproximation),
+            constraint = "conservative = FALSE requires one group and exact planning",
+            diagnosticId = "rates.conservative_not_applicable")
     }
 
     designPlan$criticalValuesPValueScale <- matrix(design$stageLevels, ncol = 1)
@@ -506,13 +508,28 @@ NULL
     }
     designPlan$.setParameterType("criticalValuesPValueScale", C_PARAM_NOT_APPLICABLE)
 
-    if (.hasApplicableFutilityBounds(design)) {
+    if (!.isPlanDependentFutilityDesign(design) && .hasApplicableFutilityBounds(design)) {
         designPlan$futilityBoundsPValueScale <-
             matrix(1 - stats::pnorm(.getFutilityBounds(design)), ncol = 1)
         designPlan$.setParameterType("futilityBoundsPValueScale", C_PARAM_GENERATED)
     }
 
     if (objectType == "power") {
+        if (!is.na(allocationRatioPlanned) && allocationRatioPlanned <= 0) {
+            stopArgumentOutOfRange("Power calculation requires 'allocationRatioPlanned' > 0",
+                ifelse(groups == 2L, " for two groups", ""), ". The supplied value is 'allocationRatioPlanned' = ",
+                allocationRatioPlanned, ".", functionName = "getPowerRates", parameter = "allocationRatioPlanned",
+                value = allocationRatioPlanned, lowerBound = 0, constraint = "strictly positive allocation ratio",
+                context = list(groups = groups), diagnosticId = "rates.power_positive_allocation_ratio"
+            )
+        }
+        if (length(maxNumberOfSubjects) == 1L && is.na(maxNumberOfSubjects) && !is.nan(maxNumberOfSubjects)) {
+            stopMissingArgument("Power calculation requires 'maxNumberOfSubjects'. Supply the planned maximum ",
+                ifelse(groups == 2L, "total sample size across both groups.", "sample size."),
+                functionName = functionName, parameter = "maxNumberOfSubjects", value = maxNumberOfSubjects,
+                constraint = "planned maximum sample size required for power", context = list(groups = groups),
+                diagnosticId = "rates.power_sample_size_required")
+        }
         .assertIsValidMaxNumberOfSubjects(maxNumberOfSubjects)
         .setValueAndParameterType(designPlan, "maxNumberOfSubjects", maxNumberOfSubjects, NA_real_)
 
@@ -588,6 +605,44 @@ NULL
     return(designPlan)
 }
 
+# The final standardized drift is slope * sqrt(N) + correction. The
+# variance correction is constant in N and therefore drops out of the
+# monotonicity check when solving for sample size.
+.getRatesPowerDrift <- function(plan) {
+    pi1 <- plan$pi1
+    null <- plan$thetaH0
+    effect <- pi1 - null
+    contrast <- effect
+    variance <- pi1 * (1 - pi1)
+    nullVariance <- null * (1 - null)
+    if (plan$groups == 2L) {
+        pi2 <- plan$pi2
+        allocation <- plan$allocationRatioPlanned
+        method <- "diff"
+        weight <- 1
+        effect <- pi1 - pi2 - null
+        contrast <- effect
+        if (plan$riskRatio) {
+            method <- "ratio"
+            weight <- null
+            effect <- pi1 / pi2 - null
+            contrast <- pi1 - null * pi2
+        }
+        variance <- (1 + allocation) * (variance / allocation + weight^2 * pi2 * (1 - pi2))
+        nullVariance <- numeric(length(pi1))
+        for (i in seq_along(pi1)) {
+            fm <- .getFarringtonManningValues(pi1[i], pi2, null, allocation, method)
+            nullVariance[i] <- (1 + allocation) * (fm$ml1 * (1 - fm$ml1) / allocation +
+                weight^2 * fm$ml2 * (1 - fm$ml2))
+        }
+    }
+    directed <- .applyDirectionOfAlternative(contrast, plan$directionUpper,
+        type = "negateIfLower", phase = "planning")
+    correction <- sign(directed) * .getOneMinusQNorm(plan$getAlpha() / plan$getSided()) *
+        (1 - sqrt(nullVariance / variance))
+    return(list(effect = effect, slope = directed / sqrt(variance), correction = correction))
+}
+
 #' @title
 #' Get Power Rates
 #'
@@ -597,6 +652,8 @@ NULL
 #'
 #' @inheritParams param_design_with_default
 #' @inheritParams param_groups
+#' @param normalApproximation If FALSE, use exact binomial probabilities for a
+#'   one-sided, one-group group sequential design or an inverse normal design with two to ten stages. Default is TRUE.
 #' @param riskRatio If \code{TRUE}, the power for one-sided
 #'        testing of H0: \code{pi1 / pi2 = thetaH0} is calculated, default is \code{FALSE}.
 #' @inheritParams param_thetaH0
@@ -619,7 +676,25 @@ NULL
 #' Critical bounds and stopping for futility bounds are provided at the effect scale
 #' (rate, rate difference, or rate ratio, respectively).
 #' For the two-sample case, the calculation here is performed at fixed pi2 as given as argument in the function.
-#' Note that the power calculation for rates is always based on the normal approximation.
+#' By default the calculation uses the normal approximation. For one-sided designs
+#' with manual, non-binding futility, the plan converts treatment-effect or effect-estimate
+#' limits to interim Z boundaries. A natural rate, difference, or ratio limit is shared
+#' across alternatives for fixed control rate and allocation. Two-group Wald effect
+#' estimates use the Fisher information for each alternative. The columns of
+#' \code{futilityBoundsZValueScale} then follow the order of \code{pi1}.
+#'
+#' With exact binomial power, cumulative sample sizes are the rounded products of
+#' maximum sample size and information rates (nearest integer, ties to even).
+#' Each look must add subjects. The design boundaries are retained. The usual
+#' effect-scale conversion uses the actual cumulative sample sizes; its Z limits
+#' are compared with the directed Z score of the cumulative one-sided binomial p-value
+#' in group sequential designs. In inverse normal designs with two to ten stages, each combination test
+#' combines the exact binomial Z scores of the independent cohorts observed so far using the original
+#' design information weights, including when cumulative sample sizes are rounded.
+#' At each interim look, both effect scales use information calculated from the
+#' actual cohort sizes and the same inverse normal weights as the combination test.
+#' Equality stops for efficacy or futility. The attained null rejection probability
+#' can differ from nominal alpha because the event counts are discrete.
 #'
 #' @template return_object_trial_design_plan
 #' @template how_to_get_help_for_generics
@@ -640,7 +715,8 @@ getPowerRates <- function(
         pi2 = NA_real_,
         directionUpper = NA,
         maxNumberOfSubjects = NA_real_,
-        allocationRatioPlanned = NA_real_) {
+        allocationRatioPlanned = NA_real_,
+        normalApproximation = TRUE) {
     if (is.null(design)) {
         design <- .getDefaultDesign(directionUpper = directionUpper, type = "power", ...)
         .warnInCaseOfUnknownArguments(
@@ -659,8 +735,16 @@ getPowerRates <- function(
         design <- .resetPipeOperatorQueue(design)
     }
 
+    planFutility <- !is.null(design$futilityBoundsScale) && design$futilityBoundsScale %in% C_PLAN_DEPENDENT_FUTILITY_SCALES
+    if (planFutility) {
+        design <- design$clone(deep = TRUE)
+        design$futilityBoundsZValue <- rep(NA_real_, design$kMax - 1L)
+        design$.setParameterType("futilityBoundsZValue", C_PARAM_PLAN_DEPENDENT)
+    }
+
     designPlan <- .createDesignPlanRates(
         objectType = "power",
+        normalApproximation = normalApproximation,
         design = design,
         riskRatio = riskRatio,
         thetaH0 = thetaH0,
@@ -673,89 +757,45 @@ getPowerRates <- function(
         ...
     )
 
-    if (!is.na(allocationRatioPlanned) && allocationRatioPlanned <= 0) {
-        stopIllegalArgument("allocation ratio must be > 0",
-            functionName = "getPowerRates"
-        )
+    cumulativeSubjects <- NULL
+    if (!normalApproximation) {
+        cumulativeSubjects <- .getExactRatesCumulativeSubjects(designPlan)
+        designPlan$.setParameterType("conservative", C_PARAM_NOT_APPLICABLE)
     }
-
-    pi1 <- designPlan$pi1
-    pi2 <- designPlan$pi2
-    allocationRatioPlanned <- designPlan$allocationRatioPlanned
-
-    theta <- rep(NA_real_, length(pi1))
-    if (groups == 1) {
-        designPlan$effect <- pi1 - thetaH0
-        theta <- (pi1 - thetaH0) /
-            sqrt(pi1 * (1 - pi1)) +
-            sign(pi1 - thetaH0) *
-                .getOneMinusQNorm(design$alpha / design$sided) *
-                (1 - sqrt(thetaH0 * (1 - thetaH0) / (pi1 * (1 - pi1)))) /
-                sqrt(maxNumberOfSubjects)
+    .addNumberOfSubjectsToPowerResult(designPlan, cumulativeSubjects)
+    if (normalApproximation) {
+        drift <- .getRatesPowerDrift(designPlan)
+        designPlan$effect <- drift$effect
+        theta <- drift$slope + drift$correction / sqrt(maxNumberOfSubjects)
     } else {
-        if (!riskRatio) {
-            designPlan$effect <- pi1 - pi2 - thetaH0
-            for (i in seq_len(length(pi1))) {
-                fm <- .getFarringtonManningValues(
-                    rate1 = pi1[i],
-                    rate2 = pi2,
-                    theta = thetaH0,
-                    allocation = allocationRatioPlanned,
-                    method = "diff"
-                )
-                theta[i] <- sqrt(allocationRatioPlanned) /
-                    (1 + allocationRatioPlanned) *
-                    (pi1[i] - pi2 - thetaH0) *
-                    sqrt(1 + allocationRatioPlanned) /
-                    sqrt(pi1[i] * (1 - pi1[i]) + allocationRatioPlanned * pi2 * (1 - pi2)) +
-                    sign(pi1[i] - pi2 - thetaH0) *
-                        .getOneMinusQNorm(design$alpha / design$sided) *
-                        (1 -
-                            sqrt(fm$ml1 * (1 - fm$ml1) + allocationRatioPlanned * fm$ml2 * (1 - fm$ml2)) /
-                                sqrt(pi1[i] * (1 - pi1[i]) + allocationRatioPlanned * pi2 * (1 - pi2))) /
-                        sqrt(maxNumberOfSubjects)
-            }
-        } else {
-            designPlan$effect <- pi1 / pi2 - thetaH0
-            for (i in seq_len(length(pi1))) {
-                fm <- .getFarringtonManningValues(
-                    rate1 = pi1[i],
-                    rate2 = pi2,
-                    theta = thetaH0,
-                    allocation = allocationRatioPlanned,
-                    method = "ratio"
-                )
-                theta[i] <- sqrt(allocationRatioPlanned) /
-                    (1 + allocationRatioPlanned) *
-                    (pi1[i] - thetaH0 * pi2) *
-                    sqrt(1 + allocationRatioPlanned) /
-                    sqrt(pi1[i] * (1 - pi1[i]) + allocationRatioPlanned * thetaH0^2 * pi2 * (1 - pi2)) +
-                    sign(pi1[i] - thetaH0 * pi2) *
-                        .getOneMinusQNorm(design$alpha / design$sided) *
-                        (1 -
-                            sqrt(fm$ml1 * (1 - fm$ml1) + allocationRatioPlanned * thetaH0^2 * fm$ml2 * (1 - fm$ml2)) /
-                                sqrt(
-                                    pi1[i] *
-                                        (1 - pi1[i]) +
-                                        allocationRatioPlanned *
-                                            thetaH0^2 *
-                                            pi2 *
-                                            (1 - pi2)
-                                )) /
-                        sqrt(maxNumberOfSubjects)
-            }
-        }
+        designPlan$effect <- designPlan$pi1 - designPlan$thetaH0
     }
 
-    theta <- .applyDirectionOfAlternative(theta, designPlan$directionUpper,
-        type = "negateIfLower", phase = "planning"
-    )
-
-    powerAndAverageSampleNumber <- getPowerAndAverageSampleNumber(
-        design,
-        theta = theta,
-        nMax = maxNumberOfSubjects
-    )
+    if (planFutility) {
+        .resolvePowerFutility(designPlan, "getPowerRates")
+    }
+    if (!normalApproximation) {
+        powerAndAverageSampleNumber <- .getExactRatesPower(designPlan)
+    } else if (NCOL(designPlan$futilityBoundsZValueScale) > 1L) {
+        calculationDesign <- design$clone(deep = TRUE)
+        scenarios <- lapply(seq_along(theta), function(i) {
+            .setPowerFutilityScenario(calculationDesign, designPlan$futilityBoundsZValueScale[, i])
+            return(getPowerAndAverageSampleNumber(calculationDesign, theta = theta[i], nMax = maxNumberOfSubjects))
+        })
+        powerAndAverageSampleNumber <- list()
+        for (field in c("averageSampleNumber", "overallReject", "overallFutility", "overallEarlyStop")) {
+            powerAndAverageSampleNumber[[field]] <- vapply(scenarios, function(result) {
+                return(result[[field]])
+            }, numeric(1L))
+        }
+        for (field in c("rejectPerStage", "futilityPerStage")) {
+            powerAndAverageSampleNumber[[field]] <- do.call(cbind, lapply(scenarios, function(result) {
+                return(result[[field]])
+            }))
+        }
+    } else {
+        powerAndAverageSampleNumber <- getPowerAndAverageSampleNumber(design, theta = theta, nMax = maxNumberOfSubjects)
+    }
 
     designPlan$expectedNumberOfSubjects <- powerAndAverageSampleNumber$averageSampleNumber
     designPlan$overallReject <- powerAndAverageSampleNumber$overallReject
@@ -779,7 +819,6 @@ getPowerRates <- function(
         designPlan$.setParameterType(parameterName, C_PARAM_GENERATED)
     }
 
-    .addNumberOfSubjectsToPowerResult(designPlan)
     .addEffectScaleBoundaryDataToDesignPlan(designPlan)
     .hideFutilityStopsIfNotApplicable(designPlan)
 
@@ -821,6 +860,40 @@ getPowerRates <- function(
 #' (rate, rate difference, or rate ratio, respectively) for each sample size calculation separately.
 #' For the two-sample case, the calculation here is performed at fixed pi2 as given as argument
 #' in the function.
+#' With normal approximation and one-sided, non-binding futility on the \code{treatmentEffect}
+#' or \code{effectEstimate} scale, the sample size is solved separately for each \code{pi1}.
+#' With two to ten analyses, a nonmonotone rule returns the smallest admissible continuous total sample size
+#' for each rate and all intervals attaining target power in \code{targetPowerIntervals}.
+#' With more than ten analyses the rule must be monotone. Two groups require a fixed positive allocation ratio.
+#' Columns of \code{futilityBoundsZValueScale} contain the interim Z limits at the corresponding sample sizes.
+#' For a one-sided, one-sample group sequential design or an inverse normal design with two to ten stages
+#' with non-binding futility on either effect scale,
+#' \code{normalApproximation = FALSE} and \code{conservative = FALSE} search integer total sample sizes
+#' in ascending order for each alternative. Cumulative sizes are \code{round(N * informationRates)};
+#' each stage must add at least one subject. The first admissible size attaining at least \code{1 - beta}
+#' under the exact binomial test is returned. Inverse normal designs combine the exact
+#' p-values of the independent cohorts using the original design weights.
+#' Set the positive integer option
+#' \code{rpact.exactRatesSearchLimit} to change the inclusive search limit (default 1000 subjects).
+#' If any alternative has no admissible solution within this limit, the calculation raises an error.
+#' For a fully searched finite design range the message reports the supplied futility bounds and scale,
+#' and the highest attainable power per unsuccessful alternative (power at the design maximum for conservative planning).
+#' For group sequential and two- to ten-stage inverse normal designs, \code{conservative = TRUE} returns \code{targetPowerIntervals} with the smallest total
+#' maintaining target power at every larger admissible total for each alternative. A positive
+#' active directed futility bound gives a finite design maximum.
+#' Rounded cohorts can leave gaps in the admissible totals. With nonpositive or disabled interim limits,
+#' the upper endpoint is \code{Inf} and \code{upperAtDesignLimit} is false.
+#' For group sequential designs, one-sided Hoeffding bounds use cumulative counts. For inverse normal designs
+#' they use the independent cohort counts. With multiple interim analyses, lower bounds on the rounded cohort
+#' sizes certify every larger admissible total even if an interior cohort shrinks. Sufficiently large local
+#' Z scores clear interim futility and their weighted sum exceeds the final efficacy boundary.
+#' For four or more inverse normal stages, Bernoulli concentration bounds can tighten the cohort
+#' requirements. During the backward search, rounding weighted scores down gives a lower bound
+#' on power. Candidates not certified by this bound and all reported powers use exact binomial probabilities.
+#' From a total certifying all larger sizes, or the finite design maximum, exact binomial
+#' power determines the minimum by backward search.
+#' The search limit must cover the finite design maximum or an admissible certified starting total
+#' for every alternative. An insufficient limit raises an error even if a solution exists.
 #'
 #' @template return_object_trial_design_plan
 #' @template how_to_get_help_for_generics
@@ -860,6 +933,11 @@ getSampleSizeRates <- function(
         design <- .resetPipeOperatorQueue(design)
     }
 
+    if (!is.null(design$futilityBoundsScale) && design$futilityBoundsScale %in% C_PLAN_DEPENDENT_FUTILITY_SCALES) {
+        design <- design$clone(deep = TRUE)
+        design$futilityBoundsZValue <- rep(NA_real_, design$kMax - 1L)
+        design$.setParameterType("futilityBoundsZValue", C_PARAM_PLAN_DEPENDENT)
+    }
     designPlan <- .createDesignPlanRates(
         objectType = "sampleSize",
         design = design,
@@ -875,5 +953,13 @@ getSampleSizeRates <- function(
         ...
     )
 
+    if (.isPlanDependentFutilityDesign(design)) {
+        .assertSampleSizeFutilitySupported(designPlan, "getSampleSizeRates")
+        .setDirectionUpperDesignPlan(designPlan)
+        if (!normalApproximation) {
+            sequential <- .getExactRatesSampleSize(designPlan)
+            return(.calculateSampleSizeMeansAndRates(designPlan, sequential))
+        }
+    }
     return(.calculateSampleSizeMeansAndRates(designPlan))
 }

@@ -93,7 +93,7 @@ NULL
             }
         }
         if (!.isDelayedInformationEnabled(design = design) &&
-                (.isTrialDesignWithValidFutilityBounds(design) ||
+                (.isPlanDependentFutilityDesign(design) || .isTrialDesignWithValidFutilityBounds(design) ||
                     (.isTrialDesignFisher(design) && any(design$alpha0Vec < 1, na.rm = TRUE)))) {
             header <- .concatenateSummaryText(
                 header,
@@ -235,7 +235,8 @@ NULL
                 part <- .concatenateSummaryText(part, ifelse(designPlan$normalApproximation,
                     "normal approximation", "exact test"
                 ))
-                if (.isTrialDesignPlan(designPlan) && !designPlan$normalApproximation) {
+                if (.isTrialDesignPlan(designPlan) && !designPlan$normalApproximation &&
+                        !designPlan$isNotApplicableParameter("conservative")) {
                     part <- .concatenateSummaryText(part, ifelse(designPlan$conservative,
                         "conservative solution", "non-conservative solution"
                     ))
@@ -282,6 +283,18 @@ NULL
 
         header <- .addEnrichmentEffectListToHeader(header, designPlan)
 
+        if (!is.null(designPlan[["varianceMethod"]]) && !designPlan$isNotApplicableParameter("varianceMethod")) {
+            welch <- if (inherits(designPlan, "SimulationResultsMeans")) {
+                .usesWelchMeansSimulation(designPlan)
+            } else {
+                .usesWelchDegreesOfFreedom(designPlan)
+            }
+            header <- .concatenateSummaryText(header, if (welch) {
+                "Welch t-test"
+            } else {
+                "Pooled t-test"
+            })
+        }
         if (grepl("SimulationResultsEnrichment", .getClassName(designPlan))) {
             stDevs <- designPlan$effectList$stDevs
             if (length(unique(stDevs)) == 1) {

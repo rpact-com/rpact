@@ -1156,10 +1156,10 @@ testPackage <- function(
     on.exit(setwd(workingDirectoryBefore))
 
     setwd(testFileDirectory)
-    message(gettextf("Running specific tests for package %s", sQuote(pkgName)), domain = NA)
+    .rpactMessage(gettextf("Running specific tests for package %s", sQuote(pkgName)), domain = NA)
     testFiles <- dir(".", pattern = "\\.R$")
     for (testFile in testFiles) {
-        message(gettextf("  Running %s", sQuote(testFile)), domain = NA)
+        .rpactMessage(gettextf("  Running %s", sQuote(testFile)), domain = NA)
         outfile <- paste0(testFile, "out")
         cmd <- paste(
             shQuote(file.path(R.home("bin"), "R")),
@@ -1179,7 +1179,7 @@ testPackage <- function(
 
         savefile <- paste(outfile, "save", sep = ".")
         if (file.exists(savefile)) {
-            message(
+            .rpactMessage(
                 gettextf(
                     "  comparing %s to %s ...",
                     sQuote(outfile), sQuote(savefile)
@@ -1187,7 +1187,7 @@ testPackage <- function(
                 appendLF = FALSE, domain = NA
             )
             res <- Rdiff(outfile, savefile)
-            if (!res) message(" OK")
+            if (!res) .rpactMessage(" OK")
         }
     }
 

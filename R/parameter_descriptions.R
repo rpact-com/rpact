@@ -418,6 +418,22 @@ NULL
 #' @keywords internal
 NULL
 
+#'
+#' @title
+#' Variance Method for Two-Sample Means
+#'
+#' @param varianceMethod Variance method for two-sample t plans. The default \code{"auto"}
+#'   preserves the existing design-specific choice. Use \code{"welch"} for separate group
+#'   variance estimates, including when planned standard deviations are equal, or
+#'   \code{"pooled"} to pool the observed variances. Unequal planned standard deviations are supported
+#'   in one-sided power calculations for fixed and two- to ten-stage inverse normal designs,
+#'   in inverse normal simulations with fixed or adaptive cohorts, and in fixed or group sequential simulations with fixed cohorts.
+#'
+#' @name param_varianceMethod
+#' @keywords internal
+#'
+NULL
+
 #' Parameter Description: Allocation Ratio Planned
 #' @param allocationRatioPlanned The planned allocation ratio \code{n1 / n2} for a two treatment groups
 #'   design, default is \code{1}. For multi-arm designs, it is the allocation ratio relating the active arm(s) to the control.
@@ -853,8 +869,7 @@ NULL
 #' @param effectList List of subsets, prevalences, and effect sizes with columns
 #'   and number of rows reflecting the different situations to consider (see
 #'   examples). For a piecewise exponential patient-wise survival simulation,
-#'   specify
-#'   \code{subGroups}, \code{prevalences}, and \code{piecewiseSurvivalTime},
+#'   specify \code{subGroups}, \code{prevalences}, and \code{piecewiseSurvivalTime},
 #'   where the latter is a \code{PiecewiseSurvivalTimeEnrichment} object created
 #'   by \code{getPiecewiseSurvivalTimeEnrichment()}. Its subgroup names and the
 #'   order of \code{subGroups} must agree. In this case, do not also specify
@@ -1372,5 +1387,21 @@ NULL
 #' If \code{TRUE}, a lower cut-off for the interim estimate must be specified by \code{minThetaH1} or \code{minNonCentralityParameterH1}. An upper cut-off may also
 #' be specified by \code{maxThetaH1} or \code{maxNonCentralityParameterH1}. If \code{FALSE}, the fixed effect size must be specified by \code{thetaH1} or \code{nonCentralityParameterH1}.
 #' @name param_useInterimEstimateOCEF
+#' @keywords internal
+NULL
+
+#' Parameter Description: Power
+#' @param power Nominal target power, an alternative to \code{beta}, defined as
+#'   \code{1 - beta}. Must be a single numeric value strictly between 0 and 1.
+#'   If both are supplied, \code{abs(beta + power - 1) <= 1e-12} is required
+#'   and the supplied \code{beta} is retained. The usual restrictions on
+#'   \code{beta} and its relationship to \code{alpha} still apply.
+#'   The default \code{NA_real_} leaves the existing \code{beta} default or
+#'   derivation from user-defined beta spending unchanged.
+#'   This scalar input does not replace the returned \code{design$power}:
+#'   that field can contain cumulative rejection probabilities by stage,
+#'   whose final value need not equal the nominal target, particularly for
+#'   two-sided designs when only one rejection tail is counted.
+#' @name param_power
 #' @keywords internal
 NULL

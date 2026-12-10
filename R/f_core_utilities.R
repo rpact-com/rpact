@@ -726,13 +726,13 @@ getTestLabel <- function(x) {
     }
 
     if (is.null(unirootResult)) {
-        direction <- ifelse(fun(lower) < fun(upper), 1, -1)
+        direction <- ifelse(fun(lower, ...) < fun(upper, ...), 1, -1)
         if (is.na(direction)) {
             return(NA_real_)
         }
 
         return(.getOneDimensionalRootBisectionMethod(
-            fun = fun,
+            fun = fun, ...,
             lower = lower, upper = upper, tolerance = tolerance,
             acceptResultsOutOfTolerance = acceptResultsOutOfTolerance, direction = direction,
             suppressWarnings = suppressWarnings, callingFunctionInformation = callingFunctionInformation
@@ -803,7 +803,7 @@ getTestLabel <- function(x) {
     upperStart <- upper
 
     if (direction == 0) {
-        direction <- ifelse(fun(lower) < fun(upper), 1, -1)
+        direction <- ifelse(fun(lower, ...) < fun(upper, ...), 1, -1)
     }
 
     .logTrace(
@@ -814,7 +814,7 @@ getTestLabel <- function(x) {
     precision <- 1
     while (!is.na(precision) && precision > tolerance) {
         argument <- (lower + upper) / 2
-        result <- fun(argument)
+        result <- fun(argument, ...)
 
         .logTrace(
             "Root search step: f(%s, lower = %s, upper = %s, direction = %s) = %s",
@@ -832,7 +832,7 @@ getTestLabel <- function(x) {
                     diagnosticId = "numerical.root_search_failed"
                 )
             }
-            .plotMonotoneFunctionRootSearch(fun, lowerStart, upperStart)
+            .plotMonotoneFunctionRootSearch(fun, lowerStart, upperStart, ...)
             return(NA_real_)
         }
 
@@ -840,7 +840,7 @@ getTestLabel <- function(x) {
     }
 
     if (is.infinite(result) || abs(result) > max(tolerance * 100, 1e-07)) { # 0.01) { # tolerance * 20
-        .plotMonotoneFunctionRootSearch(fun, lowerStart, upperStart)
+        .plotMonotoneFunctionRootSearch(fun, lowerStart, upperStart, ...)
 
         if (!acceptResultsOutOfTolerance) {
             if (!suppressWarnings) {
@@ -865,7 +865,7 @@ getTestLabel <- function(x) {
     return(argument)
 }
 
-.plotMonotoneFunctionRootSearch <- function(f, lowerStart, upperStart) {
+.plotMonotoneFunctionRootSearch <- function(f, lowerStart, upperStart, ...) {
     if (getLogLevel() != C_LOG_LEVEL_TRACE) {
         return(invisible())
     }
@@ -873,7 +873,7 @@ getTestLabel <- function(x) {
     values <- c()
     params <- seq(from = lowerStart, to = upperStart, by = (upperStart - lowerStart) / 20)
     for (i in params) {
-        values <- c(values, f(i))
+        values <- c(values, f(i, ...))
     }
     graphics::plot(params, values)
 }
@@ -1521,7 +1521,7 @@ getParameterName <- function(obj, parameterCaption) {
         showDebugMessages = FALSE) {
     if (is.logical(x)) {
         if (showDebugMessages) {
-            message(rep("\t", level), x, "")
+            .rpactMessage(rep("\t", level), x, "")
         }
         return(x)
     }
@@ -1560,14 +1560,14 @@ getParameterName <- function(obj, parameterCaption) {
         if (condType == "and") {
             result <- all(results == TRUE)
             if (showDebugMessages) {
-                message(rep("\t", level), result, " (before: and)")
+                .rpactMessage(rep("\t", level), result, " (before: and)")
             }
             return(result)
         }
 
         result <- any(results == TRUE)
         if (showDebugMessages) {
-            message(rep("\t", level), result, " (before: or)")
+            .rpactMessage(rep("\t", level), result, " (before: or)")
         }
         return(result)
     }
@@ -1940,7 +1940,7 @@ getParameterName <- function(obj, parameterCaption) {
                 }
             },
             error = function(e) {
-                message(
+                .rpactMessage(
                     "Failed to reset pipe operator queue attribute ",
                     sQuote(attrName), ": ", e$message
                 )
@@ -1967,6 +1967,22 @@ getParameterName <- function(obj, parameterCaption) {
     return(criticalValues)
 }
 
+# Return the stored Z bounds with their original sign and length.
+.getFutilityBoundsZValue <- function(design) {
+    if (.isPlanDependentFutilityDesign(design)) {
+        stopIllegalArgument("Futility bounds on the ", .vQuote(design$futilityBoundsScale),
+            " scale require a plan. Use getSampleSizeMeans(), getPowerMeans(), or getSimulationMeans() with normalApproximation = TRUE, getSampleSizeRates(), getSampleSizeSurvival(), getPowerRates(), getPowerSurvival(), getSimulationRates(), or getSimulationSurvival().",
+            functionName = ".getFutilityBoundsZValue", parameter = "futilityBoundsScale", value = design$futilityBoundsScale,
+            constraint = "operative Z boundaries required", diagnosticId = "futility.plan_required"
+        )
+    }
+    if (!is.null(design$futilityBoundsZValue)) {
+        return(design$futilityBoundsZValue)
+    }
+    # Fixed designs and objects saved before the separate Z field.
+    return(design$futilityBounds)
+}
+
 .getFutilityBounds <- function(
         design,
         indices = NULL,
@@ -1974,7 +1990,7 @@ getParameterName <- function(obj, parameterCaption) {
         phase = c("unknown", "design", "planning", "analysis"),
         adjustLengthToKMax = FALSE) {
     phase <- match.arg(phase)
-    futilityBounds <- .applyDirectionOfAlternative(design$futilityBounds,
+    futilityBounds <- .applyDirectionOfAlternative(.getFutilityBoundsZValue(design),
         design$directionUpper,
         type = "negateIfLower", phase = phase
     )
@@ -1997,10 +2013,7 @@ getParameterName <- function(obj, parameterCaption) {
         return(integer(0))
     }
 
-    if (isFALSE(design$directionUpper)) {
-        return(which(futilityBounds >= C_FUTILITY_BOUNDS_MAX_VALUE))
-    }
-
+    # .getFutilityBounds() normalizes the bounds to the upper direction.
     return(which(futilityBounds <= C_FUTILITY_BOUNDS_MIN_VALUE))
 }
 
@@ -2012,13 +2025,16 @@ getParameterName <- function(obj, parameterCaption) {
     return(C_FUTILITY_BOUNDS_MIN_VALUE)
 }
 
-.getFormattedFutilityBounds <- function(design, futilityBounds = design$futilityBounds) {
+.getFormattedFutilityBounds <- function(
+        design,
+        futilityBounds = .getFutilityBoundsZValue(design),
+        directionUpper = design$directionUpper) {
     if (is.null(futilityBounds) || length(futilityBounds) == 0 || all(is.na(futilityBounds))) {
         return(futilityBounds)
     }
 
     futilityBoundsFormatted <- futilityBounds
-    if (!is.null(design) && isFALSE(design$directionUpper)) {
+    if (isFALSE(directionUpper)) {
         futilityBoundsFormatted[!is.na(futilityBounds) &
             futilityBounds >= C_FUTILITY_BOUNDS_MAX_VALUE] <- Inf
     } else {
@@ -2028,7 +2044,7 @@ getParameterName <- function(obj, parameterCaption) {
     return(futilityBoundsFormatted)
 }
 
-.getHarmonizedFutilityBounds <- function(design, futilityBounds = design$futilityBounds) {
+.getHarmonizedFutilityBounds <- function(design, futilityBounds = .getFutilityBoundsZValue(design)) {
     if (is.null(futilityBounds) || length(futilityBounds) == 0 || all(is.na(futilityBounds))) {
         return(futilityBounds)
     }
@@ -2313,7 +2329,7 @@ resetOptions <- function(persist = TRUE) {
 
             if (!dir.exists(pkgConfigDir)) {
                 if (!.isPackageNamespaceLoaded("rappdirs", quietly = TRUE)) {
-                    packageStartupMessage(
+                    .rpactStartupMessage(
                         "Package \"rappdirs\" is needed for saving and loading rpact options. ",
                         "Please install using, e.g., install.packages(\"rappdirs\")"
                     )
@@ -2360,7 +2376,7 @@ resetOptions <- function(persist = TRUE) {
             return(invisible(TRUE))
         },
         error = function(e) {
-            packageStartupMessage("Failed to load and set rpact options: ", e$message)
+            .rpactStartupMessage("Failed to load and set rpact options: ", e$message)
             return(invisible(FALSE))
         }
     )

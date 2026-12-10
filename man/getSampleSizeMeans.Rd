@@ -14,7 +14,8 @@ getSampleSizeMeans(
   alternative = seq(0.2, 1, 0.2),
   stDev = 1,
   directionUpper = NA,
-  allocationRatioPlanned = NA_real_
+  allocationRatioPlanned = NA_real_,
+  varianceMethod = "auto"
 )
 }
 \arguments{
@@ -72,6 +73,13 @@ a specified \code{directionUpper} must agree with it.}
 \item{allocationRatioPlanned}{The planned allocation ratio \code{n1 / n2} for a two treatment groups
 design, default is \code{1}. If \code{allocationRatioPlanned = 0} is entered,
 the optimal allocation ratio yielding the smallest overall sample size is determined.}
+
+\item{varianceMethod}{Variance method for two-sample t plans. The default \code{"auto"}
+preserves the existing design-specific choice. Use \code{"welch"} for separate group
+variance estimates, including when planned standard deviations are equal, or
+\code{"pooled"} to pool the observed variances. Unequal planned standard deviations are supported
+in one-sided power calculations for fixed and two- to ten-stage inverse normal designs,
+in inverse normal simulations with fixed or adaptive cohorts, and in fixed or group sequential simulations with fixed cohorts.}
 }
 \value{
 Returns a \code{\link{TrialDesignPlan}} object.
@@ -96,6 +104,42 @@ A null hypothesis value thetaH0 != 0 for testing the difference of two means or
 thetaH0 != 1 for testing the ratio of two means can be specified.
 Critical bounds and stopping for futility bounds are provided at the effect scale
 (mean, mean difference, or mean ratio, respectively) for each sample size calculation separately.
+
+With normal approximation, one-sided designs with manual, non-binding futility
+can specify limits on the treatment-effect or null-centered effect-estimate scale.
+For each alternative, the calculation finds the continuous maximum sample size
+attaining the design power (minimum 1). With two to ten analyses, if an active limit
+exceeds the planning effect in the rejection direction, the plan reports the smallest
+admissible total sample size and all target-power intervals for each alternative in
+\code{targetPowerIntervals}. Endpoints are continuous. Power within \code{1e-10}
+of the target at an extremum is treated as a contact. Rounding a sample size
+can take it outside the interval. With more than ten analyses the active limits
+must not exceed the planning effect in the rejection direction. Two groups require a fixed
+positive allocation ratio. Each column of \code{futilityBoundsZValueScale}
+corresponds to one alternative, in input order. Expected sample sizes under
+the null, intermediate and alternative effects use the same stopping rule.
+
+With unknown variance, one-sample means, two-sample mean differences and mean ratios
+with fixed positive allocation support null futility boundaries at all active
+interim analyses: \code{thetaH0} on \code{treatmentEffect}, or zero on
+\code{effectEstimate}. The continuous sample size is determined separately for
+each alternative using the t-adjusted drift from \code{getPowerMeans()}.
+For inverse normal designs, the selected \code{treatmentEffectConversion} is applied
+at each candidate sample size. Stagewise conversion requires valid degrees of freedom
+in every contributing stage.
+The first active analysis must have positive residual degrees of freedom and,
+with two groups, at least one planned subject per group. Unequal planned standard
+deviations use Welch degrees of freedom and require strictly more than one
+planned subject in each group at the first active analysis. If the target is
+already attained there, the plan returns a numerically admissible sample size
+just inside the open lower limit for Welch plans, or the admissible limit otherwise.
+With two to ten analyses and no delayed information, one-sample means, two-sample
+mean differences and mean ratios support signed directed futility effects. For
+nonpositive limits with an active negative limit, an infinite upper endpoint
+denotes attainment for all larger sample sizes. For each alternative the plan
+returns the smallest admissible sample size and all continuous target-power intervals. Crossing brackets are resolved to a relative
+sample size width of at most \code{1e-7}. A numerical resolution error is reported
+when the search cannot separate crossings (for example near a tangency).
 }
 \section{How to get help for generic functions}{
 

@@ -5,23 +5,38 @@
 \alias{compare.ParameterSet}
 \title{Start or Extend a Trial Comparison}
 \usage{
-compare(x, y)
+compare(x, y, ..., includeMaster = NA, combine = NA, useVectorArguments = TRUE)
 
-\method{compare}{ParameterSet}(x, y)
+\method{compare}{ParameterSet}(x, y, ..., includeMaster = NA, combine = NA, useVectorArguments = TRUE)
 }
 \arguments{
-\item{x}{A supported trial planning object or a \code{TrialComparison}.}
+\item{x}{A supported object described below, or a \code{TrialComparison}.}
 
-\item{y}{A trial design, design characteristics, sample size or power plan,
-simulation result, list of supported objects, or \code{TrialComparison} to add.
-May be omitted to create a comparison containing only \code{x}.}
+\item{y}{A supported object, list of supported objects, or \code{TrialComparison} to add.
+May also be a named list of parameter variations.}
+
+\item{...}{Additional objects to add or named arguments to vary in a trial
+design plan, analysis result, or stage result. With neither \code{y} nor \code{...}, the comparison contains only \code{x}
+or the objects already contained in \code{x}.}
+
+\item{includeMaster}{For parameter variations, whether to retain the original
+object as the first entry. The default \code{NA} retains it for one variant
+and omits it for multiple variants.}
+
+\item{combine}{If \code{TRUE}, calculate all combinations of distinct values,
+with the first parameter varying fastest. \code{FALSE} and the default \code{NA}
+pair values by position.}
+
+\item{useVectorArguments}{Whether to batch compatible scenarios in a single
+constructor call. The default \code{TRUE} can return one plan with multiple
+scenarios. Use \code{FALSE} to return a separate plan per scenario.}
 }
 \value{
 A \code{TrialComparison}. When \code{x} is already a comparison, it is modified
-by reference if \code{y} is supplied. Without \code{y}, a new comparison is returned.
+by reference when objects or variations are supplied.
 }
 \description{
-S3 generic for comparing existing trial planning objects. The \code{ParameterSet}
+S3 generic for comparing trial planning objects and analysis results. The \code{ParameterSet}
 method creates a comparison or appends to an existing \code{TrialComparison}.
 
 The \code{ParameterSet} method starts or extends a trial comparison.
@@ -32,16 +47,34 @@ For supported \code{ParameterSet} objects, \code{compare(x, y)} calls
 \code{TrialDesignCharacteristics}, \code{TrialDesignPlan}, \code{SimulationResults},
 \code{PowerAndAverageSampleNumberResult}, \code{EventProbabilities}, \code{NumberOfSubjects},
 \code{ConditionalPowerResults} (including subclasses), \code{PerformanceScore},
-\code{FisherInformation}, and \code{TrialDesignOptimalConditionalErrorCharacteristics}.
-If \code{x} is a \code{TrialComparison}, it calls \code{x$add(y)} instead. The input
-validation and collection rules of \code{\link[=getComparison]{getComparison()}} apply in both cases.
-Objects are retained by reference without recalculating them.
+\code{FisherInformation}, \code{TrialDesignOptimalConditionalErrorCharacteristics}, \code{AnalysisResults},
+\code{StageResults}, \code{Dataset}, and \code{ClosedCombinationTestResults}.
+When supplied with objects, the input validation and collection rules of
+\code{\link[=getComparison]{getComparison()}} apply, and objects are retained by reference.
+
+To calculate variants, supply named arguments directly or in a named list.
+The starting plan or result supplies the other inputs. Use exact argument
+names from the planning function. For results from \code{\link[=getAnalysisResults]{getAnalysisResults()}} or
+\code{\link[=getStageResults]{getStageResults()}}, you can vary \code{thetaH0} or \code{stage}. Each analysis variant
+uses the original design and full dataset. If a saved result lacks these inputs,
+recreate it with the original analysis function.
+Use \code{includeMaster} to retain the starting object alongside the variants.
+An existing comparison must contain exactly one supported plan or result.
+By default, values are paired by position and length-one inputs are reused.
+With \code{combine = TRUE}, each combination of distinct values gives one variant.
+Use a list of values for a parameter that takes a vector in each variant,
+for example \code{stDev = list(c(1, 2), c(2, 3))}.
 }
 \examples{
 comp <- getDesignInverseNormal(kMax = 2) |>
     compare(getSampleSizeMeans(alternative = 0.2)) |>
     compare(getSampleSizeMeans(alternative = 0.59))
 length(comp)
+getSampleSizeMeans(alternative = 1) |> compare(stDev = 2)
+getSampleSizeMeans(alternative = 1) |> compare(stDev = c(1, 2, 3))
+getSampleSizeMeans(alternative = 1) |> compare(list(stDev = c(1, 2, 3)))
+getSampleSizeMeans(alternative = 1) |>
+    compare(stDev = c(1, 2, 3), alternative = c(1, 2), combine = TRUE)
 
 }
 \seealso{

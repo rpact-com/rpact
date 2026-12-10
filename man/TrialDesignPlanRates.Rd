@@ -89,6 +89,10 @@ with suitable arguments to create a design plan for a dataset of rates.
 \item{\code{futilityBoundsEffectScaleUpper}}{The upper futility bounds for each stage of the trial on the effect size scale. Is a numeric matrix.}
 
 \item{\code{futilityBoundsPValueScale}}{The futility bounds for each stage of the trial on the p-value scale. Is a numeric matrix.}
+
+\item{\code{futilityBoundsZValueScale}}{Operative Z boundaries in the direction of rejection for plans and simulations with rates. Rows correspond to interim analyses. Sample size plans have one column per alternative at its calculated sample size. Power calculations and simulations use one common column or, for two-group effect-estimate limits, one column per alternative in the order of \code{pi1}. NULL for bounds determined in the design.}
+
+\item{\code{targetPowerIntervals}}{For means and rates, target-power intervals from the continuous nonmonotone search contain continuous total sample sizes. For conservative exact one-sample rates planning, each row gives the terminal range of admissible integer totals attaining target power for that alternative. Each row gives the one-based scenario, alternative (pi1 for rates), lower and upper total sample sizes, and upperAtDesignLimit indicating a finite admissibility limit. NULL when neither search applies.}
 }}
 
 \keyword{internal}

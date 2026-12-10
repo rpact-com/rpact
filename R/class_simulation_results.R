@@ -2,7 +2,7 @@
 ## |  rpact: Confirmatory Adaptive Clinical Trial Design and Analysis
 ## |  This file is part of the rpact R package.
 ## |
-## |  RPACT — Statistical Tools for Drug Development
+## |  RPACT â€” Statistical Tools for Drug Development
 ## |
 ## |  Authors: Gernot Wassmer, PhD, and Friedrich Pahlke, PhD
 ## |  SPDX-FileCopyrightText: RPACT GmbH, Germany <info@rpact.com>
@@ -165,7 +165,8 @@ SimulationResults <- R6::R6Class(
                         .getDesignParametersToShow(self),
                         "Design parameters",
                         orderByParameterName = FALSE,
-                        consoleOutputEnabled = consoleOutputEnabled
+                        consoleOutputEnabled = consoleOutputEnabled,
+                        directionUpperForDisplay = .getDesignDirectionUpperForDisplay(self)
                     )
 
                     userDefinedParameters <- self$.getUserDefinedParameters()
@@ -680,6 +681,7 @@ SimulationResultsBaseMeans <- R6::R6Class(
 #' @template field_effect
 #' @template field_expectedNumberOfSubjects
 #' @template field_futilityPerStage
+#' @template field_futilityBoundsZValueScale
 #' @template field_futilityStop
 #' @template field_groups
 #' @template field_iterations
@@ -687,6 +689,7 @@ SimulationResultsBaseMeans <- R6::R6Class(
 #' @template field_maxNumberOfSubjectsPerStage
 #' @template field_meanRatio
 #' @template field_minNumberOfSubjectsPerStage
+#' @template field_varianceMethod
 #' @template field_normalApproximation
 #' @template field_overallReject
 #' @template field_plannedSubjects
@@ -728,7 +731,9 @@ SimulationResultsMeans <- R6::R6Class(
         directionUpper = NULL,
         earlyStop = NULL,
         effect = NULL,
+        futilityBoundsZValueScale = NULL,
         groups = NULL,
+        varianceMethod = "auto",
         meanRatio = NULL,
         normalApproximation = NULL,
         overallReject = NULL, # = rejectedArmsPerStage in multi-arm
@@ -737,6 +742,7 @@ SimulationResultsMeans <- R6::R6Class(
         thetaH0 = NULL,
         initialize = function(design, ...) {
             super$initialize(design = design, ...)
+            self$.setParameterType("futilityBoundsZValueScale", C_PARAM_NOT_APPLICABLE)
             self$.setParameterType("earlyStop", C_PARAM_NOT_APPLICABLE)
         }
     )
@@ -757,11 +763,13 @@ SimulationResultsMeans <- R6::R6Class(
 #' @template field_calcSubjectsFunction
 #' @template field_conditionalPower
 #' @template field_conditionalPowerAchieved
+#' @template field_doseLevels
 #' @template field_earlyStop
 #' @template field_effectMatrix
 #' @template field_effectMeasure
 #' @template field_epsilonValue
 #' @template field_expectedNumberOfSubjects
+#' @template field_futilityBoundsZValueScale
 #' @template field_futilityPerStage
 #' @template field_futilityStop
 #' @template field_gED50
@@ -771,6 +779,7 @@ SimulationResultsMeans <- R6::R6Class(
 #' @template field_maxNumberOfSubjectsPerStage
 #' @template field_minNumberOfSubjectsPerStage
 #' @template field_muMaxVector
+#' @template field_numberOfActiveArms
 #' @template field_numberOfSelectedArms
 #' @template field_plannedSubjects
 #' @template field_rejectAtLeastOne
@@ -785,6 +794,7 @@ SimulationResultsMeans <- R6::R6Class(
 #' @template field_stDevH1
 #' @template field_successCriterion
 #' @template field_successPerStage
+#' @template field_thetaH0
 #' @template field_thetaH1
 #' @template field_threshold
 #' @template field_typeOfSelection
@@ -816,6 +826,7 @@ SimulationResultsMultiArmMeans <- R6::R6Class(
         effectMatrix = NULL,
         effectMeasure = NULL,
         epsilonValue = NULL,
+        futilityBoundsZValueScale = NULL,
         gED50 = NULL,
         intersectionTest = NULL,
         muMaxVector = NULL,
@@ -836,6 +847,7 @@ SimulationResultsMultiArmMeans <- R6::R6Class(
         typeOfShape = NULL,
         initialize = function(design, ...) {
             super$initialize(design = design, ...)
+            self$.setParameterType("futilityBoundsZValueScale", C_PARAM_NOT_APPLICABLE)
             self$.setParameterType("earlyStop", C_PARAM_NOT_APPLICABLE)
             for (generatedParam in c(
                 "rejectAtLeastOne",
@@ -899,12 +911,14 @@ SimulationResultsBaseRates <- R6::R6Class(
 #' @template field_earlyStop
 #' @template field_effect
 #' @template field_expectedNumberOfSubjects
+#' @template field_futilityBoundsZValueScale_rates
 #' @template field_futilityPerStage
 #' @template field_futilityStop
 #' @template field_groups
 #' @template field_iterations
 #' @template field_maxNumberOfIterations
-#' @template field_maxNumberOfSubjects
+#' @template field_maxNumberOfSubjectsPerStage
+#' @template field_minNumberOfSubjectsPerStage
 #' @template field_normalApproximation
 #' @template field_overallReject
 #' @template field_pi1
@@ -948,6 +962,7 @@ SimulationResultsRates <- R6::R6Class(
         earlyStop = NULL,
         effect = NULL,
         expectedNumberOfSubjects = NULL,
+        futilityBoundsZValueScale = NULL,
         groups = NULL,
         normalApproximation = NULL,
         overallReject = NULL,
@@ -961,6 +976,7 @@ SimulationResultsRates <- R6::R6Class(
         thetaH0 = NULL,
         initialize = function(design, ...) {
             super$initialize(design = design, ...)
+            self$.setParameterType("futilityBoundsZValueScale", C_PARAM_NOT_APPLICABLE)
             self$.setParameterType("earlyStop", C_PARAM_NOT_APPLICABLE)
             generatedParams <- c(
                 "effect",
@@ -998,22 +1014,26 @@ SimulationResultsRates <- R6::R6Class(
 #' @template field_conditionalPower
 #' @template field_conditionalPowerAchieved
 #' @template field_directionUpper
+#' @template field_doseLevels
 #' @template field_earlyStop
 #' @template field_effectMatrix
 #' @template field_effectMeasure
 #' @template field_epsilonValue
 #' @template field_expectedNumberOfSubjects
+#' @template field_futilityBoundsZValueScale_multiarm_rates
 #' @template field_futilityPerStage
 #' @template field_futilityStop
 #' @template field_gED50
 #' @template field_intersectionTest
 #' @template field_iterations
 #' @template field_maxNumberOfIterations
-#' @template field_maxNumberOfSubjects
+#' @template field_maxNumberOfSubjectsPerStage
+#' @template field_minNumberOfSubjectsPerStage
+#' @template field_numberOfActiveArms
 #' @template field_numberOfSelectedArms
 #' @template field_piControl
 #' @template field_piControlH1
-#' @template field_piH1
+#' @template field_piTreatmentsH1
 #' @template field_piMaxVector
 #' @template field_plannedSubjects
 #' @template field_rejectAtLeastOne
@@ -1058,6 +1078,7 @@ SimulationResultsMultiArmRates <- R6::R6Class(
         effectMatrix = NULL,
         effectMeasure = NULL,
         epsilonValue = NULL,
+        futilityBoundsZValueScale = NULL,
         gED50 = NULL,
         intersectionTest = NULL,
         numberOfActiveArms = NULL, # deprecated, use numberOfSelectedArms instead
@@ -1081,6 +1102,7 @@ SimulationResultsMultiArmRates <- R6::R6Class(
         typeOfShape = NULL,
         initialize = function(design, ...) {
             super$initialize(design = design, ...)
+            self$.setParameterType("futilityBoundsZValueScale", C_PARAM_NOT_APPLICABLE)
             self$.setParameterType("earlyStop", C_PARAM_NOT_APPLICABLE)
             for (generatedParam in c(
                 "rejectAtLeastOne",
@@ -1232,6 +1254,7 @@ SimulationResultsBaseSurvival <- R6::R6Class(
 #' @template field_eventTime
 #' @template field_expectedNumberOfEvents
 #' @template field_expectedNumberOfSubjects
+#' @template field_futilityBoundsZValueScale
 #' @template field_futilityPerStage
 #' @template field_futilityStop
 #' @template field_hazardRatio
@@ -1310,6 +1333,7 @@ SimulationResultsSurvival <- R6::R6Class(
         expectedNumberOfSubjects = NULL,
         maxNumberOfSubjects = NULL,
         kappa = NULL,
+        futilityBoundsZValueScale = NULL,
         hazardRatio = NULL,
         lambda1 = NULL,
         lambda2 = NULL,
@@ -1330,6 +1354,7 @@ SimulationResultsSurvival <- R6::R6Class(
             for (notApplicableParam in c(
                 "earlyStop",
                 "futilityStop",
+                "futilityBoundsZValueScale",
                 "numberOfSubjects1",
                 "numberOfSubjects2",
                 "median1",
@@ -1412,6 +1437,7 @@ SimulationResultsSurvival <- R6::R6Class(
 #' @template field_eventTime
 #' @template field_expectedNumberOfEvents
 #' @template field_expectedNumberOfSubjects
+#' @template field_futilityBoundsZValueScale_multiarm_survival
 #' @template field_futilityPerStage
 #' @template field_futilityStop
 #' @template field_gED50
@@ -1505,6 +1531,7 @@ SimulationResultsMultiArmSurvival <- R6::R6Class(
         eventsPerStage = NULL,
         eventTime = NULL,
         expectedNumberOfSubjects = NULL,
+        futilityBoundsZValueScale = NULL,
         gED50 = NULL,
         intersectionTest = NULL,
         kappa = NULL,
@@ -1531,6 +1558,7 @@ SimulationResultsMultiArmSurvival <- R6::R6Class(
         typeOfShape = NULL,
         initialize = function(design, ...) {
             super$initialize(design = design, ...)
+            self$.setParameterType("futilityBoundsZValueScale", C_PARAM_NOT_APPLICABLE)
 
             for (generatedParam in c(
                 "eventsNotAchieved",
@@ -1561,16 +1589,19 @@ SimulationResultsMultiArmSurvival <- R6::R6Class(
 #' @template field_calcSubjectsFunction
 #' @template field_conditionalPower
 #' @template field_conditionalPowerAchieved
+#' @template field_cumulativeEventsPerStage_enrichment_means
 #' @template field_earlyStop
 #' @template field_effectList
 #' @template field_effectMeasure
 #' @template field_epsilonValue
 #' @template field_expectedNumberOfSubjects
+#' @template field_futilityBoundsZValueScale
 #' @template field_futilityPerStage
 #' @template field_futilityStop
 #' @template field_intersectionTest
 #' @template field_iterations
 #' @template field_maxNumberOfIterations
+#' @template field_maxNumberOfSubjects_enrichment_means
 #' @template field_maxNumberOfSubjectsPerStage
 #' @template field_minNumberOfSubjectsPerStage
 #' @template field_numberOfPopulations
@@ -1620,6 +1651,7 @@ SimulationResultsEnrichmentMeans <- R6::R6Class(
         effectMeasure = NULL,
         epsilonValue = NULL,
         expectedNumberOfSubjects = NULL,
+        futilityBoundsZValueScale = NULL,
         intersectionTest = NULL,
         maxNumberOfSubjects = NULL,
         numberOfPopulations = NULL,
@@ -1637,6 +1669,7 @@ SimulationResultsEnrichmentMeans <- R6::R6Class(
         typeOfSelection = NULL,
         initialize = function(design, ...) {
             super$initialize(design = design, ...)
+            self$.setParameterType("futilityBoundsZValueScale", C_PARAM_NOT_APPLICABLE)
 
             for (generatedParam in c(
                 "rejectAtLeastOne",
@@ -1671,6 +1704,8 @@ SimulationResultsEnrichmentMeans <- R6::R6Class(
 #' @template field_effectMeasure
 #' @template field_epsilonValue
 #' @template field_expectedNumberOfSubjects
+#' @template field_futilityBoundsZValueScale_enrichment_rates
+#' @template field_maxNumberOfSubjects_enrichment_rates
 #' @template field_futilityPerStage
 #' @template field_futilityStop
 #' @template field_intersectionTest
@@ -1722,6 +1757,7 @@ SimulationResultsEnrichmentRates <- R6::R6Class(
         effectList = NULL,
         effectMeasure = NULL,
         epsilonValue = NULL,
+        futilityBoundsZValueScale = NULL,
         intersectionTest = NULL,
         maxNumberOfSubjects = NULL,
         numberOfPopulations = NULL,
@@ -1741,6 +1777,7 @@ SimulationResultsEnrichmentRates <- R6::R6Class(
         typeOfSelection = NULL,
         initialize = function(design, ...) {
             super$initialize(design = design, ...)
+            self$.setParameterType("futilityBoundsZValueScale", C_PARAM_NOT_APPLICABLE)
 
             for (generatedParam in c(
                 "rejectAtLeastOne",
@@ -1788,6 +1825,7 @@ SimulationResultsEnrichmentRates <- R6::R6Class(
 #' @template field_eventTime
 #' @template field_expectedNumberOfEvents
 #' @template field_expectedNumberOfSubjects
+#' @template field_futilityBoundsZValueScale
 #' @template field_futilityPerStage
 #' @template field_futilityStop
 #' @template field_intersectionTest
@@ -1868,6 +1906,7 @@ SimulationResultsEnrichmentSurvival <- R6::R6Class(
         eventsPerStage = NULL,
         eventTime = NULL,
         expectedNumberOfSubjects = NULL,
+        futilityBoundsZValueScale = NULL,
         intersectionTest = NULL,
         kappa = NULL,
         maxNumberOfSubjects = NULL,
@@ -1891,6 +1930,7 @@ SimulationResultsEnrichmentSurvival <- R6::R6Class(
         typeOfSelection = NULL,
         initialize = function(design, ...) {
             super$initialize(design = design, ...)
+            self$.setParameterType("futilityBoundsZValueScale", C_PARAM_NOT_APPLICABLE)
 
             for (generatedParam in c(
                 "eventsNotAchieved",
@@ -1922,19 +1962,34 @@ SimulationResultsEnrichmentSurvival <- R6::R6Class(
 #' @template field_accrualIntensity
 #' @template field_accrualTime
 #' @template field_allocationRatioPlanned
+#' @template field_calcSubjectsFunction_counts_simulation
 #' @template field_conditionalPower
 #' @template field_directionUpper
 #' @template field_earlyStop
 #' @template field_expectedNumberOfSubjects
+#' @template field_fixedExposureTime
+#' @template field_followUpTime
+#' @template field_futilityBoundsZValueScale_counts_simulation
 #' @template field_futilityPerStage
+#' @template field_futilityStop_counts_simulation
 #' @template field_groups
 #' @template field_iterations
+#' @template field_lambda
+#' @template field_lambda1_counts_simulation
+#' @template field_lambda2_counts_simulation
 #' @template field_maxNumberOfIterations
+#' @template field_maxNumberOfSubjects_counts_simulation
+#' @template field_numberOfSubjects1_counts_simulation
+#' @template field_numberOfSubjects2_counts_simulation
+#' @template field_numberOfSubjects_counts_simulation
 #' @template field_overallReject
+#' @template field_overdispersion
+#' @template field_plannedCalendarTime_counts_simulation
 #' @template field_rejectPerStage
 #' @template field_sampleSizes
 #' @template field_seed
 #' @template field_thetaH0
+#' @template field_theta_counts_simulation
 #'
 #' @details
 #' Use \code{\link[=getSimulationCounts]{getSimulationCounts()}}
@@ -1973,6 +2028,7 @@ SimulationResultsCountData <- R6::R6Class(
         numberOfSubjects1 = NULL,
         numberOfSubjects2 = NULL,
         iterations = NULL,
+        futilityBoundsZValueScale = NULL,
         futilityStop = NULL,
         futilityPerStage = NULL,
         rejectPerStage = NULL,
@@ -1981,6 +2037,7 @@ SimulationResultsCountData <- R6::R6Class(
         calcSubjectsFunction = NULL,
         initialize = function(design, ...) {
             super$initialize(design = design, ...)
+            self$.setParameterType("futilityBoundsZValueScale", C_PARAM_NOT_APPLICABLE)
             self$groups <- 2L
             self$.setParameterType("conditionalPower", C_PARAM_NOT_APPLICABLE)
             self$.setParameterType("futilityStop", C_PARAM_NOT_APPLICABLE)

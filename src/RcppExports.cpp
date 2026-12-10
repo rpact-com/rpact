@@ -305,9 +305,74 @@ BEGIN_RCPP
     return rcpp_result_gen;
 END_RCPP
 }
+// getExactInverseRatesPathsCpp
+List getExactInverseRatesPathsCpp(List scores, NumericVector rates, NumericVector information, NumericVector critical, NumericVector lower);
+RcppExport SEXP _rpact_getExactInverseRatesPathsCpp(SEXP scoresSEXP, SEXP ratesSEXP, SEXP informationSEXP, SEXP criticalSEXP, SEXP lowerSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::traits::input_parameter< List >::type scores(scoresSEXP);
+    Rcpp::traits::input_parameter< NumericVector >::type rates(ratesSEXP);
+    Rcpp::traits::input_parameter< NumericVector >::type information(informationSEXP);
+    Rcpp::traits::input_parameter< NumericVector >::type critical(criticalSEXP);
+    Rcpp::traits::input_parameter< NumericVector >::type lower(lowerSEXP);
+    rcpp_result_gen = Rcpp::wrap(getExactInverseRatesPathsCpp(scores, rates, information, critical, lower));
+    return rcpp_result_gen;
+END_RCPP
+}
+// getInverseRatesTargetCertifiedCpp
+LogicalVector getInverseRatesTargetCertifiedCpp(List scores, NumericVector rates, NumericVector information, NumericVector critical, NumericVector lower, double target);
+RcppExport SEXP _rpact_getInverseRatesTargetCertifiedCpp(SEXP scoresSEXP, SEXP ratesSEXP, SEXP informationSEXP, SEXP criticalSEXP, SEXP lowerSEXP, SEXP targetSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::traits::input_parameter< List >::type scores(scoresSEXP);
+    Rcpp::traits::input_parameter< NumericVector >::type rates(ratesSEXP);
+    Rcpp::traits::input_parameter< NumericVector >::type information(informationSEXP);
+    Rcpp::traits::input_parameter< NumericVector >::type critical(criticalSEXP);
+    Rcpp::traits::input_parameter< NumericVector >::type lower(lowerSEXP);
+    Rcpp::traits::input_parameter< double >::type target(targetSEXP);
+    rcpp_result_gen = Rcpp::wrap(getInverseRatesTargetCertifiedCpp(scores, rates, information, critical, lower, target));
+    return rcpp_result_gen;
+END_RCPP
+}
+// getInverseNormalMeansInformation
+NumericVector getInverseNormalMeansInformation(NumericVector cohorts, NumericVector rates, int groups, NumericVector stDev, NumericVector allocation, double controlVarianceMultiplier);
+RcppExport SEXP _rpact_getInverseNormalMeansInformation(SEXP cohortsSEXP, SEXP ratesSEXP, SEXP groupsSEXP, SEXP stDevSEXP, SEXP allocationSEXP, SEXP controlVarianceMultiplierSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::traits::input_parameter< NumericVector >::type cohorts(cohortsSEXP);
+    Rcpp::traits::input_parameter< NumericVector >::type rates(ratesSEXP);
+    Rcpp::traits::input_parameter< int >::type groups(groupsSEXP);
+    Rcpp::traits::input_parameter< NumericVector >::type stDev(stDevSEXP);
+    Rcpp::traits::input_parameter< NumericVector >::type allocation(allocationSEXP);
+    Rcpp::traits::input_parameter< double >::type controlVarianceMultiplier(controlVarianceMultiplierSEXP);
+    rcpp_result_gen = Rcpp::wrap(getInverseNormalMeansInformation(cohorts, rates, groups, stDev, allocation, controlVarianceMultiplier));
+    return rcpp_result_gen;
+END_RCPP
+}
+// getSimulationMeansFutilityZ
+double getSimulationMeansFutilityZ(double directedEffect, NumericVector cohortSizes, NumericVector rates, int groups, NumericVector stDev, NumericVector allocation, bool treatmentEffect, bool stagewise, double controlWeight, bool useWelch, bool pooledGroups);
+RcppExport SEXP _rpact_getSimulationMeansFutilityZ(SEXP directedEffectSEXP, SEXP cohortSizesSEXP, SEXP ratesSEXP, SEXP groupsSEXP, SEXP stDevSEXP, SEXP allocationSEXP, SEXP treatmentEffectSEXP, SEXP stagewiseSEXP, SEXP controlWeightSEXP, SEXP useWelchSEXP, SEXP pooledGroupsSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< double >::type directedEffect(directedEffectSEXP);
+    Rcpp::traits::input_parameter< NumericVector >::type cohortSizes(cohortSizesSEXP);
+    Rcpp::traits::input_parameter< NumericVector >::type rates(ratesSEXP);
+    Rcpp::traits::input_parameter< int >::type groups(groupsSEXP);
+    Rcpp::traits::input_parameter< NumericVector >::type stDev(stDevSEXP);
+    Rcpp::traits::input_parameter< NumericVector >::type allocation(allocationSEXP);
+    Rcpp::traits::input_parameter< bool >::type treatmentEffect(treatmentEffectSEXP);
+    Rcpp::traits::input_parameter< bool >::type stagewise(stagewiseSEXP);
+    Rcpp::traits::input_parameter< double >::type controlWeight(controlWeightSEXP);
+    Rcpp::traits::input_parameter< bool >::type useWelch(useWelchSEXP);
+    Rcpp::traits::input_parameter< bool >::type pooledGroups(pooledGroupsSEXP);
+    rcpp_result_gen = Rcpp::wrap(getSimulationMeansFutilityZ(directedEffect, cohortSizes, rates, groups, stDev, allocation, treatmentEffect, stagewise, controlWeight, useWelch, pooledGroups));
+    return rcpp_result_gen;
+END_RCPP
+}
 // getSimulationMeansLoopCpp
-List getSimulationMeansLoopCpp(NumericVector alternative, int kMax, int maxNumberOfIterations, int designNumber, NumericVector informationRates, NumericVector futilityBounds, NumericVector alpha0Vec, NumericVector criticalValues, bool meanRatio, double thetaH0, NumericVector stDev, int groups, bool normalApproximation, NumericVector plannedSubjects, bool directionUpper, NumericVector allocationRatioPlanned, NumericVector minNumberOfSubjectsPerStage, NumericVector maxNumberOfSubjectsPerStage, double conditionalPower, double thetaH1, NumericVector stDevH1, int calcSubjectsFunctionType, Nullable<Function> calcSubjectsFunctionR, SEXP calcSubjectsFunctionCpp);
-RcppExport SEXP _rpact_getSimulationMeansLoopCpp(SEXP alternativeSEXP, SEXP kMaxSEXP, SEXP maxNumberOfIterationsSEXP, SEXP designNumberSEXP, SEXP informationRatesSEXP, SEXP futilityBoundsSEXP, SEXP alpha0VecSEXP, SEXP criticalValuesSEXP, SEXP meanRatioSEXP, SEXP thetaH0SEXP, SEXP stDevSEXP, SEXP groupsSEXP, SEXP normalApproximationSEXP, SEXP plannedSubjectsSEXP, SEXP directionUpperSEXP, SEXP allocationRatioPlannedSEXP, SEXP minNumberOfSubjectsPerStageSEXP, SEXP maxNumberOfSubjectsPerStageSEXP, SEXP conditionalPowerSEXP, SEXP thetaH1SEXP, SEXP stDevH1SEXP, SEXP calcSubjectsFunctionTypeSEXP, SEXP calcSubjectsFunctionRSEXP, SEXP calcSubjectsFunctionCppSEXP) {
+List getSimulationMeansLoopCpp(NumericVector alternative, int kMax, int maxNumberOfIterations, int designNumber, NumericVector informationRates, NumericVector futilityBounds, NumericVector alpha0Vec, NumericVector criticalValues, bool meanRatio, double thetaH0, NumericVector stDev, int groups, bool normalApproximation, NumericVector plannedSubjects, bool directionUpper, NumericVector allocationRatioPlanned, NumericVector minNumberOfSubjectsPerStage, NumericVector maxNumberOfSubjectsPerStage, double conditionalPower, double thetaH1, NumericVector stDevH1, int calcSubjectsFunctionType, Nullable<Function> calcSubjectsFunctionR, SEXP calcSubjectsFunctionCpp, bool useWelch, bool pathBounds, bool treatmentEffect, bool stagewise, bool pooledGroups);
+RcppExport SEXP _rpact_getSimulationMeansLoopCpp(SEXP alternativeSEXP, SEXP kMaxSEXP, SEXP maxNumberOfIterationsSEXP, SEXP designNumberSEXP, SEXP informationRatesSEXP, SEXP futilityBoundsSEXP, SEXP alpha0VecSEXP, SEXP criticalValuesSEXP, SEXP meanRatioSEXP, SEXP thetaH0SEXP, SEXP stDevSEXP, SEXP groupsSEXP, SEXP normalApproximationSEXP, SEXP plannedSubjectsSEXP, SEXP directionUpperSEXP, SEXP allocationRatioPlannedSEXP, SEXP minNumberOfSubjectsPerStageSEXP, SEXP maxNumberOfSubjectsPerStageSEXP, SEXP conditionalPowerSEXP, SEXP thetaH1SEXP, SEXP stDevH1SEXP, SEXP calcSubjectsFunctionTypeSEXP, SEXP calcSubjectsFunctionRSEXP, SEXP calcSubjectsFunctionCppSEXP, SEXP useWelchSEXP, SEXP pathBoundsSEXP, SEXP treatmentEffectSEXP, SEXP stagewiseSEXP, SEXP pooledGroupsSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
@@ -335,13 +400,47 @@ BEGIN_RCPP
     Rcpp::traits::input_parameter< int >::type calcSubjectsFunctionType(calcSubjectsFunctionTypeSEXP);
     Rcpp::traits::input_parameter< Nullable<Function> >::type calcSubjectsFunctionR(calcSubjectsFunctionRSEXP);
     Rcpp::traits::input_parameter< SEXP >::type calcSubjectsFunctionCpp(calcSubjectsFunctionCppSEXP);
-    rcpp_result_gen = Rcpp::wrap(getSimulationMeansLoopCpp(alternative, kMax, maxNumberOfIterations, designNumber, informationRates, futilityBounds, alpha0Vec, criticalValues, meanRatio, thetaH0, stDev, groups, normalApproximation, plannedSubjects, directionUpper, allocationRatioPlanned, minNumberOfSubjectsPerStage, maxNumberOfSubjectsPerStage, conditionalPower, thetaH1, stDevH1, calcSubjectsFunctionType, calcSubjectsFunctionR, calcSubjectsFunctionCpp));
+    Rcpp::traits::input_parameter< bool >::type useWelch(useWelchSEXP);
+    Rcpp::traits::input_parameter< bool >::type pathBounds(pathBoundsSEXP);
+    Rcpp::traits::input_parameter< bool >::type treatmentEffect(treatmentEffectSEXP);
+    Rcpp::traits::input_parameter< bool >::type stagewise(stagewiseSEXP);
+    Rcpp::traits::input_parameter< bool >::type pooledGroups(pooledGroupsSEXP);
+    rcpp_result_gen = Rcpp::wrap(getSimulationMeansLoopCpp(alternative, kMax, maxNumberOfIterations, designNumber, informationRates, futilityBounds, alpha0Vec, criticalValues, meanRatio, thetaH0, stDev, groups, normalApproximation, plannedSubjects, directionUpper, allocationRatioPlanned, minNumberOfSubjectsPerStage, maxNumberOfSubjectsPerStage, conditionalPower, thetaH1, stDevH1, calcSubjectsFunctionType, calcSubjectsFunctionR, calcSubjectsFunctionCpp, useWelch, pathBounds, treatmentEffect, stagewise, pooledGroups));
+    return rcpp_result_gen;
+END_RCPP
+}
+// getRatesWaldInformationRoot
+double getRatesWaldInformationRoot(NumericMatrix sizes, NumericVector weights, double pi1, double pi2, double thetaH0);
+RcppExport SEXP _rpact_getRatesWaldInformationRoot(SEXP sizesSEXP, SEXP weightsSEXP, SEXP pi1SEXP, SEXP pi2SEXP, SEXP thetaH0SEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::traits::input_parameter< NumericMatrix >::type sizes(sizesSEXP);
+    Rcpp::traits::input_parameter< NumericVector >::type weights(weightsSEXP);
+    Rcpp::traits::input_parameter< double >::type pi1(pi1SEXP);
+    Rcpp::traits::input_parameter< double >::type pi2(pi2SEXP);
+    Rcpp::traits::input_parameter< double >::type thetaH0(thetaH0SEXP);
+    rcpp_result_gen = Rcpp::wrap(getRatesWaldInformationRoot(sizes, weights, pi1, pi2, thetaH0));
+    return rcpp_result_gen;
+END_RCPP
+}
+// getRatesWeightedBoundaryScore
+double getRatesWeightedBoundaryScore(NumericMatrix sizes, NumericVector weights, double boundaryRate, double pi2, double thetaH0, bool riskRatio);
+RcppExport SEXP _rpact_getRatesWeightedBoundaryScore(SEXP sizesSEXP, SEXP weightsSEXP, SEXP boundaryRateSEXP, SEXP pi2SEXP, SEXP thetaH0SEXP, SEXP riskRatioSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::traits::input_parameter< NumericMatrix >::type sizes(sizesSEXP);
+    Rcpp::traits::input_parameter< NumericVector >::type weights(weightsSEXP);
+    Rcpp::traits::input_parameter< double >::type boundaryRate(boundaryRateSEXP);
+    Rcpp::traits::input_parameter< double >::type pi2(pi2SEXP);
+    Rcpp::traits::input_parameter< double >::type thetaH0(thetaH0SEXP);
+    Rcpp::traits::input_parameter< bool >::type riskRatio(riskRatioSEXP);
+    rcpp_result_gen = Rcpp::wrap(getRatesWeightedBoundaryScore(sizes, weights, boundaryRate, pi2, thetaH0, riskRatio));
     return rcpp_result_gen;
 END_RCPP
 }
 // getSimulationRatesCpp
-List getSimulationRatesCpp(int kMax, NumericVector informationRates, NumericVector criticalValues, NumericVector pi1, double pi2, int maxNumberOfIterations, int designNumber, int groups, NumericVector futilityBounds, NumericVector alpha0Vec, NumericVector minNumberOfSubjectsPerStage, NumericVector maxNumberOfSubjectsPerStage, NumericVector conditionalPower, NumericVector pi1H1, NumericVector pi2H1, bool normalApproximation, NumericVector plannedSubjects, bool directionUpper, NumericVector allocationRatioPlanned, bool riskRatio, double thetaH0, int calcSubjectsFunctionType, Nullable<Function> calcSubjectsFunctionR, SEXP calcSubjectsFunctionCpp);
-RcppExport SEXP _rpact_getSimulationRatesCpp(SEXP kMaxSEXP, SEXP informationRatesSEXP, SEXP criticalValuesSEXP, SEXP pi1SEXP, SEXP pi2SEXP, SEXP maxNumberOfIterationsSEXP, SEXP designNumberSEXP, SEXP groupsSEXP, SEXP futilityBoundsSEXP, SEXP alpha0VecSEXP, SEXP minNumberOfSubjectsPerStageSEXP, SEXP maxNumberOfSubjectsPerStageSEXP, SEXP conditionalPowerSEXP, SEXP pi1H1SEXP, SEXP pi2H1SEXP, SEXP normalApproximationSEXP, SEXP plannedSubjectsSEXP, SEXP directionUpperSEXP, SEXP allocationRatioPlannedSEXP, SEXP riskRatioSEXP, SEXP thetaH0SEXP, SEXP calcSubjectsFunctionTypeSEXP, SEXP calcSubjectsFunctionRSEXP, SEXP calcSubjectsFunctionCppSEXP) {
+List getSimulationRatesCpp(int kMax, NumericVector informationRates, NumericVector criticalValues, NumericVector pi1, double pi2, int maxNumberOfIterations, int designNumber, int groups, NumericVector futilityBounds, NumericVector alpha0Vec, NumericVector minNumberOfSubjectsPerStage, NumericVector maxNumberOfSubjectsPerStage, NumericVector conditionalPower, NumericVector pi1H1, NumericVector pi2H1, bool normalApproximation, NumericVector plannedSubjects, bool directionUpper, NumericVector allocationRatioPlanned, bool riskRatio, double thetaH0, int calcSubjectsFunctionType, Nullable<Function> calcSubjectsFunctionR, SEXP calcSubjectsFunctionCpp, bool pathBounds, bool treatmentEffect);
+RcppExport SEXP _rpact_getSimulationRatesCpp(SEXP kMaxSEXP, SEXP informationRatesSEXP, SEXP criticalValuesSEXP, SEXP pi1SEXP, SEXP pi2SEXP, SEXP maxNumberOfIterationsSEXP, SEXP designNumberSEXP, SEXP groupsSEXP, SEXP futilityBoundsSEXP, SEXP alpha0VecSEXP, SEXP minNumberOfSubjectsPerStageSEXP, SEXP maxNumberOfSubjectsPerStageSEXP, SEXP conditionalPowerSEXP, SEXP pi1H1SEXP, SEXP pi2H1SEXP, SEXP normalApproximationSEXP, SEXP plannedSubjectsSEXP, SEXP directionUpperSEXP, SEXP allocationRatioPlannedSEXP, SEXP riskRatioSEXP, SEXP thetaH0SEXP, SEXP calcSubjectsFunctionTypeSEXP, SEXP calcSubjectsFunctionRSEXP, SEXP calcSubjectsFunctionCppSEXP, SEXP pathBoundsSEXP, SEXP treatmentEffectSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
@@ -369,7 +468,9 @@ BEGIN_RCPP
     Rcpp::traits::input_parameter< int >::type calcSubjectsFunctionType(calcSubjectsFunctionTypeSEXP);
     Rcpp::traits::input_parameter< Nullable<Function> >::type calcSubjectsFunctionR(calcSubjectsFunctionRSEXP);
     Rcpp::traits::input_parameter< SEXP >::type calcSubjectsFunctionCpp(calcSubjectsFunctionCppSEXP);
-    rcpp_result_gen = Rcpp::wrap(getSimulationRatesCpp(kMax, informationRates, criticalValues, pi1, pi2, maxNumberOfIterations, designNumber, groups, futilityBounds, alpha0Vec, minNumberOfSubjectsPerStage, maxNumberOfSubjectsPerStage, conditionalPower, pi1H1, pi2H1, normalApproximation, plannedSubjects, directionUpper, allocationRatioPlanned, riskRatio, thetaH0, calcSubjectsFunctionType, calcSubjectsFunctionR, calcSubjectsFunctionCpp));
+    Rcpp::traits::input_parameter< bool >::type pathBounds(pathBoundsSEXP);
+    Rcpp::traits::input_parameter< bool >::type treatmentEffect(treatmentEffectSEXP);
+    rcpp_result_gen = Rcpp::wrap(getSimulationRatesCpp(kMax, informationRates, criticalValues, pi1, pi2, maxNumberOfIterations, designNumber, groups, futilityBounds, alpha0Vec, minNumberOfSubjectsPerStage, maxNumberOfSubjectsPerStage, conditionalPower, pi1H1, pi2H1, normalApproximation, plannedSubjects, directionUpper, allocationRatioPlanned, riskRatio, thetaH0, calcSubjectsFunctionType, calcSubjectsFunctionR, calcSubjectsFunctionCpp, pathBounds, treatmentEffect));
     return rcpp_result_gen;
 END_RCPP
 }
@@ -391,9 +492,22 @@ BEGIN_RCPP
     return rcpp_result_gen;
 END_RCPP
 }
+// getInverseNormalSurvivalInformation
+double getInverseNormalSurvivalInformation(NumericVector cumulativeEvents, NumericVector informationRates, double allocationRatio, int stage);
+RcppExport SEXP _rpact_getInverseNormalSurvivalInformation(SEXP cumulativeEventsSEXP, SEXP informationRatesSEXP, SEXP allocationRatioSEXP, SEXP stageSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::traits::input_parameter< NumericVector >::type cumulativeEvents(cumulativeEventsSEXP);
+    Rcpp::traits::input_parameter< NumericVector >::type informationRates(informationRatesSEXP);
+    Rcpp::traits::input_parameter< double >::type allocationRatio(allocationRatioSEXP);
+    Rcpp::traits::input_parameter< int >::type stage(stageSEXP);
+    rcpp_result_gen = Rcpp::wrap(getInverseNormalSurvivalInformation(cumulativeEvents, informationRates, allocationRatio, stage));
+    return rcpp_result_gen;
+END_RCPP
+}
 // getSimulationSurvivalCpp
-List getSimulationSurvivalCpp(int designNumber, int kMax, int sided, NumericVector criticalValues, NumericVector informationRates, double conditionalPower, NumericVector plannedEvents, double thetaH1, NumericVector minNumberOfEventsPerStage, NumericVector maxNumberOfEventsPerStage, bool directionUpper, double allocationRatioPlanned, NumericVector accrualTime, IntegerVector treatmentGroup, double thetaH0, NumericVector futilityBounds, NumericVector alpha0Vec, NumericVector pi1Vec, double pi2, double eventTime, NumericVector piecewiseSurvivalTime, NumericVector cdfValues1, NumericVector cdfValues2, NumericVector lambdaVec1, NumericVector lambdaVec2, NumericVector phi, int maxNumberOfSubjects, int maxNumberOfIterations, int maxNumberOfRawDatasetsPerStage, double kappa, int calcEventsFunctionType, Nullable<Function> calcEventsFunctionR, SEXP calcEventsFunctionCpp);
-RcppExport SEXP _rpact_getSimulationSurvivalCpp(SEXP designNumberSEXP, SEXP kMaxSEXP, SEXP sidedSEXP, SEXP criticalValuesSEXP, SEXP informationRatesSEXP, SEXP conditionalPowerSEXP, SEXP plannedEventsSEXP, SEXP thetaH1SEXP, SEXP minNumberOfEventsPerStageSEXP, SEXP maxNumberOfEventsPerStageSEXP, SEXP directionUpperSEXP, SEXP allocationRatioPlannedSEXP, SEXP accrualTimeSEXP, SEXP treatmentGroupSEXP, SEXP thetaH0SEXP, SEXP futilityBoundsSEXP, SEXP alpha0VecSEXP, SEXP pi1VecSEXP, SEXP pi2SEXP, SEXP eventTimeSEXP, SEXP piecewiseSurvivalTimeSEXP, SEXP cdfValues1SEXP, SEXP cdfValues2SEXP, SEXP lambdaVec1SEXP, SEXP lambdaVec2SEXP, SEXP phiSEXP, SEXP maxNumberOfSubjectsSEXP, SEXP maxNumberOfIterationsSEXP, SEXP maxNumberOfRawDatasetsPerStageSEXP, SEXP kappaSEXP, SEXP calcEventsFunctionTypeSEXP, SEXP calcEventsFunctionRSEXP, SEXP calcEventsFunctionCppSEXP) {
+List getSimulationSurvivalCpp(int designNumber, int kMax, int sided, NumericVector criticalValues, NumericVector informationRates, double conditionalPower, NumericVector plannedEvents, double thetaH1, NumericVector minNumberOfEventsPerStage, NumericVector maxNumberOfEventsPerStage, bool directionUpper, double allocationRatioPlanned, NumericVector accrualTime, IntegerVector treatmentGroup, double thetaH0, NumericVector futilityBounds, NumericVector alpha0Vec, NumericVector pi1Vec, double pi2, double eventTime, NumericVector piecewiseSurvivalTime, NumericVector cdfValues1, NumericVector cdfValues2, NumericVector lambdaVec1, NumericVector lambdaVec2, NumericVector phi, int maxNumberOfSubjects, int maxNumberOfIterations, int maxNumberOfRawDatasetsPerStage, double kappa, int calcEventsFunctionType, Nullable<Function> calcEventsFunctionR, SEXP calcEventsFunctionCpp, bool pathBounds);
+RcppExport SEXP _rpact_getSimulationSurvivalCpp(SEXP designNumberSEXP, SEXP kMaxSEXP, SEXP sidedSEXP, SEXP criticalValuesSEXP, SEXP informationRatesSEXP, SEXP conditionalPowerSEXP, SEXP plannedEventsSEXP, SEXP thetaH1SEXP, SEXP minNumberOfEventsPerStageSEXP, SEXP maxNumberOfEventsPerStageSEXP, SEXP directionUpperSEXP, SEXP allocationRatioPlannedSEXP, SEXP accrualTimeSEXP, SEXP treatmentGroupSEXP, SEXP thetaH0SEXP, SEXP futilityBoundsSEXP, SEXP alpha0VecSEXP, SEXP pi1VecSEXP, SEXP pi2SEXP, SEXP eventTimeSEXP, SEXP piecewiseSurvivalTimeSEXP, SEXP cdfValues1SEXP, SEXP cdfValues2SEXP, SEXP lambdaVec1SEXP, SEXP lambdaVec2SEXP, SEXP phiSEXP, SEXP maxNumberOfSubjectsSEXP, SEXP maxNumberOfIterationsSEXP, SEXP maxNumberOfRawDatasetsPerStageSEXP, SEXP kappaSEXP, SEXP calcEventsFunctionTypeSEXP, SEXP calcEventsFunctionRSEXP, SEXP calcEventsFunctionCppSEXP, SEXP pathBoundsSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
@@ -430,7 +544,8 @@ BEGIN_RCPP
     Rcpp::traits::input_parameter< int >::type calcEventsFunctionType(calcEventsFunctionTypeSEXP);
     Rcpp::traits::input_parameter< Nullable<Function> >::type calcEventsFunctionR(calcEventsFunctionRSEXP);
     Rcpp::traits::input_parameter< SEXP >::type calcEventsFunctionCpp(calcEventsFunctionCppSEXP);
-    rcpp_result_gen = Rcpp::wrap(getSimulationSurvivalCpp(designNumber, kMax, sided, criticalValues, informationRates, conditionalPower, plannedEvents, thetaH1, minNumberOfEventsPerStage, maxNumberOfEventsPerStage, directionUpper, allocationRatioPlanned, accrualTime, treatmentGroup, thetaH0, futilityBounds, alpha0Vec, pi1Vec, pi2, eventTime, piecewiseSurvivalTime, cdfValues1, cdfValues2, lambdaVec1, lambdaVec2, phi, maxNumberOfSubjects, maxNumberOfIterations, maxNumberOfRawDatasetsPerStage, kappa, calcEventsFunctionType, calcEventsFunctionR, calcEventsFunctionCpp));
+    Rcpp::traits::input_parameter< bool >::type pathBounds(pathBoundsSEXP);
+    rcpp_result_gen = Rcpp::wrap(getSimulationSurvivalCpp(designNumber, kMax, sided, criticalValues, informationRates, conditionalPower, plannedEvents, thetaH1, minNumberOfEventsPerStage, maxNumberOfEventsPerStage, directionUpper, allocationRatioPlanned, accrualTime, treatmentGroup, thetaH0, futilityBounds, alpha0Vec, pi1Vec, pi2, eventTime, piecewiseSurvivalTime, cdfValues1, cdfValues2, lambdaVec1, lambdaVec2, phi, maxNumberOfSubjects, maxNumberOfIterations, maxNumberOfRawDatasetsPerStage, kappa, calcEventsFunctionType, calcEventsFunctionR, calcEventsFunctionCpp, pathBounds));
     return rcpp_result_gen;
 END_RCPP
 }
@@ -908,8 +1023,8 @@ BEGIN_RCPP
 END_RCPP
 }
 // performSimulationMultiArmSurvivalLoop
-List performSimulationMultiArmSurvivalLoop(int cols, int maxNumberOfIterations, Environment design, NumericVector weights, bool directionUpper, NumericMatrix effectMatrix, NumericVector omegaMaxVector, double piControl, double kappa, NumericVector phi1, double phi2, double eventTime, NumericVector plannedEvents, NumericVector recruitmentTimes, std::string typeOfSelection, std::string effectMeasure, LogicalVector adaptations, double epsilonValue, double rValue, double threshold, IntegerVector allocationFraction, NumericVector minNumberOfEventsPerStage, NumericVector maxNumberOfEventsPerStage, double conditionalPower, double thetaH0, double thetaH1, Nullable<Function> calcEventsFunction, bool calcEventsFunctionIsUserDefined, Nullable<Function> selectArmsFunction, LogicalMatrix indices, std::string intersectionTest, Nullable<NumericVector> criticalValuesDunnett, std::string successCriterion, int gMax, int kMax, int maxNumberOfRawDatasetsPerStage, Nullable<List> piecewiseSurvivalScenarios);
-RcppExport SEXP _rpact_performSimulationMultiArmSurvivalLoop(SEXP colsSEXP, SEXP maxNumberOfIterationsSEXP, SEXP designSEXP, SEXP weightsSEXP, SEXP directionUpperSEXP, SEXP effectMatrixSEXP, SEXP omegaMaxVectorSEXP, SEXP piControlSEXP, SEXP kappaSEXP, SEXP phi1SEXP, SEXP phi2SEXP, SEXP eventTimeSEXP, SEXP plannedEventsSEXP, SEXP recruitmentTimesSEXP, SEXP typeOfSelectionSEXP, SEXP effectMeasureSEXP, SEXP adaptationsSEXP, SEXP epsilonValueSEXP, SEXP rValueSEXP, SEXP thresholdSEXP, SEXP allocationFractionSEXP, SEXP minNumberOfEventsPerStageSEXP, SEXP maxNumberOfEventsPerStageSEXP, SEXP conditionalPowerSEXP, SEXP thetaH0SEXP, SEXP thetaH1SEXP, SEXP calcEventsFunctionSEXP, SEXP calcEventsFunctionIsUserDefinedSEXP, SEXP selectArmsFunctionSEXP, SEXP indicesSEXP, SEXP intersectionTestSEXP, SEXP criticalValuesDunnettSEXP, SEXP successCriterionSEXP, SEXP gMaxSEXP, SEXP kMaxSEXP, SEXP maxNumberOfRawDatasetsPerStageSEXP, SEXP piecewiseSurvivalScenariosSEXP) {
+List performSimulationMultiArmSurvivalLoop(int cols, int maxNumberOfIterations, Environment design, NumericVector weights, bool directionUpper, NumericMatrix effectMatrix, NumericVector omegaMaxVector, double piControl, double kappa, NumericVector phi1, double phi2, double eventTime, NumericVector plannedEvents, NumericVector recruitmentTimes, std::string typeOfSelection, std::string effectMeasure, LogicalVector adaptations, double epsilonValue, double rValue, double threshold, IntegerVector allocationFraction, NumericVector minNumberOfEventsPerStage, NumericVector maxNumberOfEventsPerStage, double conditionalPower, double thetaH0, double thetaH1, Nullable<Function> calcEventsFunction, bool calcEventsFunctionIsUserDefined, Nullable<Function> selectArmsFunction, LogicalMatrix indices, std::string intersectionTest, Nullable<NumericVector> criticalValuesDunnett, std::string successCriterion, int gMax, int kMax, int maxNumberOfRawDatasetsPerStage, Nullable<List> piecewiseSurvivalScenarios, Nullable<List> scenarioDesigns);
+RcppExport SEXP _rpact_performSimulationMultiArmSurvivalLoop(SEXP colsSEXP, SEXP maxNumberOfIterationsSEXP, SEXP designSEXP, SEXP weightsSEXP, SEXP directionUpperSEXP, SEXP effectMatrixSEXP, SEXP omegaMaxVectorSEXP, SEXP piControlSEXP, SEXP kappaSEXP, SEXP phi1SEXP, SEXP phi2SEXP, SEXP eventTimeSEXP, SEXP plannedEventsSEXP, SEXP recruitmentTimesSEXP, SEXP typeOfSelectionSEXP, SEXP effectMeasureSEXP, SEXP adaptationsSEXP, SEXP epsilonValueSEXP, SEXP rValueSEXP, SEXP thresholdSEXP, SEXP allocationFractionSEXP, SEXP minNumberOfEventsPerStageSEXP, SEXP maxNumberOfEventsPerStageSEXP, SEXP conditionalPowerSEXP, SEXP thetaH0SEXP, SEXP thetaH1SEXP, SEXP calcEventsFunctionSEXP, SEXP calcEventsFunctionIsUserDefinedSEXP, SEXP selectArmsFunctionSEXP, SEXP indicesSEXP, SEXP intersectionTestSEXP, SEXP criticalValuesDunnettSEXP, SEXP successCriterionSEXP, SEXP gMaxSEXP, SEXP kMaxSEXP, SEXP maxNumberOfRawDatasetsPerStageSEXP, SEXP piecewiseSurvivalScenariosSEXP, SEXP scenarioDesignsSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
@@ -950,7 +1065,8 @@ BEGIN_RCPP
     Rcpp::traits::input_parameter< int >::type kMax(kMaxSEXP);
     Rcpp::traits::input_parameter< int >::type maxNumberOfRawDatasetsPerStage(maxNumberOfRawDatasetsPerStageSEXP);
     Rcpp::traits::input_parameter< Nullable<List> >::type piecewiseSurvivalScenarios(piecewiseSurvivalScenariosSEXP);
-    rcpp_result_gen = Rcpp::wrap(performSimulationMultiArmSurvivalLoop(cols, maxNumberOfIterations, design, weights, directionUpper, effectMatrix, omegaMaxVector, piControl, kappa, phi1, phi2, eventTime, plannedEvents, recruitmentTimes, typeOfSelection, effectMeasure, adaptations, epsilonValue, rValue, threshold, allocationFraction, minNumberOfEventsPerStage, maxNumberOfEventsPerStage, conditionalPower, thetaH0, thetaH1, calcEventsFunction, calcEventsFunctionIsUserDefined, selectArmsFunction, indices, intersectionTest, criticalValuesDunnett, successCriterion, gMax, kMax, maxNumberOfRawDatasetsPerStage, piecewiseSurvivalScenarios));
+    Rcpp::traits::input_parameter< Nullable<List> >::type scenarioDesigns(scenarioDesignsSEXP);
+    rcpp_result_gen = Rcpp::wrap(performSimulationMultiArmSurvivalLoop(cols, maxNumberOfIterations, design, weights, directionUpper, effectMatrix, omegaMaxVector, piControl, kappa, phi1, phi2, eventTime, plannedEvents, recruitmentTimes, typeOfSelection, effectMeasure, adaptations, epsilonValue, rValue, threshold, allocationFraction, minNumberOfEventsPerStage, maxNumberOfEventsPerStage, conditionalPower, thetaH0, thetaH1, calcEventsFunction, calcEventsFunctionIsUserDefined, selectArmsFunction, indices, intersectionTest, criticalValuesDunnett, successCriterion, gMax, kMax, maxNumberOfRawDatasetsPerStage, piecewiseSurvivalScenarios, scenarioDesigns));
     return rcpp_result_gen;
 END_RCPP
 }
@@ -1089,10 +1205,17 @@ static const R_CallMethodDef CallEntries[] = {
     {"_rpact_getDesignGroupSequentialOBrienAndFlemingCpp", (DL_FUNC) &_rpact_getDesignGroupSequentialOBrienAndFlemingCpp, 7},
     {"_rpact_getDesignGroupSequentialBetaSpendingCpp", (DL_FUNC) &_rpact_getDesignGroupSequentialBetaSpendingCpp, 16},
     {"_rpact_getDesignGroupSequentialUserDefinedBetaSpendingCpp", (DL_FUNC) &_rpact_getDesignGroupSequentialUserDefinedBetaSpendingCpp, 13},
-    {"_rpact_getSimulationMeansLoopCpp", (DL_FUNC) &_rpact_getSimulationMeansLoopCpp, 24},
-    {"_rpact_getSimulationRatesCpp", (DL_FUNC) &_rpact_getSimulationRatesCpp, 24},
+    {"_rpact_getExactInverseRatesPathsCpp", (DL_FUNC) &_rpact_getExactInverseRatesPathsCpp, 5},
+    {"_rpact_getInverseRatesTargetCertifiedCpp", (DL_FUNC) &_rpact_getInverseRatesTargetCertifiedCpp, 6},
+    {"_rpact_getInverseNormalMeansInformation", (DL_FUNC) &_rpact_getInverseNormalMeansInformation, 6},
+    {"_rpact_getSimulationMeansFutilityZ", (DL_FUNC) &_rpact_getSimulationMeansFutilityZ, 11},
+    {"_rpact_getSimulationMeansLoopCpp", (DL_FUNC) &_rpact_getSimulationMeansLoopCpp, 29},
+    {"_rpact_getRatesWaldInformationRoot", (DL_FUNC) &_rpact_getRatesWaldInformationRoot, 5},
+    {"_rpact_getRatesWeightedBoundaryScore", (DL_FUNC) &_rpact_getRatesWeightedBoundaryScore, 6},
+    {"_rpact_getSimulationRatesCpp", (DL_FUNC) &_rpact_getSimulationRatesCpp, 26},
     {"_rpact_logRankTest", (DL_FUNC) &_rpact_logRankTest, 8},
-    {"_rpact_getSimulationSurvivalCpp", (DL_FUNC) &_rpact_getSimulationSurvivalCpp, 33},
+    {"_rpact_getInverseNormalSurvivalInformation", (DL_FUNC) &_rpact_getInverseNormalSurvivalInformation, 4},
+    {"_rpact_getSimulationSurvivalCpp", (DL_FUNC) &_rpact_getSimulationSurvivalCpp, 34},
     {"_rpact_selectPopulations", (DL_FUNC) &_rpact_selectPopulations, 5},
     {"_rpact_performClosedCombinationTestForSimulationEnrichment", (DL_FUNC) &_rpact_performClosedCombinationTestForSimulationEnrichment, 5},
     {"_rpact_createSelectedSubsets", (DL_FUNC) &_rpact_createSelectedSubsets, 1},
@@ -1119,7 +1242,7 @@ static const R_CallMethodDef CallEntries[] = {
     {"_rpact_getTreatmentsMultiArm", (DL_FUNC) &_rpact_getTreatmentsMultiArm, 3},
     {"_rpact_updateTreatmentsVector", (DL_FUNC) &_rpact_updateTreatmentsVector, 7},
     {"_rpact_getSimulatedStageResultsSurvivalMultiArmSubjectsBased", (DL_FUNC) &_rpact_getSimulatedStageResultsSurvivalMultiArmSubjectsBased, 28},
-    {"_rpact_performSimulationMultiArmSurvivalLoop", (DL_FUNC) &_rpact_performSimulationMultiArmSurvivalLoop, 37},
+    {"_rpact_performSimulationMultiArmSurvivalLoop", (DL_FUNC) &_rpact_performSimulationMultiArmSurvivalLoop, 38},
     {"_rpact_findObservationTime", (DL_FUNC) &_rpact_findObservationTime, 4},
     {"_rpact_getOneMinusQNorm", (DL_FUNC) &_rpact_getOneMinusQNorm, 6},
     {"_rpact_order", (DL_FUNC) &_rpact_order, 1},

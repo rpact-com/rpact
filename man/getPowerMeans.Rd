@@ -15,7 +15,8 @@ getPowerMeans(
   stDev = 1,
   directionUpper = NA,
   maxNumberOfSubjects = NA_real_,
-  allocationRatioPlanned = NA_real_
+  allocationRatioPlanned = NA_real_,
+  varianceMethod = "auto"
 )
 }
 \arguments{
@@ -79,6 +80,13 @@ For simulating means and rates for a two treatment groups design, it can be a ve
 It can be a vector of length \code{kMax}, too, for multi-arm and enrichment designs.
 In these cases, a change of allocating subjects to treatment groups over the stages can be assessed.
 Note that internally \code{allocationRatioPlanned} is treated as a vector of length \code{kMax}, not a scalar.}
+
+\item{varianceMethod}{Variance method for two-sample t plans. The default \code{"auto"}
+preserves the existing design-specific choice. Use \code{"welch"} for separate group
+variance estimates, including when planned standard deviations are equal, or
+\code{"pooled"} to pool the observed variances. Unequal planned standard deviations are supported
+in one-sided power calculations for fixed and two- to ten-stage inverse normal designs,
+in inverse normal simulations with fixed or adaptive cohorts, and in fixed or group sequential simulations with fixed cohorts.}
 }
 \value{
 Returns a \code{\link{TrialDesignPlan}} object.
@@ -107,6 +115,27 @@ or \code{thetaH0 != 1} for testing the ratio of two means can be specified.
 For the specified sample size, critical bounds and stopping for futility
 bounds are provided at the effect scale (mean, mean difference, or
 mean ratio, respectively)
+
+With one-sided, non-binding futility, a design can supply interim boundaries
+on the \code{treatmentEffect} or \code{effectEstimate} scale. With unknown
+variance this supports one-sample means and two-sample mean differences or
+mean ratios with a fixed positive allocation ratio. For mean ratios, planned
+standard deviations are relative to the control mean. Unequal planned standard
+deviations use Welch-Satterthwaite degrees of freedom by default. For mean ratios, the
+control variance contribution is weighted by the squared null ratio for both
+the final power drift and the t transformation of the boundaries.
+At each look, \code{treatmentEffect} uses the directed effect standardized
+by planned Fisher information and, with unknown variance, its Student t to Z
+transformation. Inverse normal designs use the cumulative sample size by default.
+With \code{treatmentEffectConversion = "stagewise"}, each contributing stage uses
+its own sample size and degrees of freedom before inverse normal combination.
+The null-centered \code{effectEstimate} uses the Wald
+transformation for either variance assumption. All alternatives share the
+boundaries at the specified sample size. The design can be reused.
+With explicit \code{"pooled"} and unequal planned standard deviations, one-sided fixed and two- to ten-stage
+inverse normal plans integrate the distribution of the pooled t statistic at fixed cohort sizes.
+Treatment-effect bounds use the expected pooled variance. Effect-estimate bounds use the group-specific
+contrast variance. Under the null, the rejection probability can differ from the nominal alpha.
 }
 \section{How to get help for generic functions}{
 

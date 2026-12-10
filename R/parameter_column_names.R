@@ -58,6 +58,9 @@ C_TABLE_COLUMN_NAMES <- createDictionary("C_TABLE_COLUMN_NAMES", list(
     betaSpent = "Cumulative beta spending",
     sided = "Test",
     futilityBounds = "Futility bound (binding)",
+    treatmentEffectConversion = "Treatment effect conversion",
+    futilityBoundsScale = "Futility bounds scale",
+    futilityBoundsZValue = "Futility bounds (Z scale)",
     futilityBoundsNonBinding = "Futility bound (non-binding)",
     futilityBoundsDelayedInformation = "Lower bounds of continuation (binding)",
     futilityBoundsDelayedInformationNonBinding = "Lower bounds of continuation (non-binding)",
@@ -232,6 +235,9 @@ C_TABLE_COLUMN_NAMES <- createDictionary("C_TABLE_COLUMN_NAMES", list(
     futilityBoundsEffectScaleDelayedInformation = "Lower bounds of continuation (treatment effect scale)",
     futilityBoundsEffectScaleLower = "Lower futility bound (treatment effect scale)",
     futilityBoundsEffectScaleUpper = "Upper futility bound (treatment effect scale)",
+    targetPowerBlockIntervals = "Whole-block sample sizes attaining target power",
+    targetPowerIntervals = "Sample size intervals attaining target power",
+    futilityBoundsZValueScale = "Futility bounds (Z scale)",
     futilityBoundsPValueScale = "Futility bound (one-sided p-value scale)",
     futilityBoundsPValueScaleDelayedInformation = "Lower bound of continuation (one-sided p-value scale)",
     delayedResponseAllowed = "Delayed response allowed",
@@ -338,5 +344,7 @@ C_TABLE_COLUMN_NAMES <- createDictionary("C_TABLE_COLUMN_NAMES", list(
     plannedCalendarTime = "Planned calendar time",
     efficacyStops = "Efficacy stops",
     futilityStops = "Futility stops",
-    stdErrorEstimate = "Standard error estimate"
+    stdErrorEstimate = "Standard error estimate",
+    component = "Component",
+    componentIndex = "Component index"
 ))

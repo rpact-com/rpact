@@ -128,6 +128,12 @@ TrialDesign <- R6::R6Class("TrialDesign",
                 self$.showParametersOfOneGroup(self$.getDefaultParameters(), "Default parameters",
                     orderByParameterName = FALSE, consoleOutputEnabled = consoleOutputEnabled
                 )
+                planDependentParameters <- self$.getParametersOfOneGroup(C_PARAM_PLAN_DEPENDENT)
+                if (length(planDependentParameters) > 0) {
+                    self$.showParametersOfOneGroup(planDependentParameters, "Parameters calculated in the plan",
+                        orderByParameterName = FALSE, consoleOutputEnabled = consoleOutputEnabled
+                    )
+                }
                 derivedParameters <- self$.getDerivedParameters()
                 if (length(derivedParameters) > 0) {
                     self$.showParametersOfOneGroup(
@@ -338,6 +344,8 @@ print.TrialDesignCharacteristics <- function(x, ..., markdown = NA, showDesign =
 #' Returns the \code{TrialDesignCharacteristics} as data frame.
 #'
 #' @param x A \code{\link{TrialDesignCharacteristics}} object.
+#' @param strict If `TRUE`, unresolved component conflicts raise an error.
+#'   Otherwise warn and retain the complete conflicting values as character.
 #' @inheritParams param_niceColumnNamesEnabled
 #' @inheritParams param_includeAllParameters
 #' @inheritParams param_three_dots
@@ -362,7 +370,8 @@ as.data.frame.TrialDesignCharacteristics <- function(
         optional = FALSE,
         niceColumnNamesEnabled = FALSE,
         includeAllParameters = FALSE,
-        ...) {
+        ...,
+        strict = FALSE) {
     if (x$.design$kMax > 1) {
         parameterNamesToBeExcluded <- c("nFixed", "shift")
     } else {
@@ -373,7 +382,8 @@ as.data.frame.TrialDesignCharacteristics <- function(
         parameterNames = parameterNamesToBeExcluded,
         niceColumnNamesEnabled = niceColumnNamesEnabled,
         includeAllParameters = includeAllParameters,
-        handleParameterNamesAsToBeExcluded = TRUE
+        handleParameterNamesAsToBeExcluded = TRUE,
+        strict = strict
     ))
 }
 
@@ -624,7 +634,11 @@ TrialDesignFisher <- R6::R6Class("TrialDesignFisher",
 #' @template field_deltaWT
 #' @template field_deltaPT1
 #' @template field_deltaPT0
-#' @template field_futilityBounds
+#' @template field_directionUpper
+#' @template field_futilityBounds_design
+#' @template field_futilityBoundsScale
+#' @template field_treatmentEffectConversion
+#' @template field_futilityBoundsZValue
 #' @template field_gammaA
 #' @template field_gammaB
 #' @template field_optimizationCriterion
@@ -659,6 +673,9 @@ TrialDesignFisher <- R6::R6Class("TrialDesignFisher",
 TrialDesignInverseNormal <- R6::R6Class("TrialDesignInverseNormal",
     inherit = TrialDesign,
     public = list(
+        treatmentEffectConversion = "cumulative",
+        futilityBoundsScale = "zValue",
+        futilityBoundsZValue = NULL,
         typeOfDesign = NULL,
         beta = NULL,
         deltaWT = NULL,
@@ -707,6 +724,7 @@ TrialDesignInverseNormal <- R6::R6Class("TrialDesignInverseNormal",
             self$betaSpent <- betaSpent
             self$sided <- sided
             self$futilityBounds <- futilityBounds
+            self$futilityBoundsZValue <- futilityBounds
             self$typeOfDesign <- typeOfDesign
             self$deltaWT <- deltaWT
             self$deltaPT1 <- deltaPT1
@@ -727,6 +745,7 @@ TrialDesignInverseNormal <- R6::R6Class("TrialDesignInverseNormal",
 
             self$.initParameterTypes()
             self$.initStages()
+            self$.setParameterType("treatmentEffectConversion", C_PARAM_NOT_APPLICABLE)
 
             self$.setParameterType("betaAdjustment", C_PARAM_NOT_APPLICABLE)
             self$.setParameterType("delayedInformation", C_PARAM_NOT_APPLICABLE)
@@ -775,7 +794,16 @@ TrialDesignInverseNormal <- R6::R6Class("TrialDesignInverseNormal",
                 twoSidedPower,
                 constantBoundsHP,
                 betaAdjustment = TRUE,
-                delayedInformation = NA_real_) {
+                delayedInformation = NA_real_,
+                futilityBoundsScale = "zValue",
+                treatmentEffectConversion = "cumulative") {
+            if (!identical(treatmentEffectConversion, self$treatmentEffectConversion)) {
+                return(self$.pasteComparisonResult("treatmentEffectConversion", treatmentEffectConversion,
+                    self$treatmentEffectConversion))
+            }
+            if (!identical(futilityBoundsScale, self$futilityBoundsScale)) {
+                return(self$.pasteComparisonResult("futilityBoundsScale", futilityBoundsScale, self$futilityBoundsScale))
+            }
             informationRatesTemp <- informationRates
             if (anyNA(informationRatesTemp)) {
                 informationRatesTemp <- .getInformationRatesDefault(kMax)
@@ -882,7 +910,7 @@ TrialDesignInverseNormal <- R6::R6Class("TrialDesignInverseNormal",
                     (!identical(bindingFutility, self$bindingFutility) &&
                         self$isApplicableParameter("futilityBounds") &&
                         (sided == 1 || !grepl("^as.*", typeOfDesign) || typeBetaSpending == C_TYPE_OF_DESIGN_BS_NONE) &&
-                        (any(na.omit(futilityBounds) > -6) || any(na.omit(self$futilityBounds) > -6))
+                        (any(na.omit(futilityBounds) > -6) || any(na.omit(.getFutilityBoundsZValue(self)) > -6))
                     )) {
                 return(self$.pasteComparisonResult(
                     "bindingFutility",
@@ -949,7 +977,11 @@ TrialDesignInverseNormal <- R6::R6Class("TrialDesignInverseNormal",
 #' @template field_deltaWT
 #' @template field_deltaPT1
 #' @template field_deltaPT0
-#' @template field_futilityBounds
+#' @template field_directionUpper
+#' @template field_futilityBounds_design
+#' @template field_futilityBoundsScale
+#' @template field_treatmentEffectConversion
+#' @template field_futilityBoundsZValue
 #' @template field_gammaA
 #' @template field_gammaB
 #' @template field_optimizationCriterion
@@ -1459,6 +1491,8 @@ plot.TrialDesignCharacteristics <- function(x, y, ..., type = 1L, grid = 1) {
 #' Returns the \code{TrialDesign} as data frame.
 #'
 #' @param x A \code{\link{TrialDesign}} object.
+#' @param strict If `TRUE`, unresolved component conflicts raise an error.
+#'   Otherwise warn and retain the complete conflicting values as character.
 #' @inheritParams param_niceColumnNamesEnabled
 #' @inheritParams param_includeAllParameters
 #' @inheritParams param_three_dots
@@ -1484,7 +1518,8 @@ as.data.frame.TrialDesign <- function(
         optional = FALSE,
         niceColumnNamesEnabled = FALSE,
         includeAllParameters = FALSE,
-        ...) {
+        ...,
+        strict = FALSE) {
     .assertIsTrialDesign(x)
 
     if (includeAllParameters) {
@@ -1496,6 +1531,7 @@ as.data.frame.TrialDesign <- function(
         parameterSet = x,
         parameterNames = parameterNames,
         niceColumnNamesEnabled = niceColumnNamesEnabled,
-        includeAllParameters = includeAllParameters
+        includeAllParameters = includeAllParameters,
+        strict = strict
     ))
 }

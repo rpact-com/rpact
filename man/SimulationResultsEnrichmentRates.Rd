@@ -35,6 +35,10 @@ to create an object of this type.
 
 \item{\code{expectedNumberOfSubjects}}{The expected number of subjects under specified alternative.}
 
+\item{\code{futilityBoundsZValueScale}}{Directed Z boundaries for the full-population reference in a fixed-stage-size enrichment rate simulation. Rows are interim analyses. Treatment-effect limits have one common column. Effect-estimate limits have one column per row of the treatment-rate matrix. NULL for bounds determined in the design.}
+
+\item{\code{maxNumberOfSubjects}}{Reserved field. Enrichment rate simulations use \code{plannedSubjects} for cumulative planned sample sizes. This field is NULL.}
+
 \item{\code{futilityPerStage}}{The per-stage probabilities of stopping the trial for futility. Is a numeric matrix.}
 
 \item{\code{futilityStop}}{In simulation results data set: indicates whether trial is stopped for futility or not.}

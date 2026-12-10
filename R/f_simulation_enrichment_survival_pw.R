@@ -515,6 +515,21 @@ NULL
 #' the planned increase in events among the selected subgroups. Events already
 #' observed in those subgroups at the preceding analysis count toward the target.
 #'
+#' For inverse normal designs with fixed event targets, effect-scale futility limits
+#' use the planned full-population event increments and treatment allocation.
+#' A treatment-effect limit is a hazard ratio: the conversion uses the directed
+#' log of the ratio of that limit to \code{thetaH0}. An effect-estimate limit
+#' is already on the directed, null-centered log scale. Each interim Z boundary
+#' is shared across scenarios and populations, including after selection.
+#' With adaptive event targets, each path uses the stage event increments summed over
+#' the disjoint retained subsets. Patient-wise simulations count observed events and
+#' test-statistic-based simulations use modeled increments. The original inverse normal weights
+#' combine stage information. Read the common Z boundary in \code{getData(simulation)$futilityBoundZValue}
+#' at reached interim analyses. Disabled and final analyses report NA.
+#' A custom \code{calcEventsFunction} can reassess events without specifying conditional power.
+#' It returns the next cumulative event target in patient-wise simulations and the next
+#' event increment in test-statistic-based simulations.
+#'
 #' For all simulation types, \code{populationEventsPerStage} reports stage-wise
 #' event increments for populations still selected for analysis. Dropped populations
 #' contribute zero to these means, which are averaged over iterations reaching the
@@ -705,7 +720,7 @@ getSimulationEnrichmentSurvival <- function(
             )
         }
 
-        message(
+        .rpactMessage(
             "Note: 'simulationType' = \"testStatisticBased\" simulates normally distributed ",
             "log-rank test statistics instead of patient-wise survival data. ",
             "To simulate patient-wise survival data, specify 'simulationType' = \"patientWise\" ",
@@ -745,7 +760,7 @@ getSimulationEnrichmentSurvival <- function(
     if (simulationType %in% c("patientWise", "patientWiseBasic")) {
         basicSimulationEnabled <- identical(simulationType, "patientWiseBasic")
         if (identical(simulationType, "patientWiseBasic")) {
-            message(
+            .rpactMessage(
                 "Note: 'simulationType' = \"patientWiseBasic\" simulates patient-wise ",
                 "survival data using R code instead of C++ code. ",
                 "This approach is less efficient and should only be used for testing purposes. ",

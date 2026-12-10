@@ -290,6 +290,10 @@
     }
 
     designMaster <- designPlan$.design
+    if (type %in% 1:4 && .hasPlannedFutilityBounds(designPlan)) {
+        designMaster <- designMaster$clone(deep = TRUE)
+        .setPowerFutilityScenario(designMaster, designPlan$futilityBoundsZValueScale[, 1L])
+    }
 
     if (is.na(plotPointsEnabled)) {
         plotPointsEnabled <- type < 4
@@ -338,7 +342,7 @@
                     cumulativeEventsPerStage = designPlan$cumulativeEventsPerStage[, 1],
                     criticalValues = designMaster$criticalValues,
                     futilityBounds = c(
-                        designMaster$futilityBounds,
+                        .getFutilityBoundsZValue(designMaster),
                         designMaster$criticalValues[designMaster$kMax]
                     )
                 )
@@ -352,7 +356,7 @@
 
             xParameterName <- "cumulativeEventsPerStage"
             if (designMaster$sided == 1) {
-                if (!all(is.na(designMaster$futilityBounds))) {
+                if (!all(is.na(.getFutilityBoundsZValue(designMaster)))) {
                     yParameterNames <- c("futilityBounds", "criticalValues")
                 } else {
                     yParameterNames <- "criticalValues"
@@ -434,7 +438,7 @@
         groupedPlotEnabled <- FALSE
         yParameterNamesSrc <- c()
         if (designMaster$sided == 1) {
-            if (!all(is.na(designMaster$futilityBounds))) {
+            if (!all(is.na(.getFutilityBoundsZValue(designMaster)))) {
                 data <- data.frame(
                     criticalValuesEffectScale = designPlan$criticalValuesEffectScale[, 1],
                     futilityBoundsEffectScale = c(
@@ -499,7 +503,7 @@
             data <- cbind(data.frame(informationRates = designMaster$informationRates), data)
         }
         if (designMaster$sided == 1 || designMaster$typeOfDesign == C_TYPE_OF_DESIGN_PT) {
-            if (!all(is.na(designMaster$futilityBounds))) {
+            if (!all(is.na(.getFutilityBoundsZValue(designMaster)))) {
                 yParameterNames <- c("futilityBoundsEffectScale", "criticalValuesEffectScale")
             } else {
                 yParameterNames <- "criticalValuesEffectScale"
@@ -545,6 +549,10 @@
             .addPlotSubTitleItems(designPlan, designMaster, main, type, warningEnabled = TRUE)
         }
 
+        futilityPValues <- designPlan$futilityBoundsPValueScale
+        if (is.matrix(futilityPValues)) {
+            futilityPValues <- futilityPValues[, 1L]
+        }
         df <- NULL
         if (survivalDesignPlanEnabled) {
             xParameterName <- "cumulativeEventsPerStage"
@@ -560,7 +568,7 @@
                 numberOfSubjects = designPlan$numberOfSubjects[, 1],
                 criticalValuesPValueScale = designPlan$criticalValuesPValueScale,
                 futilityBoundsPValueScale = c(
-                    designPlan$futilityBoundsPValueScale,
+                    futilityPValues,
                     designPlan$criticalValuesPValueScale[length(designPlan$criticalValuesPValueScale)]
                 )
             )
@@ -576,7 +584,7 @@
         if (futilityBoundsPValueScaleEnabled && .isTrialDesignWithValidFutilityBounds(designMaster)) {
             yParameterNames <- c(yParameterNames, "futilityBoundsPValueScale")
             df$futilityBoundsPValueScale <- c(
-                designPlan$futilityBoundsPValueScale,
+                futilityPValues,
                 designPlan$criticalValuesPValueScale[length(designPlan$criticalValuesPValueScale)]
             )
         }
@@ -1515,7 +1523,7 @@
     if (.isTrialDesignPlanMeans(designPlan) && designPlan$.isSampleSizeObject()) {
         return(.warnInCaseOfUnusedValuesForPlottingMeans(designPlan$alternative))
     }
-    if (.isTrialDesignPlanRates(designPlan) && designPlan$.isSampleSizeObject()) {
+    if (.isTrialDesignPlanRates(designPlan) && (designPlan$.isSampleSizeObject() || NCOL(designPlan$futilityBoundsZValueScale) > 1L)) {
         return(.warnInCaseOfUnusedValuesForPlottingRates(designPlan$pi1))
     }
     if (.isTrialDesignPlanSurvival(designPlan) && designPlan$.isSampleSizeObject()) {
@@ -1756,7 +1764,7 @@ plot.TrialDesignPlan <- function(
     }
 
     if (length(plotList) == 0) {
-        message("No plots available for the specified design plan for ", x$.toString())
+        .rpactMessage("No plots available for the specified design plan for ", x$.toString())
     }
 
     if (.isSpecialPlotShowSourceArgument(showSource)) {

@@ -192,7 +192,9 @@ TrialDesignPlan <- R6::R6Class("TrialDesignPlan",
 
                 self$.showParametersOfOneGroup(.getDesignParametersToShow(self),
                     "Design parameters",
-                    orderByParameterName = FALSE, consoleOutputEnabled = consoleOutputEnabled
+                    orderByParameterName = FALSE,
+                    consoleOutputEnabled = consoleOutputEnabled,
+                    directionUpperForDisplay = .getDesignDirectionUpperForDisplay(self)
                 )
 
                 self$.showParametersOfOneGroup(self$.getUserDefinedParameters(),
@@ -295,6 +297,8 @@ TrialDesignPlan <- R6::R6Class("TrialDesignPlan",
 #' Returns the \code{\link{TrialDesignPlan}} as data frame.
 #'
 #' @param x A \code{\link{TrialDesignPlan}} object.
+#' @param strict If `TRUE`, unresolved component conflicts raise an error.
+#'   Otherwise warn and retain the complete conflicting values as character.
 #' @inheritParams param_niceColumnNamesEnabled
 #' @inheritParams param_includeAllParameters
 #' @inheritParams param_three_dots
@@ -319,12 +323,14 @@ as.data.frame.TrialDesignPlan <- function(
         optional = FALSE,
         niceColumnNamesEnabled = FALSE,
         includeAllParameters = FALSE,
-        ...) {
+        ...,
+        strict = FALSE) {
     return(.getAsDataFrame(
         parameterSet = x,
         parameterNames = NULL,
         niceColumnNamesEnabled = niceColumnNamesEnabled,
-        includeAllParameters = includeAllParameters
+        includeAllParameters = includeAllParameters,
+        strict = strict
     ))
 }
 
@@ -339,6 +345,7 @@ as.data.frame.TrialDesignPlan <- function(
 #'
 #' @template field_meanRatio
 #' @template field_thetaH0
+#' @template field_varianceMethod
 #' @template field_normalApproximation
 #' @template field_alternative
 #' @template field_stDev
@@ -374,6 +381,8 @@ as.data.frame.TrialDesignPlan <- function(
 #' @template field_futilityBoundsEffectScaleLower
 #' @template field_futilityBoundsEffectScaleUpper
 #' @template field_futilityBoundsPValueScale
+#' @template field_futilityBoundsZValueScale
+#' @template field_targetPowerIntervals
 #'
 #' @details
 #' This object cannot be created directly; use \code{\link[=getSampleSizeMeans]{getSampleSizeMeans()}}
@@ -391,6 +400,7 @@ as.data.frame.TrialDesignPlan <- function(
 TrialDesignPlanMeans <- R6::R6Class("TrialDesignPlanMeans",
     inherit = TrialDesignPlan,
     public = list(
+        varianceMethod = "auto",
         meanRatio = NULL,
         thetaH0 = NULL,
         normalApproximation = NULL,
@@ -427,6 +437,8 @@ TrialDesignPlanMeans <- R6::R6Class("TrialDesignPlanMeans",
         futilityBoundsEffectScale = NULL,
         futilityBoundsEffectScaleLower = NULL,
         futilityBoundsEffectScaleUpper = NULL,
+        futilityBoundsZValueScale = NULL,
+        targetPowerIntervals = NULL,
         futilityBoundsPValueScale = NULL,
         initialize = function(
                 ...,
@@ -439,6 +451,8 @@ TrialDesignPlanMeans <- R6::R6Class("TrialDesignPlanMeans",
                 allocationRatioPlanned = C_TRIAL_DESIGN_PLAN_DEFAULT_VALUES_MEANS[["allocationRatioPlanned"]]) {
             super$initialize(...)
 
+            self$.setParameterType("futilityBoundsZValueScale", C_PARAM_NOT_APPLICABLE)
+            self$.setParameterType("targetPowerIntervals", C_PARAM_NOT_APPLICABLE)
             self$normalApproximation <- normalApproximation
             self$meanRatio <- meanRatio
             self$thetaH0 <- thetaH0
@@ -490,6 +504,9 @@ TrialDesignPlanMeans <- R6::R6Class("TrialDesignPlanMeans",
                 groups = self$.getParameterValueIfUserDefinedOrDefault("groups"),
                 allocationRatioPlanned = self$.getParameterValueIfUserDefinedOrDefault("allocationRatioPlanned")
             )
+            if (!is.null(self$varianceMethod)) {
+                funArgs$varianceMethod <- self$varianceMethod
+            }
             if (self$.objectType == "power") {
                 funArgs$maxNumberOfSubjects <- self$.getParameterValueIfUserDefinedOrDefault("maxNumberOfSubjects")
             }
@@ -547,6 +564,8 @@ TrialDesignPlanMeans <- R6::R6Class("TrialDesignPlanMeans",
 #' @template field_futilityBoundsEffectScaleLower
 #' @template field_futilityBoundsEffectScaleUpper
 #' @template field_futilityBoundsPValueScale
+#' @template field_futilityBoundsZValueScale_rates
+#' @template field_targetPowerIntervals
 #'
 #' @details
 #' This object cannot be created directly;
@@ -602,6 +621,8 @@ TrialDesignPlanRates <- R6::R6Class("TrialDesignPlanRates",
         futilityBoundsEffectScale = NULL,
         futilityBoundsEffectScaleLower = NULL,
         futilityBoundsEffectScaleUpper = NULL,
+        targetPowerIntervals = NULL,
+        futilityBoundsZValueScale = NULL,
         futilityBoundsPValueScale = NULL,
         initialize = function(
                 ...,
@@ -613,6 +634,8 @@ TrialDesignPlanRates <- R6::R6Class("TrialDesignPlanRates",
                 groups = C_TRIAL_DESIGN_PLAN_DEFAULT_VALUES_RATES[["groups"]],
                 allocationRatioPlanned = C_TRIAL_DESIGN_PLAN_DEFAULT_VALUES_RATES[["allocationRatioPlanned"]]) {
             super$initialize(...)
+            self$.setParameterType("targetPowerIntervals", C_PARAM_NOT_APPLICABLE)
+            self$.setParameterType("futilityBoundsZValueScale", C_PARAM_NOT_APPLICABLE)
             self$normalApproximation <- normalApproximation
             self$riskRatio <- riskRatio
             self$thetaH0 <- thetaH0
@@ -663,8 +686,8 @@ TrialDesignPlanRates <- R6::R6Class("TrialDesignPlanRates",
                 groups = self$.getParameterValueIfUserDefinedOrDefault("groups"),
                 allocationRatioPlanned = self$.getParameterValueIfUserDefinedOrDefault("allocationRatioPlanned")
             )
+            funArgs$normalApproximation <- self$.getParameterValueIfUserDefinedOrDefault("normalApproximation")
             if (self$.objectType == "sampleSize") {
-                funArgs$normalApproximation <- self$.getParameterValueIfUserDefinedOrDefault("normalApproximation")
                 funArgs$conservative <- self$.getParameterValueIfUserDefinedOrDefault("conservative")
             } else {
                 funArgs$maxNumberOfSubjects <- self$.getParameterValueIfUserDefinedOrDefault("maxNumberOfSubjects")
@@ -747,6 +770,8 @@ TrialDesignPlanRates <- R6::R6Class("TrialDesignPlanRates",
 #' @template field_futilityBoundsEffectScaleLower
 #' @template field_futilityBoundsEffectScaleUpper
 #' @template field_futilityBoundsPValueScale
+#' @template field_futilityBoundsZValueScale
+#' @template field_targetPowerIntervals_survival
 #'
 #' @details
 #' This object cannot be created directly;
@@ -838,6 +863,8 @@ TrialDesignPlanSurvival <- R6::R6Class("TrialDesignPlanSurvival",
         futilityBoundsEffectScale = NULL,
         futilityBoundsEffectScaleLower = NULL,
         futilityBoundsEffectScaleUpper = NULL,
+        targetPowerIntervals = NULL,
+        futilityBoundsZValueScale = NULL,
         futilityBoundsPValueScale = NULL,
         initialize = function(
                 ...,
@@ -893,6 +920,8 @@ TrialDesignPlanSurvival <- R6::R6Class("TrialDesignPlanSurvival",
             self$.setParameterType("criticalValuesEffectScaleLower", C_PARAM_NOT_APPLICABLE)
             self$.setParameterType("criticalValuesEffectScaleUpper", C_PARAM_NOT_APPLICABLE)
 
+            self$.setParameterType("targetPowerIntervals", C_PARAM_NOT_APPLICABLE)
+            self$.setParameterType("futilityBoundsZValueScale", C_PARAM_NOT_APPLICABLE)
             self$.setParameterType("futilityBoundsEffectScale", C_PARAM_NOT_APPLICABLE)
             self$.setParameterType("futilityBoundsEffectScaleLower", C_PARAM_NOT_APPLICABLE)
             self$.setParameterType("futilityBoundsEffectScaleUpper", C_PARAM_NOT_APPLICABLE)
@@ -1043,6 +1072,17 @@ TrialDesignPlanSurvival <- R6::R6Class("TrialDesignPlanSurvival",
 #' @template field_expectedInformationH01
 #' @template field_expectedInformationH1
 #' @template field_maxInformation
+#' @template field_criticalValuesEffectScale
+#' @template field_criticalValuesEffectScaleLower
+#' @template field_criticalValuesEffectScaleUpper
+#' @template field_criticalValuesPValueScale
+#' @template field_expectedStudyDurationH1
+#' @template field_futilityBoundsEffectScale
+#' @template field_futilityBoundsEffectScaleLower
+#' @template field_futilityBoundsEffectScaleUpper
+#' @template field_targetPowerBlockIntervals
+#' @template field_targetPowerIntervals_counts
+#' @template field_futilityBoundsZValueScale_counts
 #' @template field_futilityBoundsPValueScale
 #'
 #' @details
@@ -1104,6 +1144,9 @@ TrialDesignPlanCountData <- R6::R6Class("TrialDesignPlanCountData",
         futilityBoundsEffectScale = NULL,
         futilityBoundsEffectScaleLower = NULL,
         futilityBoundsEffectScaleUpper = NULL,
+        targetPowerBlockIntervals = NULL,
+        targetPowerIntervals = NULL,
+        futilityBoundsZValueScale = NULL,
         futilityBoundsPValueScale = NULL,
         maxInformation = NULL,
         initialize = function(
@@ -1121,6 +1164,9 @@ TrialDesignPlanCountData <- R6::R6Class("TrialDesignPlanCountData",
                 followUpTime = NA_real_,
                 allocationRatioPlanned = NA_real_) {
             super$initialize(...)
+            self$.setParameterType("targetPowerBlockIntervals", C_PARAM_NOT_APPLICABLE)
+            self$.setParameterType("targetPowerIntervals", C_PARAM_NOT_APPLICABLE)
+            self$.setParameterType("futilityBoundsZValueScale", C_PARAM_NOT_APPLICABLE)
             self$.designCharacteristics <- designCharacteristics
             self$lambda1 <- lambda1
             self$lambda2 <- lambda2

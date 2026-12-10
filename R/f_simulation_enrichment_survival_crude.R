@@ -432,6 +432,7 @@ NULL
 
     return(list(
         cumulativeEventsPerStage = cumulativeEventsPerStage,
+        populationEventsPerStage = populationEventsPerStage,
         eventsByPopulationForSummary = eventsByPopulationForSummary,
         plannedEvents = plannedEvents,
         allocationRatioPlanned = allocationRatioPlanned,
@@ -669,6 +670,12 @@ NULL
     dataPValuesSeparate <- rep(NA_real_, len)
 
     index <- 1
+    pathEffects <- .getSurvivalIntersectionPathEffects(design, thetaH0, directionUpper,
+        !is.na(conditionalPower) || calcEventsFunctionIsUserDefined)
+    pathZ <- NULL
+    if (!is.null(pathEffects)) {
+        dataFutilityBoundZValue <- rep(NA_real_, len)
+    }
     for (i in seq_len(cols)) {
         for (j in seq_len(maxNumberOfIterations)) {
             stageResults <- .getSimulatedStageSurvivalEnrichment(
@@ -697,14 +704,21 @@ NULL
                 selectPopulationsFunction = selectPopulationsFunction
             )
 
+            if (!is.null(pathEffects)) {
+                pathZ <- .getEnrichmentSurvivalPathBounds(stageResults, pathEffects,
+                    design$informationRates, allocationRatioPlanned)
+            }
             closedTest <- .performClosedCombinationTestForSimulationEnrichment(
                 stageResults = stageResults,
                 design = design,
                 indices = indices,
                 intersectionTest = intersectionTest,
-                successCriterion = successCriterion
+                successCriterion = successCriterion, pathZ = pathZ
             )
 
+            if (!is.null(pathZ)) {
+                .assertSurvivalIntersectionPathBounds(pathZ, pathEffects, design, stageResults, closedTest, i, j)
+            }
             rejectAtSomeStage <- FALSE
             rejectedPopulationsBefore <- rep(FALSE, gMax)
 
@@ -760,6 +774,9 @@ NULL
                     dataTestStatistics[index] <- stageResults$testStatistics[g, k]
                     dataSuccessStop[index] <- closedTest$successStop[k]
                     if (k < kMax) {
+                        if (!is.null(pathZ)) {
+                            dataFutilityBoundZValue[index] <- pathZ[k]
+                        }
                         dataFutilityStop[index] <- closedTest$futilityStop[k]
                         dataConditionalCriticalValue[index] <- stageResults$conditionalCriticalValue[k]
                         dataConditionalPowerAchieved[index + 1] <- stageResults$conditionalPowerPerStage[k]
@@ -890,6 +907,9 @@ NULL
         futilityPerStage = dataFutilityStop
     )
 
+    if (!is.null(pathEffects)) {
+        data$futilityBoundZValue <- dataFutilityBoundZValue
+    }
     data <- data[!is.na(data$effectEstimate), ]
     simulationResults$.data <- data
 

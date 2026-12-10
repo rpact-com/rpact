@@ -495,6 +495,17 @@ NULL
 #' \code{stDevH1}.
 #' The function has to contain the three-dots argument '...' (see examples).
 #'
+#' For inverse normal designs with fixed stage sizes, futility bounds on the treatment-effect
+#' or effect-estimate scale are calibrated to the planned full population. The null mean
+#' difference is zero. Stage information uses the prevalence-weighted within-subgroup
+#' variances and the planned allocation ratio. The inverse normal weights combine these
+#' stages. All scenarios and intersection tests use the same interim Z boundaries, including
+#' after population selection. The result stores them in \code{futilityBoundsZValueScale}.
+#' With sample size reassessment, the common Z boundary uses the realized total cohort size
+#' at each stage and the original full-population reference variance and inverse normal weights.
+#' \code{getData(simulation)$futilityBoundZValue} reports it at reached interim analyses
+#' and is NA at disabled or final analyses.
+#'
 #' @template details_type_of_selection
 #' @template return_object_simulation_results
 #' @template how_to_get_help_for_generics
@@ -549,6 +560,10 @@ getSimulationEnrichmentMeans <- function(
 
     .assertIsOneSidedDesign(design, designType = "enrichment", engineType = "simulation")
 
+    planFutility <- isTRUE(design$futilityBoundsScale %in% C_PLAN_DEPENDENT_FUTILITY_SCALES)
+    if (planFutility) {
+        design <- design$clone(deep = TRUE)
+    }
     calcSubjectsFunctionIsUserDefined <- !is.null(calcSubjectsFunction)
 
     simulationResults <- .createSimulationResultsEnrichmentObject(
@@ -579,6 +594,21 @@ getSimulationEnrichmentMeans <- function(
         simulationType = "testStatisticBased"
     )
 
+    pathBounds <- planFutility && .isTrialDesignInverseNormal(design) &&
+        (!is.na(simulationResults$conditionalPower) || calcSubjectsFunctionIsUserDefined)
+    if (pathBounds) {
+        interim <- seq_len(design$kMax - 1L)
+        maxFutilityZ <- pmin(C_FUTILITY_BOUNDS_MAX_VALUE, .getCriticalValues(design, interim) - 0.01)
+        directedEffects <- design$futilityBounds
+        if (design$futilityBoundsScale == "treatmentEffect" && !.getDirectionUpper(simulationResults)) {
+            directedEffects <- -directedEffects
+        }
+        directedEffects[which(!design$futilityStops)] <- NA_real_
+        referenceSD <- .getEnrichmentMeansReferenceSD(simulationResults$effectList)
+    } else if (planFutility) {
+        .assertFixedEnrichmentFutility(simulationResults, "getSimulationEnrichmentMeans")
+        .resolvePlanFutility(simulationResults, "getSimulationEnrichmentMeans")
+    }
     design <- simulationResults$.design
     successCriterion <- simulationResults$successCriterion
     effectMeasure <- simulationResults$effectMeasure
@@ -632,6 +662,10 @@ getSimulationEnrichmentMeans <- function(
     dataConditionalPowerAchieved <- rep(NA_real_, len)
     dataEffectEstimate <- rep(NA_real_, len)
     dataPValuesSeparate <- rep(NA_real_, len)
+    pathZ <- NULL
+    if (pathBounds) {
+        dataFutilityBoundZValue <- rep(NA_real_, len)
+    }
 
     stDevs <- effectList$stDevs
     if (length(stDevs) == 1) {
@@ -670,18 +704,35 @@ getSimulationEnrichmentMeans <- function(
                 selectPopulationsFunction = selectPopulationsFunction
             )
 
+            if (pathBounds) {
+                # Subsets are disjoint, even when the tested populations overlap.
+                cohorts <- colSums(stageResults$subjectsPerStage[, interim, drop = FALSE])
+                information <- .getInverseNormalMeansInformationCpp(cohorts, design$informationRates,
+                    2L, referenceSD, allocationRatioPlanned, 1)
+                pathZ <- directedEffects * sqrt(information)
+            }
             closedTest <- .performClosedCombinationTestForSimulationEnrichment(
                 stageResults = stageResults,
                 design = design,
                 indices = indices,
                 intersectionTest = intersectionTest,
-                successCriterion = successCriterion
+                successCriterion = successCriterion, pathZ = pathZ
             )
 
             rejectAtSomeStage <- FALSE
             rejectedPopulationsBefore <- rep(FALSE, gMax)
 
             for (k in seq_len(kMax)) {
+                if (pathBounds && k < kMax && !isFALSE(design$futilityStops[k]) &&
+                        (!is.finite(pathZ[k]) || pathZ[k] > maxFutilityZ[k])) {
+                    stopIllegalArgument("Invalid converted futility bound at stage ", k, ".",
+                        functionName = "getSimulationEnrichmentMeans", parameter = "futilityBounds",
+                        value = design$futilityBounds, relatedParameter = "criticalValues",
+                        relatedValue = design$criticalValues,
+                        constraint = "finite Z boundary within the continuation region at every reached interim",
+                        context = list(stage = k, iteration = j, scenario = i, zValue = pathZ[k]),
+                        diagnosticId = "futility.enrichment_means_path_bound")
+                }
                 simulatedRejections[k, i, ] <- simulatedRejections[k, i, ] +
                     (closedTest$rejected[, k] & closedTest$selectedPopulations[1:gMax, k] | rejectedPopulationsBefore)
                 simulatedSelections[k, i, ] <- simulatedSelections[k, i, ] + closedTest$selectedPopulations[, k]
@@ -723,6 +774,9 @@ getSimulationEnrichmentMeans <- function(
                     dataTestStatistics[index] <- stageResults$testStatistics[g, k]
                     dataSuccessStop[index] <- closedTest$successStop[k]
                     if (k < kMax) {
+                        if (pathBounds) {
+                            dataFutilityBoundZValue[index] <- pathZ[k]
+                        }
                         dataFutilityStop[index] <- closedTest$futilityStop[k]
                         dataConditionalCriticalValue[index] <- stageResults$conditionalCriticalValue[k]
                         dataConditionalPowerAchieved[index + 1] <- stageResults$conditionalPowerPerStage[k]
@@ -834,6 +888,9 @@ getSimulationEnrichmentMeans <- function(
         successStop = dataSuccessStop,
         futilityPerStage = dataFutilityStop
     )
+    if (pathBounds) {
+        data$futilityBoundZValue <- dataFutilityBoundZValue
+    }
     data <- data[!is.na(data$effectEstimate), ]
     simulationResults$.data <- data
 

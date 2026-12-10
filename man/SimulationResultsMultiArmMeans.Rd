@@ -24,6 +24,8 @@ Use \code{\link[=getSimulationMultiArmMeans]{getSimulationMultiArmMeans()}} to c
 
 \item{\code{conditionalPowerAchieved}}{The calculated conditional power, under the assumption of observed or assumed effect sizes. Is a numeric matrix.}
 
+\item{\code{doseLevels}}{Dose levels supplied for the dose-response relationship, one per active arm. Numeric vector, or NULL when a user-defined effect matrix is used.}
+
 \item{\code{earlyStop}}{The probability to stopping the trial either for efficacy or futility. Is a numeric vector.}
 
 \item{\code{effectMatrix}}{The matrix of effect sizes with \code{activeArms} columns and number of rows reflecting the different situations to consider.}
@@ -33,6 +35,8 @@ Use \code{\link[=getSimulationMultiArmMeans]{getSimulationMultiArmMeans()}} to c
 \item{\code{epsilonValue}}{Needs to be specified if \code{typeOfSelection = "epsilon"}. Is a single numeric value.}
 
 \item{\code{expectedNumberOfSubjects}}{The expected number of subjects under specified alternative.}
+
+\item{\code{futilityBoundsZValueScale}}{Operative interim Z boundaries in the direction of rejection, calculated from planned Fisher information. A matrix with one row per interim analysis and one column shared by all alternatives in a power calculation or simulation. In a sample size plan, each column corresponds to the sample size (means) or event count (survival) determined for that alternative, in input order. NULL for bounds determined in the design.}
 
 \item{\code{futilityPerStage}}{The per-stage probabilities of stopping the trial for futility. Is a numeric matrix.}
 
@@ -51,6 +55,8 @@ Use \code{\link[=getSimulationMultiArmMeans]{getSimulationMultiArmMeans()}} to c
 \item{\code{minNumberOfSubjectsPerStage}}{Determines the minimum number of subjects per stage for data-driven sample size recalculation. For two treatment arms, is the number of subjects for both treatment arms. For multi-arm designs, is the minimum number of subjects per selected active arm. Is a numeric vector of length \code{kMax} containing whole numbers.}
 
 \item{\code{muMaxVector}}{The range of effect sizes for the treatment group with highest response for \code{"linear"} and \code{"sigmoidEmax"} model. Is a numeric vector.}
+
+\item{\code{numberOfActiveArms}}{Deprecated alias of numberOfSelectedArms. Numeric matrix with stage rows and scenario columns, giving the mean number of selected active arms at each analysis.}
 
 \item{\code{numberOfSelectedArms}}{The number of selected arms in a multi-armed design. Is a numeric matrix.}
 
@@ -79,6 +85,8 @@ Use \code{\link[=getSimulationMultiArmMeans]{getSimulationMultiArmMeans()}} to c
 \item{\code{successCriterion}}{Defines when the study is stopped for efficacy at interim. \code{"all"} stops the trial if the efficacy criterion has been fulfilled for all selected treatment arms/populations, \code{"atLeastOne"} stops if at least one of the selected treatment arms/populations is shown to be superior to control at interim. Is a single character value.}
 
 \item{\code{successPerStage}}{The simulated success probabilities per stage where success is defined by user. Is a numeric matrix.}
+
+\item{\code{thetaH0}}{The difference or assumed effect under H0. Is a single numeric value.}
 
 \item{\code{thetaH1}}{The assumed effect under the alternative hypothesis. For survival designs, refers to the hazard ratio. Is a numeric vector.}
 

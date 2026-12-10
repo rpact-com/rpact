@@ -86,8 +86,7 @@ simulation is used for backward compatibility.}
 \item{effectList}{List of subsets, prevalences, and effect sizes with columns
 and number of rows reflecting the different situations to consider (see
 examples). For a piecewise exponential patient-wise survival simulation,
-specify
-\code{subGroups}, \code{prevalences}, and \code{piecewiseSurvivalTime},
+specify \code{subGroups}, \code{prevalences}, and \code{piecewiseSurvivalTime},
 where the latter is a \code{PiecewiseSurvivalTimeEnrichment} object created
 by \code{getPiecewiseSurvivalTimeEnrichment()}. Its subgroup names and the
 order of \code{subGroups} must agree. In this case, do not also specify
@@ -289,6 +288,21 @@ test-statistic-based approach is used for backward compatibility.
 After a population selection, each subsequent patient-wise analysis targets
 the planned increase in events among the selected subgroups. Events already
 observed in those subgroups at the preceding analysis count toward the target.
+
+For inverse normal designs with fixed event targets, effect-scale futility limits
+use the planned full-population event increments and treatment allocation.
+A treatment-effect limit is a hazard ratio: the conversion uses the directed
+log of the ratio of that limit to \code{thetaH0}. An effect-estimate limit
+is already on the directed, null-centered log scale. Each interim Z boundary
+is shared across scenarios and populations, including after selection.
+With adaptive event targets, each path uses the stage event increments summed over
+the disjoint retained subsets. Patient-wise simulations count observed events and
+test-statistic-based simulations use modeled increments. The original inverse normal weights
+combine stage information. Read the common Z boundary in \code{getData(simulation)$futilityBoundZValue}
+at reached interim analyses. Disabled and final analyses report NA.
+A custom \code{calcEventsFunction} can reassess events without specifying conditional power.
+It returns the next cumulative event target in patient-wise simulations and the next
+event increment in test-statistic-based simulations.
 
 For all simulation types, \code{populationEventsPerStage} reports stage-wise
 event increments for populations still selected for analysis. Dropped populations

@@ -1170,7 +1170,7 @@ NULL
     if (stage == kMax - 1) {
         shiftedFutilityBounds <- c()
     } else {
-        shiftedFutilityBounds <- .getFutilityBounds(design, (stage + 1):(kMax - 1)) *
+        shiftedFutilityBounds <- .getConditionalPowerFutilityBounds(design, (stage + 1):(kMax - 1)) *
             sqrt(sum(weights[1:stage]^2) + cumsum(weights[(stage + 1):(kMax - 1)]^2)) /
             sqrt(cumsum(weights[(stage + 1):(kMax - 1)]^2)) -
             .getOneMinusQNorm(stageResults$overallPValues[stage]) *
@@ -1308,7 +1308,7 @@ NULL
     if (stage == kMax - 1) {
         shiftedFutilityBounds <- c()
     } else {
-        shiftedFutilityBounds <- .getFutilityBounds(design, (stage + 1):(kMax - 1)) *
+        shiftedFutilityBounds <- .getConditionalPowerFutilityBounds(design, (stage + 1):(kMax - 1)) *
             sqrt(sum(weights[1:stage]^2) + cumsum(weights[(stage + 1):(kMax - 1)]^2)) /
             sqrt(cumsum(weights[(stage + 1):(kMax - 1)]^2)) -
             c(weights[1:stage] %*% .getOneMinusQNorm(stageResults$pValues[1:stage])) /
@@ -1788,7 +1788,7 @@ NULL
             medianUnbiased <- (finalConfidenceInterval[1] + finalConfidenceInterval[2]) / 2
         } else {
             if (.isTrialDesignInverseNormalOrFixed(design) && design$kMax > 2 && !.isNoEarlyEfficacy(design)) {
-                message(
+                .rpactMessage(
                     "Calculation of final confidence interval performed for kMax = ",
                     design$kMax,
                     " (for kMax > 2, it is theoretically shown that it is valid only ",
@@ -2048,7 +2048,7 @@ NULL
 
     finalStage <- min(stageFisher, design$kMax)
 
-    message(
+    .rpactMessage(
         "Calculation of final confidence interval for Fisher's ",
         "design not yet implemented"
     )
@@ -2092,7 +2092,7 @@ NULL
             maxSearchIterations <- 50
 
             if (design$kMax >= 1) {
-                message(
+                .rpactMessage(
                     "Calculation of final confidence interval for Fisher's ",
                     "design not yet implemented"
                 )

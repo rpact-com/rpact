@@ -120,7 +120,8 @@ NULL
         smoothedZeroFormat = FALSE,
         formatRepeatedPValues = FALSE,
         roundDigitsAsInformation = FALSE,
-        showNA = FALSE) {
+        showNA = FALSE,
+        directionUpper = NULL) {
     if (!is.numeric(values)) {
         return(values)
     }
@@ -147,8 +148,14 @@ NULL
                         }
                     }
                 } else if (!is.null(parameterName) && length(parameterName) == 1 && !is.na(parameterName)) {
-                    if (parameterName == "futilityBounds") {
-                        values <- .getFormattedFutilityBounds(design = fieldSet, futilityBounds = values)
+                    if (parameterName == "futilityBoundsZValue" || (parameterName == "futilityBounds" &&
+                            (is.null(fieldSet$futilityBoundsScale) || fieldSet$futilityBoundsScale == "zValue"))) {
+                        if (is.null(directionUpper)) {
+                            directionUpper <- fieldSet$directionUpper
+                        }
+                        values <- .getFormattedFutilityBounds(
+                            design = fieldSet, futilityBounds = values, directionUpper = directionUpper
+                        )
                     } else if (parameterName %in% c(
                             "criticalValues",
                             "decisionCriticalValue", "overallAdjustedTestStatistics"
@@ -171,7 +178,7 @@ NULL
 
                 if (!is.null(formatFunctionName)) {
                     values <- .getParameterValueFormattedByFormatFunctionName(
-                        formatFunctionName, values, fieldSet
+                        formatFunctionName, values, fieldSet, directionUpper = directionUpper
                     )
                 } else {
                     values <- .formatSummaryValues(values,
@@ -417,7 +424,9 @@ print.SummaryFactory <- function(
     }
 
     if (markdown || isTRUE(x[["markdown"]])) {
-        .addObjectToPipeOperatorQueue(x$object)
+        if (!inherits(x$object, "FisherInformation") || isTRUE(attr(x, "printObject"))) {
+            .addObjectToPipeOperatorQueue(x$object)
+        }
         return(.knitPrintQueue(x, sep = sep))
     }
 
@@ -515,7 +524,7 @@ print.SummaryFactory <- function(
 }
 
 .getSummaryDesignCharacteristics <- function(design, kMaxMin = 2) {
-    if (design$kMax < kMaxMin) {
+    if (design$kMax < kMaxMin || .isPlanDependentFutilityDesign(design)) {
         return(NULL)
     }
 
@@ -525,7 +534,7 @@ print.SummaryFactory <- function(
 
     tryCatch(
         {
-            return(getDesignCharacteristics(design))
+            return(getDesignCharacteristics(design$clone()))
         },
         error = function(e) {
             .logError("Cannot add design characteristics to summary: ", e$message)
@@ -659,6 +668,8 @@ print.SummaryFactory <- function(
                 if (!is.null(parameterName) && length(parameterName) == 1 &&
                         parameterName %in% c(
                             "expectedNumberOfSubjects",
+                            "targetPowerBlockIntervals",
+                            "targetPowerIntervals",
                             "expectedNumberOfSubjectsH1",
                             "expectedEventsH1",
                             "expectedNumberOfEvents",
@@ -880,6 +891,19 @@ print.SummaryFactory <- function(
                     )
                 }
                 variedParameterCaption <- tolower(variedParameterCaption)
+
+                if (inherits(parameterSet, "SimulationResultsMultiArmSurvival") &&
+                        numberOfVariants == 1 &&
+                        is.matrix(values) && nrow(values) == 1 && ncol(values) > 1 &&
+                        parameterName %in% c(
+                            "numberOfSubjects",
+                            "numberOfSelectedArms",
+                            "analysisTime",
+                            "conditionalPowerAchieved"
+                        )) {
+                    # The columns of this single situation are analysis stages.
+                    values <- values[1, ]
+                }
             } else if (summaryFactory$.isEnrichmentObject(parameterSet)) {
                 transposed <- TRUE
                 variedParameterCaption <- "populations"

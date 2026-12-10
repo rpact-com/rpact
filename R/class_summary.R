@@ -111,6 +111,15 @@ SummaryFactory <- R6::R6Class("SummaryFactory",
             self$.show(showType = showType, digits = digits, consoleOutputEnabled = TRUE)
         },
         .show = function(showType = 1, digits = NA_integer_, ..., consoleOutputEnabled = TRUE) {
+            if (inherits(self$object, "FisherInformation")) {
+                if (is.na(digits)) {
+                    digits <- attr(self, "summaryDigits")
+                } else {
+                    digits <- .getSummaryDigits(digits)$digitsGeneral
+                }
+                .showFisherInformationSummary(self, digits = digits, consoleOutputEnabled = consoleOutputEnabled)
+                return(invisible())
+            }
             if (self$output %in% c("all", "title")) {
                 if (is.null(self$title) || length(self$title) == 0) {
                     self$title <- .createSummaryTitleObject(self$object)

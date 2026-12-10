@@ -443,6 +443,7 @@ NULL
         simulationResults$.setParameterType(notApplicableParam, C_PARAM_NOT_APPLICABLE)
     }
 
+    scenarioDesigns <- .resolveMultiArmSurvivalFutility(simulationResults)
     design <- simulationResults$.design
     successCriterion <- simulationResults$successCriterion
     effectMeasure <- simulationResults$effectMeasure
@@ -522,7 +523,16 @@ NULL
     }
 
     index <- 1
+    pathEffects <- .getSurvivalIntersectionPathEffects(design, thetaH0, directionUpper,
+        !is.na(conditionalPower) || calcEventsFunctionIsUserDefined)
+    pathZ <- NULL
+    if (!is.null(pathEffects)) {
+        dataFutilityBoundZValue <- rep(NA_real_, len)
+    }
     for (i in 1:cols) {
+        if (!is.null(scenarioDesigns)) {
+            design <- scenarioDesigns[[i]]
+        }
         choleskyDecompositionList <- list()
 
         for (j in 1:maxNumberOfIterations) {
@@ -550,6 +560,9 @@ NULL
                 choleskyDecomposition = choleskyDecomposition
             )
 
+            if (!is.null(pathEffects)) {
+                pathZ <- .getMultiArmSurvivalPathBounds(stageResults, pathEffects, design$informationRates)
+            }
             choleskyDecompositionList <- stageResults$choleskyDecompositionList
 
             if (.isTrialDesignConditionalDunnett(design)) {
@@ -562,10 +575,13 @@ NULL
                 closedTest <- .performClosedCombinationTestForSimulationMultiArm(
                     stageResults = stageResults,
                     design = design, indices = indices,
-                    intersectionTest = intersectionTest, successCriterion = successCriterion
+                    intersectionTest = intersectionTest, successCriterion = successCriterion, pathZ = pathZ
                 )
             }
 
+            if (!is.null(pathZ)) {
+                .assertSurvivalIntersectionPathBounds(pathZ, pathEffects, design, stageResults, closedTest, i, j)
+            }
             rejectAtSomeStage <- FALSE
             rejectedArmsBefore <- rep(FALSE, gMax)
 
@@ -637,6 +653,9 @@ NULL
                     dataTestStatistics[index] <- stageResults$testStatistics[g, k]
                     dataSuccessStop[index] <- closedTest$successStop[k]
                     if (k < kMax) {
+                        if (!is.null(pathZ)) {
+                            dataFutilityBoundZValue[index] <- pathZ[k]
+                        }
                         dataFutilityStop[index] <- closedTest$futilityStop[k]
                         dataConditionalCriticalValue[index] <- stageResults$conditionalCriticalValue[k]
                         dataConditionalPowerAchieved[index + 1] <- stageResults$conditionalPowerPerStage[k]
@@ -767,6 +786,9 @@ NULL
         futilityPerStage = dataFutilityStop
     )
 
+    if (!is.null(pathEffects)) {
+        data$futilityBoundZValue <- dataFutilityBoundZValue
+    }
     data <- data[!is.na(data$effectEstimate), ]
     simulationResults$.data <- data
 

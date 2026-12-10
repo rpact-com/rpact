@@ -21,7 +21,8 @@
 .getComparisonAdapter <- function(object) {
     classes <- c("EventProbabilities", "NumberOfSubjects",
         "TrialDesignOptimalConditionalErrorCharacteristics", "ConditionalPowerResults",
-        "PerformanceScore", "FisherInformation")
+        "PerformanceScore", "FisherInformation", "AnalysisResults",
+        "StageResults", "Dataset", "ClosedCombinationTestResults")
     for (className in classes) {
         if (inherits(object, className)) {
             return(className)
@@ -31,6 +32,9 @@
 }
 
 .getComparisonDesign <- function(object) {
+    if (inherits(object, "Dataset")) {
+        return(NULL)
+    }
     if (inherits(object, "PerformanceScore")) {
         return(object$.simulationResults$.design)
     }
@@ -66,7 +70,7 @@
     if (length(value) == 1L && is.atomic(value) && is.null(dim(value))) {
         return(value)
     }
-    return(paste(capture.output(dput(value)), collapse = " "))
+    return(list(value))
 }
 
 .addComparisonContext <- function(data, source, prefix = "", parameters = NULL) {
@@ -94,13 +98,32 @@
     if (is.null(adapter)) {
         return(NULL)
     }
+    if (adapter %in% c("AnalysisResults", "StageResults", "Dataset")) {
+        dataset <- if (adapter == "Dataset") {
+            object
+        } else {
+            object$getDataInput()
+        }
+        endpoint <- if (dataset$isDatasetMeans()) {
+            "Means"
+        } else if (dataset$isDatasetRates()) {
+            "Rates"
+        } else if (dataset$isDatasetSurvival()) {
+            "Survival"
+        } else {
+            "Undefined"
+        }
+        target <- switch(adapter, AnalysisResults = "Analysis", StageResults = "Stage results", Dataset = "Dataset")
+        return(list(target = target, endpoint = endpoint))
+    }
     target <- switch(adapter,
         EventProbabilities = "Event probability",
         NumberOfSubjects = "Recruitment",
         TrialDesignOptimalConditionalErrorCharacteristics = "Adaptive design characteristics",
         ConditionalPowerResults = "Conditional power",
         PerformanceScore = "Performance score",
-        FisherInformation = "Fisher information"
+        FisherInformation = "Fisher information",
+        ClosedCombinationTestResults = "Closed test"
     )
     endpoint <- if (adapter == "EventProbabilities") {
         "Survival"
@@ -128,7 +151,7 @@
     return(list(target = target, endpoint = endpoint))
 }
 
-.getComparisonAdapterData <- function(object, includeAllParameters = FALSE) {
+.getComparisonAdapterData <- function(object, includeAllParameters = FALSE, strict = FALSE) {
     adapter <- .getComparisonAdapter(object)
     if (is.null(adapter)) {
         return(NULL)
@@ -164,8 +187,43 @@
     if (adapter == "ConditionalPowerResults") {
         return(.getComparisonConditionalPowerData(object))
     }
+    if (adapter == "Dataset") {
+        return(getLongFormat(object))
+    }
+    if (adapter == "StageResults") {
+        return(.getComparisonStageResultsData(object, includeAllParameters))
+    }
+    if (adapter == "ClosedCombinationTestResults") {
+        return(.getComparisonClosedTestData(object))
+    }
+    if (adapter == "AnalysisResults") {
+        data <- as.data.frame(object, niceColumnNamesEnabled = FALSE)
+        stage <- object$.stageResults$stage
+        if (!"stages" %in% names(data) && nrow(data) %in% c(stage, object$.design$kMax)) {
+            data$stages <- seq_len(nrow(data))
+        }
+        if ("stages" %in% names(data)) {
+            if (inherits(object, "AnalysisResultsMultiHypotheses")) {
+                stageCount <- length(unique(data$stages))
+                hypothesisCount <- nrow(data) %/% stageCount
+                if (inherits(object, "AnalysisResultsMultiArm")) {
+                    data$treatmentArm <- rep(seq_len(hypothesisCount), stageCount)
+                }
+                # Analysis matrices index hypotheses first and stages second, including square matrices.
+                for (parameter in intersect(names(data), names(object))) {
+                    values <- object[[parameter]]
+                    if (is.matrix(values) && identical(dim(values), c(hypothesisCount, stageCount))) {
+                        data[[parameter]] <- as.vector(values)
+                    }
+                }
+            }
+            data <- data[is.na(data$stages) | data$stages <= stage, , drop = FALSE]
+        }
+        data$observedStage <- rep(stage, nrow(data))
+        return(.addComparisonContext(data, object))
+    }
     data <- as.data.frame(object, niceColumnNamesEnabled = FALSE,
-        includeAllParameters = includeAllParameters)
+        includeAllParameters = includeAllParameters, strict = strict)
     if (adapter == "PerformanceScore") {
         simulation <- object$.simulationResults
         alternative <- if (inherits(simulation, "SimulationResultsMeans")) {
@@ -181,6 +239,83 @@
     }
     if (adapter %in% c("EventProbabilities", "NumberOfSubjects")) {
         data <- .addComparisonContext(data, object, parameters = object$.getVisibleFieldNames())
+    }
+    return(data)
+}
+
+.getComparisonStageResultsData <- function(object, includeAllParameters) {
+    stages <- seq_len(object$stage)
+    hypothesisCount <- object$getGMax()
+    data <- data.frame(stages = rep(stages, each = hypothesisCount), observedStage = object$stage)
+    if (object$.isEnrichment()) {
+        populations <- c(paste0("S", seq_len(hypothesisCount - 1L)), "F")
+        data$populations <- rep(populations, times = length(stages))
+    } else if (object$.isMultiArm()) {
+        data$treatmentArm <- rep(seq_len(hypothesisCount), times = length(stages))
+    }
+    parameters <- if (includeAllParameters) {
+        object$.getVisibleFieldNames()
+    } else {
+        unique(c(object$.getParametersToShow(), object$.getUserDefinedParameters(), object$.getDefaultParameters()))
+    }
+    for (parameter in setdiff(parameters, c("stage", "stages"))) {
+        if (object$isNotApplicableParameter(parameter)) {
+            next
+        }
+        value <- object[[parameter]]
+        if (!is.atomic(value) || !length(value)) {
+            next
+        }
+        # The matrices are indexed by hypothesis first, even when square.
+        if (is.matrix(value) && ncol(value) >= length(stages) && nrow(value) %in% c(1L, hypothesisCount)) {
+            data[[parameter]] <- as.vector(value[rep(seq_len(nrow(value)), length.out = hypothesisCount),
+                stages, drop = FALSE])
+        } else if (is.null(dim(value)) && length(value) %in% c(length(stages), length(object$stages))) {
+            data[[parameter]] <- rep(value[stages], each = hypothesisCount)
+        } else {
+            data[[parameter]] <- rep(.comparisonContextValue(value), nrow(data))
+        }
+    }
+    return(data)
+}
+
+.getComparisonClosedTestData <- function(object) {
+    stages <- seq_len(ncol(object$rejectedIntersections))
+    membership <- as.matrix(object$indices)
+    count <- ncol(membership)
+    labels <- if (isTRUE(object$.enrichment)) {
+        c(paste0("S", seq_len(count - 1L)), "F")
+    } else {
+        paste0("H", seq_len(count))
+    }
+    intersections <- apply(membership, 1L, function(members) {
+        return(paste(labels[members != 0], collapse = " & "))
+    })
+    hypotheses <- c(labels, intersections)
+    data <- data.frame(
+        stages = rep(stages, each = length(hypotheses)),
+        observedStage = length(stages),
+        hypothesisType = rep(rep(c("Individual", "Intersection"), c(count, length(intersections))),
+            times = length(stages)),
+        hypothesis = rep(hypotheses, times = length(stages)),
+        intersectionTest = object$intersectionTest
+    )
+    for (parameter in setdiff(object$.getVisibleFieldNames(), c("indices", "intersectionTest"))) {
+        if (object$isNotApplicableParameter(parameter)) {
+            next
+        }
+        value <- object[[parameter]]
+        if (!is.matrix(value) || ncol(value) < length(stages)) {
+            next
+        }
+        rows <- if (parameter %in% c("separatePValues", "rejected")) {
+            seq_len(count)
+        } else {
+            count + seq_along(intersections)
+        }
+        values <- matrix(value[NA_integer_], nrow = length(hypotheses), ncol = length(stages))
+        values[rows, ] <- value[, stages, drop = FALSE]
+        data[[parameter]] <- as.vector(values)
     }
     return(data)
 }
@@ -239,7 +374,11 @@
 
 .getComparisonCoordinateNames <- function(data) {
     coordinates <- intersect(c("stages", "stage", "time", "treatmentArm", "populations", "situations",
-        "categoryType", "category"), names(data))
+        "categoryType", "category", "component", "componentIndex", "hypothesisType", "hypothesis",
+        grep("^componentDimension[0-9]+$", names(data), value = TRUE)), names(data))
+    if ("Dataset" %in% data$calculationTarget) {
+        coordinates <- c(coordinates, intersect(c("groups", "subsets"), names(data)))
+    }
     if ("categoryType" %in% coordinates) {
         coordinates <- unique(c(coordinates, intersect("situation", names(data))))
     }
@@ -280,6 +419,15 @@
                 ", stage = ", .comparisonValueRCode(object$stage),
                 ", type = ", .comparisonValueRCode(object$type), ")")
         }
+    } else if (inherits(object, "ClosedCombinationTestResults")) {
+        designCode <- .getComparisonObjectRCode(object$.design, includeDefaultParameters, tolerance, pipeOperator)
+        fields <- c(".enrichment", object$.getVisibleFieldNames())
+        arguments <- vapply(fields, function(field) {
+            return(paste0(field, " = ", .comparisonValueRCode(object[[field]])))
+        }, character(1))
+        code <- paste0("getFromNamespace(\"ClosedCombinationTestResults\", \"rpact\")$new(",
+            ".design = ", paste(designCode, collapse = "\n"), ",\n",
+            paste(arguments, collapse = ",\n"), ")")
     } else {
         design <- object$.design
         constructor <- getFromNamespace("getDesignOptimalConditionalError", "rpact")
@@ -342,18 +490,46 @@
 }
 
 
-.validateComparisonSurvivalDropoutDimensions <- function(object, includeAllParameters = FALSE) {
+.validateComparisonSurvivalDropoutDimensions <- function(object, includeAllParameters = FALSE, strict = FALSE) {
     if (!inherits(object, "SimulationResultsMultiArmSurvival")) {
-        return(invisible(NULL))
+        return(character())
     }
     situations <- ncol(object$effectMatrix)
     groupFields <- grep("^(observedDropoutProportion|dropoutObservationTime)[12]$", names(object), value = TRUE)
+    invalidParameters <- character()
     for (parameter in groupFields) {
         if (is.null(object[[parameter]]) || (!includeAllParameters && object$isNotApplicableParameter(parameter))) {
             next
         }
-        .getComparisonSurvivalDropoutValues(object, parameter, situations)
+        error <- tryCatch({
+            .getComparisonSurvivalDropoutValues(object, parameter, situations)
+            NULL
+        }, error = identity)
+        if (inherits(error, "error")) {
+            values <- object[[parameter]]
+            arms <- if (endsWith(parameter, "2")) {
+                1L
+            } else {
+                object$activeArms
+            }
+            stageWise <- length(dim(values)) == 3L ||
+                (arms == 1L && is.matrix(values) && nrow(values) == object$.design$kMax)
+            expectedDimensions <- if (stageWise) {
+                c(object$.design$kMax, situations, arms)
+            } else {
+                c(arms, situations)
+            }
+            .comparisonConversionConflict(parameter, object[[parameter]], strict,
+                "drop-out dimensions must match the stages, situations and arms",
+                diagnosticId = "comparison.dropout_dimensions_invalid",
+                context = list(actualDimensions = dim(object[[parameter]]),
+                    expectedDimensions = expectedDimensions,
+                    stages = object$.design$kMax, situations = situations, arms = object$activeArms,
+                    cause = conditionMessage(error)))
+            invalidParameters <- c(invalidParameters, parameter)
+        }
     }
+    return(invalidParameters)
 }
 
 .getComparisonSurvivalCategory <- function(object, parameter) {
@@ -376,11 +552,21 @@
     return(NULL)
 }
 
-.expandComparisonSurvivalCategories <- function(object, data, includeAllParameters = FALSE) {
+.expandComparisonSurvivalCategories <- function(object, data, includeAllParameters = FALSE, strict = FALSE) {
     if (!inherits(object, "SimulationResultsMultiArmSurvival")) {
         return(data)
     }
+    if ("component" %in% names(data) && any(data$component == "doseLevels", na.rm = TRUE)) {
+        doseRows <- !is.na(data$component) & data$component == "doseLevels"
+        data$doseLevels <- NULL
+        if (all(doseRows)) {
+            data <- unique(data[setdiff(names(data), c("component", "componentIndex"))])
+        } else {
+            data <- data[!doseRows, , drop = FALSE]
+        }
+    }
     arms <- object$activeArms
+    invalidParameters <- .validateComparisonSurvivalDropoutDimensions(object, includeAllParameters, strict)
     types <- c("overall", rep("comparison", arms), rep("arm", arms + 1L))
     categories <- c("All arms", paste("Treatment", seq_len(arms), "vs. Control"),
         paste("Treatment", seq_len(arms)), "Control")
@@ -388,6 +574,21 @@
     result <- data[rowIndices, , drop = FALSE]
     result$categoryType <- rep(types, nrow(data))
     result$category <- rep(categories, nrow(data))
+    if (length(object$doseLevels) &&
+            (includeAllParameters || !object$isNotApplicableParameter("doseLevels"))) {
+        if (length(object$doseLevels) == arms) {
+            result$doseLevels <- NA_real_
+            for (g in seq_len(arms)) {
+                rows <- result$category %in% c(paste("Treatment", g), paste("Treatment", g, "vs. Control"))
+                result$doseLevels[rows] <- object$doseLevels[g]
+            }
+        } else {
+            .comparisonConversionConflict("doseLevels", object$doseLevels, strict,
+                "one dose level is required per treatment arm",
+                context = list(expectedLength = arms, actualLength = length(object$doseLevels)))
+            result$doseLevels <- rep(.comparisonCompleteText(object$doseLevels), nrow(result))
+        }
+    }
     overall <- result$categoryType == "overall"
     # Inputs and design settings remain available for grouping on every row.
     # Scalar and stage-wise simulation results belong only to the overall rows.
@@ -401,6 +602,10 @@
         result[grep(paste0("^", parameter, "\\."), names(result), value = TRUE)] <- NULL
         values <- object[[parameter]]
         if (is.null(values) || (!includeAllParameters && object$isNotApplicableParameter(parameter))) {
+            next
+        }
+        if (parameter %in% invalidParameters) {
+            result[[parameter]] <- rep(.comparisonCompleteText(values), nrow(result))
             next
         }
         result[[parameter]] <- NA_real_
@@ -442,10 +647,12 @@
         }
         expected <- c(object$.design$kMax, max(data$situation), groups)
         if (length(dim(values)) != 3L || !all(dim(values) == expected)) {
-            stopIllegalDataInput("Unexpected dimensions for comparison array '", parameter, "'",
-                functionName = ".expandComparisonSurvivalCategories", parameter = parameter, value = values,
-                constraint = "stage by situation by category array", diagnosticId = "comparison.array_dimensions_invalid",
+            .comparisonConversionConflict(parameter, values, strict,
+                "array dimensions must match stage by situation by category",
+                diagnosticId = "comparison.array_dimensions_invalid",
                 context = list(expectedDimensions = expected, actualDimensions = dim(values)))
+            result[[parameter]] <- rep(.comparisonCompleteText(values), nrow(result))
+            next
         }
         result[[parameter]] <- NA_real_
         for (g in seq_len(groups)) {

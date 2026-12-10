@@ -16,8 +16,8 @@ getComparison(..., objects = NULL)
 \item{...}{Designs, design characteristics, plans, simulations,
 \code{PowerAndAverageSampleNumberResult}, \code{EventProbabilities}, \code{NumberOfSubjects},
 \code{ConditionalPowerResults} (including subclasses), \code{PerformanceScore},
-\code{FisherInformation}, or \code{TrialDesignOptimalConditionalErrorCharacteristics}
-objects, lists thereof,
+\code{FisherInformation}, \code{TrialDesignOptimalConditionalErrorCharacteristics}, \code{AnalysisResults},
+\code{StageResults}, \code{Dataset}, or \code{ClosedCombinationTestResults} objects, lists thereof,
 \code{TrialComparison} objects, or \code{TrialComparisonSummary} objects. Entries
 from \code{...} precede entries from \code{objects}.}
 
@@ -50,9 +50,8 @@ The following generics (R generic functions) are available for this result objec
 }
 \description{
 Creates a comparison of existing designs, design characteristics, sample size
-or power plans, simulation results, and power/ASN results without recalculating
-them. A single
-comparison summary returns its underlying comparison.
+or power plans, simulation results, power/ASN results, datasets, and
+analysis results without recalculating them. A single comparison summary returns its underlying comparison.
 
 \code{length()} returns the number of objects in the comparison.
 
@@ -61,6 +60,9 @@ comparison summary returns its underlying comparison.
 \details{
 The comparison retains references to its objects. Changes to an original
 object are reflected in subsequent comparisons; no comparison data are cached.
+Dataset rows follow \code{\link[=getLongFormat]{getLongFormat()}}. Stage results retain observed stages and
+any arm or population coordinates. Closed test results identify individual
+and intersection hypotheses by \code{hypothesisType} and \code{hypothesis}.
 \verb{$getObjects()} and \code{\link[=getObjects]{getObjects()}} return the named list of references. Replacing entries in
 that returned list does not change the comparison. \code{length()} is the number
 of objects and \code{names()} returns their supplied names (or \code{NULL}). Retrieve

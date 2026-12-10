@@ -23,6 +23,8 @@ to create an object of this type.
 
 \item{\code{conditionalPowerAchieved}}{The calculated conditional power, under the assumption of observed or assumed effect sizes. Is a numeric matrix.}
 
+\item{\code{cumulativeEventsPerStage}}{Reserved field. NULL for enrichment simulations with a means endpoint.}
+
 \item{\code{earlyStop}}{The probability to stopping the trial either for efficacy or futility. Is a numeric vector.}
 
 \item{\code{effectList}}{The list of subsets, prevalences and effect sizes with columns and number of rows reflecting the different situations to be considered.}
@@ -33,6 +35,8 @@ to create an object of this type.
 
 \item{\code{expectedNumberOfSubjects}}{The expected number of subjects under specified alternative.}
 
+\item{\code{futilityBoundsZValueScale}}{Operative interim Z boundaries in the direction of rejection, calculated from planned Fisher information. A matrix with one row per interim analysis and one column shared by all alternatives in a power calculation or simulation. In a sample size plan, each column corresponds to the sample size (means) or event count (survival) determined for that alternative, in input order. NULL for bounds determined in the design.}
+
 \item{\code{futilityPerStage}}{The per-stage probabilities of stopping the trial for futility. Is a numeric matrix.}
 
 \item{\code{futilityStop}}{In simulation results data set: indicates whether trial is stopped for futility or not.}
@@ -42,6 +46,8 @@ to create an object of this type.
 \item{\code{iterations}}{The number of iterations used for simulations. Is a single numeric value representing a  whole number.}
 
 \item{\code{maxNumberOfIterations}}{The number of simulation iterations. Is a single numeric value representing a  whole number.}
+
+\item{\code{maxNumberOfSubjects}}{Reserved field. Enrichment means simulations use \code{plannedSubjects} for the cumulative planned sample sizes. This field is NULL.}
 
 \item{\code{maxNumberOfSubjectsPerStage}}{Determines the maximum number of subjects per stage for data-driven sample size recalculation. For two treatment arms, is the number of subjects for both treatment arms. For multi-arm designs, is the minimum number of subjects per selected active arm. Is a numeric vector of length \code{kMax} containing whole numbers.}
 

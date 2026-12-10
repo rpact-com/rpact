@@ -157,6 +157,18 @@ sample size at given number of subjects and parameter configuration.
 Additionally, an allocation ratio = n1/n2 can be specified where n1 and n2 are the number
 of subjects in the two treatment groups.
 
+For one-sided designs with manual, non-binding futility, \code{getFutilityBounds()}
+converts treatment effects and null-centered Wald effect estimates before simulation.
+A rate, rate difference, or risk ratio gives one common column in
+\code{futilityBoundsZValueScale}. Two-group Wald limits give one column per
+alternative in the order of \code{pi1}. Conversion uses the planned group sizes
+and the test weights. With sample size reassessment in an inverse normal design,
+both scales use the realized group sizes on each path and the original combination
+weights. Read \code{getData(simulation)$futilityBoundZValue} for the directed Z limit
+at each reached interim. Disabled and final analyses have no applied limit (NA).
+With exact tests, the planned score- or Wald-based Z limits are applied to
+the Z statistics obtained from the exact p-values.
+
 The definition of \code{pi1H1} and/or \code{pi2H1} makes only sense if \code{kMax} > 1
 and if \code{conditionalPower}, \code{minNumberOfSubjectsPerStage}, and
 \code{maxNumberOfSubjectsPerStage} (or \code{calcSubjectsFunction}) are defined.

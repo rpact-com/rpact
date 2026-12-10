@@ -231,3 +231,16 @@
     }
     return(newEvents)
 }
+
+.getEnrichmentSurvivalPathBounds <- function(stageResults, effects, informationRates, allocation) {
+    # Subsets are disjoint, even when the tested populations overlap.
+    events <- stageResults$subsetEventsPerStage
+    if (is.null(events)) {
+        events <- stageResults$cumulativeEventsPerStage
+    }
+    interim <- seq_along(effects)
+    increments <- colSums(events[, interim, drop = FALSE])
+    information <- .getPlannedSurvivalIntersectionInformation(increments,
+        rep_len(allocation, length(interim)), informationRates[interim])
+    return(effects * sqrt(information))
+}

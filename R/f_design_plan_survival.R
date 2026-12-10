@@ -637,14 +637,34 @@ NULL
     return(.getEventProbabilitiesOverall(eventProbs, allocationRatioPlanned))
 }
 
-.calculateSampleSizeSurvival <- function(designPlan) {
+.getSurvivalPowerDrift <- function(designPlan, directionUpper = designPlan$directionUpper) {
+    allocationRatioPlanned <- designPlan$allocationRatioPlanned
+    if (designPlan$typeOfComputation == "Schoenfeld") {
+        theta <- sqrt(allocationRatioPlanned) / (1 + allocationRatioPlanned) *
+            (log(designPlan$hazardRatio / designPlan$thetaH0))
+    } else if (designPlan$typeOfComputation == "Freedman") {
+        theta <- sqrt(allocationRatioPlanned) * (designPlan$hazardRatio - 1) /
+            (allocationRatioPlanned * designPlan$hazardRatio + 1)
+    } else if (designPlan$typeOfComputation == "HsiehFreedman") {
+        theta <- sqrt(4 * allocationRatioPlanned) / (1 + allocationRatioPlanned) *
+            (designPlan$hazardRatio - 1) / (designPlan$hazardRatio + 1)
+    }
+
+    theta <- .applyDirectionOfAlternative(theta, directionUpper,
+        type = "negateIfLower", phase = "planning"
+    )
+
+    return(theta)
+}
+
+.calculateSampleSizeSurvival <- function(designPlan, limitEventsByEnrollment = FALSE) {
     # Fixed
     designPlan <- .getSampleSizeFixedSurvival(designPlan)
 
     # Sequential
     if (designPlan$.design$kMax > 1) {
-        designCharacteristics <- getDesignCharacteristics(designPlan$.design)
-        designPlan <- .getSampleSizeSequentialSurvival(designPlan, designCharacteristics)
+        eventPlan <- .getSequentialSurvivalEventPlan(designPlan, limitEventsByEnrollment)
+        designPlan <- .getSampleSizeSequentialSurvival(designPlan, eventPlan)
     }
 
     if (designPlan$accountForObservationTimes && !anyNA(designPlan$followUpTime) &&
@@ -783,7 +803,8 @@ NULL
         dropoutRate2 = dropoutRate1,
         dropoutTime = NA_real_,
         hazardRatio = NA_real_,
-        userFunctionCallEnabled = TRUE) {
+        userFunctionCallEnabled = TRUE,
+        limitEventsByEnrollment = FALSE) {
     designPlan <- .createDesignPlanSurvival(
         objectType = "sampleSize",
         design = design,
@@ -812,7 +833,7 @@ NULL
         hazardRatio = hazardRatio,
         userFunctionCallEnabled = userFunctionCallEnabled
     )
-    return(.calculateSampleSizeSurvival(designPlan))
+    return(.calculateSampleSizeSurvival(designPlan, limitEventsByEnrollment))
 }
 
 .createDesignPlanSurvival <- function(
@@ -962,7 +983,7 @@ NULL
     }
     designPlan$.setParameterType("criticalValuesPValueScale", C_PARAM_NOT_APPLICABLE)
 
-    if (.hasApplicableFutilityBounds(design)) {
+    if (!.isPlanDependentFutilityDesign(design) && .hasApplicableFutilityBounds(design)) {
         designPlan$futilityBoundsPValueScale <- matrix(1 - stats::pnorm(.getFutilityBounds(design)), ncol = 1)
         designPlan$.setParameterType("futilityBoundsPValueScale", C_PARAM_GENERATED)
     }
@@ -1468,15 +1489,62 @@ NULL
     return(designPlan)
 }
 
+# For fixed enrollment, even unlimited follow-up yields fewer events when
+# subjects can drop out. Apply this bound only when enrollment is fixed by the inputs:
+# temporary enrollment values used to solve for accrual are not constraints.
+.getSurvivalEventLimits <- function(plan) {
+    phi <- -log1p(-c(plan$dropoutRate1, plan$dropoutRate2)) / plan$dropoutTime
+    maximum <- numeric(length(plan$hazardRatio))
+    for (i in seq_along(maximum)) {
+        lambda1 <- .getLambda(groupNumber = 1, lambda2 = plan$lambda2, lambda1 = NA_real_,
+            hazardRatio = plan$hazardRatio[i], kappa = plan$kappa)
+        dropout <- c(.getDropoutIncidence(Inf, lambda1, plan$piecewiseSurvivalTime, phi[1L]),
+            .getDropoutIncidence(Inf, plan$lambda2, plan$piecewiseSurvivalTime, phi[2L]))
+        probability <- .getEventProbabilitiesOverall(1 - dropout, plan$allocationRatioPlanned)
+        maximum[i] <- plan$nFixed[i] * probability
+    }
+    return(maximum)
+}
+
+.getSequentialSurvivalEventPlan <- function(plan, limitEventsByEnrollment = FALSE) {
+    if (.isPlanDependentFutilityDesign(plan$.design)) {
+        .setDirectionUpperDesignPlan(plan)
+        maximumEvents <- Inf
+        if (limitEventsByEnrollment && isTRUE(plan$.calculateFollowUpTime)) {
+            maximumEvents <- .getSurvivalEventLimits(plan)
+        }
+        scenarios <- .getSampleSizeFutilityScenarios(plan, "hazardRatio", plan$eventsFixed,
+            "getSampleSizeSurvival", maximumEvents)
+        return(list(
+            informationRates = plan$.design$informationRates,
+            events = vapply(scenarios, "[[", numeric(1L), "nMax"),
+            expectedEvents = do.call(cbind, lapply(scenarios, "[[", "asn")),
+            reject = do.call(cbind, lapply(scenarios, "[[", "reject")),
+            futility = do.call(cbind, lapply(scenarios, "[[", "futility"))
+        ))
+    }
+
+    characteristics <- getDesignCharacteristics(plan$.design)
+    expectedFactors <- c(characteristics$averageSampleNumber0,
+        characteristics$averageSampleNumber01, characteristics$averageSampleNumber1)
+    return(list(
+        informationRates = characteristics$information / characteristics$shift,
+        events = plan$eventsFixed * characteristics$inflationFactor,
+        expectedEvents = outer(expectedFactors, plan$eventsFixed),
+        reject = characteristics$rejectionProbabilities,
+        futility = characteristics$futilityProbabilities
+    ))
+}
+
 # note that fixed sample size must be calculated before on 'designPlan'
-.getSampleSizeSequentialSurvival <- function(designPlan, designCharacteristics) {
+.getSampleSizeSequentialSurvival <- function(designPlan, eventPlan) {
     if (designPlan$.piecewiseSurvivalTime$.isLambdaBased()) {
         numberOfResults <- length(designPlan$hazardRatio)
     } else {
         numberOfResults <- length(designPlan$pi1)
     }
 
-    kMax <- designCharacteristics$.design$kMax
+    kMax <- designPlan$.design$kMax
     designPlan$cumulativeEventsPerStage <- matrix(NA_real_, kMax, numberOfResults)
     analysisTime <- matrix(NA_real_, kMax, numberOfResults)
     numberOfSubjects <- matrix(NA_real_, kMax, numberOfResults)
@@ -1487,7 +1555,7 @@ NULL
     studyDuration <- rep(NA_real_, numberOfResults)
     designPlan$chi <- rep(NA_real_, numberOfResults)
 
-    informationRates <- designCharacteristics$information / designCharacteristics$shift
+    informationRates <- eventPlan$informationRates
 
     lambda1 <- designPlan$lambda1
     if (designPlan$.piecewiseSurvivalTime$piecewiseSurvivalEnabled) {
@@ -1499,8 +1567,7 @@ NULL
     }
 
     for (i in 1:numberOfResults) {
-        designPlan$cumulativeEventsPerStage[, i] <- designPlan$eventsFixed[i] * informationRates *
-            designCharacteristics$inflationFactor
+        designPlan$cumulativeEventsPerStage[, i] <- eventPlan$events[i] * informationRates
 
         if (!designPlan$accountForObservationTimes) {
             if (length(designPlan$allocationRatioPlanned) > 1) {
@@ -1666,10 +1733,15 @@ NULL
                 )
             }
 
-            stoppingProbs <- designCharacteristics$rejectionProbabilities +
-                c(designCharacteristics$futilityProbabilities, 0)
+            reject <- eventPlan$reject
+            futility <- eventPlan$futility
+            if (.hasPlannedFutilityBounds(designPlan)) {
+                reject <- reject[, i]
+                futility <- futility[, i]
+            }
+            stoppingProbs <- reject + c(futility, 0)
 
-            if (all(is.na(designCharacteristics$futilityProbabilities))) {
+            if (all(is.na(futility))) {
                 warnResultUnavailable("Expected number of subjects H1 and study duration H1 ",
                     "cannot be calculated because the futility probabilities ",
                     "are not applicable for the specified design",
@@ -1684,12 +1756,9 @@ NULL
             expectedNumberOfSubjectsH1[i] <- numberOfSubjects[, i] %*% stoppingProbs
         }
 
-        designPlan$expectedEventsH0[i] <- designCharacteristics$averageSampleNumber0 *
-            designPlan$eventsFixed[i]
-        designPlan$expectedEventsH01[i] <- designCharacteristics$averageSampleNumber01 *
-            designPlan$eventsFixed[i]
-        designPlan$expectedEventsH1[i] <- designCharacteristics$averageSampleNumber1 *
-            designPlan$eventsFixed[i]
+        designPlan$expectedEventsH0[i] <- eventPlan$expectedEvents[1L, i]
+        designPlan$expectedEventsH01[i] <- eventPlan$expectedEvents[2L, i]
+        designPlan$expectedEventsH1[i] <- eventPlan$expectedEvents[3L, i]
         designPlan$.setParameterType("expectedEventsH0", C_PARAM_GENERATED)
         designPlan$.setParameterType("expectedEventsH01", C_PARAM_GENERATED)
         designPlan$.setParameterType("expectedEventsH1", C_PARAM_GENERATED)
@@ -1701,27 +1770,32 @@ NULL
         designPlan$.setParameterType("numberOfSubjects2", C_PARAM_GENERATED)
     }
 
-    if (!is.null(designCharacteristics$rejectionProbabilities)) {
-        designPlan$rejectPerStage <- matrix(designCharacteristics$rejectionProbabilities,
+    if (!is.null(eventPlan$reject)) {
+        designPlan$rejectPerStage <- matrix(eventPlan$reject,
             nrow = designPlan$.design$kMax
         )
         designPlan$.setParameterType("rejectPerStage", C_PARAM_GENERATED)
 
-        designPlan$earlyStop <- sum(designPlan$rejectPerStage[1:(designPlan$.design$kMax - 1), ])
+        designPlan$earlyStop <- unname(colSums(designPlan$rejectPerStage[-kMax, , drop = FALSE]))
         designPlan$.setParameterType("earlyStop", C_PARAM_GENERATED)
     }
 
-    if (!is.null(designCharacteristics$futilityProbabilities) &&
-            any(.getFutilityBounds(designPlan$.design) != C_FUTILITY_BOUNDS_DEFAULT, na.rm = TRUE)) {
-        designPlan$futilityPerStage <- matrix(designCharacteristics$futilityProbabilities,
+    hasFutility <- if (.hasPlannedFutilityBounds(designPlan)) {
+        .hasValidPlanFutilityBounds(designPlan)
+    } else {
+        !is.null(eventPlan$futility) &&
+            any(.getFutilityBounds(designPlan$.design) != C_FUTILITY_BOUNDS_DEFAULT, na.rm = TRUE)
+    }
+    if (hasFutility) {
+        designPlan$futilityPerStage <- matrix(eventPlan$futility,
             nrow = designPlan$.design$kMax - 1
         )
         designPlan$.setParameterType("futilityPerStage", C_PARAM_GENERATED)
 
-        designPlan$futilityStop <- sum(designPlan$futilityPerStage)
+        designPlan$futilityStop <- unname(colSums(designPlan$futilityPerStage))
         designPlan$.setParameterType("futilityStop", C_PARAM_GENERATED)
 
-        designPlan$earlyStop <- designPlan$earlyStop + sum(designPlan$futilityPerStage)
+        designPlan$earlyStop <- designPlan$earlyStop + designPlan$futilityStop
         designPlan$.setParameterType("earlyStop", C_PARAM_GENERATED)
     }
 
@@ -2235,6 +2309,13 @@ getNumberOfSubjects <- function(
 #' @details
 #' At given design the function calculates the number of events and an estimate for the
 #' necessary number of subjects for testing the hazard ratio in a survival design.
+#' With one-sided, non-binding futility on the \code{treatmentEffect} or \code{effectEstimate}
+#' scale, the required number of events is solved separately for each alternative hazard ratio.
+#' With two to ten analyses a nonmonotone rule returns the smallest admissible continuous event count
+#' per hazard ratio and all intervals attaining target power in \code{targetPowerIntervals}.
+#' A fixed enrollment limits the attainable events after dropout. With more than ten analyses
+#' the rule must be monotone. A fixed positive allocation ratio is required. Each column of
+#' \code{futilityBoundsZValueScale} contains the interim Z limits at the event counts for that alternative.
 #' It also calculates the time when the required events are expected under the given
 #' assumptions (exponentially, piecewise exponentially, or Weibull distributed survival times
 #' and constant or non-constant piecewise accrual).
@@ -2312,6 +2393,18 @@ getSampleSizeSurvival <- function(
         )
         .warnInCaseOfTwoSidedPowerArgument(...)
         design <- .resetPipeOperatorQueue(design)
+    }
+
+    if (!is.null(design$futilityBoundsScale) && design$futilityBoundsScale %in% C_PLAN_DEPENDENT_FUTILITY_SCALES) {
+        design <- design$clone(deep = TRUE)
+        design$futilityBoundsZValue <- rep(NA_real_, design$kMax - 1L)
+        design$.setParameterType("futilityBoundsZValue", C_PARAM_PLAN_DEPENDENT)
+        if (isTRUE(allocationRatioPlanned == 0)) {
+            stopConflictingArguments("Specify a positive allocation ratio for plan-dependent futility.",
+                functionName = "getSampleSizeSurvival", parameter = "allocationRatioPlanned", value = allocationRatioPlanned,
+                relatedParameter = "futilityBoundsScale", relatedValue = design$futilityBoundsScale,
+                constraint = "fixed positive allocation ratio", diagnosticId = "futility.fixed_allocation_required")
+        }
     }
 
     if (!is.na(maxNumberOfSubjects) && maxNumberOfSubjects == 0) {
@@ -2749,7 +2842,8 @@ getSampleSizeSurvival <- function(
         dropoutRate1 = dropoutRate1,
         dropoutRate2 = dropoutRate2,
         dropoutTime = dropoutTime,
-        hazardRatio = hazardRatio
+        hazardRatio = hazardRatio,
+        limitEventsByEnrollment = TRUE
     ))
 }
 
@@ -2794,6 +2888,13 @@ getSampleSizeSurvival <- function(
 #' and constant or non-constant piecewise accrual).
 #' Additionally, an allocation ratio = \code{n1 / n2} can be specified where \code{n1} and \code{n2} are the number
 #' of subjects in the two treatment groups.
+#'
+#' For one-sided designs with manual, non-binding futility, \code{"treatmentEffect"}
+#' specifies a positive hazard ratio and \code{"effectEstimate"} a null-centered
+#' log hazard ratio in the direction of rejection. The plan converts both scales
+#' using the cumulative planned events and allocation at each interim analysis.
+#' All alternative hazard ratios share the resulting column of \code{futilityBoundsZValueScale}.
+#' The same boundary conversion applies to all three power approximations.
 #'
 #' The formula of Kim & Tsiatis (Biometrics, 1990)
 #' is used to calculate the expected number of events under the alternative
@@ -2854,6 +2955,12 @@ getPowerSurvival <- function(
         design <- .resetPipeOperatorQueue(design)
     }
 
+    resolveFutilityBounds <- !is.null(design$futilityBoundsScale) &&
+        design$futilityBoundsScale %in% C_PLAN_DEPENDENT_FUTILITY_SCALES
+    if (resolveFutilityBounds) {
+        design <- design$clone(deep = TRUE)
+    }
+
     designPlan <- .createDesignPlanSurvival(
         objectType = "power",
         design = design,
@@ -2887,21 +2994,11 @@ getPowerSurvival <- function(
         lower = 0, upper = C_ALLOCATION_RATIO_MAXIMUM
     )
 
-    if (designPlan$typeOfComputation == "Schoenfeld") {
-        theta <- sqrt(allocationRatioPlanned) / (1 + allocationRatioPlanned) *
-            (log(designPlan$hazardRatio / thetaH0))
-    } else if (designPlan$typeOfComputation == "Freedman") {
-        theta <- sqrt(allocationRatioPlanned) * (designPlan$hazardRatio - 1) /
-            (allocationRatioPlanned * designPlan$hazardRatio + 1)
-    } else if (designPlan$typeOfComputation == "HsiehFreedman") {
-        theta <- sqrt(4 * allocationRatioPlanned) / (1 + allocationRatioPlanned) *
-            (designPlan$hazardRatio - 1) / (designPlan$hazardRatio + 1)
+    if (resolveFutilityBounds) {
+        .resolvePowerFutility(designPlan, "getPowerSurvival")
     }
 
-    theta <- .applyDirectionOfAlternative(theta, designPlan$directionUpper,
-        type = "negateIfLower", phase = "planning"
-    )
-
+    theta <- .getSurvivalPowerDrift(designPlan)
     powerAndAverageSampleNumber <- getPowerAndAverageSampleNumber(
         design = design, theta = theta, nMax = maxNumberOfEvents
     )

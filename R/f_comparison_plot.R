@@ -28,7 +28,121 @@
         objects <- data$getObjects()
         data <- as.data.frame(data, harmonizeColumnNames = harmonizeColumnNames)
     }
-    return(list(data = data, objects = objects, isComparison = isComparison))
+    return(list(data = data, objects = objects, isComparison = isComparison,
+        harmonizeColumnNames = harmonizeColumnNames))
+}
+
+.getComparisonPlotIntermediateData <- function(input, xAxis, yAxis, grouping) {
+    objects <- input$objects
+    data <- input$data
+    x <- data[[xAxis]]
+    if (!input$isComparison || length(objects) != 2L ||
+            !all(vapply(objects, inherits, logical(1), "TrialDesignPlan")) ||
+            !is.numeric(x) || !all(is.finite(x)) ||
+            xAxis %in% c("groups", "maxNumberOfSubjects", "maxNumberOfEvents") ||
+            length(unique(x)) != 2L || "component" %in% names(data)) {
+        return("Two comparable plans with distinct values of one continuous input are required.")
+    }
+    coordinates <- .getComparisonCoordinateNames(data)
+    if (!all(grouping %in% setdiff(coordinates, c(xAxis, yAxis)))) {
+        return("The selected category or group is not a shared curve coordinate.")
+    }
+
+    generatorName <- .getGeneratorFunctionName(objects[[1L]])
+    if (!identical(generatorName, .getGeneratorFunctionName(objects[[2L]]))) {
+        return("The plans use different planning functions.")
+    }
+    generator <- get(generatorName, envir = asNamespace("rpact"), inherits = FALSE)
+    parameters <- .getComparisonPlanParameters(generator, generatorName)
+    if (!xAxis %in% parameters) {
+        return("The x-axis column is not an input of the planning function.")
+    }
+    endpointValues <- vapply(objects, function(object) {
+        value <- object[[xAxis]]
+        if (!is.numeric(value) || length(value) != 1L ||
+                !(object$isUserDefinedParameter(xAxis) || object$isDefaultParameter(xAxis))) {
+            return(NA_real_)
+        }
+        return(as.double(value))
+    }, numeric(1))
+    if (anyNA(endpointValues) || !setequal(endpointValues, x) ||
+            !setequal(data$objectNumber, seq_along(objects)) ||
+            !all(x == endpointValues[data$objectNumber])) {
+        return("Each plan must provide exactly one distinct x-axis input value.")
+    }
+
+    # Compare constructor inputs and design settings before attempting any fits.
+    inputs <- lapply(objects, function(object) {
+        arguments <- .getComparisonPlanInputs(object, parameters)
+        arguments[xAxis] <- NULL
+        return(arguments[sort(names(arguments))])
+    })
+    designs <- lapply(objects, function(object) {
+        design <- object$.design
+        fields <- sort(design$.getInputParameters())
+        return(list(class = class(design), inputs = stats::setNames(lapply(fields, function(field) {
+            return(design[[field]])
+        }), fields)))
+    })
+    if (!isTRUE(all.equal(inputs[[1L]], inputs[[2L]], tolerance = 0)) ||
+            !isTRUE(all.equal(designs[[1L]], designs[[2L]], tolerance = 0))) {
+        return("The plans differ in their design or in inputs other than the x-axis parameter.")
+    }
+
+    endpoints <- .recalculateComparisonPlans(objects[1L], stats::setNames(list(endpointValues), xAxis),
+        "plot.TrialComparison", includeMaster = FALSE)
+    names(endpoints) <- names(objects)
+    endpointData <- as.data.frame(getComparison(objects = endpoints),
+        harmonizeColumnNames = input$harmonizeColumnNames)
+    columns <- unique(c(coordinates, xAxis, yAxis))
+    if (!all(columns %in% names(endpointData))) {
+        return("Recalculating the original plans did not reproduce the selected columns.")
+    }
+    endpointData <- endpointData[columns]
+    originalData <- data[columns]
+    rownames(endpointData) <- rownames(originalData) <- NULL
+    if (!isTRUE(all.equal(endpointData, originalData))) {
+        return("Recalculating the original plans did not reproduce their plotted values.")
+    }
+
+    grid <- .getVariedParameterVector(sort(endpointValues), xAxis)
+    interior <- grid[grid > min(endpointValues) & grid < max(endpointValues)]
+    if (length(unique(interior)) != C_VARIED_PARAMETER_SEQUENCE_LENGTH_DEFAULT - 1L) {
+        return("The interval cannot represent the requested grid of distinct values.")
+    }
+    intermediatePlans <- .recalculateComparisonPlans(objects[1L], stats::setNames(list(interior), xAxis),
+        "plot.TrialComparison", includeMaster = FALSE)
+    calculated <- as.data.frame(getComparison(objects = c(endpoints, intermediatePlans)),
+        harmonizeColumnNames = input$harmonizeColumnNames)
+    values <- c(endpointValues, interior)
+    if (!all(names(data) %in% names(calculated)) ||
+            !identical(coordinates, .getComparisonCoordinateNames(calculated)) ||
+            !setequal(calculated$objectNumber, seq_along(values))) {
+        return("The intermediate plans did not reproduce the original curve coordinates and columns.")
+    }
+
+    # Each grid value must provide the same uniquely identified curves.
+    curves <- split(calculated, calculated$objectNumber)
+    reference <- curves[[1L]][coordinates]
+    rownames(reference) <- NULL
+    sameCurves <- vapply(seq_along(values), function(i) {
+        rows <- curves[[i]]
+        keys <- rows[coordinates]
+        rownames(keys) <- NULL
+        uniqueKeys <- if (length(coordinates)) {
+            !anyDuplicated(keys)
+        } else {
+            nrow(rows) == 1L
+        }
+        return(uniqueKeys && identical(keys, reference) && all(rows[[xAxis]] == values[i]) &&
+            all(vapply(rows[yAxis], function(column) {
+                return(is.numeric(column) && all(is.finite(column)))
+            }, logical(1))))
+    }, logical(1))
+    if (!all(sameCurves)) {
+        return("The intermediate plans did not provide matching curves with finite results at every grid value.")
+    }
+    return(rbind(data, calculated[calculated$objectNumber > 2L, names(data), drop = FALSE]))
 }
 
 .comparisonPlotColumnArgument <- function(expression, environment) {
@@ -81,10 +195,10 @@
     return(unique(present))
 }
 
-.canConnectComparisonObjects <- function(data, objects, xAxis) {
+.canConnectComparisonObjects <- function(data, objects, xAxis, xAxisExplicit = FALSE) {
     if (length(objects) < 2L || is.null(xAxis) ||
             !"objectNumber" %in% names(data) || !is.numeric(data[[xAxis]]) ||
-            .comparisonRole(objects, xAxis) != "Inputs and design settings") {
+            (!xAxisExplicit && .comparisonRole(objects, xAxis) != "Inputs and design settings")) {
         return(FALSE)
     }
     
@@ -92,6 +206,15 @@
     if (anyNA(data$objectNumber) || anyDuplicated(data$objectNumber) ||
             any(!is.finite(data[[xAxis]])) || anyDuplicated(data[[xAxis]])) {
         return(FALSE)
+    }
+    scope <- intersect(.comparisonScope, names(data))
+    if (any(vapply(data[scope], function(values) {
+        return(anyNA(values) || length(unique(values)) != 1L)
+    }, logical(1)))) {
+        return(FALSE)
+    }
+    if (xAxisExplicit) {
+        return(TRUE)
     }
     
     varying <- getComparisonParameterNames(data,
@@ -112,7 +235,7 @@
     return(paste0(prefixes, lines))
 }
 
-.formatComparisonPlotMessage <- function(issues) {
+.formatComparisonPlotMessage <- function(issues, candidates) {
     if (!length(issues)) {
         return(NULL)
     }
@@ -121,44 +244,75 @@
     axisIssues <- vapply(issues, function(issue) {
         return(identical(issue$diagnosticId, "comparison.plot_axis_ambiguous"))
     }, logical(1))
+    groupingIssues <- vapply(issues, function(issue) {
+        return(issue$parameter %in% c("category", "group"))
+    }, logical(1))
+    groupingOptions <- function(limit) {
+        if (!any(axisIssues) && !any(groupingIssues)) {
+            return(character())
+        }
+        return(unlist(lapply(c("category", "group"), function(parameter) {
+            available <- candidates[[parameter]]
+            heading <- c("", paste0("Available for ", parameter, ":"))
+            if (!length(available)) {
+                return(c(heading, .wrapComparisonPlotMessage(
+                    "No eligible columns with multiple levels are available.", width, "  ")))
+            }
+            columns <- utils::head(available, limit)
+            remaining <- length(available) - length(columns)
+            if (remaining > 0L) {
+                columns <- c(columns, paste0("... and ", remaining, " more"))
+            }
+            return(c(heading,
+                .wrapComparisonPlotMessage(paste(columns, collapse = ", "), width, "  ")))
+        }), use.names = FALSE))
+    }
     if (!any(axisIssues)) {
         paragraphs <- lapply(issues, function(issue) {
             return(.wrapComparisonPlotMessage(issue$message, width))
         })
-        return(paste(unlist(paragraphs), collapse = "\n"))
+        return(paste(c(unlist(paragraphs), groupingOptions(5L)), collapse = "\n"))
     }
     axes <- issues[axisIssues]
     parameters <- vapply(axes, `[[`, character(1), "parameter")
     buildMessage <- function(limit) {
+        candidatesOmitted <- any(lengths(candidates[c("category", "group")]) > limit)
         lines <- c(.wrapComparisonPlotMessage("Cannot select plot axes unambiguously.", width),
             .wrapComparisonPlotMessage(paste0("Please specify ",
                 paste(parameters, collapse = " and "), " explicitly."), width))
         for (issue in axes) {
-            candidates <- issue$context$candidates
+            axisCandidates <- issue$context$candidates
             lines <- c(lines, "", paste0("Available for ", issue$parameter, ":"))
-            if (!length(candidates)) {
+            if (!length(axisCandidates)) {
                 lines <- c(lines, .wrapComparisonPlotMessage(
                     "No varying numeric columns are available.", width, "  "))
             }
-            for (i in seq_len(min(length(candidates), limit))) {
+            for (i in seq_len(min(length(axisCandidates), limit))) {
                 caption <- issue$context$captions[i]
-                label <- candidates[i]
+                label <- axisCandidates[i]
                 if (!is.na(caption) && nzchar(caption) && caption != label) {
                     label <- paste0(label, ": ", .comparisonText(caption, 70L))
                 }
                 lines <- c(lines, .wrapComparisonPlotMessage(label, width, "  - ", "    "))
             }
-            remaining <- length(candidates) - limit
+            remaining <- length(axisCandidates) - limit
             if (remaining > 0L) {
+                candidatesOmitted <- TRUE
                 lines <- c(lines, paste0("  ... and ", remaining, " more."))
             }
         }
+
         otherIssues <- issues[!axisIssues]
         if (length(otherIssues)) {
             lines <- c(lines, "", "Other selection problems:")
             for (issue in utils::head(otherIssues, 5L)) {
                 lines <- c(lines, .wrapComparisonPlotMessage(issue$message, width, "  - ", "    "))
             }
+        }
+        lines <- c(lines, groupingOptions(limit))
+        if (candidatesOmitted) {
+            lines <- c(lines, "", .wrapComparisonPlotMessage(
+                "Use getComparisonPlotParameters(x) to see all candidates.", width))
         }
         example <- axes[[1L]]$context$example
         if (length(example) && nzchar(example) && !grepl("\n", example, fixed = TRUE)) {
@@ -174,6 +328,7 @@
             }
             lines <- c(lines, "", "Example:", code)
         }
+
         return(paste(lines, collapse = "\n"))
     }
     
@@ -190,7 +345,7 @@
 
 .finishComparisonPlotParameters <- function(result, issues) {
     result$issues <- issues
-    result["message"] <- list(.formatComparisonPlotMessage(issues))
+    result["message"] <- list(.formatComparisonPlotMessage(issues, result$candidates))
     return(result)
 }
 
@@ -396,6 +551,10 @@
 #' when only that input varies and the object scope is shared. Automatic object
 #' categories are omitted in this case and `connectAcrossObjects` is TRUE.
 #' Explicit categories or groups retain their separate curves.
+#' With an explicitly selected x axis, other inputs may also vary, provided
+#' each object contributes one distinct finite x value and the object scope
+#' (object type, endpoint and calculation target) is shared. These lines connect
+#' planning situations rather than representing variation of only one input.
 #'
 #' Axis-selection messages use a short problem statement, separate candidate
 #' lists with names and captions, and one example using eligible axes. Text wraps
@@ -444,6 +603,7 @@ getComparisonPlotParameters <- function(
         objects = NULL,
         yAxisSide = "auto") {
     xAxis <- .comparisonPlotColumnArgument(substitute(xAxis), parent.frame())
+    xAxisExplicit <- !is.null(xAxis)
     yAxis <- .comparisonPlotColumnArgument(substitute(yAxis), parent.frame())
     category <- .comparisonPlotColumnArgument(substitute(category), parent.frame())
     group <- .comparisonPlotColumnArgument(substitute(group), parent.frame())
@@ -603,7 +763,8 @@ getComparisonPlotParameters <- function(
     }
     available <- getComparisonParameterNames(data,
         type = "continuous",
-        exclude = c("objectNumber", "designNumber", "situation")
+        exclude = c("objectNumber", "designNumber", "situation", "componentIndex",
+            grep("^componentDimension[0-9]+$", names(data), value = TRUE))
     )
     available <- available[vapply(data[available], is.numeric, logical(1))]
     roles <- stats::setNames(rep("", length(available)), available)
@@ -627,6 +788,16 @@ getComparisonPlotParameters <- function(
         preferred <- candidates[roles[candidates] == preferredRole]
         if (length(preferred)) {
             candidates <- preferred
+        }
+        if (parameter == "xAxis" && length(candidates) > 1L && "objectNumber" %in% names(data)) {
+            withinObject <- vapply(candidates, function(name) {
+                return(any(vapply(split(data[[name]], data$objectNumber), function(values) {
+                    return(length(unique(values[!is.na(values)])) > 1L)
+                }, logical(1))))
+            }, logical(1))
+            if (any(withinObject)) {
+                candidates <- candidates[withinObject]
+            }
         }
         result$candidates[[parameter]] <- candidates
         if (!is.null(result[[parameter]]) || invalid[parameter]) {
@@ -709,11 +880,26 @@ getComparisonPlotParameters <- function(
             categories <- setdiff(categories, "objectName")
         }
     }
-    result$candidates$category <- categories
-    result$candidates$group <- setdiff(names(data), c(result$xAxis, result$yAxis))
+    groupColumns <- setdiff(names(data), c(result$xAxis, result$yAxis))
+    categoryColumns <- setdiff(groupColumns, result$group)
+    factorColumns <- categoryColumns[vapply(data[categoryColumns], function(column) {
+        return(is.factor(column) || is.character(column) || is.logical(column))
+    }, logical(1))]
+    identityColumns <- intersect(names(data), c("objectName", "objectNumber", "designNumber"))
+    categoryColumns <- unique(c(identityColumns, factorColumns))
+    result$candidates$category <- categoryColumns[vapply(data[categoryColumns], function(column) {
+        observed <- as.character(column[!is.na(column)])
+        return(length(unique(observed[nzchar(trimws(observed))])) > 1L)
+    }, logical(1))]
+    if (input$isComparison) {
+        groupColumns <- intersect(groupColumns, .getNonConstantComparisonColumns(data, objects))
+    }
+    result$candidates$group <- groupColumns[vapply(data[groupColumns], function(column) {
+        return(length(unique(column)) > 1L)
+    }, logical(1))]
     if (is.null(category) && !categoryDisabled && !invalid["category"] && length(categories)) {
         if (is.null(group) && !invalid["xAxis"] &&
-                .canConnectComparisonObjects(data, objects, result$xAxis)) {
+                .canConnectComparisonObjects(data, objects, result$xAxis, xAxisExplicit)) {
             result$connectAcrossObjects <- TRUE
         } else {
             result["category"] <- list(categories[[1L]])
@@ -807,6 +993,9 @@ getComparisonPlotParameters <- function(
 #'   With multiple y parameters and no categories, the title is Parameter.
 #'   Explicit titles, including NULL to hide titles, take precedence.
 #' @param plotLineEnabled,plotPointsEnabled Whether to show lines and points.
+#' @param intermediateValues Whether to recalculate 29 points between two input
+#'   values. `NA` (default) does so when eligible, `FALSE` uses only the
+#'   original points, and `TRUE` requires eligible curves.
 #' @param pointBorder Point border style, as used by rpact plots.
 #' @param discreteXAxis Whether numeric x ticks should use the observed values only.
 #' @param mirrorModeEnabled Whether to use fill categories without a legend.
@@ -842,7 +1031,9 @@ getComparisonPlotParameters <- function(
 #' Categories and groups jointly identify lines. Without either,
 #'   objectNumber (or designNumber) identifies separate objects, except for the
 #'   single-point parameter series detected by [getComparisonPlotParameters()].
-#'   Those series connect objects that differ only in the x input. Stages are
+#'   With automatic x selection, those series connect objects that differ only
+#'   in the x input. An explicit x axis also permits other varying inputs within
+#'   the same object scope. Stages are
 #'   separated unless used as an axis. Select categories explicitly to compare
 #'   results across objects along a parameter axis.
 #'
@@ -859,7 +1050,14 @@ getComparisonPlotParameters <- function(
 #' right uses one primary axis on the right. Parameters assigned to the same
 #' side always share that scale.
 #'
-#' For multiple y parameters with category/group legends, `legendPosition = "auto"`
+#' Category/group guides with only one observed level are hidden without changing
+#' the grouping of the lines. This applies to automatic and manual legend positions;
+#' unused factor levels do not count, while a displayed missing-value level does.
+#' Legends identifying multiple y parameters remain available independently.
+#' Constant categories and groups do not occupy colour or fill aesthetics, so
+#' multiple y parameters retain the colours used without a category or group.
+#'
+#' For multiple y parameters with informative category/group legends, `legendPosition = "auto"`
 #' prefers horizontal category entries below the x-axis and a separate vertical
 #' parameter legend automatically placed inside. Category entries wrap into rows
 #' according to measured guide and panel dimensions. If the parameter legend
@@ -927,7 +1125,8 @@ getComparisonPlotParameters <- function(
         objects = NULL,
         yAxisSide = "auto",
         categoryLegendPosition = NULL,
-        parameterLegendPosition = NULL) {
+        parameterLegendPosition = NULL,
+        intermediateValues = NA) {
     xAxis <- .comparisonPlotColumnArgument(substitute(xAxis), parent.frame())
     yAxis <- .comparisonPlotColumnArgument(substitute(yAxis), parent.frame())
     category <- .comparisonPlotColumnArgument(substitute(category), parent.frame())
@@ -942,6 +1141,7 @@ getComparisonPlotParameters <- function(
     }
     .assertComparisonLegendPosition(categoryLegendPosition, "categoryLegendPosition")
     .assertComparisonLegendPosition(parameterLegendPosition, "parameterLegendPosition")
+    .assertIsSingleLogical(intermediateValues, "intermediateValues", naAllowed = TRUE)
     categoryLegendPosition <- unname(categoryLegendPosition)
     parameterLegendPosition <- unname(parameterLegendPosition)
     for (name in c("plotLineEnabled", "plotPointsEnabled", "discreteXAxis", "shinyOptimization", "mirrorModeEnabled")) {
@@ -966,8 +1166,75 @@ getComparisonPlotParameters <- function(
     data <- input$data
     xAxis <- selection$xAxis
     yAxis <- selection$yAxis
+    pointX <- NULL
+    intermediateWarnings <- character()
+    if (is.na(intermediateValues) || intermediateValues) {
+        explicitCategory <- !is.null(category)
+        selectedCategory <- if (explicitCategory) {
+            selection$category
+        } else {
+            NULL
+        }
+        expanded <- if (plotLineEnabled && !discreteXAxis) {
+            tryCatch(withCallingHandlers(
+                .getComparisonPlotIntermediateData(input, xAxis, yAxis, c(selectedCategory, selection$group)),
+                rpact_numerical_issue_warning = function(condition) {
+                    intermediateWarnings <<- unique(c(intermediateWarnings, conditionMessage(condition)))
+                    invokeRestart("muffleWarning")
+                }),
+                error = conditionMessage, warning = conditionMessage)
+        } else {
+            "Intermediate values require lines and a continuous x axis."
+        }
+        if (is.data.frame(expanded)) {
+            axes <- .comparisonYAxisSettings(expanded, yAxis, yAxisSide)
+            if (is.null(axes$issue)) {
+                pointX <- unique(data[[xAxis]])
+                data <- expanded
+                if (!explicitCategory) {
+                    coordinates <- setdiff(.getComparisonCoordinateNames(data), c(xAxis, yAxis, selection$group))
+                    selectedCategory <- coordinates[vapply(data[coordinates], function(column) {
+                        return(length(unique(column[!is.na(column)])) > 1L)
+                    }, logical(1))]
+                }
+                selection$category <- selectedCategory
+                selection$connectAcrossObjects <- TRUE
+                selection$yAxisTransformation <- axes$transformation
+                selection$yAxisSide <- axes$side
+            } else {
+                expanded <- axes$issue$message
+            }
+        }
+        if (isTRUE(intermediateValues) && !is.data.frame(expanded)) {
+            stopIllegalArgument("Cannot calculate intermediate values. ", expanded,
+                functionName = "plot.TrialComparison", parameter = "intermediateValues", value = intermediateValues,
+                constraint = "a continuous comparison with two reproducible endpoints and matching curves",
+                diagnosticId = "comparison.plot_intermediate_values_unavailable",
+                context = list(reason = expanded, warnings = intermediateWarnings, xAxis = xAxis, yAxis = yAxis,
+                    category = selectedCategory, group = selection$group)
+            )
+        }
+        if (is.data.frame(expanded)) {
+            intermediateWarnings <- character()
+        }
+    }
     category <- selection$category
     group <- selection$group
+    if ("component" %in% names(data)) {
+        components <- unique(stats::na.omit(data$component))
+        selectedComponents <- intersect(components, vapply(c(xAxis, yAxis, category, group),
+            .comparisonComponentDomain, character(1), columns = components))
+        componentCoordinates <- c("component", "componentIndex",
+            grep("^componentDimension[0-9]+$", names(data), value = TRUE))
+        if (length(selectedComponents)) {
+            data <- data[is.na(data$component) | data$component %in% selectedComponents, , drop = FALSE]
+        } else {
+            componentColumns <- names(data)[vapply(names(data), function(parameter) {
+                return(.comparisonComponentDomain(parameter, components) %in% components)
+            }, logical(1))]
+            data <- unique(data[setdiff(names(data), c(componentColumns, componentCoordinates))])
+        }
+    }
     captions <- .comparisonYCaptions(yAxis, input$objects)
     sides <- selection$yAxisSide
     transformation <- selection$yAxisTransformation
@@ -983,25 +1250,58 @@ getComparisonPlotParameters <- function(
 
     categoryEnabled <- length(category) > 0L
     groupEnabled <- !is.null(group) && length(group) == 1 && !is.na(group)
-    colourParameters <- if (groupEnabled) {
-        group
-    } else {
-        category
-    }
-    if (missing(legendTitle)) {
-        legendTitle <- .comparisonLegendTitle(data, input$objects, colourParameters)
-    }
-    fillLegendTitle <- .comparisonLegendTitle(data, input$objects, category)
     categoryColumn <- category
     if (length(category) > 1L) {
         categoryColumn <- tail(make.unique(c(names(data), ".comparisonCategory")), 1L)
         data[[categoryColumn]] <- .comparisonInteraction(data, category, labelsEnabled = TRUE)
     }
+    # Constant categories still identify curves, but do not occupy colour or fill.
+    categoryEnabled <- categoryEnabled && length(unique(data[[categoryColumn]])) > 1L
+    groupEnabled <- groupEnabled && length(unique(data[[group]])) > 1L
+    colourParameters <- if (groupEnabled) {
+        group
+    } else if (categoryEnabled) {
+        category
+    } else {
+        NULL
+    }
+    if (missing(legendTitle)) {
+        legendTitle <- .comparisonLegendTitle(data, input$objects, colourParameters)
+    }
+    fillLegendTitle <- .comparisonLegendTitle(data, input$objects, category)
 
     prepared <- .comparisonPlotYData(data, yAxis, captions, sides, transformation)
     data <- prepared$data
     yColumn <- prepared$yColumn
     parameterColumn <- prepared$parameterColumn
+    groups <- c(category, group)
+    if (!length(groups) && !isTRUE(selection$connectAcrossObjects)) {
+        groups <- intersect(c("objectNumber", "designNumber"), names(data))[1L]
+    }
+    groups <- groups[!is.na(groups)]
+    stages <- setdiff(.getComparisonCoordinateNames(data), c(xAxis, yAxis))
+    groups <- unique(c(groups, stages, parameterColumn))
+    if (length(groups)) {
+        groupColumn <- tail(make.unique(c(names(data), ".comparisonGroup")), 1L)
+        data[[groupColumn]] <- .comparisonInteraction(data, groups)
+    }
+    omittedLines <- 0L
+    if (plotLineEnabled) {
+        observed <- !is.na(data[[xAxis]]) & !is.na(data[[yColumn]])
+        plotLineEnabled <- if (length(groups)) {
+            anyDuplicated(data[[groupColumn]][observed]) > 0L
+        } else {
+            sum(observed) > 1L
+        }
+        if (!plotLineEnabled) {
+            curveGroups <- if (length(groups)) {
+                data[[groupColumn]]
+            } else {
+                rep.int(1L, length(observed))
+            }
+            omittedLines <- .countComparisonIncompleteLines(observed, curveGroups)
+        }
+    }
 
     if (categoryEnabled && groupEnabled) {
         p <- ggplot2::ggplot(
@@ -1076,17 +1376,7 @@ getComparisonPlotParameters <- function(
         p <- p + ggplot2::scale_x_continuous(breaks = breaks)
     }
 
-    groups <- c(category, group)
-    if (!length(groups) && !isTRUE(selection$connectAcrossObjects)) {
-        groups <- intersect(c("objectNumber", "designNumber"), names(data))[1L]
-    }
-    groups <- groups[!is.na(groups)]
-    stages <- setdiff(.getComparisonCoordinateNames(data), c(xAxis, yAxis))
-    groups <- unique(c(groups, stages, parameterColumn))
     if (length(groups)) {
-        groupColumn <- tail(make.unique(c(names(data), ".comparisonGroup")), 1L)
-        data[[groupColumn]] <- .comparisonInteraction(data, groups)
-        p$data <- data
         p <- p + ggplot2::aes(group = !!ggplot2::sym(groupColumn))
     } else if (isTRUE(plotLineEnabled)) {
         p <- p + ggplot2::aes(group = 1L)
@@ -1131,27 +1421,42 @@ getComparisonPlotParameters <- function(
         }
     }
 
+    pointData <- NULL
+    if (!is.null(pointX)) {
+        pointData <- data[data[[xAxis]] %in% pointX, , drop = FALSE]
+    }
     p <- plotSettings$plotValues(p,
         plotLineEnabled = isTRUE(plotLineEnabled),
         plotPointsEnabled = isTRUE(plotPointsEnabled) && !multipleY,
-        pointBorder = pointBorder
+        pointBorder = pointBorder,
+        showPointLegend = !plotLineEnabled && (categoryEnabled || groupEnabled),
+        pointData = pointData
     )
     if (multipleY && plotPointsEnabled) {
         if (pointBorder > 0 && plotSettings$.pointBorderEnabled) {
             p <- p + ggplot2::geom_point(
+                data = pointData,
                 colour = "white", fill = "white",
                 size = plotSettings$scaleSize(plotSettings$pointSize, TRUE),
                 stroke = pointBorder / 2.25, show.legend = FALSE
             )
         }
         if ((categoryEnabled && groupEnabled) || (categoryEnabled && mirrorModeEnabled)) {
-            p <- p + ggplot2::geom_point(size = plotSettings$scaleSize(plotSettings$pointSize, TRUE), alpha = 1)
+            p <- p + ggplot2::geom_point(data = pointData,
+                size = plotSettings$scaleSize(plotSettings$pointSize, TRUE), alpha = 1)
         } else {
             p <- p + ggplot2::geom_point(
+                data = pointData,
                 size = plotSettings$scaleSize(plotSettings$pointSize, TRUE),
                 fill = "white", alpha = 1
             )
         }
+    }
+
+    # The render diagnostic counts missing values once for both point layers.
+    # Retain the data so line gaps and values censored by scales can be detected.
+    for (layer in p$layers) {
+        layer$geom_params$na.rm <- TRUE
     }
 
     p <- plotSettings$setAxesAppearance(p)
@@ -1204,13 +1509,27 @@ getComparisonPlotParameters <- function(
         p <- p + ggplot2::scale_y_continuous(name = yLabel, position = "right")
     }
     p <- .preparePlotLegend(p)
-    categoryAesthetics <- if (groupEnabled && categoryEnabled) {
-        c("colour", "fill")
+    categoryColumns <- if (groupEnabled && categoryEnabled) {
+        c(colour = group, fill = categoryColumn)
     } else if (groupEnabled || categoryEnabled) {
-        "colour"
+        if (groupEnabled) {
+            c(colour = group)
+        } else if (mirrorModeEnabled) {
+            c(fill = categoryColumn)
+        } else {
+            c(colour = categoryColumn)
+        }
     } else {
         character()
     }
+    informative <- vapply(categoryColumns, function(column) {
+        return(length(unique(data[[column]])) > 1L)
+    }, logical(1))
+    hidden <- names(categoryColumns)[!informative]
+    if (length(hidden)) {
+        p <- p + do.call(ggplot2::guides, stats::setNames(rep(list("none"), length(hidden)), hidden))
+    }
+    categoryAesthetics <- names(categoryColumns)[informative]
     parameterAesthetics <- if (multipleY) {
         c(if (plotLineEnabled) {
             "linetype"
@@ -1222,10 +1541,108 @@ getComparisonPlotParameters <- function(
     } else {
         character()
     }
-    return(.layoutComparisonLegends(
+    p <- .layoutComparisonLegends(
         p, plotSettings, legendPosition,
         categoryAesthetics, parameterAesthetics, categoryLegendPosition, parameterLegendPosition
-    ))
+    )
+    attr(p, "rpactComparisonDiagnostics") <- list(yAxis = yAxis, omittedLines = omittedLines,
+        intermediateWarnings = intermediateWarnings)
+    class(p) <- c("rpactComparisonPlot", class(p))
+    return(p)
+}
+
+.countComparisonIncompleteLines <- function(observed, groups) {
+    return(sum(vapply(split(observed, groups), function(curve) {
+        return(length(curve) > 1L && any(!curve))
+    }, logical(1))))
+}
+
+.comparisonRemovedRowsGeom <- function(message) {
+    if (!grepl("^Removed [0-9]+ rows? containing missing values", message)) {
+        return(character())
+    }
+    geoms <- c("geom_point()", "geom_line()")
+    return(geoms[vapply(geoms, function(geom) {
+        return(grepl(geom, message, fixed = TRUE))
+    }, logical(1))])
+}
+
+#' @exportS3Method ggplot2::ggplot_build
+ggplot_build.rpactComparisonPlot <- function(plot, ...) {
+    warnings <- character()
+    built <- withCallingHandlers(NextMethod(), warning = function(condition) {
+        message <- conditionMessage(condition)
+        if (length(.comparisonRemovedRowsGeom(message))) {
+            warnings <<- unique(c(warnings, message))
+            invokeRestart("muffleWarning")
+        }
+    })
+    attr(built, "rpactComparisonDiagnostics") <- attr(plot, "rpactComparisonDiagnostics")
+    attr(built, "rpactComparisonWarnings") <- warnings
+    class(built) <- c("rpactComparisonPlotBuilt", class(built))
+    return(built)
+}
+
+#' @exportS3Method ggplot2::ggplot_gtable
+ggplot_gtable.rpactComparisonPlotBuilt <- function(data) {
+    diagnostics <- attr(data, "rpactComparisonDiagnostics")
+    warnings <- attr(data, "rpactComparisonWarnings")
+    table <- withCallingHandlers(NextMethod(), warning = function(condition) {
+        message <- conditionMessage(condition)
+        if (length(.comparisonRemovedRowsGeom(message))) {
+            warnings <<- unique(c(warnings, message))
+            invokeRestart("muffleWarning")
+        }
+    })
+    geoms <- unique(unlist(lapply(warnings, .comparisonRemovedRowsGeom), use.names = FALSE))
+    pointCounts <- integer()
+    lineCount <- diagnostics$omittedLines
+    for (i in seq_along(data$plot$layers)) {
+        geom <- data$plot$layers[[i]]$geom
+        rows <- data$data[[i]]
+        observed <- !is.na(rows$x) & !is.na(rows$y)
+        if (inherits(geom, "GeomPoint")) {
+            pointCounts <- c(pointCounts, sum(!observed))
+        } else if (inherits(geom, "GeomLine")) {
+            lineCount <- lineCount + .countComparisonIncompleteLines(observed, interaction(rows$PANEL, rows$group))
+        }
+    }
+    pointCounts <- unique(pointCounts[pointCounts > 0L])
+    affected <- character()
+    if (length(pointCounts) == 1L) {
+        pointLabel <- if (pointCounts == 1L) {
+            "original point"
+        } else {
+            "original points"
+        }
+        affected <- paste(pointCounts, pointLabel)
+    } else if (length(pointCounts) || "geom_point()" %in% geoms) {
+        affected <- "one or more points"
+    }
+    if (lineCount > 0L || "geom_line()" %in% geoms) {
+        affected <- c(affected, "one or more lines")
+    }
+    details <- character()
+    if (length(affected)) {
+        details <- paste0(paste(affected, collapse = " and "),
+            " could not be drawn in full because axis values are missing or outside the scale range.")
+        details <- paste0(toupper(substr(details, 1L, 1L)), substring(details, 2L))
+        if (length(diagnostics$yAxis) == 1L) {
+            details <- paste0(details, " The selected y-axis parameter is '", diagnostics$yAxis, "'.")
+        }
+    }
+    if (length(diagnostics$intermediateWarnings)) {
+        details <- c(details, "Intermediate values could not be drawn reliably.")
+    }
+    if (length(details)) {
+        warnResultUnavailable(paste(details, collapse = " "),
+            functionName = "plot.TrialComparison", parameter = diagnostics$yAxis,
+            diagnosticId = "comparison.plot_values_unavailable",
+            context = list(pointCounts = pointCounts, incompleteLines = lineCount,
+                renderingWarnings = warnings, intermediateWarnings = diagnostics$intermediateWarnings)
+        )
+    }
+    return(table)
 }
 
 .comparisonLegendTitle <- function(data, objects, parameters) {

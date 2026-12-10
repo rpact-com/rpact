@@ -48,6 +48,13 @@ NULL
         ignore <- c(ignore, "beta")
     }
 
+    power <- .getOptionalArgument("power", ...)
+    if (is.null(power)) {
+        power <- NA_real_
+    } else {
+        ignore <- c(ignore, "power")
+    }
+
     sided <- .getOptionalArgument("sided", ...)
     if (is.null(sided)) {
         sided <- 1L
@@ -76,6 +83,7 @@ NULL
     design <- getDesignFixed(
         alpha = alpha,
         beta = beta,
+        power = power,
         sided = sided,
         twoSidedPower = twoSidedPower,
         directionUpper = directionUpper
@@ -142,7 +150,11 @@ NULL
         kMaxLowerBound,
         writeToDesign,
         twoSidedWarningForDefaultValues = TRUE) {
-    parameterValues <- design[[parameterName]]
+    parameterValues <- if (parameterName == "futilityBounds") {
+        .getFutilityBoundsZValue(design)
+    } else {
+        design[[parameterName]]
+    }
 
     if (length(parameterValues) > 1) {
         parameterValues <- .assertIsNumericVector(parameterValues, parameterName, naAllowed = TRUE)
@@ -308,7 +320,7 @@ NULL
     if (.isTrialDesignFisher(design)) {
         futilityBounds <- design$alpha0Vec
     } else {
-        futilityBounds <- design$futilityBounds
+        futilityBounds <- .getFutilityBoundsZValue(design)
     }
 
     if (.isUndefinedArgument(design$informationRates) && .isUndefinedArgument(futilityBounds)) {
@@ -515,7 +527,9 @@ NULL
 
     .assertIsValidBeta(beta = design$beta, alpha = design$alpha)
 
-    if (design$kMax > 1 && (design$userBetaSpending[1] < 0 || design$userBetaSpending[design$kMax] > design$beta ||
+    # Allow subtraction roundoff when beta is supplied as 1 - power.
+    if (design$kMax > 1 && (design$userBetaSpending[1] < 0 ||
+            design$userBetaSpending[design$kMax] > design$beta + .Machine$double.eps ||
             any(design$userBetaSpending[2:design$kMax] - design$userBetaSpending[1:(design$kMax - 1)] < 0))) {
         stopIllegalArgument(
             sprintf(
@@ -583,7 +597,7 @@ NULL
             return(invisible())
         }
     } else {
-        if (.isDefinedArgument(design$futilityBounds)) {
+        if (.isDefinedArgument(.getFutilityBoundsZValue(design))) {
             return(invisible())
         }
     }
@@ -1297,7 +1311,11 @@ getMedianByPi <- function(
             if (.isTrialDesignFisher(design)) {
                 designParametersToShow <- c(designParametersToShow, ".design$alpha0Vec")
             } else {
-                designParametersToShow <- c(designParametersToShow, ".design$futilityBounds")
+                designParametersToShow <- c(designParametersToShow, ".design$futilityBounds",
+                    ".design$futilityBoundsScale")
+                if (!is.null(design$futilityBoundsZValue) && design$isApplicableParameter("futilityBoundsZValue")) {
+                    designParametersToShow <- c(designParametersToShow, ".design$futilityBoundsZValue")
+                }
             }
             designParametersToShow <- c(designParametersToShow, ".design$alphaSpent")
             designParametersToShow <- c(designParametersToShow, ".design$stageLevels")
@@ -1318,6 +1336,16 @@ getMedianByPi <- function(
         }
     }
     return(designParametersToShow)
+}
+
+.getDesignDirectionUpperForDisplay <- function(parameterSet) {
+    design <- parameterSet$.design
+    if (design$sided == 1 && !.isTrialDesignFisher(design) &&
+            isFALSE(parameterSet[["directionUpper"]]) && is.na(design$directionUpper)) {
+        return(FALSE)
+    }
+
+    return(NULL)
 }
 
 .isNoEarlyEfficacy <- function(design) {
@@ -1369,4 +1397,44 @@ getMedianByPi <- function(
         }
     }
     return(values)
+}
+
+.resolveDesignBeta <- function(beta, power, functionName) {
+    if (identical(power, NA)) {
+        return(beta)
+    }
+
+    .assertIsSingleNumber(power, "power", naAllowed = TRUE)
+    if (is.nan(power)) {
+        stopIllegalArgument("'power' must be a numeric probability or NA",
+            functionName = functionName,
+            parameter = "power",
+            value = power,
+            constraint = "a single numeric probability or NA, excluding NaN",
+            diagnosticId = "design.power_not_nan"
+        )
+    }
+    if (is.na(power)) {
+        return(beta)
+    }
+
+    .assertIsInOpenInterval(power, "power", lower = 0, upper = 1)
+    .assertIsSingleNumber(beta, "beta", naAllowed = TRUE)
+    if (is.na(beta)) {
+        return(1 - power)
+    }
+
+    .assertIsInOpenInterval(beta, "beta", lower = 0, upper = 1)
+    if (abs(beta + power - 1) > 1e-12) {
+        stopConflictingArguments("'beta' and 'power' must sum to 1 (within 1e-12)",
+            functionName = functionName, 
+            parameter = "power", 
+            value = power,
+            constraint = "abs(beta + power - 1) <= 1e-12",
+            relatedParameter = "beta", 
+            relatedValue = beta,
+            diagnosticId = "design.power_beta_complement"
+        )
+    }
+    return(beta)
 }

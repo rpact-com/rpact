@@ -88,6 +88,20 @@ NULL
     return(parameterCaption)
 }
 
+.getDesignBoundaryValuesForSummary <- function(
+        design, parameterName, directionUpperForDisplay, roundDigits) {
+    if (!isFALSE(directionUpperForDisplay) || design$isNotApplicableParameter(parameterName)) {
+        return(NULL)
+    }
+
+    values <- .applyDirectionOfAlternative(design[[parameterName]],
+        directionUpperForDisplay, type = "negateIfLower", phase = "design"
+    )
+    return(.getSummaryValuesFormatted(design, parameterName, values,
+        roundDigits = roundDigits, smoothedZeroFormat = TRUE,
+        directionUpper = directionUpperForDisplay
+    ))
+}
 
 .addDesignInformationToSummary <- function(
         design,
@@ -181,11 +195,20 @@ NULL
         smoothedZeroFormat = TRUE
     )
 
+    directionUpperForDisplay <- NULL
+    if (.isTrialDesignPlan(designPlan) || inherits(designPlan, "SimulationResults")) {
+        directionUpperForDisplay <- .getDesignDirectionUpperForDisplay(designPlan)
+    }
+
+    criticalValuesDigits <- digitSettings$digitsProbabilities - ifelse(.isTrialDesignFisher(design) ||
+        digitSettings$digitsProbabilities <= 1, 0, 1)
     summaryFactory$addParameter(design,
         parameterName = "criticalValues",
+        values = .getDesignBoundaryValuesForSummary(design, "criticalValues",
+            directionUpperForDisplay, criticalValuesDigits
+        ),
         parameterCaption = .getSummaryParameterCaptionCriticalValues(design),
-        roundDigits = digitSettings$digitsProbabilities - ifelse(.isTrialDesignFisher(design) ||
-            digitSettings$digitsProbabilities <= 1, 0, 1),
+        roundDigits = criticalValuesDigits,
         smoothedZeroFormat = !.isTrialDesignFisher(design)
     )
 
@@ -199,13 +222,40 @@ NULL
             )
         }
     } else {
-        if (.isTrialDesignWithValidFutilityBounds(design)) {
+        plannedZBounds <- .hasPlannedFutilityBounds(designPlan)
+        if (.isPlanDependentFutilityDesign(design) && !plannedZBounds) {
+            summaryFactory$addParameter(design, parameterName = "futilityBounds",
+                parameterCaption = paste0("Futility boundary (", design$futilityBoundsScale, ")"))
+        } else if (plannedZBounds || .isTrialDesignWithValidFutilityBounds(design)) {
+            futilityBoundsDigits <- digitSettings$digitsProbabilities - ifelse(
+                digitSettings$digitsProbabilities > 1, 1, 0
+            )
+            boundaryField <- "futilityBounds"
+            if (plannedZBounds || (!is.null(design$futilityBoundsZValue) && design$isApplicableParameter("futilityBoundsZValue"))) {
+                summaryFactory$addParameter(design, parameterName = "futilityBounds",
+                    parameterCaption = .getParameterCaption("futilityBounds", design))
+                summaryFactory$addParameter(design, parameterName = "futilityBoundsScale",
+                    parameterCaption = .getParameterCaption("futilityBoundsScale", design))
+                boundaryField <- "futilityBoundsZValue"
+            }
+            if (plannedZBounds) {
+                summaryFactory$addParameter(designPlan, parameterName = "futilityBoundsZValueScale",
+                    parameterCaption = .getParameterCaption("futilityBoundsZValueScale", designPlan),
+                    roundDigits = futilityBoundsDigits
+                )
+                return(invisible(summaryFactory))
+            }
             summaryFactory$addParameter(design,
-                parameterName = "futilityBounds",
-                parameterCaption = .getSummaryParameterCaptionFutilityBounds(design),
-                roundDigits = ifelse(digitSettings$digitsProbabilities > 1,
-                    digitSettings$digitsProbabilities - 1, digitSettings$digitsProbabilities
+                parameterName = boundaryField,
+                values = .getDesignBoundaryValuesForSummary(design, boundaryField,
+                    directionUpperForDisplay, futilityBoundsDigits
                 ),
+                parameterCaption = if (boundaryField == "futilityBoundsZValue") {
+                    .getParameterCaption(boundaryField, design)
+                } else {
+                    .getSummaryParameterCaptionFutilityBounds(design)
+                },
+                roundDigits = futilityBoundsDigits,
                 smoothedZeroFormat = TRUE
             )
         }

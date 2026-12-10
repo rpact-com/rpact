@@ -104,6 +104,40 @@ Critical bounds and stopping for futility bounds are provided at the effect scal
 (rate, rate difference, or rate ratio, respectively) for each sample size calculation separately.
 For the two-sample case, the calculation here is performed at fixed pi2 as given as argument
 in the function.
+With normal approximation and one-sided, non-binding futility on the \code{treatmentEffect}
+or \code{effectEstimate} scale, the sample size is solved separately for each \code{pi1}.
+With two to ten analyses, a nonmonotone rule returns the smallest admissible continuous total sample size
+for each rate and all intervals attaining target power in \code{targetPowerIntervals}.
+With more than ten analyses the rule must be monotone. Two groups require a fixed positive allocation ratio.
+Columns of \code{futilityBoundsZValueScale} contain the interim Z limits at the corresponding sample sizes.
+For a one-sided, one-sample group sequential design or an inverse normal design with two to ten stages
+with non-binding futility on either effect scale,
+\code{normalApproximation = FALSE} and \code{conservative = FALSE} search integer total sample sizes
+in ascending order for each alternative. Cumulative sizes are \code{round(N * informationRates)};
+each stage must add at least one subject. The first admissible size attaining at least \code{1 - beta}
+under the exact binomial test is returned. Inverse normal designs combine the exact
+p-values of the independent cohorts using the original design weights.
+Set the positive integer option
+\code{rpact.exactRatesSearchLimit} to change the inclusive search limit (default 1000 subjects).
+If any alternative has no admissible solution within this limit, the calculation raises an error.
+For a fully searched finite design range the message reports the supplied futility bounds and scale,
+and the highest attainable power per unsuccessful alternative (power at the design maximum for conservative planning).
+For group sequential and two- to ten-stage inverse normal designs, \code{conservative = TRUE} returns \code{targetPowerIntervals} with the smallest total
+maintaining target power at every larger admissible total for each alternative. A positive
+active directed futility bound gives a finite design maximum.
+Rounded cohorts can leave gaps in the admissible totals. With nonpositive or disabled interim limits,
+the upper endpoint is \code{Inf} and \code{upperAtDesignLimit} is false.
+For group sequential designs, one-sided Hoeffding bounds use cumulative counts. For inverse normal designs
+they use the independent cohort counts. With multiple interim analyses, lower bounds on the rounded cohort
+sizes certify every larger admissible total even if an interior cohort shrinks. Sufficiently large local
+Z scores clear interim futility and their weighted sum exceeds the final efficacy boundary.
+For four or more inverse normal stages, Bernoulli concentration bounds can tighten the cohort
+requirements. During the backward search, rounding weighted scores down gives a lower bound
+on power. Candidates not certified by this bound and all reported powers use exact binomial probabilities.
+From a total certifying all larger sizes, or the finite design maximum, exact binomial
+power determines the minimum by backward search.
+The search limit must cover the finite design maximum or an admissible certified starting total
+for every alternative. An insufficient limit raises an error even if a solution exists.
 }
 \section{How to get help for generic functions}{
 

@@ -82,6 +82,29 @@ NULL
     return(newSubjects)
 }
 
+.getEnrichmentRatesPathFutilityBounds <- function(plan, stageResults, scenarioRate, activeStages, weights) {
+    design <- plan$.design
+    bounds <- rep(NA_real_, design$kMax - 1L)
+    # Sum disjoint subsets before applying the full-population allocation used by fixed plans.
+    cohorts <- colSums(stageResults$subjectsPerStage)
+    groups <- .getNumberOfSubjectsTwoSample(cohorts, stageResults$allocationRatioPlanned)
+    for (stage in activeStages) {
+        if (is.na(cohorts[stage])) {
+            break
+        }
+        prefix <- seq_len(stage)
+        sizes <- list(n1 = groups$n1[prefix], n2 = groups$n2[prefix], weights = weights[[stage]])
+        value <- design$futilityBounds[stage]
+        if (design$futilityBoundsScale == "treatmentEffect") {
+            bounds[stage] <- .getSimulationRatesBoundary(plan, stage, value, toZ = TRUE, sizes = sizes)
+        } else {
+            bounds[stage] <- value * sqrt(.getSimulationRatesWaldInformation(
+                sizes, scenarioRate, .getEnrichmentControlRate(plan), 0))
+        }
+    }
+    return(bounds)
+}
+
 .getSimulatedStageRatesEnrichment <- function(
         ...,
         design,
@@ -981,6 +1004,15 @@ NULL
 #' An allocation ratio can be specified referring to the ratio of number of
 #' subjects in the active treatment groups as compared to the control group.
 #'
+#' For inverse normal designs, effect-scale futility limits use
+#' the planned marginal rates of the full population, weighted by subset prevalence.
+#' Treatment-effect limits standardize a rate difference against the full-population
+#' control rate. Effect-estimate limits use Wald information for each treatment
+#' scenario. With sample size reassessment, each path uses its realized cohort totals and
+#' stage allocation ratios together with the original full-population rates and inverse normal weights.
+#' \code{getData(simulation)$futilityBoundZValue} reports the directed boundary for each reached
+#' interim analysis and is NA at disabled or final analyses.
+#'
 #' The definition of \code{piTreatmentH1} and/or \code{piControlH1} makes only sense if \code{kMax} > 1
 #' and if \code{conditionalPower}, \code{minNumberOfSubjectsPerStage}, and
 #' \code{maxNumberOfSubjectsPerStage} (or \code{calcSubjectsFunction}) are defined.
@@ -1063,6 +1095,10 @@ getSimulationEnrichmentRates <- function(
 
     .assertIsOneSidedDesign(design, designType = "enrichment", engineType = "simulation")
 
+    planFutility <- isTRUE(design$futilityBoundsScale %in% C_PLAN_DEPENDENT_FUTILITY_SCALES)
+    if (planFutility) {
+        design <- design$clone(deep = TRUE)
+    }
     calcSubjectsFunctionIsUserDefined <- !is.null(calcSubjectsFunction)
 
     simulationResults <- .createSimulationResultsEnrichmentObject(
@@ -1094,6 +1130,21 @@ getSimulationEnrichmentRates <- function(
         simulationType = "testStatisticBased"
     )
 
+    pathBounds <- planFutility && .isTrialDesignInverseNormal(design) &&
+        (!is.na(simulationResults$conditionalPower) || calcSubjectsFunctionIsUserDefined)
+    if (pathBounds) {
+        interim <- seq_len(design$kMax - 1L)
+        activeStages <- setdiff(interim, which(!design$futilityStops))
+        maxFutilityZ <- pmin(C_FUTILITY_BOUNDS_MAX_VALUE, .getCriticalValues(design, interim) - 0.01)
+        scenarioRates <- .getEnrichmentTreatmentRates(simulationResults)
+        weights <- lapply(interim, function(stage) {
+            rates <- design$informationRates[seq_len(stage)]
+            return(sqrt(diff(c(0, rates)) / rates[stage]))
+        })
+    } else if (planFutility) {
+        .assertFixedEnrichmentFutility(simulationResults, "getSimulationEnrichmentRates")
+        .resolvePlanFutility(simulationResults, "getSimulationEnrichmentRates")
+    }
     design <- simulationResults$.design
     successCriterion <- simulationResults$successCriterion
     effectMeasure <- simulationResults$effectMeasure
@@ -1156,7 +1207,19 @@ getSimulationEnrichmentRates <- function(
 
     index <- 1
 
+    scenarioBounds <- simulationResults$futilityBoundsZValueScale
+    pathZ <- NULL
+    if (pathBounds) {
+        dataFutilityBoundZValue <- rep(NA_real_, len)
+    }
+    useScenarioBounds <- planFutility && !pathBounds && ncol(scenarioBounds) > 1L
+    if (useScenarioBounds) {
+        design <- design$clone(deep = TRUE)
+    }
     for (i in seq_len(cols)) {
+        if (useScenarioBounds) {
+            .setPowerFutilityScenario(design, scenarioBounds[, i])
+        }
         for (j in seq_len(maxNumberOfIterations)) {
             stageResults <- .getSimulatedStageRatesEnrichment(
                 design = design,
@@ -1184,18 +1247,32 @@ getSimulationEnrichmentRates <- function(
                 selectPopulationsFunction = selectPopulationsFunction
             )
 
+            if (pathBounds) {
+                pathZ <- .getEnrichmentRatesPathFutilityBounds(simulationResults, stageResults,
+                    scenarioRates[i], activeStages, weights)
+            }
             closedTest <- .performClosedCombinationTestForSimulationEnrichment(
                 stageResults = stageResults,
                 design = design,
                 indices = indices,
                 intersectionTest = intersectionTest,
-                successCriterion = successCriterion
+                successCriterion = successCriterion, pathZ = pathZ
             )
 
             rejectAtSomeStage <- FALSE
             rejectedPopulationsBefore <- rep(FALSE, gMax)
 
             for (k in seq_len(kMax)) {
+                if (pathBounds && k < kMax && !isFALSE(design$futilityStops[k]) &&
+                        (!is.finite(pathZ[k]) || pathZ[k] > maxFutilityZ[k])) {
+                    stopIllegalArgument("Invalid converted futility bound at stage ", k, ".",
+                        functionName = "getSimulationEnrichmentRates", parameter = "futilityBounds",
+                        value = design$futilityBounds, relatedParameter = "criticalValues",
+                        relatedValue = design$criticalValues,
+                        constraint = "finite Z boundary within the continuation region at every reached interim",
+                        context = list(stage = k, iteration = j, scenario = i, zValue = pathZ[k]),
+                        diagnosticId = "futility.enrichment_rates_path_bound")
+                }
                 simulatedRejections[k, i, ] <- simulatedRejections[k, i, ] +
                     (closedTest$rejected[, k] & closedTest$selectedPopulations[1:gMax, k] | rejectedPopulationsBefore)
                 simulatedSelections[k, i, ] <- simulatedSelections[k, i, ] + closedTest$selectedPopulations[, k]
@@ -1237,6 +1314,9 @@ getSimulationEnrichmentRates <- function(
                     dataTestStatistics[index] <- stageResults$testStatistics[g, k]
                     dataSuccessStop[index] <- closedTest$successStop[k]
                     if (k < kMax) {
+                        if (pathBounds) {
+                            dataFutilityBoundZValue[index] <- pathZ[k]
+                        }
                         dataFutilityStop[index] <- closedTest$futilityStop[k]
                         dataConditionalCriticalValue[index] <- stageResults$conditionalCriticalValue[k]
                         dataConditionalPowerAchieved[index + 1] <- stageResults$conditionalPowerPerStage[k]
@@ -1353,6 +1433,9 @@ getSimulationEnrichmentRates <- function(
         futilityPerStage = dataFutilityStop
     )
 
+    if (pathBounds) {
+        data$futilityBoundZValue <- dataFutilityBoundZValue
+    }
     data <- data[!is.na(data$effectEstimate), ]
     simulationResults$.data <- data
 

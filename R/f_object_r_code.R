@@ -39,6 +39,37 @@ NULL
     return(value)
 }
 
+.getNumericVectorRCode <- function(x) {
+    n <- length(x)
+    if (x[1L] != x[n]) {
+        sequences <- list(call("seq", x[1L], x[n], length.out = n))
+        step <- x[2L] - as.double(x[1L])
+        if (is.finite(step) && step != 0) {
+            sequences[[2L]] <- call("seq", x[1L], by = step, length.out = n)
+        }
+        for (sequence in sequences) {
+            code <- deparse1(sequence)
+            # A rounded endpoint near the double limit can even parse as Inf.
+            reconstructed <- tryCatch(eval(str2lang(code), envir = baseenv()), error = function(e) {
+                return(NULL)
+            })
+            if (identical(reconstructed, x)) {
+                return(code)
+            }
+        }
+    }
+
+    # Check the emitted literals: decimal formatting can lose a bit even
+    # when the vector looks evenly spaced at display precision.
+    for (controls in list("keepInteger", c("keepInteger", "digits17"))) {
+        code <- deparse1(x, control = controls)
+        if (identical(eval(str2lang(code), envir = baseenv()), x)) {
+            return(code)
+        }
+    }
+    return(deparse1(x, control = c("keepInteger", "hexNumeric")))
+}
+
 .getArgumentValueRCode <- function(x, name) {
     if (inherits(x, "PiecewiseSurvivalTimeMultiGroup")) {
         return(paste(getObjectRCode(x, pipeOperator = "none", output = "internal",
@@ -99,11 +130,8 @@ NULL
         x <- round(x, 3)
     } else if (name == "maxNumberOfSubjects" && length(x) == 1 && !is.na(x)) {
         x <- floor(x * 100) / 100
-    } else if (is.numeric(x) && !is.matrix(x)) {
-        seqTest <- .reconstructSequenceCommand(x)
-        if (!is.null(seqTest) && length(seqTest) == 1 && !is.na(seqTest) && grepl("^seq", seqTest)) {
-            return(seqTest)
-        }
+    } else if (is.numeric(x) && !is.matrix(x) && length(x) > 3L && all(is.finite(x))) {
+        return(.getNumericVectorRCode(as.vector(x)))
     }
 
     if (is.matrix(x) && name == "effectMatrix") {
@@ -620,7 +648,8 @@ getObjectRCode <- function(
     if (inherits(obj[["piecewiseSurvivalTime"]], "PiecewiseSurvivalTimeMultiGroup")) {
         stringWrapParagraphWidth <- NULL
     }
-    if (inherits(obj, c("FisherInformation", "TrialDesignOptimalConditionalErrorCharacteristics"))) {
+    if (inherits(obj, c("FisherInformation", "TrialDesignOptimalConditionalErrorCharacteristics",
+            "ClosedCombinationTestResults"))) {
         return(.getComparisonSpecialRCode(obj, leadingArguments, includeDefaultParameters,
             prefix, postfix, stringWrapPrefix, newArgumentValues, tolerance,
             pipeOperator, pipeOperatorPostfix, output, explicitPrint))
@@ -822,6 +851,16 @@ getObjectRCode <- function(
         functionName <- .getGeneratorFunctionName(obj)
     }
 
+    # Reconstruct the selected analysis scenario without requiring its planning object.
+    if (.isTrialDesign(obj) && isTRUE(obj$futilityBoundsScale %in% C_PLAN_DEPENDENT_FUTILITY_SCALES) &&
+            obj$isDerivedParameter("futilityBoundsZValue")) {
+        obj <- obj$clone(deep = TRUE)
+        obj$futilityBounds <- obj$futilityBoundsZValue
+        obj$futilityBoundsScale <- "zValue"
+        obj$.setParameterType("futilityBounds", C_PARAM_USER_DEFINED)
+        obj$.setParameterType("futilityBoundsScale", C_PARAM_DEFAULT_VALUE)
+        obj$.setParameterType("directionUpper", C_PARAM_USER_DEFINED)
+    }
     objNames <- names(obj)
 
     objNames <- objNames[objNames != "effectList"]
@@ -1370,7 +1409,7 @@ getObjectRCode <- function(
     }
 
     if (output == "test") {
-        message("Evaluate and parse the following code:")
+        .rpactMessage("Evaluate and parse the following code:")
         cat(rCode, "\n")
         x <- eval(parse(text = rCode))
         return(invisible(x))

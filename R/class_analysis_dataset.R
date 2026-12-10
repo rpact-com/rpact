@@ -2975,7 +2975,7 @@ DatasetGeneral <- R6::R6Class("DatasetGeneral",
                             } else {
                                 covEffect <- .assertIsNumericVector(covEffect, paste0("covariateEffects$", fixedCovariateName))
                                 if (showMessage) {
-                                    message(
+                                    .rpactMessage(
                                         "Add effect ", covEffect, " to ",
                                         sQuote(fixedCovariateName), " of ", sQuote(groupName)
                                     )

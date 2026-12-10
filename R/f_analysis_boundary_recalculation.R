@@ -155,7 +155,7 @@ getObservedInformationRates <- function(
 
             if (informationEpsilon < 1) {
                 if (lastInformationRate >= (1 - informationEpsilon)) {
-                    message(
+                    .rpactMessage(
                         "Under-running: relative information epsilon ",
                         round(informationEpsilon, 4), " is applicable; ",
                         "use observed information ", lastInformationNumber,
@@ -174,7 +174,7 @@ getObservedInformationRates <- function(
                 }
             } else {
                 if ((lastInformationNumber + informationEpsilon) >= maxInformation) {
-                    message(
+                    .rpactMessage(
                         "Under-running: absolute information epsilon ",
                         round(informationEpsilon, 1), " is applicable; ",
                         "use observed information ", lastInformationNumber,
@@ -209,7 +209,7 @@ getObservedInformationRates <- function(
             informationRates <- information$informationRates
             absoluteInformations <- information$absoluteInformations
             stage <- information$stage
-            message(
+            .rpactMessage(
                 "Over-running: observed information ", lastInformationNumber,
                 " at stage ", length(absoluteInformations),
                 " is larger than the maximum planned information ", maxInformation, "; ",
@@ -236,7 +236,7 @@ getObservedInformationRates <- function(
     informationRates <- informationRates[1:end]
 
     if (showObservedInformationRatesMessage) {
-        message(
+        .rpactMessage(
             "The observed information rates for 'maxInformation' = ", maxInformation,
             " at stage ", stage, " are: ", .arrayToString(informationRates)
         )
@@ -342,6 +342,12 @@ getObservedInformationRates <- function(
         return(result)
     }
 
+    if (isTRUE(design$futilityBoundsScale %in% C_PLAN_DEPENDENT_FUTILITY_SCALES)) {
+        stopConflictingArguments("Automatic boundary recalculation with 'maxInformation' cannot remap planned effect-scale futility bounds.",
+            functionName = "getAnalysisResults", parameter = "maxInformation", value = maxInformation,
+            relatedParameter = "futilityBoundsScale", relatedValue = design$futilityBoundsScale,
+            constraint = "original analysis stages for planned Z boundaries", diagnosticId = "analysis.planned_futility_recalculation")
+    }
     if (design$typeOfDesign == "asUser") {
         stopIllegalArgument("recalculation of the information rates not possible ",
             "for user-defined alpha spending designs",
@@ -389,7 +395,7 @@ getObservedInformationRates <- function(
     }
 
     if (!(getLogLevel() %in% c(C_LOG_LEVEL_DISABLED, C_LOG_LEVEL_PROGRESS))) {
-        message(
+        .rpactMessage(
             "Calculate alpha values that have actually been spent ",
             "at earlier interim analyses at stage ", (stageFromData - 1)
         )
@@ -432,7 +438,7 @@ getObservedInformationRates <- function(
     }
 
     userAlphaSpending <- designBefore$alphaSpent
-    message(
+    .rpactMessage(
         "Use alpha values that have actually been spent at earlier stages ",
         "and spend all remaining alpha at the final analysis, ",
         "i.e., userAlphaSpending = (",

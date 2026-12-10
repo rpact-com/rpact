@@ -27,12 +27,14 @@ getDesignInverseNormal(
   gammaB = NA_real_,
   bindingFutility = NA,
   futilityBoundsScale = c("zValue", "pValue", "reverseCondPower", "condPowerAtObserved",
-    "predictivePower"),
+    "predictivePower", "treatmentEffect", "effectEstimate"),
   directionUpper = NA,
   betaAdjustment = NA,
   constantBoundsHP = 3,
   twoSidedPower = NA,
-  tolerance = 1e-08
+  tolerance = 1e-08,
+  power = NA_real_,
+  treatmentEffectConversion = c("cumulative", "stagewise")
 )
 }
 \arguments{
@@ -59,7 +61,9 @@ through w_1 = sqrt(t_1), and w_k = sqrt(t_k - t_(k-1)). For the weighted Fisher'
 weights (scales) are w_k = sqrt((t_k - t_(k-1)) / t_1) (see the documentation).}
 
 \item{futilityBounds}{The futility bounds, defined on the scale defined by \code{futilityBoundsScale}.
-(numeric vector of length \code{kMax - 1}).}
+(numeric vector of length \code{kMax - 1}). The returned design retains the
+supplied scale and values. Use \code{design$futilityBoundsZValue} for the
+operative Z boundaries. Automatically generated boundaries use the Z scale.}
 
 \item{typeOfDesign}{The type of design. Type of design is one of the following:
 O'Brien & Fleming (\code{"OF"}), Pocock (\code{"P"}), Wang & Tsiatis Delta class (\code{"WT"}),
@@ -111,7 +115,10 @@ sense that the study must be stopped if the futility condition was reached (defa
 
 \item{futilityBoundsScale}{Character. The scale of the futility bounds.
 Must be one of \code{"zValue"}, \code{"pValue"}, \code{"reverseCondPower"},
-\code{"condPowerAtObserved"}, or \code{"predictivePower"}.
+\code{"condPowerAtObserved"}, \code{"predictivePower"}, \code{"treatmentEffect"},
+or \code{"effectEstimate"}. The last two scales require manual, non-binding
+futility in a one-sided design. Their Z boundaries are calculated by
+\code{getPowerMeans()}, \code{getSampleSizeMeans()}, \code{getSampleSizeRates()}, and \code{getSampleSizeSurvival()} (all three sample size functions support nonmonotone rules with two to ten analyses; positive directed limits are supported in one-sample, pooled two-sample and Welch t plans with two to ten analyses, and rates require normal approximation), \code{getPowerRates()}, \code{getPowerSurvival()}, \code{getSimulationMeans()}, \code{getSimulationRates()}, or \code{getSimulationSurvival()} using the plan assumptions.
 Default is \code{"zValue"}.}
 
 \item{directionUpper}{Logical. Specifies the direction of the alternative,
@@ -135,6 +142,25 @@ Default is \code{FALSE}, i.e., it is assumed that one tail probability is equal 
 should be directed to one part.#'}
 
 \item{tolerance}{The numerical tolerance, default is \code{1e-08}.}
+
+\item{power}{Nominal target power, an alternative to \code{beta}, defined as
+\code{1 - beta}. Must be a single numeric value strictly between 0 and 1.
+If both are supplied, \code{abs(beta + power - 1) <= 1e-12} is required
+and the supplied \code{beta} is retained. The usual restrictions on
+\code{beta} and its relationship to \code{alpha} still apply.
+The default \code{NA_real_} leaves the existing \code{beta} default or
+derivation from user-defined beta spending unchanged.
+This scalar input does not replace the returned \code{design$power}:
+that field can contain cumulative rejection probabilities by stage,
+whose final value need not equal the nominal target, particularly for
+two-sided designs when only one rejection tail is counted.}
+
+\item{treatmentEffectConversion}{Conversion of futility bounds for means with unknown variance.
+The default, \code{"cumulative"}, transforms the treatment effect using the cumulative
+sample size and degrees of freedom at the analysis. With \code{"stagewise"}, the same
+treatment effect at that analysis is standardized separately for each contributing
+stage, transformed from Student t to Z, and combined with the inverse normal design weights.
+Null-centered effect estimates use the Wald transformation under either setting.}
 }
 \value{
 Returns a \code{\link{TrialDesign}} object.

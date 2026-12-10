@@ -16,7 +16,8 @@ getFutilityBounds(
   theta = NA_real_,
   information = NA_real_,
   stage = NA_integer_,
-  naAllowed = FALSE
+  naAllowed = FALSE,
+  treatmentEffectConversion = NULL
 )
 }
 \arguments{
@@ -45,9 +46,17 @@ be converted. Must be one of \code{"zValue"}, \code{"pValue"},
 \code{targetScale} is \code{"reverseCondPower"} or if the conversion
 involves conditional or predictive power in a group sequential or Fisher
 design; these conversions require a supported one-sided two-stage design.
-Conversion from or to \code{"treatmentEffect"} requires a trial design plan,
-rather than only its contained trial design, because endpoint-specific
-planning parameters are needed.}
+Conversion from or to \code{"treatmentEffect"} requires a trial design plan or a
+supported one-sided simulation with endpoint-specific planning parameters.
+Group sequential and inverse normal simulations are supported for survival, rates,
+and means with normal approximation. For means with unknown variance, group sequential and inverse normal
+simulations support fixed sample sizes for one-sample, pooled two-sample and Welch tests
+with fixed allocation. Inverse normal means simulations also support prespecified cohort-specific
+allocation ratios. Adaptive inverse normal means, rates and survival simulations report the applied Z limits
+by iteration and analysis in \code{getData(simulation)$futilityBoundZValue}.
+For conversion from \code{"effectEstimate"} to
+\code{"zValue"}, a means or survival sample size plan, a rates sample size plan with normal approximation, a supported simulation, or a means, rates, or survival power plan supplies cumulative Fisher information at
+the requested interim stages when information is omitted.}
 
 \item{directionUpper}{Logical. Specifies the direction of the alternative,
 only applicable for one-sided testing; \code{TRUE}
@@ -75,9 +84,14 @@ See Details.}
 numeric \code{sourceValue} when converting from or to the
 \code{"treatmentEffect"} scale. It is inferred automatically from piped
 \code{FutilityBounds} or \code{FisherInformation} objects. If omitted
-otherwise, all interim stages are used.}
+otherwise, all interim stages are used. This argument also selects interim
+stages for \code{"effectEstimate"} to \code{"zValue"} conversion using a supported means, rates, or survival sample size plan, simulation, or power plan.}
 
 \item{naAllowed}{Logical. Indicates if \code{NA} \code{sourceValue} are permitted. Default is \code{FALSE}.}
+
+\item{treatmentEffectConversion}{Optional override of the inverse normal design setting for
+unknown-variance means. See \code{\link{getDesignInverseNormal}} for the cumulative
+(default) and stagewise transformations. An override applies only to this conversion.}
 }
 \value{
 A numeric vector or matrix of class \code{FutilityBounds} representing the
@@ -210,7 +224,9 @@ standardized bounds before conversion to the requested target scale.
 For two-group rates the output explicitly identifies the design-specific
 Farrington--Manning inversion. The distinct \code{"effectEstimate"} scale
 continues to report the null-centered Wald transformation based on cumulative
-Fisher information under the planning assumptions.
+Fisher information under the planning assumptions. For fixed-event inverse normal
+multi-arm survival simulations, both input scales use the planned information of the
+last active arm and control within each scenario.
 
 The conversion is performed separately for every planning situation and for
 every supplied interim analysis. Information for the final analysis is used

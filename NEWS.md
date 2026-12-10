@@ -1,3 +1,200 @@
+# rpact 5.1.0
+
+## New features
+
+* `getSimulationMultiArmMeans()`, `getSimulationMultiArmRates()`, `getSimulationMultiArmSurvival()`, and `getSimulationEnrichmentSurvival()` now support user-defined null hypothesis values through `thetaH0`, enabling non-inferiority simulations. Defaults are `0` for mean and rate differences and `1` for hazard ratios. Test statistics, conditional power, and sample size or event number recalculations account for the specified null value.
+* `getDesignFixed()`, `getDesignGroupSequential()`, and `getDesignInverseNormal()` now accept `power` as an alternative to `beta`, with `power = 1 - beta`. Consistent double specifications are accepted. The existing meaning of the returned `design$power` is unchanged.
+* `compare()` and `add()` can now calculate variants of a trial design plan from named arguments or a named list. By default, a single variant is compared with the original plan, while multiple variants replace it. Use `includeMaster` to override this behavior. For example, `getSampleSizeMeans(alternative = 1) |> compare(stDev = 2)` compares the original plan with one recalculated variant. Use `combine = TRUE` to calculate all distinct combinations of the supplied values. Compatible scenarios are grouped in one plan using native vector arguments. Set `useVectorArguments = FALSE` to retain one plan per scenario. `getScenarioVectorArguments()` describes which constructor inputs support this optimization. It also reports scenario vectors and structured scenario inputs for the exported simulation constructors. Survival plan variants retain recruitment inputs and can vary `accountForObservationTimes` for sample size calculations. Count plans can switch from two rates to `theta` with `lambda` or `lambda2`, or from `theta` and any of `lambda`, `lambda1`, or `lambda2` to two explicit rates.
+* `getComparison()`, `compare()`, and `add()` support existing `getAnalysisResults()` results, retaining observed stages and arm or population coordinates. Use named arguments such as `thetaH0` and `stage` in `compare()` or `add()` to recalculate variants from the original analysis inputs. These comparison functions also accept completed stage results, datasets, and closed combination or conditional Dunnett test results, preserving their stage, group, population, or hypothesis coordinates. Named `thetaH0` and `stage` variants also work for results from `getStageResults()`, which records the stage used for recalculation even when it was inferred from the data and design.
+* **Futility bounds in group sequential and inverse normal designs.** Designs now retain supplied
+  bounds on their input scale in `futilityBounds`. Read `futilityBoundsScale` to identify that scale
+  and `futilityBoundsZValue` to obtain the operative Z boundaries. In scripts that used
+  `design$futilityBounds` as Z values in rpact 5.0.0, use `design$futilityBoundsZValue`. For
+  example, a supplied p-value now remains a p-value in `futilityBounds`. One-sided designs with
+  manual, non-binding futility also accept treatment-effect limits and null-centered effect-estimate
+  limits.
+
+  Pass a power or sample size plan as `design` to `getAnalysisResults()` or `getStageResults()` to
+  apply its interim Z boundaries. Specify `scenario` if the planned boundaries or directions differ
+  across scenarios. Non-binding conditional rejection probabilities can also be obtained from stage
+  results using the design alone.
+
+  Design errors for violations of the required 0.01 separation from efficacy on the Z scale identify
+  every affected interim analysis and show both boundaries. For `pValue`, `reverseCondPower`,
+  `condPowerAtObserved`, and `predictivePower` input, they also show the supplied value at each
+  affected analysis. For either effect scale, the constructor identifies the selected scale and each
+  conflicting design argument and value. Fixed power and simulation plans report each affected
+  interim analysis and scenario, including the supplied treatment effect or effect estimate, the
+  converted Z boundary, and the signed efficacy boundary.
+
+  * **Sample size**
+    * **Means.** With monotone limits, `getSampleSizeMeans(normalApproximation = TRUE)` solves for
+      target power separately for each alternative and returns the corresponding interim Z
+      boundaries. With two to ten analyses and nonmonotone limits, it returns the smallest
+      admissible sample size and all continuous target-power intervals per alternative in
+      `targetPowerIntervals`. With unknown variance, one-sample means, two-sample mean differences,
+      and two-sample mean ratios with equal or unequal planned standard deviations support active
+      limits at the null on either effect scale. The calculation uses t-adjusted power at each
+      candidate sample size. With two to ten analyses, one-sample t plans and two-sample pooled and
+      Welch t plans for differences and ratios also support signed limits and return all numerically
+      resolved target-power intervals, including open-ended intervals for exclusively nonpositive
+      directed limits.
+    * **Rates.** `getSampleSizeRates()` solves for each alternative rate using the variance
+      correction from `getPowerRates()`. With normal approximation and two to ten analyses, it
+      supports nonmonotone limits and returns the smallest admissible sample size and all continuous
+      target-power intervals per alternative in `targetPowerIntervals`. If effect-scale limits
+      restrict admissible sample sizes, the continuation-region diagnostic gives the input bounds
+      and scale, the rate scenario, and the limiting interim analysis with its signed Z boundaries.
+    * **Exact rates.** For group sequential and two- to ten-stage inverse normal designs with
+      futility on either effect scale, `getSampleSizeRates(conservative = FALSE)` returns the first
+      admissible integer total attaining target power for each alternative within a configurable
+      search limit. Conservative planning with a positive active directed futility bound returns the
+      smallest total maintaining target power through the finite design maximum. With nonpositive or
+      disabled interim limits, it certifies target power for all sufficiently large totals and
+      returns the smallest total maintaining target power over the open-ended admissible range. If
+      an exact plan misses target power, the diagnostic reports the input bounds and scale and the
+      affected alternatives. It also indicates whether the full design range was searched or the
+      configured limit ended the search.
+    * **Survival.** `getSampleSizeSurvival()` solves for the required event count at each
+      alternative hazard ratio before calculating sample sizes and analysis times. With two to ten
+      analyses and nonmonotone limits, it returns the smallest admissible event count and all
+      continuous target-power intervals per alternative in `targetPowerIntervals`.
+
+  * **Power**
+    * **Means.** `getPowerMeans()` calculates `futilityBoundsZValueScale` from planned Fisher
+      information at each interim. With unknown variance, one-sample means, two-sample mean
+      differences, and two-sample mean ratios support t-transformed treatment-effect limits and Wald
+      effect-estimate limits. With unequal planned standard deviations, treatment-effect limits use
+      stage-specific Welch–Satterthwaite degrees of freedom. For mean ratios, both the boundary
+      transformation and the power drift weight the control variance contribution by the squared
+      null ratio. The weighting can also change analytical power with explicit Z boundaries in
+      two-sample Welch plans with unequal standard deviations and a null ratio other than one. The
+      shared t-power calculation bounds the noncentral t failure probability in the extreme tail.
+    * **Two-sample t methods.** `getSampleSizeMeans()`, `getPowerMeans()`, and
+      `getSimulationMeans()` accept `varianceMethod`. The default `"auto"` preserves the previous
+      method selection. Use `"welch"` to select Welch even with equal planned standard deviations,
+      or `"pooled"` to select a pooled t test. With unequal standard deviations, one-sided fixed and
+      two- to ten-stage inverse normal power plans support explicit pooling. They integrate the
+      pooled test distribution for each alternative and calculate the actual null rejection
+      probability. For inverse normal means with unknown variance, sample size, power, and
+      simulation support cumulative (default) or stagewise treatment-effect conversion.
+      `getFutilityBounds()` offers the same choice.
+    * **Rates.** `getPowerRates()` supports both scales and uses scenario-specific Z boundaries when
+      information depends on the alternative rate. One-sided, one-sample group sequential and two-
+      to ten-stage inverse normal plans support exact binomial power at fixed stage sizes on both
+      scales. Inverse normal power combines exact p-values from the independent cohorts observed at
+      each analysis. Exact one-sample rate power and sample size calculations preserve the central
+      binomial p-value of 0.5 for odd stage sizes under a null rate of 0.5, keeping its comparison
+      with a zero futility boundary consistent.
+    * **Survival.** `getPowerSurvival()` converts hazard-ratio and null-centered log-effect limits
+      using planned event counts and allocation.
+
+  * **Simulation**
+    * **Means.** `getSimulationMeans()` uses planned interim information to convert both scales with
+      normal approximation and in group sequential and inverse normal one-sample, pooled two-sample,
+      and Welch t simulations with fixed sample sizes and allocation. Pooled and Welch two-sample
+      mean-ratio simulations support both scales with fixed stage sizes or adaptive inverse normal
+      sample size reassessment, including cumulative and stagewise treatment-effect conversion in
+      inverse normal designs. Inverse normal two-sample t simulations also support prespecified
+      cohort-specific allocation ratios. With inverse normal sample size reassessment, both scales
+      use the cohort sizes selected on each path for normal and t-test simulations. `getData()`
+      reports the directed boundary at each reached interim in `futilityBoundZValue`.
+    * **Explicit pooling with unequal standard deviations.** `getSimulationMeans()` supports fixed
+      cohorts and adaptive inverse normal cohort sizes. Each adaptive interim boundary uses the
+      group sizes reached on that path. The simulation samples each group with its own standard
+      deviation and pools the observed residual sums of squares. Treatment-effect limits use the
+      expected pooled variance, while Wald effect-estimate limits use group-specific variances. The
+      draws can differ from the rpact 5.0.0 pooled simulation even with the same seed.
+    * **Welch simulation and reproducibility.** With
+      `getSimulationMeans(normalApproximation = FALSE)` and unequal planned `stDev`, Welch
+      simulations draw group means and variances separately to calculate the statistic and its
+      degrees of freedom. This also applies to mean differences and mean ratios with explicit Z
+      boundaries in group sequential designs with fixed cohort sizes and a constant allocation
+      ratio, and in inverse normal designs with fixed or reassessed cohort sizes, including
+      cohort-specific allocation ratios. With the same seed and Z boundaries, interim decisions,
+      estimated power, and expected sample size can differ. A different interim result can also
+      change the next cohort size under reassessment. Use `varianceMethod = "legacy"` to reproduce
+      the rpact 5.0.0 two-sample t simulation with design-resolved futility bounds.
+    * **Rates.** `getSimulationRates()` converts both scales and applies the resulting Z bounds to
+      each rate scenario. Adaptive inverse normal simulations recalculate the limits from the
+      realized group sizes on each path, including for supported exact tests.
+    * **Survival.** `getSimulationSurvival()` uses planned events and allocation to convert both
+      scales for every simulated hazard ratio. With inverse normal event reassessment, both scales
+      use the observed event increments on each simulation path.
+    * **Multi-arm and enrichment means.** Inverse normal multi-arm simulations calibrate a common
+      intersection-test boundary on either scale using one active arm and the shared control. With
+      sample size reassessment, each path uses its realized cohort sizes and reports the applied Z
+      boundary at each reached interim. Inverse normal enrichment simulations with fixed stage sizes
+      calibrate both scales to the planned full population and retain those Z boundaries after
+      population selection. With reassessment, they use the realized cohort sizes and the original
+      full-population reference variance.
+    * **Multi-arm and enrichment rates.** Multi-arm simulations with fixed or reassessed stage sizes
+      use weighted Farrington–Manning scores for rate-difference limits and the scenario reference
+      rate in `piMaxVector` for Wald effect-estimate limits. Enrichment simulations with fixed or
+      reassessed stage sizes use prevalence-weighted full-population rates, with a common
+      treatment-effect limit or scenario-specific Wald effect-estimate limits.
+    * **Multi-arm and enrichment survival.** With fixed event counts, multi-arm simulations use the
+      planned share of events in the last active arm and the shared control to calculate one
+      intersection-test boundary per stage and scenario on either scale. With reassessment, they use
+      the event increments for the highest-index retained arm and the shared control on each path.
+      Enrichment simulations with fixed targets calibrate both scales to the planned full-population
+      events and allocation before selection. With reassessment, they combine the path-specific
+      event increments across disjoint retained subsets and report one Z boundary per reached
+      interim. The patient-wise C++ engine in `getSimulationEnrichmentSurvival()` applies the
+      directed Z boundary for p-value input. Equivalent p-value and explicit Z limits give identical
+      decisions with the same seed.
+    * **Event reassessment callbacks.** In inverse normal `getSimulationSurvival()`, a supplied
+      `calcEventsFunction` sets the next cumulative event target even when `conditionalPower` is
+      omitted. Minimum and maximum event increments are optional. In patient-wise
+      `getSimulationMultiArmSurvival()` and `getSimulationEnrichmentSurvival()`, the callback
+      likewise sets the next event target when `conditionalPower` is omitted. Under those settings,
+      rpact 5.0.0 used the planned target in `getSimulationSurvival()` and could retain it after
+      evaluating the callback in the two patient-wise engines. If the callback returns a different
+      target, event counts, stopping decisions, and rejection probabilities can differ with the same
+      seed.
+
+  * **Counts**
+    * **Sample size.** With fixed individual exposure and monotone limits on either effect scale,
+      `getSampleSizeCounts()` finds the smallest whole allocation block count attaining target power
+      for each rate scenario. With two to ten analyses and nonmonotone limits, it reports all
+      continuous target-power intervals and selects the smallest feasible whole-block sample size
+      across those intervals.
+    * **Sample size with accrual and follow-up.** With constant or piecewise constant accrual
+      intensity and specified accrual times, `getSampleSizeCounts()` finds the earliest final
+      analysis at or after the end of recruitment that attains target power for each rate scenario
+      on either scale. With two to ten analyses and variable exposure based on accrual and
+      follow-up, it returns all runs of whole allocation blocks attaining target power in
+      `targetPowerBlockIntervals` and selects the smallest feasible sample size per rate scenario.
+    * **Power.** `getPowerCounts()` converts rate-ratio and directed log-effect limits for Poisson
+      and negative-binomial scenarios with fixed exposure or variable exposure based on accrual and
+      follow-up. With fixed exposure, it also accepts a recruitment schedule (`accrualTime` and
+      `accrualIntensity`) to determine sample size on either scale. When a mean rate (`lambda`) and
+      multiple rate ratios (`theta`) are supplied, sample size and power plans on either scale
+      derive separate treatment and control rates for each ratio. With a fixed total sample size and
+      uniform accrual duration, follow-up is determined separately for each scenario, including
+      incomplete allocation blocks.
+    * **Simulation.** Count-data simulations with fixed or variable exposure convert both scales
+      using planned individual exposure at each interim calendar time.
+
+## Improvements, issues, and changes
+
+* Fixed `summary()` for `getSimulationMultiArmSurvival()` with a single simulation scenario. It now shows all available stage-wise values for the number of subjects, selected active arms, analysis time, and achieved conditional power.
+* Fixed the sign of critical values and futility bounds in console and Markdown output from `print()` and `summary()` for one-sided trial design plans and simulation results when `directionUpper = FALSE` is specified in the planning or simulation call and left unspecified in the design. In `print()` output, default futility bounds on the z-value scale are displayed as `Inf` for a lower alternative and `-Inf` for an upper alternative. The design object is unchanged.
+* Corrected treatment-effect-scale futility bounds for lower alternatives so that stages without a futility stopping rule do not report a finite boundary. Power summaries for means also omit these stage values in previously calculated plans.
+* Fixed Markdown output for Fisher information. Both `print()` and `summary()` now support Markdown tables by stage and planning situation.
+* Trial comparison plot diagnostics now report the `category` and `group` candidates from `getComparisonPlotParameters()` in data-frame column order. Category suggestions list varying object identifiers first, followed by varying factor, character, and logical columns. Group suggestions use the same profile comparison as `as.data.frame(removeConstantParameters = TRUE)` for trial comparisons.
+* Trial comparison plots draw lines only when at least one curve has two or more observations with both axis values available. Point-only plots still show legends for varying categories and groups.
+* Fixed `getObjectRCode()` reconstruction of numeric sequences whose step size loses precision when printed. For example, code previously generated for `seq(0.35, 1, length.out = 10)` could reconstruct slightly different information rates and hence different integer stage sample sizes. Regenerate the code from the original object to reproduce its rates and sample sizes.
+* Trial comparison plots recalculate 29 intermediate points for eligible comparisons with two values of a single continuous input, while marking the original values as points. Matching curve coordinates, such as stages, can provide automatic legends or be selected as categories or groups. Use `intermediateValues` to disable or require recalculation.
+* Corrected the per-arm `conditionalPowerAchieved` column in multi-arm rate simulation data. Each reached stage now reports the conditional power calculated for it at the preceding interim within the same iteration. Comparisons with earlier per-arm data exports can therefore differ in this column even when the simulated decisions agree.
+* In `getSimulationEnrichmentSurvival()` with the test-statistic-based engine (`simulationType = "testStatisticBased"`) and `intersectionTest = "SpiessensDebois"`, the subgroup/full-population correlation now reflects their respective stage event counts. The previous calculation used a correlation of one even when the subgroup contributed only a fraction of the events. Consequently, the same seed and boundaries can give different adjusted test decisions, rejection probabilities and expected event counts, including for fixed event targets.
+* Trial comparison plots combine drawing warnings for missing or out-of-range points and lines into one diagnostic.
+* Standard errors, warnings, and console messages wrap at the console width. Preformatted text and text passed to custom condition factories retain their existing formatting.
+* In `getSimulationRates()`, inactive interim Z boundaries are now passed to the stopping rule as missing. Previously an exact one-sided p-value of 1, for example, could trigger a futility stop against the default internal value of -6. Simulations affected by these stops can give different results with the same seed.
+* With variable exposure and a specified whole-number sample size, `getPowerCounts()` now truncates the final allocation block at the requested total. Previously, when the planned group sizes were fractional, both recruitment sequences were rounded up, so an extra subject could contribute information. Power and effect-scale Z boundaries can therefore differ for these plans.
+* `getSampleSizeRates()` and `getPowerRates()` identify incompatible planning settings, report the affected scenarios for undefined risk ratios or sample size alternatives equal to the null, and distinguish missing sample sizes from invalid allocation ratios. Exact power diagnostics show rounded cumulative sample sizes and identify every analysis with an empty cohort. These diagnostics retain the public function name in structured error metadata only.
+
+
 # rpact 5.0.0
 
 ## New features
@@ -23,10 +220,10 @@ Survival planning reports derived `expectedDropoutProportion1` and `expectedDrop
   `getFutilityBounds()`; the required Fisher information and its cumulative or
   stage-wise type are then determined internally from the requested target scale.
 * For survival endpoints, the default value of `directionUpper` has changed from `TRUE` to `FALSE`. Accordingly, the default event rates have been adjusted to provide meaningful examples for an alternative in the lower direction: `pi2` (and `piControl`) now defaults to `0.5`, while the sample size default for `pi1` is now `c(0.1, 0.2, 0.3)`; the power and simulation default for `pi1` remains `seq(0.2, 0.5, 0.1)`. One-sided power calculations and simulations issue a warning if `directionUpper` is not specified explicitly, making users aware of the changed default. No warning is issued for sample size calculations because the `directionUpper` argument has only been added to these functions in this version. For sample size calculations, the direction is always derived from the specified alternative; the argument is provided solely to validate that this derived direction is consistent with a `directionUpper` value that may already have been set in the design.
-* Added `getComparison()` and the R6 `TrialComparison` class for comparing designs, design characteristics, sample size and power calculations, and simulations. Named or unnamed objects, nested lists, and existing comparisons can be combined, extended with `add()`, and edited with `delete()`; `getObjects()`, `fetch()`, `$`, and `[[` provide access to the contained objects. Duplicate names are rejected. Compact print and summary output presents shared and differing parameter profiles using descriptive object labels, context-specific captions, and titles, with display limits for large comparisons. Full data-frame conversion, Markdown output, and R-code reconstruction are supported, including stage coordinates for fixed designs and robust numeric type inference. The `plot()` of a `TrialComparison` result supports multiple category columns and y parameters, with automatic or explicit left/right axis assignment through `yAxisSide`. `getComparisonPlotParameters()` previews selections, axis transformations, and diagnostic messages. Comparison axes use context-specific parameter captions for both single and multiple y parameters. Comparison legends use object-aware titles and adaptive category/parameter layouts, with measured wrapping, independent positions, and font reductions limited to ten percent. Automatic legend placement (`legendPosition = "auto"`) is the default across all rpact plots with legends, while manual positions and legacy `NA` behavior remain available. Comparison operations and package testing provide structured errors through the central error helpers, preserving worker failure details.
+* Added `getComparison()` and the R6 `TrialComparison` class for comparing designs, design characteristics, sample size and power calculations, and simulations. Named or unnamed objects, nested lists, and existing comparisons can be combined, extended with `add()`, and edited with `delete()`; `getObjects()`, `fetch()`, `$`, and `[[` provide access to the contained objects. Duplicate names are rejected. Compact print and summary output presents shared and differing parameter profiles using descriptive object labels, context-specific captions, and titles, with display limits for large comparisons. Full data-frame conversion, Markdown output, and R-code reconstruction are supported, including stage coordinates for fixed designs and robust numeric type inference. The `plot()` of a `TrialComparison` result supports multiple category columns and y parameters, with automatic or explicit left/right axis assignment through `yAxisSide`. `getComparisonPlotParameters()` previews selections, axis transformations, and diagnostic messages. Comparison axes use context-specific parameter captions for both single and multiple y parameters. Comparison legends use object-aware titles and adaptive category/parameter layouts, with measured wrapping, independent positions, and font reductions limited to ten percent. With an explicit x axis, single-point objects of the same type, endpoint, and calculation target connect at distinct finite x values even when other inputs vary. Category and group legends with only one observed level are hidden without changing line grouping; constant categories and groups leave colours available for the y parameters, with matching legend colours. Automatic legend placement (`legendPosition = "auto"`) is the default across all rpact plots with legends, while manual positions and legacy `NA` behavior remain available. Comparison operations and package testing provide structured errors through the central error helpers, preserving worker failure details.
 `compare()` starts a trial comparison from supported planning objects and extends an existing `TrialComparison` by reference, supporting pipelines such as `design |> compare(plan1) |> compare(plan2)`.
-Trial comparison data frames support `digits`, `ceilingEnabled`, and `removeVariableParameters` for numeric formatting and shared profiles. The `output` modes `"auto"`, `"html"`, and `"pdf"` retain data frames and render scrollable HTML or split LaTeX longtables automatically through knitr, without embedded report helpers.
-* The `%vs%` operator combines trial planning objects, comparisons, and their summaries through `getComparison()` and returns a comparison summary. It supports chaining and plotting with explicit axis selections. 
+Trial comparison data frames support `digits`, `ceilingEnabled`, and `removeVariableParameters` for numeric formatting and shared profiles. Numeric values remain numeric and complete, including scalar standard deviations across stages and scenario vectors with `includeAllParameters = TRUE`. Additional vector and array components are exported on indexed rows, without truncation or artificial Cartesian products. Unresolvable type or dimension conflicts warn and retain complete character representations by default; `strict = TRUE` raises a structured error instead. Transposed tables remain a presentation format. The `output` modes `"auto"`, `"html"`, and `"pdf"` retain data frames and render scrollable HTML or split LaTeX longtables automatically through knitr, without embedded report helpers.
+* The `%vs%` operator combines trial planning objects, comparisons, and their summaries through `getComparison()` and returns a comparison summary. It supports chaining and plotting with explicit axis selections. Comparison summaries can be converted directly with `as.data.frame()`, using the underlying comparison and supporting the same conversion options.
 * Comparison summaries wrap complete Console text by default and offer `textMode`, `width`, and `showAll` controls. All display limits and these controls can also be set through `RPACT_COMPARISON_SUMMARY_*` environment variables or `rpact.comparison.summary.*` options. Omitted content has actionable display hints; Markdown tables retain full text.
 
 ## Improvements, issues, and changes
@@ -40,7 +237,6 @@ Trial comparison data frames support `digits`, `ceilingEnabled`, and `removeVari
 * Expanded the documentation of `typeOfSelection` for multi-arm and enrichment simulations, explaining all five selection rules, their interaction with adaptations and thresholds, and how to drop one worst arm at each interim using a custom selection function (issue [#159](https://github.com/rpact-com/rpact/issues/159)).
 * `getObjectRCode()` now removes duplicate precondition blocks while preserving complete user-defined function bodies and pipe chains.
 * Issue [#118](https://github.com/rpact-com/rpact/issues/118) fixed
-* Issue [#159](https://github.com/rpact-com/rpact/issues/159) fixed
 * In `getSimulationSurvival()`, the early stopping probability ("Early stop") is now displayed stage-wise instead of overall
 * In `getSimulationSurvival()`, `numberOfSubjects1` and `numberOfSubjects2` are no longer shown in the print output (though still available in the result object), and `singleEventsPerStage` is now displayed.
 * Improved naming of variables and class fields: in `getSimulationMultiArmMeans()`, `getSimulationMultiArmRates()`, and `getSimulationMultiArmSurvival()`, the field `numberOfActiveArms` has been replaced by `numberOfSelectedArms`.
@@ -58,8 +254,6 @@ Trial comparison data frames support `digits`, `ceilingEnabled`, and `removeVari
 # rpact 4.4.0
 
 ## New features
-
-* Trial comparison data frames support `digits`, `ceilingEnabled`, and `removeVariableParameters` for numeric formatting and shared profiles. The `output` modes `"auto"`, `"html"`, and `"pdf"` retain data frames and render scrollable HTML or split LaTeX longtables automatically through knitr, without embedded report helpers.
 
 * Extended `testPackage()` with additional options for report customization
   and metadata handling. A new argument `reportFileBaseName` allows explicit
@@ -101,8 +295,6 @@ Trial comparison data frames support `digits`, `ceilingEnabled`, and `removeVari
 
 ## New features
 
-* Trial comparison data frames support `digits`, `ceilingEnabled`, and `removeVariableParameters` for numeric formatting and shared profiles. The `output` modes `"auto"`, `"html"`, and `"pdf"` retain data frames and render scrollable HTML or split LaTeX longtables automatically through knitr, without embedded report helpers.
-
 * The new function `getFutilityBounds()` converts futility bounds between different 
   scales such as z-value, p-value, conditional power, predictive power, reverse conditional
   power, and effect estimate.
@@ -125,8 +317,6 @@ Trial comparison data frames support `digits`, `ceilingEnabled`, and `removeVari
 
 ## New features
 
-* Trial comparison data frames support `digits`, `ceilingEnabled`, and `removeVariableParameters` for numeric formatting and shared profiles. The `output` modes `"auto"`, `"html"`, and `"pdf"` retain data frames and render scrollable HTML or split LaTeX longtables automatically through knitr, without embedded report helpers.
-
 * `efficacyStops` and `futilityStops` parameter added  (issue [#88](https://github.com/rpact-com/rpact/issues/88))
 * parameter `stdErrorEstimate` (`"pooled"` or `"unpooled"`) added for calculation of final confidence intervals in two-sample situation for rates
 * `testPackage()` returns an `InstallationQualificationResult` object
@@ -142,8 +332,6 @@ Trial comparison data frames support `digits`, `ceilingEnabled`, and `removeVari
 # rpact 4.2.0
 
 ## New features
-
-* Trial comparison data frames support `digits`, `ceilingEnabled`, and `removeVariableParameters` for numeric formatting and shared profiles. The `output` modes `"auto"`, `"html"`, and `"pdf"` retain data frames and render scrollable HTML or split LaTeX longtables automatically through knitr, without embedded report helpers.
 
 * For the functions `getSimulationMultiArmMeans()`, `getSimulationMultiArmRates()`, and `getSimulationMultiArmSurvival()` it is now possible to specify a parameter `doseLevels` to define the dose levels for a `linear` or `sigmoidEmax` dose-response relationship (see feature request [#63](https://github.com/rpact-com/rpact/issues/63))
 * Added support for unequal variances between two groups in `getSampleSizeMeans()`, `getPowerMeans()`, and `getSimulationMeans()` functions, see enhancement [#70](https://github.com/rpact-com/rpact/issues/70)
@@ -179,8 +367,6 @@ Trial comparison data frames support `digits`, `ceilingEnabled`, and `removeVari
 
 ## New features
 
-* Trial comparison data frames support `digits`, `ceilingEnabled`, and `removeVariableParameters` for numeric formatting and shared profiles. The `output` modes `"auto"`, `"html"`, and `"pdf"` retain data frames and render scrollable HTML or split LaTeX longtables automatically through knitr, without embedded report helpers.
-
 * The new function `getSimulationCounts()` can be used to perform power simulations for clinical trials with negative binomial distributed count data. The function returns the simulated power, stopping probabilities, conditional power, and expected sample size for testing mean rates for negative binomial distributed event numbers in the two treatment groups testing situation
 * The functions `getDesignGroupSequential()`, `getDesignInverseNormal()`, and `getDesignFisher()` now support the argument `directionUpper` to specify the direction of the alternative for one-sided testing early at the design phase, see enhancement [#26](https://github.com/rpact-com/rpact/issues/26)
 * `getSampleSizeCounts()` and `getPowerCounts()` output boundary values also on the treatment effect scale, see enhancement [#40](https://github.com/rpact-com/rpact/issues/40)
@@ -201,8 +387,6 @@ Trial comparison data frames support `digits`, `ceilingEnabled`, and `removeVari
 # rpact 4.0.0
 
 ## New features
-
-* Trial comparison data frames support `digits`, `ceilingEnabled`, and `removeVariableParameters` for numeric formatting and shared profiles. The `output` modes `"auto"`, `"html"`, and `"pdf"` retain data frames and render scrollable HTML or split LaTeX longtables automatically through knitr, without embedded report helpers.
 
 * All reference classes in the package have been replaced by [R6](https://cran.r-project.org/package=R6) classes. This change brings significant advantages, including improved performance, more flexible and cleaner object-oriented programming, and enhanced encapsulation of methods and properties. The transition to R6 classes allows for more efficient memory management and faster execution, making the package more robust and scalable. Additionally, R6 classes provide a more intuitive and user-friendly interface for developers, facilitating the creation and maintenance of complex data structures and workflows
 * Extension of the function `getPerformanceScore()` for sample size recalculation rules to the setting of binary endpoints according to [Bokelmann et al. (2024)](https://doi.org/10.1186/s12874-024-02150-4)
@@ -241,8 +425,6 @@ Trial comparison data frames support `digits`, `ceilingEnabled`, and `removeVari
 
 ## New features
 
-* Trial comparison data frames support `digits`, `ceilingEnabled`, and `removeVariableParameters` for numeric formatting and shared profiles. The `output` modes `"auto"`, `"html"`, and `"pdf"` retain data frames and render scrollable HTML or split LaTeX longtables automatically through knitr, without embedded report helpers.
-
 * The new functions `getSampleSizeCounts()` and `getPowerCounts()` can be used to perform sample size calculations and the assessment of test characteristics for clinical trials with negative binomial distributed count data. This is possible for fixed sample size and group sequential designs. For the latter, the methodology described in Muetze et al. (2019) is implemented. These functions can also be used to perform blinded sample size reassessments according to Friede and Schmidli (2010).
 
 ## Improvements, issues, and changes
@@ -258,8 +440,6 @@ Trial comparison data frames support `digits`, `ceilingEnabled`, and `removeVari
 # rpact 3.4.0
 
 ## New features
-
-* Trial comparison data frames support `digits`, `ceilingEnabled`, and `removeVariableParameters` for numeric formatting and shared profiles. The `output` modes `"auto"`, `"html"`, and `"pdf"` retain data frames and render scrollable HTML or split LaTeX longtables automatically through knitr, without embedded report helpers.
 
 * The new function `getPerformanceScore()` calculates the conditional performance score, its sub-scores and components according to [Herrmann et al. (2020)](https://doi.org/10.1002/sim.8534) for a given simulation result from a two-stage design
 * `allocationRatioPlanned` for simulating multi-arm and enrichment designs can be a vector of length kMax, the number of stages 
@@ -324,8 +504,6 @@ Trial comparison data frames support `digits`, `ceilingEnabled`, and `removeVari
 
 ## New features
 
-* Trial comparison data frames support `digits`, `ceilingEnabled`, and `removeVariableParameters` for numeric formatting and shared profiles. The `output` modes `"auto"`, `"html"`, and `"pdf"` retain data frames and render scrollable HTML or split LaTeX longtables automatically through knitr, without embedded report helpers.
-
 * Two-sided beta-spending approach with binding and non-binding futility bounds
 * Delayed response utility added in design specification
 
@@ -362,8 +540,6 @@ Trial comparison data frames support `digits`, `ceilingEnabled`, and `removeVari
 
 ## New features
 
-* Trial comparison data frames support `digits`, `ceilingEnabled`, and `removeVariableParameters` for numeric formatting and shared profiles. The `output` modes `"auto"`, `"html"`, and `"pdf"` retain data frames and render scrollable HTML or split LaTeX longtables automatically through knitr, without embedded report helpers.
-
 * Simulation tools for enrichment design testing means, rates, and hazard ratios: function `getSimulationEnrichmentMeans()`, `getSimulationEnrichmentRates()`, `getSimulationEnrichmentSurvival()` available for simulation of enrichment designs; 
 note that this is a novel implementation, hence experimental
 * `getDesignGroupSequential()` / `getDesignInverseNormal()`: new typeOfDesign = "noEarlyEfficacy" added
@@ -398,8 +574,6 @@ note that this is a novel implementation, hence experimental
 # rpact 3.1.0
 
 ## New features
-
-* Trial comparison data frames support `digits`, `ceilingEnabled`, and `removeVariableParameters` for numeric formatting and shared profiles. The `output` modes `"auto"`, `"html"`, and `"pdf"` retain data frames and render scrollable HTML or split LaTeX longtables automatically through knitr, without embedded report helpers.
 
 * Analysis tools for enrichment design testing means, rates, and hazard ratios: function `getAnalysisResults()` generalized for enrichment designs; function `getDataset()` generalized for entering stratified data; manual extended for enrichment designs
 * Automatic boundary recalculations during the trial for analysis with alpha spending approach, 
@@ -473,8 +647,6 @@ note that this is a novel implementation, hence experimental
 # rpact 3.0.0
 
 ## New features
-
-* Trial comparison data frames support `digits`, `ceilingEnabled`, and `removeVariableParameters` for numeric formatting and shared profiles. The `output` modes `"auto"`, `"html"`, and `"pdf"` retain data frames and render scrollable HTML or split LaTeX longtables automatically through knitr, without embedded report helpers.
 
 * Simulation tools for multi-arm design testing means, rates, and hazard ratios
 * Analysis tools for multi-arm design testing means, rates, and hazard ratios
@@ -552,8 +724,6 @@ note that this is a novel implementation, hence experimental
 
 ## New features
 
-* Trial comparison data frames support `digits`, `ceilingEnabled`, and `removeVariableParameters` for numeric formatting and shared profiles. The `output` modes `"auto"`, `"html"`, and `"pdf"` retain data frames and render scrollable HTML or split LaTeX longtables automatically through knitr, without embedded report helpers.
-
 * Plot function for Fisher design implemented
 * Generic function `summary()` implemented for `getDesign[...]()`, `getSampleSize[...]()`, `getPower[...]()`, and `getSimulation[...]()` results: a simple boundary summary will be displayed
 
@@ -596,8 +766,6 @@ note that this is a novel implementation, hence experimental
 # rpact 2.0.0
 
 ## New features
-
-* Trial comparison data frames support `digits`, `ceilingEnabled`, and `removeVariableParameters` for numeric formatting and shared profiles. The `output` modes `"auto"`, `"html"`, and `"pdf"` retain data frames and render scrollable HTML or split LaTeX longtables automatically through knitr, without embedded report helpers.
 
 * Power calculation at given or adapted sample size for means, rates and survival data
 * Sample size and power calculation for survival trials with piecewise accrual time and intensity

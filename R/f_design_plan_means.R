@@ -20,6 +20,18 @@
 #' @include f_core_utilities.R
 NULL
 
+.getFixedMeansPowerResidual <- function(n2, ratio, stDev, effect, alpha, beta, controlWeight, useWelch) {
+    n1 <- ratio * n2
+    if (!useWelch) {
+        df <- max(0.001, n2 * (1 + ratio) - 2)
+    } else {
+        df <- .getWelchDegreesOfFreedom(n1, n2, stDev, controlWeight)
+    }
+    critical <- stats::qt(1 - alpha, df)
+    noncentrality <- sqrt(n2) * effect / sqrt(stDev[1L]^2 / ratio + (controlWeight * stDev[2L])^2)
+    return(stats::pt(critical, df, noncentrality) - beta)
+}
+
 .getSampleSizeFixedMeans <- function(
         ...,
         alpha = 0.025,
@@ -33,7 +45,9 @@ NULL
         stDev = C_STDEV_DEFAULT,
         directionUpper = C_DIRECTION_UPPER_DEFAULT,
         groups = 2,
-        allocationRatioPlanned = C_ALLOCATION_RATIO_DEFAULT) {
+        allocationRatioPlanned = C_ALLOCATION_RATIO_DEFAULT,
+        useNullRatioContrast = FALSE,
+        useWelch = length(unique(stDev)) == 2L) {
     nFixed <- rep(NA_real_, length(alternative))
 
     if ((length(stDev) == 1) && (groups == 2)) {
@@ -112,39 +126,31 @@ NULL
             }
         } else if (groups == 2) {
             if (sided == 1 || !twoSidedPower) {
-                if (!meanRatio) {
+                if (!meanRatio || useNullRatioContrast) {
                     # allocationRatioPlanned = 0 provides optimum sample size
                     if (allocationRatioPlanned == 0) {
                         allocationRatioPlanned <- stDev[1] / stDev[2]
                     }
                     if (!normalApproximation) {
-                        up <- 2
-                        while (stats::pt(
-                            stats::qt(1 - alpha / sided, up *
-                                (1 + allocationRatioPlanned) - 2),
-                            up * (1 + allocationRatioPlanned) - 2,
-                            sqrt(up) *
-                                effectAbsolute /
-                                sqrt(stDev[1]^2 / allocationRatioPlanned + stDev[2]^2)
-                        ) > beta) {
+                        controlWeight <- if (useNullRatioContrast) {
+                            thetaH0
+                        } else {
+                            1
+                        }
+                        lower <- 0.001
+                        if (useWelch) {
+                            lower <- max(1, 1 / allocationRatioPlanned) * (1 + 16 * .Machine$double.eps)
+                        }
+                        up <- max(2, 2 * lower)
+                        while (.getFixedMeansPowerResidual(up, allocationRatioPlanned, stDev,
+                                effectAbsolute, alpha / sided, beta, controlWeight, useWelch) > 0) {
                             up <- 2 * up
                         }
                         n2Fixed <- .getOneDimensionalRoot(
-                            function(n2) {
-                                if (stDev[1] == stDev[2]) {
-                                    df <- max(0.001, n2 * (1 + allocationRatioPlanned) - 2)
-                                } else {
-                                    n1 <- allocationRatioPlanned * n2
-                                    u <- stDev[1]^2 / n1 / (stDev[1]^2 / n1 + stDev[2]^2 / n2)
-                                    df <- max(0.001, 1 / (u^2 / (n1 - 1) + (1 - u)^2 / (n2 - 1)))
-                                }
-                                return(stats::pt(
-                                    stats::qt(1 - alpha / sided, df), df,
-                                    sqrt(n2) * effectAbsolute /
-                                        sqrt(stDev[1]^2 / allocationRatioPlanned + stDev[2]^2)
-                                ) - beta)
-                            },
-                            lower = 0.001, upper = up, tolerance = 1e-04,
+                            .getFixedMeansPowerResidual, ratio = allocationRatioPlanned, stDev = stDev,
+                            effect = effectAbsolute, alpha = alpha / sided, beta = beta,
+                            controlWeight = controlWeight, useWelch = useWelch,
+                            lower = lower, upper = up, tolerance = 1e-04,
                             callingFunctionInformation = ".getSampleSizeFixedMeans"
                         )
                         nFixed[i] <- n2Fixed * (1 + allocationRatioPlanned)
@@ -176,7 +182,7 @@ NULL
                         }
                         n2Fixed <- .getOneDimensionalRoot(
                             function(n2) {
-                                if (stDev[1] == stDev[2]) {
+                                if (!useWelch) {
                                     df <- max(0.001, n2 * (1 + allocationRatioPlanned) - 2)
                                 } else {
                                     n1 <- allocationRatioPlanned * n2
@@ -227,7 +233,7 @@ NULL
                     }
                     n2Fixed <- .getOneDimensionalRoot(
                         function(n2) {
-                            if (stDev[1] == stDev[2]) {
+                            if (!useWelch) {
                                 df <- max(0.001, n2 * (1 + allocationRatioPlanned) - 2)
                             } else {
                                 n1 <- allocationRatioPlanned * n2
@@ -411,7 +417,8 @@ NULL
         directionUpper = NA,
         maxNumberOfSubjects = NA_real_,
         groups = 2,
-        allocationRatioPlanned = NA_real_) {
+        allocationRatioPlanned = NA_real_,
+        varianceMethod = "auto") {
     objectType <- match.arg(objectType)
 
     .assertIsTrialDesignInverseNormalOrGroupSequentialOrFixed(design)
@@ -476,7 +483,7 @@ NULL
     }
     designPlan$.setParameterType("criticalValuesPValueScale", C_PARAM_NOT_APPLICABLE)
 
-    if (.hasApplicableFutilityBounds(design)) {
+    if (!.isPlanDependentFutilityDesign(design) && .hasApplicableFutilityBounds(design)) {
         designPlan$futilityBoundsPValueScale <- matrix(1 - stats::pnorm(.getFutilityBounds(design)), ncol = 1)
         designPlan$.setParameterType("futilityBoundsPValueScale", C_PARAM_GENERATED)
     }
@@ -577,6 +584,12 @@ NULL
         designPlan$.setParameterType("allocationRatioPlanned", C_PARAM_NOT_APPLICABLE)
     }
 
+    functionName <- if (objectType == "power") {
+        "getPowerMeans"
+    } else {
+        "getSampleSizeMeans"
+    }
+    .setMeansVarianceMethod(designPlan, varianceMethod, functionName)
     return(designPlan)
 }
 
@@ -589,6 +602,7 @@ NULL
 #'
 #' @inheritParams param_design_with_default
 #' @inheritParams param_groups
+#' @inheritParams param_varianceMethod
 #' @param normalApproximation The type of computation of the p-values. If \code{TRUE}, the variance is
 #'        assumed to be known, default is \code{FALSE}, i.e., the calculations are performed
 #'        with the t distribution.
@@ -610,6 +624,42 @@ NULL
 #' Critical bounds and stopping for futility bounds are provided at the effect scale
 #' (mean, mean difference, or mean ratio, respectively) for each sample size calculation separately.
 #'
+#' With normal approximation, one-sided designs with manual, non-binding futility
+#' can specify limits on the treatment-effect or null-centered effect-estimate scale.
+#' For each alternative, the calculation finds the continuous maximum sample size
+#' attaining the design power (minimum 1). With two to ten analyses, if an active limit
+#' exceeds the planning effect in the rejection direction, the plan reports the smallest
+#' admissible total sample size and all target-power intervals for each alternative in
+#' \code{targetPowerIntervals}. Endpoints are continuous. Power within \code{1e-10}
+#' of the target at an extremum is treated as a contact. Rounding a sample size
+#' can take it outside the interval. With more than ten analyses the active limits
+#' must not exceed the planning effect in the rejection direction. Two groups require a fixed
+#' positive allocation ratio. Each column of \code{futilityBoundsZValueScale}
+#' corresponds to one alternative, in input order. Expected sample sizes under
+#' the null, intermediate and alternative effects use the same stopping rule.
+#'
+#' With unknown variance, one-sample means, two-sample mean differences and mean ratios
+#' with fixed positive allocation support null futility boundaries at all active
+#' interim analyses: \code{thetaH0} on \code{treatmentEffect}, or zero on
+#' \code{effectEstimate}. The continuous sample size is determined separately for
+#' each alternative using the t-adjusted drift from \code{getPowerMeans()}.
+#' For inverse normal designs, the selected \code{treatmentEffectConversion} is applied
+#' at each candidate sample size. Stagewise conversion requires valid degrees of freedom
+#' in every contributing stage.
+#' The first active analysis must have positive residual degrees of freedom and,
+#' with two groups, at least one planned subject per group. Unequal planned standard
+#' deviations use Welch degrees of freedom and require strictly more than one
+#' planned subject in each group at the first active analysis. If the target is
+#' already attained there, the plan returns a numerically admissible sample size
+#' just inside the open lower limit for Welch plans, or the admissible limit otherwise.
+#' With two to ten analyses and no delayed information, one-sample means, two-sample
+#' mean differences and mean ratios support signed directed futility effects. For
+#' nonpositive limits with an active negative limit, an infinite upper endpoint
+#' denotes attainment for all larger sample sizes. For each alternative the plan
+#' returns the smallest admissible sample size and all continuous target-power intervals. Crossing brackets are resolved to a relative
+#' sample size width of at most \code{1e-7}. A numerical resolution error is reported
+#' when the search cannot separate crossings (for example near a tangency).
+#'
 #' @template return_object_trial_design_plan
 #' @template how_to_get_help_for_generics
 #'
@@ -629,7 +679,8 @@ getSampleSizeMeans <- function(
         alternative = seq(0.2, 1, 0.2),
         stDev = 1,
         directionUpper = NA,
-        allocationRatioPlanned = NA_real_) {
+        allocationRatioPlanned = NA_real_,
+        varianceMethod = "auto") {
     if (is.null(design)) {
         design <- .getDefaultDesign(directionUpper = directionUpper, type = "sampleSize", ...)
         .warnInCaseOfUnknownArguments(
@@ -646,8 +697,14 @@ getSampleSizeMeans <- function(
         design <- .resetPipeOperatorQueue(design)
     }
 
+    if (!is.null(design$futilityBoundsScale) && design$futilityBoundsScale %in% C_PLAN_DEPENDENT_FUTILITY_SCALES) {
+        design <- design$clone(deep = TRUE)
+        design$futilityBoundsZValue <- rep(NA_real_, design$kMax - 1L)
+        design$.setParameterType("futilityBoundsZValue", C_PARAM_PLAN_DEPENDENT)
+    }
     designPlan <- .createDesignPlanMeans(
         objectType = "sampleSize",
+        varianceMethod = varianceMethod,
         design = design,
         normalApproximation = normalApproximation,
         meanRatio = meanRatio,
@@ -660,6 +717,10 @@ getSampleSizeMeans <- function(
         ...
     )
 
+    if (.isPlanDependentFutilityDesign(design)) {
+        .setDirectionUpperDesignPlan(designPlan)
+        .assertSampleSizeFutilitySupported(designPlan, "getSampleSizeMeans")
+    }
     return(.calculateSampleSizeMeansAndRates(designPlan))
 }
 
@@ -673,6 +734,7 @@ getSampleSizeMeans <- function(
 #'
 #' @inheritParams param_design_with_default
 #' @inheritParams param_groups
+#' @inheritParams param_varianceMethod
 #' @param normalApproximation The type of computation of the p-values. If \code{TRUE}, the variance is
 #'        assumed to be known, default is \code{FALSE}, i.e., the calculations are performed
 #'        with the t distribution.
@@ -698,6 +760,27 @@ getSampleSizeMeans <- function(
 #' bounds are provided at the effect scale (mean, mean difference, or
 #' mean ratio, respectively)
 #'
+#' With one-sided, non-binding futility, a design can supply interim boundaries
+#' on the \code{treatmentEffect} or \code{effectEstimate} scale. With unknown
+#' variance this supports one-sample means and two-sample mean differences or
+#' mean ratios with a fixed positive allocation ratio. For mean ratios, planned
+#' standard deviations are relative to the control mean. Unequal planned standard
+#' deviations use Welch-Satterthwaite degrees of freedom by default. For mean ratios, the
+#' control variance contribution is weighted by the squared null ratio for both
+#' the final power drift and the t transformation of the boundaries.
+#' At each look, \code{treatmentEffect} uses the directed effect standardized
+#' by planned Fisher information and, with unknown variance, its Student t to Z
+#' transformation. Inverse normal designs use the cumulative sample size by default.
+#' With \code{treatmentEffectConversion = "stagewise"}, each contributing stage uses
+#' its own sample size and degrees of freedom before inverse normal combination.
+#' The null-centered \code{effectEstimate} uses the Wald
+#' transformation for either variance assumption. All alternatives share the
+#' boundaries at the specified sample size. The design can be reused.
+#' With explicit \code{"pooled"} and unequal planned standard deviations, one-sided fixed and two- to ten-stage
+#' inverse normal plans integrate the distribution of the pooled t statistic at fixed cohort sizes.
+#' Treatment-effect bounds use the expected pooled variance. Effect-estimate bounds use the group-specific
+#' contrast variance. Under the null, the rejection probability can differ from the nominal alpha.
+#'
 #' @template return_object_trial_design_plan
 #' @template how_to_get_help_for_generics
 #'
@@ -718,7 +801,8 @@ getPowerMeans <- function(
         stDev = 1,
         directionUpper = NA,
         maxNumberOfSubjects = NA_real_,
-        allocationRatioPlanned = NA_real_) {
+        allocationRatioPlanned = NA_real_,
+        varianceMethod = "auto") {
     .assertIsValidMaxNumberOfSubjects(maxNumberOfSubjects)
 
     if ((length(stDev) == 1) && (groups == 2)) {
@@ -742,8 +826,16 @@ getPowerMeans <- function(
         design <- .resetPipeOperatorQueue(design)
     }
 
+    # Isolate all plan-specific calculations from the reusable source design.
+    resolveFutilityBounds <- !is.null(design$futilityBoundsScale) &&
+        design$futilityBoundsScale %in% C_PLAN_DEPENDENT_FUTILITY_SCALES
+    if (resolveFutilityBounds) {
+        design <- design$clone(deep = TRUE)
+    }
+
     designPlan <- .createDesignPlanMeans(
         objectType = "power",
+        varianceMethod = varianceMethod,
         design = design,
         normalApproximation = normalApproximation,
         meanRatio = meanRatio,
@@ -757,72 +849,17 @@ getPowerMeans <- function(
         ...
     )
 
-    if (designPlan$groups == 1) {
-        theta <- (designPlan$alternative - designPlan$thetaH0) / designPlan$stDev
-        if (!is.na(designPlan$directionUpper) && !designPlan$directionUpper) {
-            theta <- -theta
+    if (resolveFutilityBounds) {
+        if (!designPlan$normalApproximation) {
+            .assertMeansTPowerFutilitySupported(designPlan)
         }
-        if (designPlan$normalApproximation) {
-            powerAndAverageSampleNumber <- getPowerAndAverageSampleNumber(
-                design, theta = theta, nMax = maxNumberOfSubjects
-            )
-        } else {
-            thetaAdj <- (sign(theta) * .getOneMinusQNorm(design$alpha / design$sided) -
-                .getQNorm(stats::pt(
-                    sign(theta) * stats::qt(
-                        1 - design$alpha / design$sided,
-                        maxNumberOfSubjects - 1
-                    ),
-                    maxNumberOfSubjects - 1,
-                    theta * sqrt(maxNumberOfSubjects)
-                ))) / sqrt(maxNumberOfSubjects)
-            powerAndAverageSampleNumber <- getPowerAndAverageSampleNumber(
-                design, theta = thetaAdj, nMax = maxNumberOfSubjects
-            )
-        }
+        .resolvePowerFutility(designPlan, "getPowerMeans")
+    }
+    powerAndAverageSampleNumber <- if (.usesHeterogeneousPooledMeans(designPlan)) {
+        .getPooledMeansPower(designPlan)
     } else {
-        if (!designPlan$meanRatio) {
-            theta <- sqrt(designPlan$allocationRatioPlanned) /
-                sqrt(1 + designPlan$allocationRatioPlanned) /
-                sqrt(designPlan$stDev[1]^2 +
-                    designPlan$allocationRatioPlanned * designPlan$stDev[2]^2) *
-                (designPlan$alternative - designPlan$thetaH0)
-        } else {
-            theta <- sqrt(designPlan$allocationRatioPlanned) /
-                sqrt((designPlan$stDev[1]^2 + designPlan$allocationRatioPlanned *
-                    designPlan$stDev[2]^2 * designPlan$thetaH0^2) *
-                    (1 + designPlan$allocationRatioPlanned)) *
-                (designPlan$alternative - designPlan$thetaH0)
-        }
-        if (!is.na(designPlan$directionUpper) && !designPlan$directionUpper) {
-            theta <- -theta
-        }
-        if (designPlan$normalApproximation) {
-            powerAndAverageSampleNumber <- getPowerAndAverageSampleNumber(
-                design, theta = theta, nMax = maxNumberOfSubjects
-            )
-        } else {
-            if (designPlan$stDev[1] == designPlan$stDev[2]) {
-                df <- maxNumberOfSubjects - 2
-            } else {
-                n2 <- maxNumberOfSubjects / (1 + designPlan$allocationRatioPlanned)
-                n1 <- designPlan$allocationRatioPlanned * n2
-                u <- designPlan$stDev[1]^2 / n1 /
-                    (designPlan$stDev[1]^2 / n1 + designPlan$stDev[2]^2 / n2)
-                df <- 1 / (u^2 / (n1 - 1) + (1 - u)^2 / (n2 - 1))
-            }
-            thetaAdj <- (sign(theta) * .getOneMinusQNorm(design$alpha / design$sided) -
-                .getQNorm(stats::pt(
-                    sign(theta) * stats::qt(
-                        1 - design$alpha / design$sided,
-                        df
-                    ), df,
-                    theta * sqrt(maxNumberOfSubjects)
-                ))) / sqrt(maxNumberOfSubjects)
-            powerAndAverageSampleNumber <- getPowerAndAverageSampleNumber(
-                design, theta = thetaAdj, nMax = maxNumberOfSubjects
-            )
-        }
+        theta <- .getMeansPowerDrift(designPlan)
+        getPowerAndAverageSampleNumber(design, theta = theta, nMax = maxNumberOfSubjects)
     }
 
     designPlan$effect <- designPlan$alternative - designPlan$thetaH0
@@ -854,4 +891,196 @@ getPowerMeans <- function(
     .hideFutilityStopsIfNotApplicable(designPlan)
 
     return(designPlan)
+}
+
+.setMeansVarianceMethod <- function(plan, varianceMethod, functionName) {
+    .assertIsSingleCharacter(varianceMethod, "varianceMethod")
+    methods <- c("auto", "pooled", "welch")
+    if (inherits(plan, "SimulationResultsMeans")) {
+        methods <- c(methods, "legacy")
+    }
+    if (!varianceMethod %in% methods) {
+        stopIllegalArgument("Unknown variance method ", sQuote(varianceMethod), ".",
+            functionName = functionName, parameter = "varianceMethod", value = varianceMethod,
+            constraint = paste(methods, collapse = ", "), context = list(allowedValues = methods),
+            diagnosticId = "planning.means_variance_method")
+    }
+    applicable <- plan$groups == 2L && !plan$normalApproximation
+    if (!applicable && varianceMethod != "auto") {
+        stopConflictingArguments("An explicit variance method requires a two-sample t plan.",
+            functionName = functionName, parameter = "varianceMethod", value = varianceMethod,
+            relatedParameter = c("groups", "normalApproximation"),
+            relatedValue = list(groups = plan$groups, normalApproximation = plan$normalApproximation),
+            constraint = "two groups with normalApproximation = FALSE",
+            diagnosticId = "planning.means_variance_method_applicability")
+    }
+    if (varianceMethod == "pooled" && length(unique(plan$stDev)) > 1L && !inherits(plan, "SimulationResultsMeans")) {
+        supportedPower <- plan$.isPowerObject() && plan$.design$sided == 1L &&
+            (.isTrialDesignFixed(plan$.design) || (.isTrialDesignInverseNormal(plan$.design) && plan$.design$kMax %in% 2:10))
+        if (!supportedPower) {
+            stopConflictingArguments("Pooled t planning requires equal planned standard deviations except for one-sided power in fixed designs or inverse normal designs with two to ten stages.",
+                functionName = functionName, parameter = "varianceMethod", value = varianceMethod,
+                relatedParameter = "stDev", relatedValue = plan$stDev,
+                constraint = "equal planned SDs or one-sided power in fixed designs or inverse normal designs with two to ten stages",
+                context = list(design = .getClassName(plan$.design), kMax = plan$.design$kMax, sided = plan$.design$sided),
+                diagnosticId = "planning.means_pooled_equal_variance")
+        }
+    }
+    .setValueAndParameterType(plan, "varianceMethod", varianceMethod, "auto")
+    if (!applicable) {
+        plan$.setParameterType("varianceMethod", C_PARAM_NOT_APPLICABLE)
+    }
+}
+
+.usesHeterogeneousPooledMeans <- function(plan) {
+    return(inherits(plan, c("TrialDesignPlanMeans", "SimulationResultsMeans")) && identical(plan$varianceMethod, "pooled") &&
+        length(unique(plan$stDev)) > 1L)
+}
+
+.usesWelchDegreesOfFreedom <- function(plan) {
+    return(plan$groups == 2L && !identical(plan$varianceMethod, "pooled") && !identical(plan$varianceMethod, "legacy") &&
+        (identical(plan$varianceMethod, "welch") || length(unique(plan$stDev)) == 2L))
+}
+
+.getMeansTDegreesOfFreedom <- function(plan, n, allocation = plan$allocationRatioPlanned) {
+    if (!.usesWelchDegreesOfFreedom(plan)) {
+        return(n - plan$groups)
+    }
+    sizes <- .getNumberOfSubjectsTwoSample(n, allocation)
+    controlWeight <- 1
+    if (isTRUE(plan$meanRatio)) {
+        controlWeight <- plan$thetaH0
+    }
+    return(.getWelchDegreesOfFreedom(sizes$n1, sizes$n2, plan$stDev, controlWeight))
+}
+
+.getWelchDegreesOfFreedom <- function(n1, n2, stDev, controlWeight = 1) {
+    stDev <- rep_len(stDev, 2L)
+    v1 <- stDev[1L]^2 / n1
+    v2 <- (controlWeight * stDev[2L])^2 / n2
+    weight <- v1 / (v1 + v2)
+    df <- 1 / (weight^2 / (n1 - 1) + (1 - weight)^2 / (n2 - 1))
+    df[n1 <= 1 | n2 <= 1] <- NA_real_
+    return(df)
+}
+
+.getMeansTBoundaryDegreesOfFreedom <- function(plan, stages) {
+    if (inherits(plan, "SimulationResultsMeans")) {
+        allocation <- .getCumulativeMeansSimulationAllocation(plan, stages)
+        return(matrix(.getMeansTDegreesOfFreedom(plan, plan$plannedSubjects[stages], allocation), ncol = 1L))
+    }
+    n <- plan$.design$informationRates[stages] %*% t(plan$maxNumberOfSubjects)
+    useWelch <- plan$.isPowerObject() ||
+        isTRUE(plan$.design$futilityBoundsScale %in% C_PLAN_DEPENDENT_FUTILITY_SCALES)
+    if (.usesWelchDegreesOfFreedom(plan) && (useWelch || identical(plan$varianceMethod, "welch"))) {
+        return(.getMeansTDegreesOfFreedom(plan, n))
+    }
+    # Other t plans retain their pooled boundary convention.
+    return(pmax(n - plan$groups, 1e-04))
+}
+
+.getMeansStandardizedEffect <- function(plan, alternative = plan$alternative) {
+    stDev <- rep_len(plan$stDev, plan$groups)
+    effect <- alternative - plan$thetaH0
+    if (plan$groups == 1L) {
+        theta <- effect / stDev
+    } else {
+        ratio <- plan$allocationRatioPlanned
+        variance <- stDev[2L]^2
+        if (plan$meanRatio) {
+            variance <- variance * plan$thetaH0^2
+        }
+        theta <- sqrt(ratio / (1 + ratio)) * effect / sqrt(stDev[1L]^2 + ratio * variance)
+    }
+    if (isFALSE(plan$directionUpper)) {
+        theta <- -theta
+    }
+    return(theta)
+}
+
+# Conditional on V ~ chi-squared(df), the noncentral t failure probability
+# is E[Phi(critical * sqrt(V / df) - noncentrality)]. Split at V = 4 * df
+# and use the chi-squared Chernoff bound on its upper tail. Both terms bound
+# all larger sample sizes at fixed allocation under a favorable alternative.
+.getMeansTFailureProbabilityBound <- function(noncentrality, df, critical) {
+    return(pmin(1, stats::pnorm(2 * pmax(0, critical) - noncentrality) +
+        exp(-df * (3 - log(4)) / 2)))
+}
+
+.getMeansPowerDrift <- function(plan, alternative = plan$alternative) {
+    theta <- .getMeansStandardizedEffect(plan, alternative)
+    if (plan$normalApproximation) {
+        return(theta)
+    }
+
+    n <- plan$maxNumberOfSubjects
+    df <- .getMeansTDegreesOfFreedom(plan, n)
+
+    # Match the final fixed-design t-test power on the canonical Z scale.
+    alpha <- plan$.design$alpha / plan$.design$sided
+    critical <- sign(theta) * stats::qt(1 - alpha, df)
+    noncentrality <- theta * sqrt(n)
+    probability <- stats::pt(critical, df, ncp = noncentrality)
+    # The noncentral t CDF can lose accuracy in the extreme left tail.
+    # Enforce its analytic upper bound in power and sample size alike.
+    probability <- ifelse(noncentrality > 0,
+        pmin(probability, .getMeansTFailureProbabilityBound(noncentrality, df, critical)), probability)
+    return((sign(theta) * .getOneMinusQNorm(alpha) - .getQNorm(probability)) / sqrt(n))
+}
+
+.assertMeansTFutilityModel <- function(plan) {
+    if (plan$groups == 2L) {
+        if (plan$meanRatio && plan$.design$futilityBoundsScale == "treatmentEffect") {
+            active <- is.na(plan$.design$futilityStops) | plan$.design$futilityStops
+            .assertIsInOpenInterval(plan$.design$futilityBounds[active], "futilityBounds", lower = 0, upper = Inf)
+        }
+        .assertIsInOpenInterval(plan$allocationRatioPlanned, "allocationRatioPlanned",
+            lower = 0, upper = Inf)
+    }
+}
+
+.getFirstMeansTAnalysis <- function(design) {
+    efficacy <- .getNoEarlyEfficacyZeroCorrectedValues(design, rep(TRUE, design$kMax))
+    if (!anyNA(design$efficacyStops)) {
+        efficacy <- efficacy & c(design$efficacyStops, TRUE)
+    }
+    futility <- rep_len(design$futilityStops, design$kMax - 1L)
+    return(which(efficacy | c(is.na(futility) | futility, FALSE))[1L])
+}
+
+.assertMeansTPowerFutilitySupported <- function(plan) {
+    .assertMeansTFutilityModel(plan)
+    design <- plan$.design
+    limiting <- .getLimitingMeansTAnalysis(plan)
+    stage <- limiting$stage
+    n <- plan$maxNumberOfSubjects * limiting$rate
+    if (plan$groups == 2L) {
+        counts <- .getNumberOfSubjectsTwoSample(n, plan$allocationRatioPlanned)
+        if (.usesWelchDegreesOfFreedom(plan) && min(counts$n1, counts$n2) <= 1) {
+            stopConflictingArguments("Welch degrees of freedom require more than one subject per group ",
+                "at the limiting analysis.",
+                functionName = "getPowerMeans", parameter = "maxNumberOfSubjects", value = plan$maxNumberOfSubjects,
+                relatedParameter = "allocationRatioPlanned", relatedValue = plan$allocationRatioPlanned,
+                constraint = "both planned group sizes strictly greater than one at the limiting analysis",
+                context = list(stage = stage, subjects1 = counts$n1, subjects2 = counts$n2),
+                diagnosticId = "futility.means_welch_group_sizes")
+        }
+        if (min(counts$n1, counts$n2) < 1) {
+            stopConflictingArguments("The limiting t analysis requires at least one subject per group.",
+                functionName = "getPowerMeans", parameter = "maxNumberOfSubjects", value = plan$maxNumberOfSubjects,
+                relatedParameter = "allocationRatioPlanned", relatedValue = plan$allocationRatioPlanned,
+                constraint = "at least one planned subject in each group at the limiting analysis",
+                context = list(stage = stage, subjects1 = counts$n1, subjects2 = counts$n2),
+                diagnosticId = "futility.means_t_group_sizes")
+        }
+    }
+    if (n <= plan$groups) {
+        stopArgumentOutOfRange("The limiting analysis requires positive t degrees of freedom.",
+            functionName = "getPowerMeans", parameter = "maxNumberOfSubjects", value = plan$maxNumberOfSubjects,
+            relatedParameter = "informationRates", relatedValue = design$informationRates,
+            lowerBound = plan$groups / limiting$rate,
+            constraint = "planned sample size used in the transformation strictly greater than the number of groups",
+            context = list(stage = stage, groups = plan$groups, subjects = n),
+            diagnosticId = "futility.means_positive_t_df")
+    }
 }

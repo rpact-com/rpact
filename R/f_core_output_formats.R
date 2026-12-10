@@ -537,8 +537,10 @@ C_OUTPUT_FORMAT_DEFAULT_VALUES <- pairlist(
 # @details
 # Digits = 3, nsmall = 3
 #
-.formatCriticalValues <- function(value, design = NULL) {
-    value <- .getFormattedFutilityBounds(design = design, futilityBounds = value)
+.formatCriticalValues <- function(value, design = NULL, directionUpper = design$directionUpper) {
+    value <- .getFormattedFutilityBounds(
+        design = design, futilityBounds = value, directionUpper = directionUpper
+    )
     x <- .getOptionBasedFormattedValue("rpact.output.format.critical.value",
         value = value, digits = 3, nsmall = 3
     )
@@ -986,7 +988,7 @@ setOutputFormat <- function(
         }
         if (length(args) > 0) {
             base::options(args)
-            message(
+            .rpactMessage(
                 length(args), " (of ", counter, " defined) output format", ifelse(length(args) == 1, "", "s"),
                 " successfully set via file"
             )
@@ -1026,13 +1028,13 @@ setOutputFormat <- function(
             args <- list()
             args[[key]] <- cmd
             base::options(args)
-            message("Output format successfully ", resetPrefix, 'set: "', key, '" = "', cmd, '"')
+            .rpactMessage("Output format successfully ", resetPrefix, 'set: "', key, '" = "', cmd, '"')
             fields <- .getOutputFormatParameterNames(key)
             if (!is.null(fields) && length(fields) > 0) {
                 if (length(fields) == 1) {
-                    message("This output format affects the following parameter:", fields)
+                    .rpactMessage("This output format affects the following parameter:", fields)
                 } else {
-                    message(
+                    .rpactMessage(
                         "This output format affects ", length(fields),
                         " parameters: ", .arrayToString(fields)
                     )
@@ -1377,7 +1379,7 @@ getOutputFormat <- function(
 
 .resetAllOutputFormats <- function() {
     base::options(C_OUTPUT_FORMAT_DEFAULT_VALUES)
-    message(length(C_OUTPUT_FORMAT_DEFAULT_VALUES), " output formats were successfully reset")
+    .rpactMessage(length(C_OUTPUT_FORMAT_DEFAULT_VALUES), " output formats were successfully reset")
 }
 
 .escapeMarkdownTableCell <- function(value) {
@@ -1422,4 +1424,18 @@ getOutputFormat <- function(
     for (line in capture.output(print(values, digits = digits))) {
         object$.cat(line, "\n", consoleOutputEnabled = consoleOutputEnabled)
     }
+}
+
+.formatTargetPowerIntervals <- function(intervals) {
+    bounds <- paste0("[", format(signif(intervals$lower, 9L), trim = TRUE), ", ",
+        format(signif(intervals$upper, 9L), trim = TRUE), "]")
+    if ("firstBlock" %in% names(intervals)) {
+        bounds <- paste0(bounds, " (blocks ", intervals$firstBlock, "-", intervals$lastBlock, ")")
+    } else {
+        bounds[intervals$upperAtDesignLimit] <- paste(bounds[intervals$upperAtDesignLimit], "(design limit)")
+        contacts <- intervals$lower == intervals$upper
+        bounds[contacts] <- paste(bounds[contacts], "(point within power tolerance)")
+    }
+    byScenario <- split(bounds, factor(intervals$scenario, levels = unique(intervals$scenario)))
+    return(unname(vapply(byScenario, paste, character(1L), collapse = " or ")))
 }

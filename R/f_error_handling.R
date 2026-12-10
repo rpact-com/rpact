@@ -48,6 +48,43 @@ NULL
     return(message)
 }
 
+.formatConsoleConditionMessage <- function(message, prefixWidth, exceptionType = "") {
+    fullMessage <- paste0(exceptionType, message)
+    width <- getOption("width")
+    firstLineWidth <- max(1L, width - prefixWidth)
+    if (grepl("[\r\n]", message) || nchar(fullMessage, type = "width") <= firstLineWidth ||
+            !nzchar(trimws(message))) {
+        return(fullMessage)
+    }
+
+    lines <- character()
+    if (nzchar(exceptionType)) {
+        lines <- strwrap(trimws(exceptionType), width = firstLineWidth + 1L)
+    }
+    tokenPattern <- r"{(?:[[:alnum:]_.:]+\([^()]*\)|"[^"]*"|'[^']*'|`[^`]*`)[[:punct:]]*|\S+}"
+    tokens <- regmatches(message, gregexpr(tokenPattern, message, perl = TRUE))[[1L]]
+    line <- ""
+    previous <- ""
+    for (token in tokens) {
+        lineWidth <- if (length(lines)) {
+            width
+        } else {
+            firstLineWidth
+        }
+        sentenceStart <- grepl("[[:alpha:]]{3}[.!?]$", previous) && grepl("^[[:upper:]][[:lower:]]", token)
+        if (!nzchar(line)) {
+            line <- token
+        } else if (sentenceStart || nchar(line, type = "width") + 1L + nchar(token, type = "width") > lineWidth) {
+            lines <- c(lines, line)
+            line <- token
+        } else {
+            line <- paste(line, token)
+        }
+        previous <- token
+    }
+    return(paste(c(lines, line), collapse = "\n"))
+}
+
 .createCondition <- function(
         message,
         ...,
@@ -57,7 +94,8 @@ NULL
         class = NULL,
         call = NULL,
         diagnosticId = NULL,
-        context = NULL) {
+        context = NULL,
+        fallbackMessage = message) {
     factory <- getOption(factoryKey)
     if (!is.function(factory)) {
         factory <- getOption("rpact.error.factory.condition")
@@ -69,8 +107,12 @@ NULL
                 # Omit absent optional fields for compatibility with existing factories.
                 # Quote language-valued arguments so diagnostic calls are not evaluated.
                 factoryArguments <- list(
-                    message = message, ..., code = code, category = category,
-                    call = call, class = class
+                    message = message, 
+                    ..., 
+                    code = code, 
+                    category = category,
+                    call = call, 
+                    class = class
                 )
                 if (!is.null(diagnosticId)) {
                     factoryArguments$diagnosticId <- diagnosticId
@@ -81,7 +123,7 @@ NULL
                 do.call(factory, factoryArguments, quote = TRUE)
             },
             error = function(e) {
-                message("Error in condition factory: ", e$message)
+                .rpactMessage("Error in condition factory: ", e$message)
                 return(NULL)
             }
         )
@@ -90,7 +132,7 @@ NULL
         }
     }
 
-    condition <- simpleError(message, call = NULL)
+    condition <- simpleError(fallbackMessage, call = NULL)
     class(condition) <- unique(c(class, class(condition)))
     return(condition)
 }
@@ -116,7 +158,8 @@ NULL
         class = class,
         call = call,
         diagnosticId = diagnosticId,
-        context = context
+        context = context,
+        fallbackMessage = .formatConsoleConditionMessage(message, prefixWidth = 8L, exceptionType = exceptionType)
     )
     stop(condition)
 }

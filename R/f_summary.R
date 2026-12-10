@@ -170,6 +170,14 @@ NULL
         markdown <- FALSE
     }
 
+    if (inherits(object, "FisherInformation")) {
+        result <- SummaryFactory$new(object = object, output = output, markdown = markdown)
+        result$title <- object$.toString(startWithUpperCase = TRUE)
+        attr(result, "printObject") <- attr(object, "printObject")
+        attr(result, "summaryDigits") <- .getSummaryDigits(digits)$digitsGeneral
+        return(result)
+    }
+
     if (inherits(object, "TrialDesignCharacteristics")) {
         return(.createSummaryDesignPlan(object,
             digits = digits,
@@ -712,8 +720,14 @@ NULL
         if (!is.null(designPlan[["futilityBoundsEffectScale"]]) &&
                 ncol(designPlan$futilityBoundsEffectScale) > 0 &&
                 !all(is.na(designPlan$futilityBoundsEffectScale))) {
+            futilityBoundsEffectScale <- designPlan$futilityBoundsEffectScale
+            if (.isTrialDesignPlanMeans(designPlan) && isFALSE(design$directionUpper)) {
+                # Older plans can contain a converted value for a stage without a futility bound.
+                futilityBoundsEffectScale[.getInvalidFutilityBoundsIndices(design), ] <- NA_real_
+            }
             summaryFactory$addParameter(designPlan,
                 parameterName = "futilityBoundsEffectScale",
+                values = futilityBoundsEffectScale,
                 parameterCaption = ifelse(.isDelayedInformationEnabled(design = design),
                     "Lower bounds of continuation (t)", "Futility boundary (t)"
                 ),
@@ -912,6 +926,15 @@ NULL
                 transpose = transpose,
                 lastStage = lastStage
             )
+        }
+    }
+
+    for (field in c("targetPowerIntervals", "targetPowerBlockIntervals")) {
+        if (designPlan$isGeneratedParameter(field)) {
+            summaryFactory$addParameter(designPlan, parameterName = field,
+                parameterCaption = .getParameterCaption(field, designPlan),
+                values = .formatTargetPowerIntervals(designPlan[[field]]),
+                transpose = TRUE, lastStage = design$kMax)
         }
     }
 
@@ -1215,7 +1238,7 @@ NULL
         }
         if (!is.null(designPlan[["rejectPerStage"]])) {
             probsH1 <- list(
-                earlyStop = designPlan$rejectPerStage[1:(design$kMax - 1), ] +
+                earlyStop = designPlan$rejectPerStage[seq_len(design$kMax - 1L), , drop = FALSE] +
                     as.vector(designPlan$futilityPerStage),
                 rejectPerStage = designPlan$rejectPerStage,
                 futilityPerStage = designPlan$futilityPerStage
@@ -1265,7 +1288,7 @@ NULL
             }
 
             if (is.matrix(probsH1$rejectPerStage)) {
-                if (design$kMax > 1 && designPlan$.isSampleSizeObject()) {
+                if (design$kMax > 1 && designPlan$.isSampleSizeObject() && !.hasPlannedFutilityBounds(designPlan)) {
                     probsH1$rejectPerStage <- probsH1$rejectPerStage[1:(design$kMax - 1), 1]
                 } else {
                     probsH1$rejectPerStage <- matrix(
@@ -1277,7 +1300,7 @@ NULL
                 probsH1$rejectPerStage <- probsH1$rejectPerStage[1:(design$kMax - 1)]
             }
 
-            if (.isTrialDesignWithValidFutilityBounds(design)) {
+            if (.hasValidPlanFutilityBounds(designPlan)) {
                 if (is.matrix(probsH1$earlyStop)) {
                     probsH1$earlyStop <- matrix(
                         probsH1$earlyStop[1:(design$kMax - 1), ],
@@ -1316,7 +1339,7 @@ NULL
                     smoothedZeroFormat = TRUE
                 )
             }
-            if (designPlan$.isPowerObject()) {
+            if (designPlan$.isPowerObject() || .hasPlannedFutilityBounds(designPlan)) {
                 summaryFactory$addParameter(designPlan,
                     parameterName = "rejectPerStage",
                     values = probsH1$rejectPerStage,
@@ -1333,7 +1356,7 @@ NULL
                 )
             }
 
-            if (.isTrialDesignWithValidFutilityBounds(design)) {
+            if (.hasValidPlanFutilityBounds(designPlan)) {
                 if (!is.null(probsH0)) {
                     summaryFactory$addParameter(probsH0,
                         parameterName = "futilityPerStage",
@@ -1343,7 +1366,7 @@ NULL
                     )
                 }
                 futilityPerStage <- probsH1$futilityPerStage
-                if (designPlan$.isSampleSizeObject() && ncol(futilityPerStage) > 1) {
+                if (designPlan$.isSampleSizeObject() && !.hasPlannedFutilityBounds(designPlan) && ncol(futilityPerStage) > 1) {
                     futilityPerStage <- futilityPerStage[, 1]
                 }
                 summaryFactory$addParameter(designPlan,
@@ -1395,7 +1418,7 @@ NULL
             )
         }
 
-        if (.isTrialDesignWithValidFutilityBounds(design) &&
+        if (.hasValidPlanFutilityBounds(designPlan) &&
                 !is.null(designPlan[["futilityPerStage"]]) &&
                 !anyNA(designPlan[["futilityPerStage"]]) &&
                 any(designPlan$futilityPerStage != 0) &&
