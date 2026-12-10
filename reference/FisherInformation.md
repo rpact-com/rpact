@@ -38,7 +38,7 @@ dim(x)
 rownames.FisherInformation(x)
 
 # S3 method for class 'FisherInformation'
-print(x, ...)
+print(x, ..., markdown = NA)
 
 # S3 method for class 'FisherInformation'
 x[i, j, ..., drop = TRUE]
@@ -61,6 +61,11 @@ x[i, j, ..., drop = TRUE]
 - optional:
 
   Ignored.
+
+- markdown:
+
+  Whether to return Markdown output. The default uses the rpact Markdown
+  output setting.
 
 ## Details
 
@@ -89,6 +94,9 @@ a long-format data frame;
 values for finiteness, infiniteness, NaN, and NA, respectively, and
 [`length()`](https://rdrr.io/r/base/length.html) to obtain the number of
 information values.
+
+Use `print(x, markdown = TRUE)` or `print(summary(x), markdown = TRUE)`
+to obtain Markdown tables.
 
 ## Fields
 

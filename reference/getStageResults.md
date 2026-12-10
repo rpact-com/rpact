@@ -11,7 +11,8 @@ getStageResults(
   dataInput,
   ...,
   stage = NA_integer_,
-  directionUpper = NA
+  directionUpper = NA,
+  scenario = NULL
 )
 ```
 
@@ -19,7 +20,10 @@ getStageResults(
 
 - design:
 
-  The trial design.
+  A trial design or a compatible single-hypothesis means, rates or
+  survival power or sample size plan. A plan supplies its null
+  hypothesis, test settings and the interim Z boundaries calculated for
+  the selected scenario.
 
 - dataInput:
 
@@ -118,6 +122,11 @@ getStageResults(
   calculations, simulations, and analyses). In sample size calculations,
   the direction is derived from the specified alternative; a specified
   `directionUpper` must agree with it.
+
+- scenario:
+
+  One-based plan scenario index. Required when interim Z boundaries or
+  test directions differ between scenarios.
 
 ## Value
 

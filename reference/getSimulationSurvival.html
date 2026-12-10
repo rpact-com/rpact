@@ -27,7 +27,7 @@ Overlapping enrichment populations include their shared subjects."><meta propert
 
     <a class="navbar-brand me-2" href="../index.html">rpact</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">5.0.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">5.1.0.9331</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -52,7 +52,7 @@ Overlapping enrichment populations include their shared subjects."><meta propert
 <div class="row">
   <main id="main" class="col-md-9"><div class="page-header">
       <img src="../logo.png" class="logo" alt=""><h1>Get Simulation Survival</h1>
-      <small class="dont-index">Source: <a href="https://github.com/rpact-com/rpact/blob/v5.0.0/R/f_simulation_base_survival.R" class="external-link"><code>R/f_simulation_base_survival.R</code></a></small>
+      <small class="dont-index">Source: <a href="https://github.com/rpact-com/rpact/blob/main/R/f_simulation_base_survival.R" class="external-link"><code>R/f_simulation_base_survival.R</code></a></small>
       <div class="d-none name"><code>getSimulationSurvival.Rd</code></div>
     </div>
 
@@ -354,6 +354,14 @@ subject is assigned to the other group. For example, the arguments <code>allocat
 <code>maxNumberOfSubjects = 300</code> specify 2:1 randomization with 200 subjects randomized to intervention and 100 to
 control. (Caveat: Do not use <code>allocation1 = 200</code>, <code>allocation2 = 100</code>, <code>maxNumberOfSubjects = 300</code>
 as this would imply that the 200 intervention subjects are enrolled prior to enrollment of any control subjects.)</p>
+<p>For one-sided designs with manual, non-binding futility, <code><a href="getFutilityBounds.html">getFutilityBounds()</a></code>
+converts a positive hazard ratio (<code>"treatmentEffect"</code>) or a null-centered
+log hazard ratio in the direction of rejection (<code>"effectEstimate"</code>) to
+Z boundaries using the planned interim events, allocation and test weights.
+For fixed event targets, all alternatives share one column of <code>futilityBoundsZValueScale</code>.
+With event reassessment in an inverse normal design, each reached interim uses the observed
+event increments on that path and the original combination weights. The directed boundary
+is available in <code>getData(simulation)$futilityBoundZValue</code> (NA at disabled and final analyses).</p>
 <p><code>conditionalPower</code><br>
 The definition of <code>thetaH1</code> makes only sense if <code>kMax</code> &gt; 1
 and if <code>conditionalPower</code>, <code>minNumberOfEventsPerStage</code>, and
@@ -361,13 +369,16 @@ and if <code>conditionalPower</code>, <code>minNumberOfEventsPerStage</code>, an
 <p>Note that <code>numberOfSubjects</code>, <code>numberOfSubjects1</code>, and <code>numberOfSubjects2</code> in the output
 are the expected number of subjects.</p>
 <p><code>calcEventsFunction</code><br>
-This function returns the number of events at given conditional power and conditional critical value for specified
-testing situation. The function might depend on variables
+The function returns the cumulative event target for the next analysis. In an inverse normal design,
+a user-defined function is called from stage 2 onward even when <code>conditionalPower</code> is omitted.
+It then receives <code>conditionalPower = NA</code>. The minimum and maximum event increments are
+independently optional for a user-defined function in this design. Each target must be finite and
+exceed the number of events already observed. The function can use
 <code>stage</code>,
 <code>conditionalPower</code>,
 <code>thetaH0</code>,
 <code>plannedEvents</code>,
-<code>singleEventsPerStage</code>,
+<code>eventsOverStages</code>,
 <code>minNumberOfEventsPerStage</code>,
 <code>maxNumberOfEventsPerStage</code>,
 <code>allocationRatioPlanned</code>,

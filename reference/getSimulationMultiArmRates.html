@@ -9,7 +9,7 @@ and expected sample size for testing rates in a multi-arm treatment groups testi
 
     <a class="navbar-brand me-2" href="../index.html">rpact</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">5.0.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">5.1.0.9331</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -34,7 +34,7 @@ and expected sample size for testing rates in a multi-arm treatment groups testi
 <div class="row">
   <main id="main" class="col-md-9"><div class="page-header">
       <img src="../logo.png" class="logo" alt=""><h1>Get Simulation Multi-Arm Rates</h1>
-      <small class="dont-index">Source: <a href="https://github.com/rpact-com/rpact/blob/v5.0.0/R/f_simulation_multiarm_rates.R" class="external-link"><code>R/f_simulation_multiarm_rates.R</code></a></small>
+      <small class="dont-index">Source: <a href="https://github.com/rpact-com/rpact/blob/main/R/f_simulation_multiarm_rates.R" class="external-link"><code>R/f_simulation_multiarm_rates.R</code></a></small>
       <div class="d-none name"><code>getSimulationMultiArmRates.Rd</code></div>
     </div>
 
@@ -127,7 +127,7 @@ If <code>"userDefined"</code> is selected, <code>effectMatrix</code> has to be e
 <dt id="arg-pimaxvector">piMaxVector<a class="anchor" aria-label="anchor" href="#arg-pimaxvector"></a></dt>
 <dd><p>Range of assumed probabilities for the treatment group with
 highest response for <code>"linear"</code> and <code>"sigmoidEmax"</code> model,
-default is <code>seq(0, 1, 0.2)</code>.</p></dd>
+default is <code>seq(0.2, 0.5, 0.1)</code>.</p></dd>
 
 
 <dt id="arg-picontrol">piControl<a class="anchor" aria-label="anchor" href="#arg-picontrol"></a></dt>
@@ -335,6 +335,18 @@ selection probabilities, and expected sample size at given number of subjects,
 parameter configuration, and treatment arm selection rule in the multi-arm situation.
 An allocation ratio can be specified referring to the ratio of number of
 subjects in the active treatment groups as compared to the control group.</p>
+<p>For inverse normal designs, a treatment-effect limit is a rate
+difference relative to the common control. Its Z boundary combines stagewise
+Farrington–Manning scores evaluated at the specified difference. An effect-estimate
+limit is null-centered and uses Wald information at the scenario rate in
+<code>piMaxVector</code> (the last arm for a user-defined effect matrix).
+Each intersection test uses the same boundary within a given stage and scenario.
+With fixed stage sizes, the result stores these limits in <code>futilityBoundsZValueScale</code>, with one row per
+interim analysis and one common column or one column per scenario in input order.
+With sample size reassessment, the common intersection boundary uses the realized cohort sizes
+of one retained arm and the shared control on each simulation path.
+<code>getData(simulation)$futilityBoundZValue</code> reports it at reached interim analyses
+and is NA at disabled or final analyses.</p>
 <p>The definition of <code>piTreatmentsH1</code> and/or <code>piControlH1</code> makes only sense if <code>kMax</code> &gt; 1
 and if <code>conditionalPower</code>, <code>minNumberOfSubjectsPerStage</code>, and
 <code>maxNumberOfSubjectsPerStage</code> (or <code>calcSubjectsFunction</code>) are defined.</p>

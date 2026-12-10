@@ -10,6 +10,7 @@
   : Coerce a Multi-Group Piecewise Survival Specification to a Data
   Frame
 - [`as.data.frame(`*`<TrialComparison>`*`)`](https://docs.rpact.org/reference/as.data.frame.TrialComparison.md)
+  [`as.data.frame(`*`<TrialComparisonSummary>`*`)`](https://docs.rpact.org/reference/as.data.frame.TrialComparison.md)
   : Trial Comparison Data Frame
 - [`as251Normal()`](https://docs.rpact.org/reference/as251Normal.md) :
   Algorithm AS 251: Normal Distribution
@@ -129,6 +130,8 @@
   : Get Sample Size Rates
 - [`getSampleSizeSurvival()`](https://docs.rpact.org/reference/getSampleSizeSurvival.md)
   : Get Sample Size Survival
+- [`getScenarioVectorArguments()`](https://docs.rpact.org/reference/getScenarioVectorArguments.md)
+  : Identify Scenario Vector Arguments
 - [`getSimulationCounts()`](https://docs.rpact.org/reference/getSimulationCounts.md)
   : Get Simulation Counts
 - [`getSimulationEnrichmentMeans()`](https://docs.rpact.org/reference/getSimulationEnrichmentMeans.md)

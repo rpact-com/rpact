@@ -47,7 +47,7 @@ comparison <- getComparison(
 comparison |> delete("fixed")
 #> Design comparison
 #> 
-#> 1 objects; 2 comparison rows; 19 columns.
+#> 1 objects; 2 comparison rows; 20 columns.
 #> 
 #> Object types:
 #>     Group sequential design : 1

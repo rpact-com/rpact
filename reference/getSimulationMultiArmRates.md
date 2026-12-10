@@ -92,7 +92,7 @@ getSimulationMultiArmRates(
 
   Range of assumed probabilities for the treatment group with highest
   response for `"linear"` and `"sigmoidEmax"` model, default is
-  `seq(0, 1, 0.2)`.
+  `seq(0.2, 0.5, 0.1)`.
 
 - piControl:
 
@@ -346,6 +346,21 @@ given number of subjects, parameter configuration, and treatment arm
 selection rule in the multi-arm situation. An allocation ratio can be
 specified referring to the ratio of number of subjects in the active
 treatment groups as compared to the control group.
+
+For inverse normal designs, a treatment-effect limit is a rate
+difference relative to the common control. Its Z boundary combines
+stagewise Farrington–Manning scores evaluated at the specified
+difference. An effect-estimate limit is null-centered and uses Wald
+information at the scenario rate in `piMaxVector` (the last arm for a
+user-defined effect matrix). Each intersection test uses the same
+boundary within a given stage and scenario. With fixed stage sizes, the
+result stores these limits in `futilityBoundsZValueScale`, with one row
+per interim analysis and one common column or one column per scenario in
+input order. With sample size reassessment, the common intersection
+boundary uses the realized cohort sizes of one retained arm and the
+shared control on each simulation path.
+`getData(simulation)$futilityBoundZValue` reports it at reached interim
+analyses and is NA at disabled or final analyses.
 
 The definition of `piTreatmentsH1` and/or `piControlH1` makes only sense
 if `kMax` \> 1 and if `conditionalPower`, `minNumberOfSubjectsPerStage`,

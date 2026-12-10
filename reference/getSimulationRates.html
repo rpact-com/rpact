@@ -9,7 +9,7 @@ testing rates in a one or two treatment groups testing situation."><meta propert
 
     <a class="navbar-brand me-2" href="../index.html">rpact</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">5.0.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">5.1.0.9331</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -34,7 +34,7 @@ testing rates in a one or two treatment groups testing situation."><meta propert
 <div class="row">
   <main id="main" class="col-md-9"><div class="page-header">
       <img src="../logo.png" class="logo" alt=""><h1>Get Simulation Rates</h1>
-      <small class="dont-index">Source: <a href="https://github.com/rpact-com/rpact/blob/v5.0.0/R/f_simulation_base_rates.R" class="external-link"><code>R/f_simulation_base_rates.R</code></a></small>
+      <small class="dont-index">Source: <a href="https://github.com/rpact-com/rpact/blob/main/R/f_simulation_base_rates.R" class="external-link"><code>R/f_simulation_base_rates.R</code></a></small>
       <div class="d-none name"><code>getSimulationRates.Rd</code></div>
     </div>
 
@@ -233,6 +233,17 @@ The following generics (R generic functions) are available for this object:</p><
 sample size at given number of subjects and parameter configuration.
 Additionally, an allocation ratio = n1/n2 can be specified where n1 and n2 are the number
 of subjects in the two treatment groups.</p>
+<p>For one-sided designs with manual, non-binding futility, <code><a href="getFutilityBounds.html">getFutilityBounds()</a></code>
+converts treatment effects and null-centered Wald effect estimates before simulation.
+A rate, rate difference, or risk ratio gives one common column in
+<code>futilityBoundsZValueScale</code>. Two-group Wald limits give one column per
+alternative in the order of <code>pi1</code>. Conversion uses the planned group sizes
+and the test weights. With sample size reassessment in an inverse normal design,
+both scales use the realized group sizes on each path and the original combination
+weights. Read <code>getData(simulation)$futilityBoundZValue</code> for the directed Z limit
+at each reached interim. Disabled and final analyses have no applied limit (NA).
+With exact tests, the planned score- or Wald-based Z limits are applied to
+the Z statistics obtained from the exact p-values.</p>
 <p>The definition of <code>pi1H1</code> and/or <code>pi2H1</code> makes only sense if <code>kMax</code> &gt; 1
 and if <code>conditionalPower</code>, <code>minNumberOfSubjectsPerStage</code>, and
 <code>maxNumberOfSubjectsPerStage</code> (or <code>calcSubjectsFunction</code>) are defined.</p>

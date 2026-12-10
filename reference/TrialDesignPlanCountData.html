@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">rpact</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">5.0.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">5.1.0.9331</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -32,7 +32,7 @@
 <div class="row">
   <main id="main" class="col-md-9"><div class="page-header">
       <img src="../logo.png" class="logo" alt=""><h1>Trial Design Plan Count Data</h1>
-      <small class="dont-index">Source: <a href="https://github.com/rpact-com/rpact/blob/v5.0.0/R/class_design_plan.R" class="external-link"><code>R/class_design_plan.R</code></a></small>
+      <small class="dont-index">Source: <a href="https://github.com/rpact-com/rpact/blob/main/R/class_design_plan.R" class="external-link"><code>R/class_design_plan.R</code></a></small>
       <div class="d-none name"><code>TrialDesignPlanCountData.Rd</code></div>
     </div>
 
@@ -188,6 +188,50 @@ with suitable arguments to create a design plan for a dataset of rates.</p>
 
 <dt><code>maxInformation</code></dt>
 <dd><p>The maximum information. Is a single numeric value representing a  whole number.</p></dd>
+
+
+<dt><code>criticalValuesEffectScale</code></dt>
+<dd><p>The critical values for each stage of the trial on the effect size scale.</p></dd>
+
+
+<dt><code>criticalValuesEffectScaleLower</code></dt>
+<dd><p>The lower critical values for each stage of the trial on the effect size scale. Is a numeric matrix.</p></dd>
+
+
+<dt><code>criticalValuesEffectScaleUpper</code></dt>
+<dd><p>The upper critical values for each stage of the trial on the effect size scale. Is a numeric matrix.</p></dd>
+
+
+<dt><code>criticalValuesPValueScale</code></dt>
+<dd><p>The critical values for each stage of the trial on the p-value scale.</p></dd>
+
+
+<dt><code>expectedStudyDurationH1</code></dt>
+<dd><p>The expected study duration under H1 Is a numeric vector.</p></dd>
+
+
+<dt><code>futilityBoundsEffectScale</code></dt>
+<dd><p>The futility bounds for each stage of the trial on the effect size scale. Is a numeric matrix.</p></dd>
+
+
+<dt><code>futilityBoundsEffectScaleLower</code></dt>
+<dd><p>The lower futility bounds for each stage of the trial on the effect size scale. Is a numeric matrix.</p></dd>
+
+
+<dt><code>futilityBoundsEffectScaleUpper</code></dt>
+<dd><p>The upper futility bounds for each stage of the trial on the effect size scale. Is a numeric matrix.</p></dd>
+
+
+<dt><code>targetPowerBlockIntervals</code></dt>
+<dd><p>Data frame of whole allocation blocks attaining target power for count sample size plans with two to ten analyses, uniform accrual and fixed follow-up after accrual. Each row gives the one-based input scenario, treatment rate (alternative), inclusive firstBlock and lastBlock, and their total sample sizes lower and upper. Only whole blocks within the range are eligible. An infinite lastBlock and upper denote all subsequent blocks. NULL when this search does not apply.</p></dd>
+
+
+<dt><code>targetPowerIntervals</code></dt>
+<dd><p>Continuous total sample size intervals attaining target power for fixed-exposure count plans with two to ten analyses. Each row gives the input scenario index, treatment rate (lambda1), lower and upper total sample sizes, and upperAtDesignLimit indicating an upper endpoint at the admissibility limit. A scenario can have several intervals, including intervals with no whole allocation block. Equal endpoints denote a point within numerical power tolerance. NULL unless a scenario requires the nonmonotone search.</p></dd>
+
+
+<dt><code>futilityBoundsZValueScale</code></dt>
+<dd><p>Directed interim Z boundaries for count-data power calculations with fixed exposure duration or variable exposure based on accrual and follow-up. In power calculations, each row represents an interim analysis. A rate-ratio limit has one shared column and a directed log-effect limit has one column per planning alternative. In whole-block sample size calculations on either scale, each column gives the interim limits at the selected whole-block sample size for that alternative, in input order. NULL when the bounds are determined in the design.</p></dd>
 
 
 <dt><code>futilityBoundsPValueScale</code></dt>

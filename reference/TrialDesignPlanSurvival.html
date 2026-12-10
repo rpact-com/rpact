@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">rpact</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">5.0.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">5.1.0.9331</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -32,7 +32,7 @@
 <div class="row">
   <main id="main" class="col-md-9"><div class="page-header">
       <img src="../logo.png" class="logo" alt=""><h1>Trial Design Plan Survival</h1>
-      <small class="dont-index">Source: <a href="https://github.com/rpact-com/rpact/blob/v5.0.0/R/class_design_plan.R" class="external-link"><code>R/class_design_plan.R</code></a></small>
+      <small class="dont-index">Source: <a href="https://github.com/rpact-com/rpact/blob/main/R/class_design_plan.R" class="external-link"><code>R/class_design_plan.R</code></a></small>
       <div class="d-none name"><code>TrialDesignPlanSurvival.Rd</code></div>
     </div>
 
@@ -311,6 +311,14 @@ not applicable. Their values remain accessible directly or with
 
 <dt><code>futilityBoundsPValueScale</code></dt>
 <dd><p>The futility bounds for each stage of the trial on the p-value scale. Is a numeric matrix.</p></dd>
+
+
+<dt><code>futilityBoundsZValueScale</code></dt>
+<dd><p>Operative interim Z boundaries in the direction of rejection, calculated from planned Fisher information. A matrix with one row per interim analysis and one column shared by all alternatives in a power calculation or simulation. In a sample size plan, each column corresponds to the sample size (means) or event count (survival) determined for that alternative, in input order. NULL for bounds determined in the design.</p></dd>
+
+
+<dt><code>targetPowerIntervals</code></dt>
+<dd><p>Data frame of continuous total event counts attaining the target power in a survival plan with two to ten analyses. Generated when at least one alternative requires the nonmonotone search, otherwise NULL. Each row gives the one-based input scenario, alternative hazard ratio, lower and upper event counts, and the logical upperAtDesignLimit flag for a finite futility or enrollment limit. A scenario can have several rows. Equal endpoints denote a point within numerical power tolerance.</p></dd>
 
 
 </dl></div>

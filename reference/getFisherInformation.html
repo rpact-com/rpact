@@ -15,7 +15,7 @@ getFutilityBounds()."><meta property="og:image" content="https://docs.rpact.org/
 
     <a class="navbar-brand me-2" href="../index.html">rpact</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">5.0.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">5.1.0.9331</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -40,7 +40,7 @@ getFutilityBounds()."><meta property="og:image" content="https://docs.rpact.org/
 <div class="row">
   <main id="main" class="col-md-9"><div class="page-header">
       <img src="../logo.png" class="logo" alt=""><h1>Get Fisher Information From a Design Plan or Simulation Results</h1>
-      <small class="dont-index">Source: <a href="https://github.com/rpact-com/rpact/blob/v5.0.0/R/f_design_futility_bounds.R" class="external-link"><code>R/f_design_futility_bounds.R</code></a></small>
+      <small class="dont-index">Source: <a href="https://github.com/rpact-com/rpact/blob/main/R/f_design_futility_bounds.R" class="external-link"><code>R/f_design_futility_bounds.R</code></a></small>
       <div class="d-none name"><code>getFisherInformation.Rd</code></div>
     </div>
 
@@ -153,7 +153,11 @@ planned allocation ratio.</p></dd>
 <dd><p>Information is based on the cumulative number of events at
 the requested analysis and the planned allocation ratio. For multi-arm
 designs, the available events are apportioned to the relevant treatment
-comparisons using the planning assumptions.</p></dd>
+comparisons using the planning assumptions. In fixed-event inverse normal multi-arm
+simulations with plan-dependent futility, each column is the information used for the
+common intersection-test boundary in one scenario. The event share uses the last
+active arm and control with all arms present. The stage increments are combined
+using the inverse normal design weights.</p></dd>
 
 <dt>Count data</dt>
 <dd><p>Information is based on the negative binomial model and
@@ -201,6 +205,15 @@ group sizes and null-restricted rates directly. For Count Data, the design and
 stages are reused without recalculating Fisher information, while the exact
 negative-binomial inversion evaluates its variance at each candidate rate
 ratio from the design-specific sample-size and exposure assumptions.</p>
+<p>For a means simulation with normal approximation and group sequential or
+inverse normal testing, cumulative information describes the planned combined
+Z statistic. Its square root is the weighted sum of the stage-specific square
+roots of information, using the normalized weights of the simulation test.</p>
+<p>For group sequential rates simulations, information uses the cumulative
+per-arm sample sizes after stage-specific allocation and rounding. For
+inverse normal rates simulations, it uses the normalized combination weights
+and the information from each planned stage. Survival simulations likewise use
+planned event counts and allocation, with normalized stage weights for inverse normal tests.</p>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>

@@ -1,9 +1,9 @@
 # Compare Existing Trial Planning Objects
 
 Creates a comparison of existing designs, design characteristics, sample
-size or power plans, simulation results, and power/ASN results without
-recalculating them. A single comparison summary returns its underlying
-comparison.
+size or power plans, simulation results, power/ASN results, datasets,
+and analysis results without recalculating them. A single comparison
+summary returns its underlying comparison.
 
 [`length()`](https://rdrr.io/r/base/length.html) returns the number of
 objects in the comparison.
@@ -30,10 +30,12 @@ names(x)
   Designs, design characteristics, plans, simulations,
   `PowerAndAverageSampleNumberResult`, `EventProbabilities`,
   `NumberOfSubjects`, `ConditionalPowerResults` (including subclasses),
-  `PerformanceScore`, `FisherInformation`, or
-  `TrialDesignOptimalConditionalErrorCharacteristics` objects, lists
-  thereof, `TrialComparison` objects, or `TrialComparisonSummary`
-  objects. Entries from `...` precede entries from `objects`.
+  `PerformanceScore`, `FisherInformation`,
+  `TrialDesignOptimalConditionalErrorCharacteristics`,
+  `AnalysisResults`, `StageResults`, `Dataset`, or
+  `ClosedCombinationTestResults` objects, lists thereof,
+  `TrialComparison` objects, or `TrialComparisonSummary` objects.
+  Entries from `...` precede entries from `objects`.
 
 - objects:
 
@@ -94,7 +96,11 @@ this result object:
 
 The comparison retains references to its objects. Changes to an original
 object are reflected in subsequent comparisons; no comparison data are
-cached. `$getObjects()` and
+cached. Dataset rows follow
+[`getLongFormat()`](https://docs.rpact.org/reference/getLongFormat.md).
+Stage results retain observed stages and any arm or population
+coordinates. Closed test results identify individual and intersection
+hypotheses by `hypothesisType` and `hypothesis`. `$getObjects()` and
 [`getObjects()`](https://docs.rpact.org/reference/getObjects.md) return
 the named list of references. Replacing entries in that returned list
 does not change the comparison.
@@ -239,7 +245,7 @@ asn <- getPowerAndAverageSampleNumber(getDesignGroupSequential(kMax = 2),
 getComparison(asn, asn)
 #> Power and average sample size (ASN) comparison
 #> 
-#> 2 objects; 8 comparison rows; 27 columns.
+#> 2 objects; 8 comparison rows; 28 columns.
 #> 
 #> Object types:
 #>     Power and average sample size (ASN) : 2
@@ -264,7 +270,7 @@ comparison <- getComparison(list(
 print(comparison)
 #> Design comparison
 #> 
-#> 2 objects; 3 comparison rows; 19 columns.
+#> 2 objects; 3 comparison rows; 20 columns.
 #> 
 #> Object types:
 #>     Fixed sample size design : 1
@@ -288,18 +294,18 @@ head(as.data.frame(comparison))
 #> 1            1      fixed      1         1           TrialDesignFixed Undefined
 #> 2            2 sequential      1         1 TrialDesignGroupSequential Undefined
 #> 3            2 sequential      2         1 TrialDesignGroupSequential Undefined
-#>   calculationTarget kMax typeOfDesign alpha beta bindingFutility sided
-#> 1            Design    1         <NA> 0.025  0.2              NA     1
-#> 2            Design    2           OF 0.025  0.2           FALSE     1
-#> 3            Design    2           OF 0.025  0.2           FALSE     1
-#>   tolerance  alphaSpent criticalValues stageLevels informationRates
-#> 1        NA          NA       1.959964 0.025000000               NA
-#> 2     1e-08 0.002582893       2.796510 0.002582893              0.5
-#> 3     1e-08 0.024999990       1.977431 0.023996469              1.0
-#>   futilityBounds
-#> 1             NA
-#> 2           -Inf
-#> 3           -Inf
+#>   calculationTarget kMax typeOfDesign alpha beta futilityBoundsScale
+#> 1            Design    1         <NA> 0.025  0.2                <NA>
+#> 2            Design    2           OF 0.025  0.2              zValue
+#> 3            Design    2           OF 0.025  0.2              zValue
+#>   bindingFutility sided tolerance  alphaSpent criticalValues stageLevels
+#> 1              NA     1        NA          NA       1.959964 0.025000000
+#> 2           FALSE     1     1e-08 0.002582893       2.796510 0.002582893
+#> 3           FALSE     1     1e-08 0.024999990       1.977431 0.023996469
+#>   informationRates futilityBounds
+#> 1               NA             NA
+#> 2              0.5           -Inf
+#> 3              1.0           -Inf
 withCharacteristics <- getComparison(
     getDesignGroupSequential(kMax = 2),
     getDesignCharacteristics(getDesignGroupSequential(kMax = 3))
@@ -308,7 +314,7 @@ combined <- getComparison(comparison, other = getDesignFixed(alpha = 0.05))
 combined$add(list(getDesignFixed(alpha = 0.01)))
 #> Design comparison
 #> 
-#> 4 objects; 5 comparison rows; 19 columns.
+#> 4 objects; 5 comparison rows; 20 columns.
 #> 
 #> Object types:
 #>     Fixed sample size design : 3
@@ -346,7 +352,7 @@ empty$add(getDesignFixed())
 combined$delete(1)
 #> Design comparison
 #> 
-#> 3 objects; 4 comparison rows; 19 columns.
+#> 3 objects; 4 comparison rows; 20 columns.
 #> 
 #> Object types:
 #>     Fixed sample size design : 2

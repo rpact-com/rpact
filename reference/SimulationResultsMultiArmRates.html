@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">rpact</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">5.0.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">5.1.0.9331</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -32,7 +32,7 @@
 <div class="row">
   <main id="main" class="col-md-9"><div class="page-header">
       <img src="../logo.png" class="logo" alt=""><h1>Class for Simulation Results Multi-Arm Rates</h1>
-      <small class="dont-index">Source: <a href="https://github.com/rpact-com/rpact/blob/v5.0.0/R/class_simulation_results.R" class="external-link"><code>R/class_simulation_results.R</code></a></small>
+      <small class="dont-index">Source: <a href="https://github.com/rpact-com/rpact/blob/main/R/class_simulation_results.R" class="external-link"><code>R/class_simulation_results.R</code></a></small>
       <div class="d-none name"><code>SimulationResultsMultiArmRates.Rd</code></div>
     </div>
 
@@ -78,6 +78,10 @@ to create an object of this type.</p>
 <dd><p>Specifies the direction of the alternative, only applicable for one-sided testing. Default is <code>TRUE</code> which means that larger values of the test statistics yield smaller p-values. Is a single logical value.</p></dd>
 
 
+<dt><code>doseLevels</code></dt>
+<dd><p>Dose levels supplied for the dose-response relationship, one per active arm. Numeric vector, or NULL when a user-defined effect matrix is used.</p></dd>
+
+
 <dt><code>earlyStop</code></dt>
 <dd><p>The probability to stopping the trial either for efficacy or futility. Is a numeric vector.</p></dd>
 
@@ -96,6 +100,10 @@ to create an object of this type.</p>
 
 <dt><code>expectedNumberOfSubjects</code></dt>
 <dd><p>The expected number of subjects under specified alternative.</p></dd>
+
+
+<dt><code>futilityBoundsZValueScale</code></dt>
+<dd><p>Directed Z boundaries for closed intersection tests in a fixed-stage-size multi-arm rate simulation. Rows are interim analyses. A treatment-effect limit has one shared column. An effect-estimate limit has one column per scenario in the order of <code>piMaxVector</code>. NULL for bounds determined in the design.</p></dd>
 
 
 <dt><code>futilityPerStage</code></dt>
@@ -122,8 +130,16 @@ to create an object of this type.</p>
 <dd><p>The number of simulation iterations. Is a single numeric value representing a  whole number.</p></dd>
 
 
-<dt><code>maxNumberOfSubjects</code></dt>
-<dd><p>The maximum number of subjects for power calculations. Is a numeric vector.</p></dd>
+<dt><code>maxNumberOfSubjectsPerStage</code></dt>
+<dd><p>Determines the maximum number of subjects per stage for data-driven sample size recalculation. For two treatment arms, is the number of subjects for both treatment arms. For multi-arm designs, is the minimum number of subjects per selected active arm. Is a numeric vector of length <code>kMax</code> containing whole numbers.</p></dd>
+
+
+<dt><code>minNumberOfSubjectsPerStage</code></dt>
+<dd><p>Determines the minimum number of subjects per stage for data-driven sample size recalculation. For two treatment arms, is the number of subjects for both treatment arms. For multi-arm designs, is the minimum number of subjects per selected active arm. Is a numeric vector of length <code>kMax</code> containing whole numbers.</p></dd>
+
+
+<dt><code>numberOfActiveArms</code></dt>
+<dd><p>Deprecated alias of numberOfSelectedArms. Numeric matrix with stage rows and scenario columns, giving the mean number of selected active arms at each analysis.</p></dd>
 
 
 <dt><code>numberOfSelectedArms</code></dt>
@@ -138,8 +154,8 @@ to create an object of this type.</p>
 <dd><p>The assumed probability in the reference group, for which the conditional power was calculated. Is a single numeric value between 0 and 1.</p></dd>
 
 
-<dt><code>piH1</code></dt>
-<dd><p>The assumed probability in the active treatment arm(s) under which the sample size recalculation is performed. Is a single numeric value between 0 and 1.</p></dd>
+<dt><code>piTreatmentsH1</code></dt>
+<dd><p>The assumed active-arm probability for conditional power and sample size reassessment. NA uses the observed active-arm rate.</p></dd>
 
 
 <dt><code>piMaxVector</code></dt>

@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">rpact</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">5.0.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">5.1.0.9331</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -32,7 +32,7 @@
 <div class="row">
   <main id="main" class="col-md-9"><div class="page-header">
       <img src="../logo.png" class="logo" alt=""><h1>Inverse Normal Design</h1>
-      <small class="dont-index">Source: <a href="https://github.com/rpact-com/rpact/blob/v5.0.0/R/class_design.R" class="external-link"><code>R/class_design.R</code></a></small>
+      <small class="dont-index">Source: <a href="https://github.com/rpact-com/rpact/blob/main/R/class_design.R" class="external-link"><code>R/class_design.R</code></a></small>
       <div class="d-none name"><code>TrialDesignInverseNormal.Rd</code></div>
     </div>
 
@@ -110,8 +110,24 @@ with suitable arguments to create a inverse normal design.</p>
 <dd><p>Delta0 for Pampallona &amp; Tsiatis class rejecting H1 (accepting H0) boundaries. Is a single numeric value.</p></dd>
 
 
+<dt><code>directionUpper</code></dt>
+<dd><p>Specifies the direction of the alternative, only applicable for one-sided testing. Default is <code>TRUE</code> which means that larger values of the test statistics yield smaller p-values. Is a single logical value.</p></dd>
+
+
 <dt><code>futilityBounds</code></dt>
-<dd><p>The futility bounds for each stage of the trial. Is a numeric vector of length <code>kMax</code>.</p></dd>
+<dd><p>Interim futility bounds in stage order on the scale specified by <code>futilityBoundsScale</code>. Automatically calculated bounds use the Z scale.</p></dd>
+
+
+<dt><code>futilityBoundsScale</code></dt>
+<dd><p>Scale used for <code>futilityBounds</code>. Defaults to <code>"zValue"</code>. Is a single character value.</p></dd>
+
+
+<dt><code>treatmentEffectConversion</code></dt>
+<dd><p>Conversion of treatment-effect futility bounds for inverse normal means plans with unknown variance: <code>"cumulative"</code> (default) or <code>"stagewise"</code>. Is a single character value.</p></dd>
+
+
+<dt><code>futilityBoundsZValue</code></dt>
+<dd><p>Operative Z boundaries in design direction, one per interim stage. Includes the design-specific values for disabled futility stops. Entries are <code>NA</code> when planned Fisher information is required.</p></dd>
 
 
 <dt><code>gammaA</code></dt>

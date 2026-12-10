@@ -61,7 +61,7 @@ comparison
 #> Comparison of 3 sample size means calculations.
 #> Result numbers follow the comparison input order.
 #> The comparison identifies 6 differing parameters and
-#> 15 shared parameters or profiles.
+#> 16 shared parameters or profiles.
 #> Shared (examples): Object type, Endpoint, Calculation target, Normal
 #>     approximation, Mean ratio, Treatment groups, ... (all shared captions:
 #>     showAll = TRUE)
@@ -106,7 +106,7 @@ comp2
 #> Comparison of 3 sample size means calculations.
 #> Result numbers follow the comparison input order.
 #> The comparison identifies 5 differing parameters and
-#> 16 shared parameters or profiles.
+#> 17 shared parameters or profiles.
 #> Shared (examples): Object type, Endpoint, Calculation target, Standard
 #>     deviation, Normal approximation, Mean ratio, ... (all shared captions:
 #>     showAll = TRUE)
@@ -145,7 +145,7 @@ comp2
 comp2 |> getComparison()
 #> Sample size calculation comparison
 #> 
-#> 3 objects; 3 comparison rows; 24 columns.
+#> 3 objects; 3 comparison rows; 25 columns.
 #> 
 #> Object types:
 #>     Sample size means : 3

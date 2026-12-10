@@ -26,7 +26,7 @@
 
     <a class="navbar-brand me-2" href="index.html">rpact</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">5.0.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">5.1.0.9331</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -125,6 +125,11 @@
 </div>
 </div>
 <div class="section level2">
+<h2 id="cheatsheet">Cheatsheet<a class="anchor" aria-label="anchor" href="#cheatsheet"></a>
+</h2>
+<p><a href="https://cheatsheets.rpact.org/pdf/rpact-cheatsheet.pdf" class="external-link"><img src="https://www.rpact.org/figures/rpact-cheatsheet.png" width="691" height="220"></a></p>
+</div>
+<div class="section level2">
 <h2 id="documentation">Documentation<a class="anchor" aria-label="anchor" href="#documentation"></a>
 </h2>
 <p>Package information and tutorials are available at <a href="https://www.rpact.org" class="external-link">www.rpact.org</a>. For function arguments, return values, and examples, see the <a href="https://docs.rpact.org/reference/">function reference</a>.</p>
@@ -155,8 +160,10 @@
 <span>    sided <span class="op">=</span> <span class="fl">2</span> <span class="co"># Two-sided test</span></span>
 <span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>    <span class="fu"><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary</a></span><span class="op">(</span><span class="op">)</span></span></code></pre></div>
-<p><em>Sample size calculation for a continuous endpoint</em></p>
-<p>Fixed sample analysis, two-sided significance level 5%, power 80%. The results were calculated for a two-sample t-test, H0: mu(1) - mu(2) = 0, H1: effect = 5, standard deviation = 12.</p>
+<div class="section level4">
+<h4 id="sample-size-calculation-for-a-continuous-endpoint">Sample size calculation for a continuous endpoint<a class="anchor" aria-label="anchor" href="#sample-size-calculation-for-a-continuous-endpoint"></a>
+</h4>
+<p>Fixed sample analysis, two-sided significance level 5%, power 80%. The results were calculated for a two-sample t-test, H0: mu(1) - mu(2) = 0, H1: effect = 5, Pooled t-test, standard deviation = 12.</p>
 <table class="table">
 <thead><tr>
 <th>Stage</th>
@@ -192,6 +199,7 @@
 </ul>
 <p>This example uses a conventional <strong>two-sided test at the 5% significance level</strong>, without interim analyses. The calculated total sample size is approximately 183 participants. Rounding up to equally sized groups gives <strong>92 participants per group</strong>, before allowing for missing data or dropouts. Power of 80% means an 80% chance of detecting the assumed difference if it truly exists under the planning assumptions.</p>
 </div>
+</div>
 <div class="section level3">
 <h3 id="a-more-advanced-example-adding-an-interim-analysis">A more advanced example: adding an interim analysis<a class="anchor" aria-label="anchor" href="#a-more-advanced-example-adding-an-interim-analysis"></a>
 </h3>
@@ -213,8 +221,10 @@
 <span>        stDev <span class="op">=</span> <span class="fl">12</span> <span class="co"># Assumed standard deviation (mmHg)</span></span>
 <span>    <span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>    <span class="fu"><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary</a></span><span class="op">(</span><span class="op">)</span></span></code></pre></div>
-<p><em>Sample size calculation for a continuous endpoint</em></p>
-<p>Sequential analysis with a maximum of two looks (group sequential design), one-sided overall significance level 2.5%, power 80%. The results were calculated for a two-sample t-test, H0: mu(1) - mu(2) = 0, H1: effect = 5, standard deviation = 12.</p>
+<div class="section level4">
+<h4 id="sample-size-calculation-for-a-continuous-endpoint-1">Sample size calculation for a continuous endpoint<a class="anchor" aria-label="anchor" href="#sample-size-calculation-for-a-continuous-endpoint-1"></a>
+</h4>
+<p>Sequential analysis with a maximum of two looks (group sequential design), one-sided overall significance level 2.5%, power 80%. The results were calculated for a two-sample t-test, H0: mu(1) - mu(2) = 0, H1: effect = 5, Pooled t-test, standard deviation = 12.</p>
 <table class="table">
 <thead><tr>
 <th>Stage</th>
@@ -286,6 +296,7 @@
 </ul>
 <p>The output shows the planned cumulative sample sizes and the efficacy boundaries at each analysis. Allowing an early stop usually requires a slightly larger <strong>maximum sample size</strong> than a corresponding study without interim analyses, but may reduce the number of participants actually needed.</p>
 <p>This is an illustration of the workflow; a clinical study requires additional planning, including the timing and conduct of the interim analysis.</p>
+</div>
 </div>
 </div>
 <div class="section level2">

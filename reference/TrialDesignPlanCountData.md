@@ -176,6 +176,77 @@ with suitable arguments to create a design plan for a dataset of rates.
   The maximum information. Is a single numeric value representing a
   whole number.
 
+- `criticalValuesEffectScale`:
+
+  The critical values for each stage of the trial on the effect size
+  scale.
+
+- `criticalValuesEffectScaleLower`:
+
+  The lower critical values for each stage of the trial on the effect
+  size scale. Is a numeric matrix.
+
+- `criticalValuesEffectScaleUpper`:
+
+  The upper critical values for each stage of the trial on the effect
+  size scale. Is a numeric matrix.
+
+- `criticalValuesPValueScale`:
+
+  The critical values for each stage of the trial on the p-value scale.
+
+- `expectedStudyDurationH1`:
+
+  The expected study duration under H1 Is a numeric vector.
+
+- `futilityBoundsEffectScale`:
+
+  The futility bounds for each stage of the trial on the effect size
+  scale. Is a numeric matrix.
+
+- `futilityBoundsEffectScaleLower`:
+
+  The lower futility bounds for each stage of the trial on the effect
+  size scale. Is a numeric matrix.
+
+- `futilityBoundsEffectScaleUpper`:
+
+  The upper futility bounds for each stage of the trial on the effect
+  size scale. Is a numeric matrix.
+
+- `targetPowerBlockIntervals`:
+
+  Data frame of whole allocation blocks attaining target power for count
+  sample size plans with two to ten analyses, uniform accrual and fixed
+  follow-up after accrual. Each row gives the one-based input scenario,
+  treatment rate (alternative), inclusive firstBlock and lastBlock, and
+  their total sample sizes lower and upper. Only whole blocks within the
+  range are eligible. An infinite lastBlock and upper denote all
+  subsequent blocks. NULL when this search does not apply.
+
+- `targetPowerIntervals`:
+
+  Continuous total sample size intervals attaining target power for
+  fixed-exposure count plans with two to ten analyses. Each row gives
+  the input scenario index, treatment rate (lambda1), lower and upper
+  total sample sizes, and upperAtDesignLimit indicating an upper
+  endpoint at the admissibility limit. A scenario can have several
+  intervals, including intervals with no whole allocation block. Equal
+  endpoints denote a point within numerical power tolerance. NULL unless
+  a scenario requires the nonmonotone search.
+
+- `futilityBoundsZValueScale`:
+
+  Directed interim Z boundaries for count-data power calculations with
+  fixed exposure duration or variable exposure based on accrual and
+  follow-up. In power calculations, each row represents an interim
+  analysis. A rate-ratio limit has one shared column and a directed
+  log-effect limit has one column per planning alternative. In
+  whole-block sample size calculations on either scale, each column
+  gives the interim limits at the selected whole-block sample size for
+  that alternative, in input order. NULL when the bounds are determined
+  in the design.
+
 - `futilityBoundsPValueScale`:
 
   The futility bounds for each stage of the trial on the p-value scale.

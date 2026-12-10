@@ -118,7 +118,7 @@ summary(sampleSize)
 Sequential analysis with a maximum of three looks (group sequential
 design), one-sided overall significance level 2.5%, power 90%. The
 results were calculated for a two-sample t-test, H0: mu(1) - mu(2) = 0,
-H1: effect = 0.5, standard deviation = 1.
+H1: effect = 0.5, Pooled t-test, standard deviation = 1.
 
 | Stage                                             | 1      | 2      | 3      |
 |---------------------------------------------------|--------|--------|--------|

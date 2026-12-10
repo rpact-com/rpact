@@ -11,7 +11,7 @@ The TrialComparison method appends objects to the comparison."><meta property="o
 
     <a class="navbar-brand me-2" href="../index.html">rpact</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">5.0.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">5.1.0.9331</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -36,7 +36,7 @@ The TrialComparison method appends objects to the comparison."><meta property="o
 <div class="row">
   <main id="main" class="col-md-9"><div class="page-header">
       <img src="../logo.png" class="logo" alt=""><h1>Add Objects to a Collection</h1>
-      <small class="dont-index">Source: <a href="https://github.com/rpact-com/rpact/blob/v5.0.0/R/class_trial_comparison.R" class="external-link"><code>R/class_trial_comparison.R</code></a></small>
+      <small class="dont-index">Source: <a href="https://github.com/rpact-com/rpact/blob/main/R/class_trial_comparison.R" class="external-link"><code>R/class_trial_comparison.R</code></a></small>
       <div class="d-none name"><code>add.Rd</code></div>
     </div>
 
@@ -48,10 +48,10 @@ delegates to <code>$add()</code> and modifies the existing comparison by referen
 
     <div class="section level2">
     <h2 id="ref-usage">Usage<a class="anchor" aria-label="anchor" href="#ref-usage"></a></h2>
-    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">add</span><span class="op">(</span><span class="va">x</span>, <span class="va">...</span><span class="op">)</span></span>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">add</span><span class="op">(</span><span class="va">x</span>, <span class="va">...</span>, includeMaster <span class="op">=</span> <span class="cn">NA</span>, combine <span class="op">=</span> <span class="cn">NA</span>, useVectorArguments <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
 <span></span>
 <span><span class="co"># S3 method for class 'TrialComparison'</span></span>
-<span><span class="fu">add</span><span class="op">(</span><span class="va">x</span>, <span class="va">...</span><span class="op">)</span></span></code></pre></div>
+<span><span class="fu">add</span><span class="op">(</span><span class="va">x</span>, <span class="va">...</span>, includeMaster <span class="op">=</span> <span class="cn">NA</span>, combine <span class="op">=</span> <span class="cn">NA</span>, useVectorArguments <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></code></pre></div>
     </div>
 
     <div class="section level2">
@@ -63,9 +63,30 @@ delegates to <code>$add()</code> and modifies the existing comparison by referen
 
 
 <dt id="arg--">...<a class="anchor" aria-label="anchor" href="#arg--"></a></dt>
-<dd><p>For <code>TrialComparison</code>, designs, plans, simulations, lists or
-comparisons to append. The optional named argument <code>objects</code> is appended
-after the other arguments, with the same rules as <code><a href="getComparison.html">getComparison()</a></code>.</p></dd>
+<dd><p>For <code>TrialComparison</code>, designs, plans, datasets, simulation or analysis results,
+lists or comparisons to append. The optional named argument <code>objects</code> is appended
+after the other arguments, with the same rules as <code><a href="getComparison.html">getComparison()</a></code>.
+When the comparison contains one trial design plan, analysis result, or stage
+result, supply named parameter variations directly or as a named list,
+as described in <code><a href="compare.html">compare()</a></code>.</p></dd>
+
+
+<dt id="arg-includemaster">includeMaster<a class="anchor" aria-label="anchor" href="#arg-includemaster"></a></dt>
+<dd><p>For parameter variations, whether to retain the original
+object as the first entry. The default <code>NA</code> retains it for one variant
+and omits it for multiple variants.</p></dd>
+
+
+<dt id="arg-combine">combine<a class="anchor" aria-label="anchor" href="#arg-combine"></a></dt>
+<dd><p>If <code>TRUE</code>, calculate all combinations of distinct values,
+with the first parameter varying fastest. <code>FALSE</code> and the default <code>NA</code>
+pair values by position.</p></dd>
+
+
+<dt id="arg-usevectorarguments">useVectorArguments<a class="anchor" aria-label="anchor" href="#arg-usevectorarguments"></a></dt>
+<dd><p>Whether to batch compatible scenarios in a single
+constructor call. The default <code>TRUE</code> can return one plan with multiple
+scenarios. Use <code>FALSE</code> to return a separate plan per scenario.</p></dd>
 
 </dl></div>
     <div class="section level2">
@@ -74,7 +95,7 @@ after the other arguments, with the same rules as <code><a href="getComparison.h
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
-    <div class="dont-index"><p><code><a href="getComparison.html">getComparison()</a></code>, <code><a href="delete.html">delete()</a></code></p></div>
+    <div class="dont-index"><p><code><a href="getComparison.html">getComparison()</a></code>, <code><a href="compare.html">compare()</a></code>, <code><a href="delete.html">delete()</a></code></p></div>
     </div>
 
     <div class="section level2">
@@ -83,7 +104,7 @@ after the other arguments, with the same rules as <code><a href="getComparison.h
 <span class="r-in"><span><span class="va">comparison</span> <span class="op">|&gt;</span> <span class="fu">add</span><span class="op">(</span>sequential <span class="op">=</span> <span class="fu"><a href="getDesignGroupSequential.html">getDesignGroupSequential</a></span><span class="op">(</span>kMax <span class="op">=</span> <span class="fl">2</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Design comparison</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 2 objects; 3 comparison rows; 19 columns.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2 objects; 3 comparison rows; 20 columns.</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Object types:</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>     Fixed sample size design : 1</span>
@@ -102,7 +123,7 @@ after the other arguments, with the same rules as <code><a href="getComparison.h
 <span class="r-in"><span><span class="va">comparison</span> <span class="op">|&gt;</span> <span class="fu">add</span><span class="op">(</span>objects <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>other <span class="op">=</span> <span class="fu"><a href="getDesignFixed.html">getDesignFixed</a></span><span class="op">(</span>alpha <span class="op">=</span> <span class="fl">0.05</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Design comparison</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 3 objects; 4 comparison rows; 19 columns.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3 objects; 4 comparison rows; 20 columns.</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Object types:</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>     Fixed sample size design : 2</span>
@@ -112,6 +133,25 @@ after the other arguments, with the same rules as <code><a href="getComparison.h
 <span class="r-out co"><span class="r-pr">#&gt;</span>     Maximum number of stages : 1, 2</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>     Significance level       : 0.025, 0.050</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>     Type II error rate       : 0.2</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Available operations:</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>     summary(x)                        : Compare differences</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>     as.data.frame(x)                  : Access all data</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>     plot(x, xAxis = ..., yAxis = ...) : Plot selected parameters</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>     getObjects(x)                     : Access contained objects</span>
+<span class="r-in"><span><span class="fu"><a href="getComparison.html">getComparison</a></span><span class="op">(</span><span class="fu"><a href="getSampleSizeMeans.html">getSampleSizeMeans</a></span><span class="op">(</span>alternative <span class="op">=</span> <span class="fl">1</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span> <span class="fu">add</span><span class="op">(</span>stDev <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span>, <span class="fl">2</span>, <span class="fl">3</span><span class="op">)</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Sample size calculation comparison</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3 objects; 3 comparison rows; 25 columns.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Object types:</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>     Sample size means : 3</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Observed metrics (across objects, stages and situations):</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>     Maximum number of stages : 1</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>     Significance level       : 0.025</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>     Type II error rate       : 0.2</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>     Number of subjects fixed : 33.42952, 284.49319</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Available operations:</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>     summary(x)                        : Compare differences</span>

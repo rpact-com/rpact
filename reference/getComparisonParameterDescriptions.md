@@ -58,6 +58,8 @@ getComparisonParameterDescriptions(info)
 #>                                     "alpha: numeric, continuous, single value (0.025)" 
 #>                                                                                   beta 
 #>                                        "beta: numeric, continuous, single value (0.2)" 
+#>                                                                    futilityBoundsScale 
+#>                        "futilityBoundsScale: character, factor, single value (zValue)" 
 #>                                                                        bindingFutility 
 #>                               "bindingFutility: logical, factor, single value (FALSE)" 
 #>                                                                                  sided 

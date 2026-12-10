@@ -366,6 +366,19 @@ with 200 subjects randomized to intervention and 100 to control.
 intervention subjects are enrolled prior to enrollment of any control
 subjects.)
 
+For one-sided designs with manual, non-binding futility,
+[`getFutilityBounds()`](https://docs.rpact.org/reference/getFutilityBounds.md)
+converts a positive hazard ratio (`"treatmentEffect"`) or a
+null-centered log hazard ratio in the direction of rejection
+(`"effectEstimate"`) to Z boundaries using the planned interim events,
+allocation and test weights. For fixed event targets, all alternatives
+share one column of `futilityBoundsZValueScale`. With event reassessment
+in an inverse normal design, each reached interim uses the observed
+event increments on that path and the original combination weights. The
+directed boundary is available in
+`getData(simulation)$futilityBoundZValue` (NA at disabled and final
+analyses).
+
 `conditionalPower`  
 The definition of `thetaH1` makes only sense if `kMax` \> 1 and if
 `conditionalPower`, `minNumberOfEventsPerStage`, and
@@ -375,13 +388,17 @@ Note that `numberOfSubjects`, `numberOfSubjects1`, and
 `numberOfSubjects2` in the output are the expected number of subjects.
 
 `calcEventsFunction`  
-This function returns the number of events at given conditional power
-and conditional critical value for specified testing situation. The
-function might depend on variables `stage`, `conditionalPower`,
-`thetaH0`, `plannedEvents`, `singleEventsPerStage`,
-`minNumberOfEventsPerStage`, `maxNumberOfEventsPerStage`,
-`allocationRatioPlanned`, `conditionalCriticalValue`, The function has
-to contain the three-dots argument '...' (see examples).
+The function returns the cumulative event target for the next analysis.
+In an inverse normal design, a user-defined function is called from
+stage 2 onward even when `conditionalPower` is omitted. It then receives
+`conditionalPower = NA`. The minimum and maximum event increments are
+independently optional for a user-defined function in this design. Each
+target must be finite and exceed the number of events already observed.
+The function can use `stage`, `conditionalPower`, `thetaH0`,
+`plannedEvents`, `eventsOverStages`, `minNumberOfEventsPerStage`,
+`maxNumberOfEventsPerStage`, `allocationRatioPlanned`,
+`conditionalCriticalValue`, The function has to contain the three-dots
+argument '...' (see examples).
 
 The corresponding `dropoutObservationTime1` and
 `dropoutObservationTime2` fields retain the mean stage analysis time

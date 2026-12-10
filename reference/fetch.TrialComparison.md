@@ -80,6 +80,7 @@ comparison |> fetch(-1)
 #>   Type of design                : O'Brien & Fleming 
 #>   Significance level            : 0.0250 
 #>   Type II error rate            : 0.2000 
+#>   Futility bounds scale         : zValue 
 #>   Binding futility              : FALSE 
 #>   Test                          : one-sided 
 #>   Tolerance                     : 1e-08 
@@ -120,6 +121,7 @@ comparison |> fetch(1:2, output = "list")
 #>   Type of design                : O'Brien & Fleming 
 #>   Significance level            : 0.0250 
 #>   Type II error rate            : 0.2000 
+#>   Futility bounds scale         : zValue 
 #>   Binding futility              : FALSE 
 #>   Test                          : one-sided 
 #>   Tolerance                     : 1e-08 

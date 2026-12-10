@@ -16,7 +16,8 @@ getPowerRates(
   pi2 = NA_real_,
   directionUpper = NA,
   maxNumberOfSubjects = NA_real_,
-  allocationRatioPlanned = NA_real_
+  allocationRatioPlanned = NA_real_,
+  normalApproximation = TRUE
 )
 ```
 
@@ -112,6 +113,12 @@ getPowerRates(
   be assessed. Note that internally `allocationRatioPlanned` is treated
   as a vector of length `kMax`, not a scalar.
 
+- normalApproximation:
+
+  If FALSE, use exact binomial probabilities for a one-sided, one-group
+  group sequential design or an inverse normal design with two to ten
+  stages. Default is TRUE.
+
 ## Value
 
 Returns a
@@ -154,8 +161,29 @@ risk ratio is specified, the formulas according to Farrington & Manning
 Critical bounds and stopping for futility bounds are provided at the
 effect scale (rate, rate difference, or rate ratio, respectively). For
 the two-sample case, the calculation here is performed at fixed pi2 as
-given as argument in the function. Note that the power calculation for
-rates is always based on the normal approximation.
+given as argument in the function. By default the calculation uses the
+normal approximation. For one-sided designs with manual, non-binding
+futility, the plan converts treatment-effect or effect-estimate limits
+to interim Z boundaries. A natural rate, difference, or ratio limit is
+shared across alternatives for fixed control rate and allocation.
+Two-group Wald effect estimates use the Fisher information for each
+alternative. The columns of `futilityBoundsZValueScale` then follow the
+order of `pi1`.
+
+With exact binomial power, cumulative sample sizes are the rounded
+products of maximum sample size and information rates (nearest integer,
+ties to even). Each look must add subjects. The design boundaries are
+retained. The usual effect-scale conversion uses the actual cumulative
+sample sizes; its Z limits are compared with the directed Z score of the
+cumulative one-sided binomial p-value in group sequential designs. In
+inverse normal designs with two to ten stages, each combination test
+combines the exact binomial Z scores of the independent cohorts observed
+so far using the original design information weights, including when
+cumulative sample sizes are rounded. At each interim look, both effect
+scales use information calculated from the actual cohort sizes and the
+same inverse normal weights as the combination test. Equality stops for
+efficacy or futility. The attained null rejection probability can differ
+from nominal alpha because the event counts are discrete.
 
 ## How to get help for generic functions
 

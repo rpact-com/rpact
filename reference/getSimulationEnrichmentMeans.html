@@ -9,7 +9,7 @@ and expected sample size or testing means in an enrichment design testing situat
 
     <a class="navbar-brand me-2" href="../index.html">rpact</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">5.0.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">5.1.0.9331</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -34,7 +34,7 @@ and expected sample size or testing means in an enrichment design testing situat
 <div class="row">
   <main id="main" class="col-md-9"><div class="page-header">
       <img src="../logo.png" class="logo" alt=""><h1>Get Simulation Enrichment Means</h1>
-      <small class="dont-index">Source: <a href="https://github.com/rpact-com/rpact/blob/v5.0.0/R/f_simulation_enrichment_means.R" class="external-link"><code>R/f_simulation_enrichment_means.R</code></a></small>
+      <small class="dont-index">Source: <a href="https://github.com/rpact-com/rpact/blob/main/R/f_simulation_enrichment_means.R" class="external-link"><code>R/f_simulation_enrichment_means.R</code></a></small>
       <div class="d-none name"><code>getSimulationEnrichmentMeans.Rd</code></div>
     </div>
 
@@ -281,6 +281,16 @@ critical value for specified testing situation. The function might depend on the
 <code>overallEffects</code>, and
 <code>stDevH1</code>.
 The function has to contain the three-dots argument '...' (see examples).</p>
+<p>For inverse normal designs with fixed stage sizes, futility bounds on the treatment-effect
+or effect-estimate scale are calibrated to the planned full population. The null mean
+difference is zero. Stage information uses the prevalence-weighted within-subgroup
+variances and the planned allocation ratio. The inverse normal weights combine these
+stages. All scenarios and intersection tests use the same interim Z boundaries, including
+after population selection. The result stores them in <code>futilityBoundsZValueScale</code>.
+With sample size reassessment, the common Z boundary uses the realized total cohort size
+at each stage and the original full-population reference variance and inverse normal weights.
+<code>getData(simulation)$futilityBoundZValue</code> reports it at reached interim analyses
+and is NA at disabled or final analyses.</p>
     </div>
     <div class="section level2">
     <h2 id="treatment-arm-and-population-selection">Treatment arm and population selection<a class="anchor" aria-label="anchor" href="#treatment-arm-and-population-selection"></a></h2>

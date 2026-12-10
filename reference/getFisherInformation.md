@@ -123,7 +123,12 @@ definition.
   Information is based on the cumulative number of events at the
   requested analysis and the planned allocation ratio. For multi-arm
   designs, the available events are apportioned to the relevant
-  treatment comparisons using the planning assumptions.
+  treatment comparisons using the planning assumptions. In fixed-event
+  inverse normal multi-arm simulations with plan-dependent futility,
+  each column is the information used for the common intersection-test
+  boundary in one scenario. The event share uses the last active arm and
+  control with all arms present. The stage increments are combined using
+  the inverse normal design weights.
 
 - Count data:
 
@@ -193,6 +198,19 @@ Data, the design and stages are reused without recalculating Fisher
 information, while the exact negative-binomial inversion evaluates its
 variance at each candidate rate ratio from the design-specific
 sample-size and exposure assumptions.
+
+For a means simulation with normal approximation and group sequential or
+inverse normal testing, cumulative information describes the planned
+combined Z statistic. Its square root is the weighted sum of the
+stage-specific square roots of information, using the normalized weights
+of the simulation test.
+
+For group sequential rates simulations, information uses the cumulative
+per-arm sample sizes after stage-specific allocation and rounding. For
+inverse normal rates simulations, it uses the normalized combination
+weights and the information from each planned stage. Survival
+simulations likewise use planned event counts and allocation, with
+normalized stage weights for inverse normal tests.
 
 ## See also
 

@@ -38,6 +38,10 @@ to create an object of this type.
   The calculated conditional power, under the assumption of observed or
   assumed effect sizes. Is a numeric matrix.
 
+- `cumulativeEventsPerStage`:
+
+  Reserved field. NULL for enrichment simulations with a means endpoint.
+
 - `earlyStop`:
 
   The probability to stopping the trial either for efficacy or futility.
@@ -63,6 +67,16 @@ to create an object of this type.
 
   The expected number of subjects under specified alternative.
 
+- `futilityBoundsZValueScale`:
+
+  Operative interim Z boundaries in the direction of rejection,
+  calculated from planned Fisher information. A matrix with one row per
+  interim analysis and one column shared by all alternatives in a power
+  calculation or simulation. In a sample size plan, each column
+  corresponds to the sample size (means) or event count (survival)
+  determined for that alternative, in input order. NULL for bounds
+  determined in the design.
+
 - `futilityPerStage`:
 
   The per-stage probabilities of stopping the trial for futility. Is a
@@ -87,6 +101,11 @@ to create an object of this type.
 
   The number of simulation iterations. Is a single numeric value
   representing a whole number.
+
+- `maxNumberOfSubjects`:
+
+  Reserved field. Enrichment means simulations use `plannedSubjects` for
+  the cumulative planned sample sizes. This field is NULL.
 
 - `maxNumberOfSubjectsPerStage`:
 

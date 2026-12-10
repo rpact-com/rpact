@@ -9,7 +9,7 @@ in one or two samples at given maximum sample size."><meta property="og:image" c
 
     <a class="navbar-brand me-2" href="../index.html">rpact</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">5.0.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">5.1.0.9331</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -34,7 +34,7 @@ in one or two samples at given maximum sample size."><meta property="og:image" c
 <div class="row">
   <main id="main" class="col-md-9"><div class="page-header">
       <img src="../logo.png" class="logo" alt=""><h1>Get Power Rates</h1>
-      <small class="dont-index">Source: <a href="https://github.com/rpact-com/rpact/blob/v5.0.0/R/f_design_plan_rates.R" class="external-link"><code>R/f_design_plan_rates.R</code></a></small>
+      <small class="dont-index">Source: <a href="https://github.com/rpact-com/rpact/blob/main/R/f_design_plan_rates.R" class="external-link"><code>R/f_design_plan_rates.R</code></a></small>
       <div class="d-none name"><code>getPowerRates.Rd</code></div>
     </div>
 
@@ -55,7 +55,8 @@ in one or two samples at given maximum sample size.</p>
 <span>  pi2 <span class="op">=</span> <span class="cn">NA_real_</span>,</span>
 <span>  directionUpper <span class="op">=</span> <span class="cn">NA</span>,</span>
 <span>  maxNumberOfSubjects <span class="op">=</span> <span class="cn">NA_real_</span>,</span>
-<span>  allocationRatioPlanned <span class="op">=</span> <span class="cn">NA_real_</span></span>
+<span>  allocationRatioPlanned <span class="op">=</span> <span class="cn">NA_real_</span>,</span>
+<span>  normalApproximation <span class="op">=</span> <span class="cn">TRUE</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -135,6 +136,11 @@ It can be a vector of length <code>kMax</code>, too, for multi-arm and enrichmen
 In these cases, a change of allocating subjects to treatment groups over the stages can be assessed.
 Note that internally <code>allocationRatioPlanned</code> is treated as a vector of length <code>kMax</code>, not a scalar.</p></dd>
 
+
+<dt id="arg-normalapproximation">normalApproximation<a class="anchor" aria-label="anchor" href="#arg-normalapproximation"></a></dt>
+<dd><p>If FALSE, use exact binomial probabilities for a
+one-sided, one-group group sequential design or an inverse normal design with two to ten stages. Default is TRUE.</p></dd>
+
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
@@ -159,7 +165,24 @@ formulas according to Farrington &amp; Manning (Statistics in Medicine, 1990) ar
 Critical bounds and stopping for futility bounds are provided at the effect scale
 (rate, rate difference, or rate ratio, respectively).
 For the two-sample case, the calculation here is performed at fixed pi2 as given as argument in the function.
-Note that the power calculation for rates is always based on the normal approximation.</p>
+By default the calculation uses the normal approximation. For one-sided designs
+with manual, non-binding futility, the plan converts treatment-effect or effect-estimate
+limits to interim Z boundaries. A natural rate, difference, or ratio limit is shared
+across alternatives for fixed control rate and allocation. Two-group Wald effect
+estimates use the Fisher information for each alternative. The columns of
+<code>futilityBoundsZValueScale</code> then follow the order of <code>pi1</code>.</p>
+<p>With exact binomial power, cumulative sample sizes are the rounded products of
+maximum sample size and information rates (nearest integer, ties to even).
+Each look must add subjects. The design boundaries are retained. The usual
+effect-scale conversion uses the actual cumulative sample sizes; its Z limits
+are compared with the directed Z score of the cumulative one-sided binomial p-value
+in group sequential designs. In inverse normal designs with two to ten stages, each combination test
+combines the exact binomial Z scores of the independent cohorts observed so far using the original
+design information weights, including when cumulative sample sizes are rounded.
+At each interim look, both effect scales use information calculated from the
+actual cohort sizes and the same inverse normal weights as the combination test.
+Equality stops for efficacy or futility. The attained null rejection probability
+can differ from nominal alpha because the event counts are discrete.</p>
     </div>
     <div class="section level2">
     <h2 id="how-to-get-help-for-generic-functions">How to get help for generic functions<a class="anchor" aria-label="anchor" href="#how-to-get-help-for-generic-functions"></a></h2>

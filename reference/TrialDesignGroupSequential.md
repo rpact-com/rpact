@@ -90,10 +90,34 @@ with suitable arguments to create a group sequential design.
   Delta0 for Pampallona & Tsiatis class rejecting H1 (accepting H0)
   boundaries. Is a single numeric value.
 
+- `directionUpper`:
+
+  Specifies the direction of the alternative, only applicable for
+  one-sided testing. Default is `TRUE` which means that larger values of
+  the test statistics yield smaller p-values. Is a single logical value.
+
 - `futilityBounds`:
 
-  The futility bounds for each stage of the trial. Is a numeric vector
-  of length `kMax`.
+  Interim futility bounds in stage order on the scale specified by
+  `futilityBoundsScale`. Automatically calculated bounds use the Z
+  scale.
+
+- `futilityBoundsScale`:
+
+  Scale used for `futilityBounds`. Defaults to `"zValue"`. Is a single
+  character value.
+
+- `treatmentEffectConversion`:
+
+  Conversion of treatment-effect futility bounds for inverse normal
+  means plans with unknown variance: `"cumulative"` (default) or
+  `"stagewise"`. Is a single character value.
+
+- `futilityBoundsZValue`:
+
+  Operative Z boundaries in design direction, one per interim stage.
+  Includes the design-specific values for disabled futility stops.
+  Entries are `NA` when planned Fisher information is required.
 
 - `gammaA`:
 

@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">rpact</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">5.0.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">5.1.0.9331</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -32,7 +32,7 @@
 <div class="row">
   <main id="main" class="col-md-9"><div class="page-header">
       <img src="../logo.png" class="logo" alt=""><h1>Coerce Power And Average Sample Number Result to a Data Frame</h1>
-      <small class="dont-index">Source: <a href="https://github.com/rpact-com/rpact/blob/v5.0.0/R/class_design_power_and_asn.R" class="external-link"><code>R/class_design_power_and_asn.R</code></a></small>
+      <small class="dont-index">Source: <a href="https://github.com/rpact-com/rpact/blob/main/R/class_design_power_and_asn.R" class="external-link"><code>R/class_design_power_and_asn.R</code></a></small>
       <div class="d-none name"><code>as.data.frame.PowerAndAverageSampleNumberResult.Rd</code></div>
     </div>
 
@@ -49,7 +49,8 @@
 <span>  optional <span class="op">=</span> <span class="cn">FALSE</span>,</span>
 <span>  niceColumnNamesEnabled <span class="op">=</span> <span class="cn">FALSE</span>,</span>
 <span>  includeAllParameters <span class="op">=</span> <span class="cn">FALSE</span>,</span>
-<span>  <span class="va">...</span></span>
+<span>  <span class="va">...</span>,</span>
+<span>  strict <span class="op">=</span> <span class="cn">FALSE</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -76,6 +77,11 @@ a meaningful parameter selection otherwise, default is <code>FALSE</code>.</p></
 <dt id="arg--">...<a class="anchor" aria-label="anchor" href="#arg--"></a></dt>
 <dd><p>Ensures that all arguments (starting from the "...") are to be named and
 that a warning will be displayed if unknown arguments are passed.</p></dd>
+
+
+<dt id="arg-strict">strict<a class="anchor" aria-label="anchor" href="#arg-strict"></a></dt>
+<dd><p>If <code>TRUE</code>, unresolved component conflicts raise an error.
+Otherwise warn and retain the complete conflicting values as character.</p></dd>
 
 </dl></div>
     <div class="section level2">

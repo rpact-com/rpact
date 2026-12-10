@@ -209,6 +209,15 @@ number of subjects and parameter configuration. Additionally, an
 allocation `ratio = n1/n2` and a null hypothesis value `thetaH0` can be
 specified.
 
+Effect-scale futility limits use the planned exposure from recruitment
+to each interim calendar time. With `fixedExposureTime`, individual
+exposure is capped at that duration. With `accrualTime` and
+`followUpTime`, observation continues until the final analysis at the
+end of accrual plus follow-up. A treatment-effect limit is a rate ratio;
+an effect-estimate limit is a directed, null-centered log rate ratio.
+The resulting directed Z limits are available in
+`futilityBoundsZValueScale`.
+
 ## Simulation Data
 
 The summary statistics "Simulated data" contains the following

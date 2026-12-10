@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="index.html">rpact</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">5.0.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">5.1.0.9331</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -32,7 +32,7 @@
 <div class="row">
   <main id="main" class="col-md-9"><div class="page-header">
       <img src="logo.png" class="logo" alt=""><h1>Instructions for Coding Agents</h1>
-      <small class="dont-index">Source: <a href="https://github.com/rpact-com/rpact/blob/v5.0.0/AGENTS.md" class="external-link"><code>AGENTS.md</code></a></small>
+      <small class="dont-index">Source: <a href="https://github.com/rpact-com/rpact/blob/main/AGENTS.md" class="external-link"><code>AGENTS.md</code></a></small>
     </div>
 
 <div id="instructions-for-coding-agents" class="section level1">
@@ -71,6 +71,18 @@
 <li>
 <strong>Tasks involving GitHub:</strong> Read <a href="agents/rpact_github.agent.html">.github/agents/rpact_github.agent.md</a>.</li>
 </ul></div>
+<div class="section level2">
+<h2 id="news-entries">NEWS entries<a class="anchor" aria-label="anchor" href="#news-entries"></a></h2>
+<p><strong>Only the latest version (the topmost version section) of <code>NEWS.md</code> may be edited. All older version sections are immutable historical release notes.</strong> Never add, change, delete, move, reformat, or duplicate entries in an older version, even if an entry appears incorrect or concerns the same feature. Read older versions only to establish release history; finding a matching entry there never authorizes editing it. Document changes to previously released functionality exclusively in the latest version.</p>
+<p>Before editing, identify the exact boundaries of the topmost version section: from the first version heading up to, but not including, the next version heading. Restrict every insertion and replacement to that range. Repeated subsection headings such as <code>## New features</code> are not sufficient edit anchors; never use a file-wide replacement that could affect older version sections. All instructions below to append, revise, or extend entries apply only within this topmost version section.</p>
+<p>Before adding or updating an entry in <code>NEWS.md</code>, review the existing entries in the latest version and read earlier versions as historical reference only. Classify the change relative to previously released functionality, not merely relative to the last commit.</p>
+<ul><li>Append new list entries at the bottom of the relevant subsection’s list within the latest version, never at the top. Keep existing entries in their current order; revise an existing entry in place when it covers the change.</li>
+<li>First determine whether the change introduces a genuinely new feature by checking whether that feature already appears in earlier NEWS entries. Function or class names alone do not establish that it is the same feature; compare the functionality described.</li>
+<li>Then check whether the latest version already contains an entry for the same topic or feature, especially under <code>## New features</code>. If a new feature is already described there, further development since the last commit is a refinement of that unreleased feature. Revise and, where needed, extend its existing entry to describe the resulting functionality. Do not add another standalone feature bullet for that refinement.</li>
+<li>Add a standalone entry under <code>## New features</code> only for a genuinely new feature that is not already covered by an entry in the latest version.</li>
+<li>For a bug fix or optimization, add an entry under <code>## Improvements, issues, and changes</code> only if it does not concern an unreleased new feature already listed under <code>## New features</code> in the latest version. Fixes and optimizations of such features belong in the existing feature entry, not in a separate improvements bullet. For changes to previously released functionality, use the latest version’s improvements subsection and revise an existing entry there if it already covers the same change. Never revise the entry in the version that originally introduced the functionality.</li>
+</ul><p>After editing <code>NEWS.md</code>, inspect the diff and verify that all older version sections, starting with the second version heading, are byte-for-byte unchanged from their pre-edit state. If the edit touched that historical content, undo only those unintended changes before completing the task, preserving any changes that were already present before the task.</p>
+</div>
 <div class="section level2">
 <h2 id="parameter-applicability-and-visibility">Parameter applicability and visibility<a class="anchor" aria-label="anchor" href="#parameter-applicability-and-visibility"></a></h2>
 <p>In rpact, parameter applicability and visibility must always be controlled exclusively through the existing parameter-type system. The parameter type is the single source of truth, not a separate output-specific visibility rule.</p>
@@ -147,6 +159,12 @@
 <li>For behavior changes, run relevant tests and verify the error category and metadata where applicable, following the test instructions in <a href="../rpact.tests/AGENTS.html">rpact.tests/AGENTS.md</a>. Do not assume metadata will be attached by the default <code>simpleError</code> fallback; inspect metadata through an appropriate configured condition factory when testing it.</li>
 </ul></div>
 </div>
+<div class="section level2">
+<h2 id="required-warning-and-message-handling-in-r-code">Required warning and message handling in R code<a class="anchor" aria-label="anchor" href="#required-warning-and-message-handling-in-r-code"></a></h2>
+<ul><li>Use the appropriate warning helper in <a href="R/f_warning_handling.R">R/f_warning_handling.R</a> for warnings issued by rpact. Supply meaningful diagnostic metadata where applicable. The only direct <code><a href="https://rdrr.io/r/base/warning.html" class="external-link">warning()</a></code> call in package R code is the existing <code>base::warning(condition)</code> in <code>.warnWithContext()</code>.</li>
+<li>Use <code>.rpactMessage()</code> in <a href="R/f_message_handling.R">R/f_message_handling.R</a> for console notices and <code>.rpactStartupMessage()</code> for suppressible package startup notices. The corresponding base calls belong only in this file. Keep the shared console formatter responsible for automatic line wrapping.</li>
+<li>Review direct calls to <code><a href="https://rdrr.io/r/base/warning.html" class="external-link">warning()</a></code>, <code><a href="https://rdrr.io/r/base/message.html" class="external-link">message()</a></code>, and <code><a href="https://rdrr.io/r/base/message.html" class="external-link">packageStartupMessage()</a></code> in executable package R code when changing these paths. User-facing code examples may demonstrate public base R functions.</li>
+</ul></div>
 <div class="section level2">
 <h2 id="braces-in-r-conditionals">Braces in R conditionals<a class="anchor" aria-label="anchor" href="#braces-in-r-conditionals"></a></h2>
 <p>Always use curly braces for every <code>if</code>, <code>else if</code>, and <code>else</code> branch in rpact R code, even when a branch contains only one statement or R would allow the braces to be omitted. This also applies to early returns and conditional expressions used in assignments. Put the branch body on separate lines and indent it with four spaces; write <code>} else {</code> and <code>} else if (...) {</code> on the same line.</p>

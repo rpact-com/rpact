@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">rpact</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">5.0.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">5.1.0.9331</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -32,7 +32,7 @@
 <div class="row">
   <main id="main" class="col-md-9"><div class="page-header">
       <img src="../logo.png" class="logo" alt=""><h1>Get Analysis Results</h1>
-      <small class="dont-index">Source: <a href="https://github.com/rpact-com/rpact/blob/v5.0.0/R/f_analysis_base.R" class="external-link"><code>R/f_analysis_base.R</code></a></small>
+      <small class="dont-index">Source: <a href="https://github.com/rpact-com/rpact/blob/main/R/f_analysis_base.R" class="external-link"><code>R/f_analysis_base.R</code></a></small>
       <div class="d-none name"><code>getAnalysisResults.Rd</code></div>
     </div>
 
@@ -52,7 +52,8 @@
 <span>  allocationRatioPlanned <span class="op">=</span> <span class="fl">1</span>,</span>
 <span>  stage <span class="op">=</span> <span class="cn">NA_integer_</span>,</span>
 <span>  maxInformation <span class="op">=</span> <span class="cn">NULL</span>,</span>
-<span>  informationEpsilon <span class="op">=</span> <span class="cn">NULL</span></span>
+<span>  informationEpsilon <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  scenario <span class="op">=</span> <span class="cn">NULL</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -61,7 +62,9 @@
 
 
 <dl><dt id="arg-design">design<a class="anchor" aria-label="anchor" href="#arg-design"></a></dt>
-<dd><p>The trial design.</p></dd>
+<dd><p>A trial design or a compatible single-hypothesis means, rates or survival
+power or sample size plan. A plan supplies its null hypothesis, test settings
+and the interim Z boundaries calculated for the selected scenario.</p></dd>
 
 
 <dt id="arg-datainput">dataInput<a class="anchor" aria-label="anchor" href="#arg-datainput"></a></dt>
@@ -193,6 +196,10 @@ defines the maximum distance from the observed information to the maximum inform
 Updates at the final analysis in case the observed information at the final
 analysis is smaller ("under-running") than the planned maximum information <code>maxInformation</code>, default is 0.
 Alternatively, a floating-point number &gt; 0 and &lt; 1 can be specified to define a relative information epsilon.</p></dd>
+
+
+<dt id="arg-scenario">scenario<a class="anchor" aria-label="anchor" href="#arg-scenario"></a></dt>
+<dd><p>One-based plan scenario index. Required when interim Z boundaries or test directions differ between scenarios.</p></dd>
 
 </dl></div>
     <div class="section level2">

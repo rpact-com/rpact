@@ -62,6 +62,15 @@ to create an object of this type.
 
   The expected number of subjects under specified alternative.
 
+- `futilityBoundsZValueScale`:
+
+  Operative Z boundaries in the direction of rejection for plans and
+  simulations with rates. Rows correspond to interim analyses. Sample
+  size plans have one column per alternative at its calculated sample
+  size. Power calculations and simulations use one common column or, for
+  two-group effect-estimate limits, one column per alternative in the
+  order of `pi1`. NULL for bounds determined in the design.
+
 - `futilityPerStage`:
 
   The per-stage probabilities of stopping the trial for futility. Is a
@@ -86,10 +95,21 @@ to create an object of this type.
   The number of simulation iterations. Is a single numeric value
   representing a whole number.
 
-- `maxNumberOfSubjects`:
+- `maxNumberOfSubjectsPerStage`:
 
-  The maximum number of subjects for power calculations. Is a numeric
-  vector.
+  Determines the maximum number of subjects per stage for data-driven
+  sample size recalculation. For two treatment arms, is the number of
+  subjects for both treatment arms. For multi-arm designs, is the
+  minimum number of subjects per selected active arm. Is a numeric
+  vector of length `kMax` containing whole numbers.
+
+- `minNumberOfSubjectsPerStage`:
+
+  Determines the minimum number of subjects per stage for data-driven
+  sample size recalculation. For two treatment arms, is the number of
+  subjects for both treatment arms. For multi-arm designs, is the
+  minimum number of subjects per selected active arm. Is a numeric
+  vector of length `kMax` containing whole numbers.
 
 - `normalApproximation`:
 

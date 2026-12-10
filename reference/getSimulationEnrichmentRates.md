@@ -279,6 +279,17 @@ selection rule in the enrichment situation. An allocation ratio can be
 specified referring to the ratio of number of subjects in the active
 treatment groups as compared to the control group.
 
+For inverse normal designs, effect-scale futility limits use the planned
+marginal rates of the full population, weighted by subset prevalence.
+Treatment-effect limits standardize a rate difference against the
+full-population control rate. Effect-estimate limits use Wald
+information for each treatment scenario. With sample size reassessment,
+each path uses its realized cohort totals and stage allocation ratios
+together with the original full-population rates and inverse normal
+weights. `getData(simulation)$futilityBoundZValue` reports the directed
+boundary for each reached interim analysis and is NA at disabled or
+final analyses.
+
 The definition of `piTreatmentH1` and/or `piControlH1` makes only sense
 if `kMax` \> 1 and if `conditionalPower`, `minNumberOfSubjectsPerStage`,
 and `maxNumberOfSubjectsPerStage` (or `calcSubjectsFunction`) are

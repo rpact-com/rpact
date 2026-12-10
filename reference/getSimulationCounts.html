@@ -9,7 +9,7 @@ testing mean rates for negative binomial distributed event numbers in the two tr
 
     <a class="navbar-brand me-2" href="../index.html">rpact</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">5.0.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">5.1.0.9331</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -34,7 +34,7 @@ testing mean rates for negative binomial distributed event numbers in the two tr
 <div class="row">
   <main id="main" class="col-md-9"><div class="page-header">
       <img src="../logo.png" class="logo" alt=""><h1>Get Simulation Counts</h1>
-      <small class="dont-index">Source: <a href="https://github.com/rpact-com/rpact/blob/v5.0.0/R/f_simulation_base_counts.R" class="external-link"><code>R/f_simulation_base_counts.R</code></a></small>
+      <small class="dont-index">Source: <a href="https://github.com/rpact-com/rpact/blob/main/R/f_simulation_base_counts.R" class="external-link"><code>R/f_simulation_base_counts.R</code></a></small>
       <div class="d-none name"><code>getSimulationCounts.Rd</code></div>
     </div>
 
@@ -204,6 +204,13 @@ The following generics (R generic functions) are available for this object:</p><
     <p>At given design the function simulates the power, stopping probabilities, conditional power, and expected
 sample size at given number of subjects and parameter configuration.
 Additionally, an allocation <code>ratio = n1/n2</code> and a null hypothesis value <code>thetaH0</code> can be specified.</p>
+<p>Effect-scale futility limits use the planned exposure from recruitment to each
+interim calendar time. With <code>fixedExposureTime</code>, individual exposure is
+capped at that duration. With <code>accrualTime</code> and <code>followUpTime</code>, observation
+continues until the final analysis at the end of accrual plus follow-up.
+A treatment-effect limit is a rate ratio;
+an effect-estimate limit is a directed, null-centered log rate ratio. The resulting
+directed Z limits are available in <code>futilityBoundsZValueScale</code>.</p>
     </div>
     <div class="section level2">
     <h2 id="simulation-data">Simulation Data<a class="anchor" aria-label="anchor" href="#simulation-data"></a></h2>

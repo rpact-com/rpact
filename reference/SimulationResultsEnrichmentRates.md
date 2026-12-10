@@ -69,6 +69,19 @@ to create an object of this type.
 
   The expected number of subjects under specified alternative.
 
+- `futilityBoundsZValueScale`:
+
+  Directed Z boundaries for the full-population reference in a
+  fixed-stage-size enrichment rate simulation. Rows are interim
+  analyses. Treatment-effect limits have one common column.
+  Effect-estimate limits have one column per row of the treatment-rate
+  matrix. NULL for bounds determined in the design.
+
+- `maxNumberOfSubjects`:
+
+  Reserved field. Enrichment rate simulations use `plannedSubjects` for
+  cumulative planned sample sizes. This field is NULL.
+
 - `futilityPerStage`:
 
   The per-stage probabilities of stopping the trial for futility. Is a

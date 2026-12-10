@@ -9,7 +9,7 @@ testing means in one or two samples at given maximum sample size."><meta propert
 
     <a class="navbar-brand me-2" href="../index.html">rpact</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">5.0.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">5.1.0.9331</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -34,7 +34,7 @@ testing means in one or two samples at given maximum sample size."><meta propert
 <div class="row">
   <main id="main" class="col-md-9"><div class="page-header">
       <img src="../logo.png" class="logo" alt=""><h1>Get Power Means</h1>
-      <small class="dont-index">Source: <a href="https://github.com/rpact-com/rpact/blob/v5.0.0/R/f_design_plan_means.R" class="external-link"><code>R/f_design_plan_means.R</code></a></small>
+      <small class="dont-index">Source: <a href="https://github.com/rpact-com/rpact/blob/main/R/f_design_plan_means.R" class="external-link"><code>R/f_design_plan_means.R</code></a></small>
       <div class="d-none name"><code>getPowerMeans.Rd</code></div>
     </div>
 
@@ -56,7 +56,8 @@ testing means in one or two samples at given maximum sample size.</p>
 <span>  stDev <span class="op">=</span> <span class="fl">1</span>,</span>
 <span>  directionUpper <span class="op">=</span> <span class="cn">NA</span>,</span>
 <span>  maxNumberOfSubjects <span class="op">=</span> <span class="cn">NA_real_</span>,</span>
-<span>  allocationRatioPlanned <span class="op">=</span> <span class="cn">NA_real_</span></span>
+<span>  allocationRatioPlanned <span class="op">=</span> <span class="cn">NA_real_</span>,</span>
+<span>  varianceMethod <span class="op">=</span> <span class="st">"auto"</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -143,6 +144,15 @@ It can be a vector of length <code>kMax</code>, too, for multi-arm and enrichmen
 In these cases, a change of allocating subjects to treatment groups over the stages can be assessed.
 Note that internally <code>allocationRatioPlanned</code> is treated as a vector of length <code>kMax</code>, not a scalar.</p></dd>
 
+
+<dt id="arg-variancemethod">varianceMethod<a class="anchor" aria-label="anchor" href="#arg-variancemethod"></a></dt>
+<dd><p>Variance method for two-sample t plans. The default <code>"auto"</code>
+preserves the existing design-specific choice. Use <code>"welch"</code> for separate group
+variance estimates, including when planned standard deviations are equal, or
+<code>"pooled"</code> to pool the observed variances. Unequal planned standard deviations are supported
+in one-sided power calculations for fixed and two- to ten-stage inverse normal designs,
+in inverse normal simulations with fixed or adaptive cohorts, and in fixed or group sequential simulations with fixed cohorts.</p></dd>
+
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
@@ -166,6 +176,26 @@ or <code>thetaH0 != 1</code> for testing the ratio of two means can be specified
 For the specified sample size, critical bounds and stopping for futility
 bounds are provided at the effect scale (mean, mean difference, or
 mean ratio, respectively)</p>
+<p>With one-sided, non-binding futility, a design can supply interim boundaries
+on the <code>treatmentEffect</code> or <code>effectEstimate</code> scale. With unknown
+variance this supports one-sample means and two-sample mean differences or
+mean ratios with a fixed positive allocation ratio. For mean ratios, planned
+standard deviations are relative to the control mean. Unequal planned standard
+deviations use Welch-Satterthwaite degrees of freedom by default. For mean ratios, the
+control variance contribution is weighted by the squared null ratio for both
+the final power drift and the t transformation of the boundaries.
+At each look, <code>treatmentEffect</code> uses the directed effect standardized
+by planned Fisher information and, with unknown variance, its Student t to Z
+transformation. Inverse normal designs use the cumulative sample size by default.
+With <code>treatmentEffectConversion = "stagewise"</code>, each contributing stage uses
+its own sample size and degrees of freedom before inverse normal combination.
+The null-centered <code>effectEstimate</code> uses the Wald
+transformation for either variance assumption. All alternatives share the
+boundaries at the specified sample size. The design can be reused.
+With explicit <code>"pooled"</code> and unequal planned standard deviations, one-sided fixed and two- to ten-stage
+inverse normal plans integrate the distribution of the pooled t statistic at fixed cohort sizes.
+Treatment-effect bounds use the expected pooled variance. Effect-estimate bounds use the group-specific
+contrast variance. Under the null, the rejection probability can differ from the nominal alpha.</p>
     </div>
     <div class="section level2">
     <h2 id="how-to-get-help-for-generic-functions">How to get help for generic functions<a class="anchor" aria-label="anchor" href="#how-to-get-help-for-generic-functions"></a></h2>

@@ -178,6 +178,7 @@
 <url><loc>https://docs.rpact.org/reference/getSampleSizeMeans.html</loc></url>
 <url><loc>https://docs.rpact.org/reference/getSampleSizeRates.html</loc></url>
 <url><loc>https://docs.rpact.org/reference/getSampleSizeSurvival.html</loc></url>
+<url><loc>https://docs.rpact.org/reference/getScenarioVectorArguments.html</loc></url>
 <url><loc>https://docs.rpact.org/reference/getSimulationCounts.html</loc></url>
 <url><loc>https://docs.rpact.org/reference/getSimulationEnrichmentMeans.html</loc></url>
 <url><loc>https://docs.rpact.org/reference/getSimulationEnrichmentRates.html</loc></url>
@@ -322,6 +323,7 @@
 <url><loc>https://docs.rpact.org/reference/param_plotPointsEnabled.html</loc></url>
 <url><loc>https://docs.rpact.org/reference/param_plotSettings.html</loc></url>
 <url><loc>https://docs.rpact.org/reference/param_populations.html</loc></url>
+<url><loc>https://docs.rpact.org/reference/param_power.html</loc></url>
 <url><loc>https://docs.rpact.org/reference/param_rValue.html</loc></url>
 <url><loc>https://docs.rpact.org/reference/param_seed.html</loc></url>
 <url><loc>https://docs.rpact.org/reference/param_selectArmsFunction.html</loc></url>
@@ -359,6 +361,7 @@
 <url><loc>https://docs.rpact.org/reference/param_upperOCEF.html</loc></url>
 <url><loc>https://docs.rpact.org/reference/param_useInterimEstimateOCEF.html</loc></url>
 <url><loc>https://docs.rpact.org/reference/param_userAlphaSpending.html</loc></url>
+<url><loc>https://docs.rpact.org/reference/param_varianceMethod.html</loc></url>
 <url><loc>https://docs.rpact.org/reference/param_varianceOption.html</loc></url>
 <url><loc>https://docs.rpact.org/reference/plot.AnalysisResults.html</loc></url>
 <url><loc>https://docs.rpact.org/reference/plot.Dataset.html</loc></url>

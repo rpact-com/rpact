@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">rpact</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">5.0.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">5.1.0.9331</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -32,7 +32,7 @@
 <div class="row">
   <main id="main" class="col-md-9"><div class="page-header">
       <img src="../logo.png" class="logo" alt=""><h1>Class for Simulation Results Multi-Arm Means</h1>
-      <small class="dont-index">Source: <a href="https://github.com/rpact-com/rpact/blob/v5.0.0/R/class_simulation_results.R" class="external-link"><code>R/class_simulation_results.R</code></a></small>
+      <small class="dont-index">Source: <a href="https://github.com/rpact-com/rpact/blob/main/R/class_simulation_results.R" class="external-link"><code>R/class_simulation_results.R</code></a></small>
       <div class="d-none name"><code>SimulationResultsMultiArmMeans.Rd</code></div>
     </div>
 
@@ -73,6 +73,10 @@
 <dd><p>The calculated conditional power, under the assumption of observed or assumed effect sizes. Is a numeric matrix.</p></dd>
 
 
+<dt><code>doseLevels</code></dt>
+<dd><p>Dose levels supplied for the dose-response relationship, one per active arm. Numeric vector, or NULL when a user-defined effect matrix is used.</p></dd>
+
+
 <dt><code>earlyStop</code></dt>
 <dd><p>The probability to stopping the trial either for efficacy or futility. Is a numeric vector.</p></dd>
 
@@ -91,6 +95,10 @@
 
 <dt><code>expectedNumberOfSubjects</code></dt>
 <dd><p>The expected number of subjects under specified alternative.</p></dd>
+
+
+<dt><code>futilityBoundsZValueScale</code></dt>
+<dd><p>Operative interim Z boundaries in the direction of rejection, calculated from planned Fisher information. A matrix with one row per interim analysis and one column shared by all alternatives in a power calculation or simulation. In a sample size plan, each column corresponds to the sample size (means) or event count (survival) determined for that alternative, in input order. NULL for bounds determined in the design.</p></dd>
 
 
 <dt><code>futilityPerStage</code></dt>
@@ -127,6 +135,10 @@
 
 <dt><code>muMaxVector</code></dt>
 <dd><p>The range of effect sizes for the treatment group with highest response for <code>"linear"</code> and <code>"sigmoidEmax"</code> model. Is a numeric vector.</p></dd>
+
+
+<dt><code>numberOfActiveArms</code></dt>
+<dd><p>Deprecated alias of numberOfSelectedArms. Numeric matrix with stage rows and scenario columns, giving the mean number of selected active arms at each analysis.</p></dd>
 
 
 <dt><code>numberOfSelectedArms</code></dt>
@@ -183,6 +195,10 @@
 
 <dt><code>successPerStage</code></dt>
 <dd><p>The simulated success probabilities per stage where success is defined by user. Is a numeric matrix.</p></dd>
+
+
+<dt><code>thetaH0</code></dt>
+<dd><p>The difference or assumed effect under H0. Is a single numeric value.</p></dd>
 
 
 <dt><code>thetaH1</code></dt>

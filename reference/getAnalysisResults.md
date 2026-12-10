@@ -16,7 +16,8 @@ getAnalysisResults(
   allocationRatioPlanned = 1,
   stage = NA_integer_,
   maxInformation = NULL,
-  informationEpsilon = NULL
+  informationEpsilon = NULL,
+  scenario = NULL
 )
 ```
 
@@ -24,7 +25,10 @@ getAnalysisResults(
 
 - design:
 
-  The trial design.
+  A trial design or a compatible single-hypothesis means, rates or
+  survival power or sample size plan. A plan supplies its null
+  hypothesis, test settings and the interim Z boundaries calculated for
+  the selected scenario.
 
 - dataInput:
 
@@ -201,6 +205,11 @@ getAnalysisResults(
   `maxInformation`, default is 0. Alternatively, a floating-point number
   \> 0 and \< 1 can be specified to define a relative information
   epsilon.
+
+- scenario:
+
+  One-based plan scenario index. Required when interim Z boundaries or
+  test directions differ between scenarios.
 
 ## Value
 

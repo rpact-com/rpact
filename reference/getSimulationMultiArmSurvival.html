@@ -39,7 +39,7 @@ Overlapping enrichment populations include their shared subjects."><meta propert
 
     <a class="navbar-brand me-2" href="../index.html">rpact</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">5.0.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">5.1.0.9331</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -64,7 +64,7 @@ Overlapping enrichment populations include their shared subjects."><meta propert
 <div class="row">
   <main id="main" class="col-md-9"><div class="page-header">
       <img src="../logo.png" class="logo" alt=""><h1>Get Simulation Multi-Arm Survival</h1>
-      <small class="dont-index">Source: <a href="https://github.com/rpact-com/rpact/blob/v5.0.0/R/f_simulation_multiarm_survival_pw.R" class="external-link"><code>R/f_simulation_multiarm_survival_pw.R</code></a></small>
+      <small class="dont-index">Source: <a href="https://github.com/rpact-com/rpact/blob/main/R/f_simulation_multiarm_survival_pw.R" class="external-link"><code>R/f_simulation_multiarm_survival_pw.R</code></a></small>
       <div class="d-none name"><code>getSimulationMultiArmSurvival.Rd</code></div>
     </div>
 
@@ -486,6 +486,22 @@ arguments are provided.</p>
 <p>The summary groups observed drop-out proportions and observation times by
 active treatment arm, followed by the shared control arm. Each arm uses its
 own finishing analysis, including active arms discontinued at an interim.</p>
+<p>For inverse normal designs with fixed event counts, treatment-effect bounds are hazard ratios.
+Effect-estimate bounds are directed, null-centered log hazard ratios. The common boundary
+for all intersection tests in a scenario uses the planned event share of the last active
+arm and control with all arms present. The calculation combines the information increments
+with the inverse normal weights. It uses initial hazard ratios for piecewise survival
+scenarios. Boundaries remain fixed after arm selection. The result matrix
+<code>futilityBoundsZValueScale</code> has one row per interim analysis and one column per scenario.
+With event count reassessment, each reached interim uses the highest-index retained arm
+and the shared control throughout the information calculation for that look. Patient-wise
+simulations use their observed event increments. Test-statistic-based simulations use
+the modeled increments for that comparison under the realized event targets and selection.
+<code>getData(simulation)$futilityBoundZValue</code> reports the common directed Z boundary on
+each path. Disabled and final analyses have no futility boundary.
+A custom <code>calcEventsFunction</code> can be used without specifying <code>conditionalPower</code>.
+Return the next event increment for test-statistic-based simulations and the next cumulative
+event target for patient-wise simulations.</p>
 <p>For piecewise exponential event times, create <code>piecewiseSurvivalTime</code>
 with <code><a href="getPiecewiseSurvivalTimeMultiArm.html">getPiecewiseSurvivalTimeMultiArm()</a></code>. Hazard ratios are represented
 as an active-arm-by-interval-by-situation array; equivalently, they can be

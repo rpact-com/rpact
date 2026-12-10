@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">rpact</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">5.0.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">5.1.0.9331</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -32,7 +32,7 @@
 <div class="row">
   <main id="main" class="col-md-9"><div class="page-header">
       <img src="../logo.png" class="logo" alt=""><h1>Class for Simulation Results Multi-Arm Survival</h1>
-      <small class="dont-index">Source: <a href="https://github.com/rpact-com/rpact/blob/v5.0.0/R/class_simulation_results.R" class="external-link"><code>R/class_simulation_results.R</code></a></small>
+      <small class="dont-index">Source: <a href="https://github.com/rpact-com/rpact/blob/main/R/class_simulation_results.R" class="external-link"><code>R/class_simulation_results.R</code></a></small>
       <div class="d-none name"><code>SimulationResultsMultiArmSurvival.Rd</code></div>
     </div>
 
@@ -144,6 +144,10 @@ to create an object of this type.</p>
 
 <dt><code>expectedNumberOfSubjects</code></dt>
 <dd><p>The expected number of subjects under specified alternative.</p></dd>
+
+
+<dt><code>futilityBoundsZValueScale</code></dt>
+<dd><p>Directed Z boundaries for closed intersection tests in a fixed-event multi-arm survival simulation. Rows are interim analyses and columns are scenarios in input order. Each scenario uses the planned event share of the last active arm and control with all arms present. NULL for bounds determined in the design.</p></dd>
 
 
 <dt><code>futilityPerStage</code></dt>

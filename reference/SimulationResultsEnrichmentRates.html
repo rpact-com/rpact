@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">rpact</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">5.0.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">5.1.0.9331</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -32,7 +32,7 @@
 <div class="row">
   <main id="main" class="col-md-9"><div class="page-header">
       <img src="../logo.png" class="logo" alt=""><h1>Class for Simulation Results Enrichment Rates</h1>
-      <small class="dont-index">Source: <a href="https://github.com/rpact-com/rpact/blob/v5.0.0/R/class_simulation_results.R" class="external-link"><code>R/class_simulation_results.R</code></a></small>
+      <small class="dont-index">Source: <a href="https://github.com/rpact-com/rpact/blob/main/R/class_simulation_results.R" class="external-link"><code>R/class_simulation_results.R</code></a></small>
       <div class="d-none name"><code>SimulationResultsEnrichmentRates.Rd</code></div>
     </div>
 
@@ -92,6 +92,14 @@ to create an object of this type.</p>
 
 <dt><code>expectedNumberOfSubjects</code></dt>
 <dd><p>The expected number of subjects under specified alternative.</p></dd>
+
+
+<dt><code>futilityBoundsZValueScale</code></dt>
+<dd><p>Directed Z boundaries for the full-population reference in a fixed-stage-size enrichment rate simulation. Rows are interim analyses. Treatment-effect limits have one common column. Effect-estimate limits have one column per row of the treatment-rate matrix. NULL for bounds determined in the design.</p></dd>
+
+
+<dt><code>maxNumberOfSubjects</code></dt>
+<dd><p>Reserved field. Enrichment rate simulations use <code>plannedSubjects</code> for cumulative planned sample sizes. This field is NULL.</p></dd>
 
 
 <dt><code>futilityPerStage</code></dt>

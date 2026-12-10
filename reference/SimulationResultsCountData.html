@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">rpact</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">5.0.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">5.1.0.9331</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -32,7 +32,7 @@
 <div class="row">
   <main id="main" class="col-md-9"><div class="page-header">
       <img src="../logo.png" class="logo" alt=""><h1>Class for Simulation Results Count Data</h1>
-      <small class="dont-index">Source: <a href="https://github.com/rpact-com/rpact/blob/v5.0.0/R/class_simulation_results.R" class="external-link"><code>R/class_simulation_results.R</code></a></small>
+      <small class="dont-index">Source: <a href="https://github.com/rpact-com/rpact/blob/main/R/class_simulation_results.R" class="external-link"><code>R/class_simulation_results.R</code></a></small>
       <div class="d-none name"><code>SimulationResultsCountData.Rd</code></div>
     </div>
 
@@ -62,6 +62,10 @@ to create an object of this type.</p>
 <dd><p>The planned allocation ratio (<code>n1 / n2</code>) for the groups. For multi-arm designs, it is the allocation ratio relating the active arm(s) to the control. Is a single positive numeric value.</p></dd>
 
 
+<dt><code>calcSubjectsFunction</code></dt>
+<dd><p>Reserved for sample size recalculation. Count simulations use a fixed recruitment schedule and leave this field NULL.</p></dd>
+
+
 <dt><code>conditionalPower</code></dt>
 <dd><p>The conditional power at each stage of the trial. Is a single numeric value between 0 and 1.</p></dd>
 
@@ -78,8 +82,24 @@ to create an object of this type.</p>
 <dd><p>The expected number of subjects under specified alternative.</p></dd>
 
 
+<dt><code>fixedExposureTime</code></dt>
+<dd><p>If specified, the fixed time of exposure per subject for count data Is a numeric vector.</p></dd>
+
+
+<dt><code>followUpTime</code></dt>
+<dd><p>The assumed follow-up time for the study. Is a single numeric value.</p></dd>
+
+
+<dt><code>futilityBoundsZValueScale</code></dt>
+<dd><p>Directed interim Z limits calculated at the planned calendar times using individual exposure under the specified recruitment and follow-up schedule. Rows are interim analyses. Treatment-effect limits have one shared column when the control rate is shared. Effect-estimate limits have one column per rate scenario in input order. NULL for bounds determined in the design.</p></dd>
+
+
 <dt><code>futilityPerStage</code></dt>
 <dd><p>The per-stage probabilities of stopping the trial for futility. Is a numeric matrix.</p></dd>
+
+
+<dt><code>futilityStop</code></dt>
+<dd><p>Overall probability of stopping for futility in each rate scenario. NULL for a single analysis.</p></dd>
 
 
 <dt><code>groups</code></dt>
@@ -90,12 +110,48 @@ to create an object of this type.</p>
 <dd><p>The number of iterations used for simulations. Is a single numeric value representing a  whole number.</p></dd>
 
 
+<dt><code>lambda</code></dt>
+<dd><p>A numeric value or vector that represents the assumed rate of a homogeneous Poisson process in the pooled treatment groups Is a numeric vector.</p></dd>
+
+
+<dt><code>lambda1</code></dt>
+<dd><p>Assumed treatment event rates per unit of exposure in scenario order. Can be NA when rates are specified through the pooled rate and rate ratio.</p></dd>
+
+
+<dt><code>lambda2</code></dt>
+<dd><p>Assumed control event rates per unit of exposure. Can be NA when rates are specified through the pooled rate and rate ratio.</p></dd>
+
+
 <dt><code>maxNumberOfIterations</code></dt>
 <dd><p>The number of simulation iterations. Is a single numeric value representing a  whole number.</p></dd>
 
 
+<dt><code>maxNumberOfSubjects</code></dt>
+<dd><p>Planned total number of subjects across both groups, specified directly or derived from recruitment.</p></dd>
+
+
+<dt><code>numberOfSubjects1</code></dt>
+<dd><p>Planned number of subjects in the treatment group.</p></dd>
+
+
+<dt><code>numberOfSubjects2</code></dt>
+<dd><p>Planned number of subjects in the control group.</p></dd>
+
+
+<dt><code>numberOfSubjects</code></dt>
+<dd><p>Mean cumulative number of subjects among iterations reaching each analysis. Rows are stages and columns are scenarios, with NA for an unreached stage. For a single analysis this is the planned total.</p></dd>
+
+
 <dt><code>overallReject</code></dt>
 <dd><p>The overall rejection probability. Is a numeric vector.</p></dd>
+
+
+<dt><code>overdispersion</code></dt>
+<dd><p>A numeric value that represents the assumed overdispersion of the negative binomial distribution Is a numeric vector.</p></dd>
+
+
+<dt><code>plannedCalendarTime</code></dt>
+<dd><p>Planned calendar times of sequential analyses, measured from the start of recruitment. By default NA for a single analysis.</p></dd>
 
 
 <dt><code>rejectPerStage</code></dt>
@@ -112,6 +168,10 @@ to create an object of this type.</p>
 
 <dt><code>thetaH0</code></dt>
 <dd><p>The difference or assumed effect under H0. Is a single numeric value.</p></dd>
+
+
+<dt><code>theta</code></dt>
+<dd><p>Treatment-to-control event rate ratio for each scenario, supplied directly or derived from the group rates.</p></dd>
 
 
 </dl></div>

@@ -485,6 +485,27 @@ by active treatment arm, followed by the shared control arm. Each arm
 uses its own finishing analysis, including active arms discontinued at
 an interim.
 
+For inverse normal designs with fixed event counts, treatment-effect
+bounds are hazard ratios. Effect-estimate bounds are directed,
+null-centered log hazard ratios. The common boundary for all
+intersection tests in a scenario uses the planned event share of the
+last active arm and control with all arms present. The calculation
+combines the information increments with the inverse normal weights. It
+uses initial hazard ratios for piecewise survival scenarios. Boundaries
+remain fixed after arm selection. The result matrix
+`futilityBoundsZValueScale` has one row per interim analysis and one
+column per scenario. With event count reassessment, each reached interim
+uses the highest-index retained arm and the shared control throughout
+the information calculation for that look. Patient-wise simulations use
+their observed event increments. Test-statistic-based simulations use
+the modeled increments for that comparison under the realized event
+targets and selection. `getData(simulation)$futilityBoundZValue` reports
+the common directed Z boundary on each path. Disabled and final analyses
+have no futility boundary. A custom `calcEventsFunction` can be used
+without specifying `conditionalPower`. Return the next event increment
+for test-statistic-based simulations and the next cumulative event
+target for patient-wise simulations.
+
 For piecewise exponential event times, create `piecewiseSurvivalTime`
 with
 [`getPiecewiseSurvivalTimeMultiArm()`](https://docs.rpact.org/reference/getPiecewiseSurvivalTimeMultiArm.md).

@@ -17,7 +17,8 @@ getPowerMeans(
   stDev = 1,
   directionUpper = NA,
   maxNumberOfSubjects = NA_real_,
-  allocationRatioPlanned = NA_real_
+  allocationRatioPlanned = NA_real_,
+  varianceMethod = "auto"
 )
 ```
 
@@ -119,6 +120,17 @@ getPowerMeans(
   be assessed. Note that internally `allocationRatioPlanned` is treated
   as a vector of length `kMax`, not a scalar.
 
+- varianceMethod:
+
+  Variance method for two-sample t plans. The default `"auto"` preserves
+  the existing design-specific choice. Use `"welch"` for separate group
+  variance estimates, including when planned standard deviations are
+  equal, or `"pooled"` to pool the observed variances. Unequal planned
+  standard deviations are supported in one-sided power calculations for
+  fixed and two- to ten-stage inverse normal designs, in inverse normal
+  simulations with fixed or adaptive cohorts, and in fixed or group
+  sequential simulations with fixed cohorts.
+
 ## Value
 
 Returns a
@@ -158,6 +170,31 @@ value thetaH0 != 0 for testing the difference of two means or
 the specified sample size, critical bounds and stopping for futility
 bounds are provided at the effect scale (mean, mean difference, or mean
 ratio, respectively)
+
+With one-sided, non-binding futility, a design can supply interim
+boundaries on the `treatmentEffect` or `effectEstimate` scale. With
+unknown variance this supports one-sample means and two-sample mean
+differences or mean ratios with a fixed positive allocation ratio. For
+mean ratios, planned standard deviations are relative to the control
+mean. Unequal planned standard deviations use Welch-Satterthwaite
+degrees of freedom by default. For mean ratios, the control variance
+contribution is weighted by the squared null ratio for both the final
+power drift and the t transformation of the boundaries. At each look,
+`treatmentEffect` uses the directed effect standardized by planned
+Fisher information and, with unknown variance, its Student t to Z
+transformation. Inverse normal designs use the cumulative sample size by
+default. With `treatmentEffectConversion = "stagewise"`, each
+contributing stage uses its own sample size and degrees of freedom
+before inverse normal combination. The null-centered `effectEstimate`
+uses the Wald transformation for either variance assumption. All
+alternatives share the boundaries at the specified sample size. The
+design can be reused. With explicit `"pooled"` and unequal planned
+standard deviations, one-sided fixed and two- to ten-stage inverse
+normal plans integrate the distribution of the pooled t statistic at
+fixed cohort sizes. Treatment-effect bounds use the expected pooled
+variance. Effect-estimate bounds use the group-specific contrast
+variance. Under the null, the rejection probability can differ from the
+nominal alpha.
 
 ## How to get help for generic functions
 

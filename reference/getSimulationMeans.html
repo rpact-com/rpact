@@ -9,7 +9,7 @@ for testing means in a one or two treatment groups testing situation."><meta pro
 
     <a class="navbar-brand me-2" href="../index.html">rpact</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">5.0.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">5.1.0.9331</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -34,7 +34,7 @@ for testing means in a one or two treatment groups testing situation."><meta pro
 <div class="row">
   <main id="main" class="col-md-9"><div class="page-header">
       <img src="../logo.png" class="logo" alt=""><h1>Get Simulation Means</h1>
-      <small class="dont-index">Source: <a href="https://github.com/rpact-com/rpact/blob/v5.0.0/R/f_simulation_base_means.R" class="external-link"><code>R/f_simulation_base_means.R</code></a></small>
+      <small class="dont-index">Source: <a href="https://github.com/rpact-com/rpact/blob/main/R/f_simulation_base_means.R" class="external-link"><code>R/f_simulation_base_means.R</code></a></small>
       <div class="d-none name"><code>getSimulationMeans.Rd</code></div>
     </div>
 
@@ -65,7 +65,8 @@ for testing means in a one or two treatment groups testing situation.</p>
 <span>  maxNumberOfIterations <span class="op">=</span> <span class="cn">NA_integer_</span>,</span>
 <span>  seed <span class="op">=</span> <span class="cn">NA_real_</span>,</span>
 <span>  calcSubjectsFunction <span class="op">=</span> <span class="cn">NULL</span>,</span>
-<span>  showStatistics <span class="op">=</span> <span class="cn">FALSE</span></span>
+<span>  showStatistics <span class="op">=</span> <span class="cn">FALSE</span>,</span>
+<span>  varianceMethod <span class="op">=</span> <span class="st">"auto"</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -216,6 +217,15 @@ recalculation. By default, sample size recalculation is performed with condition
 are displayed for the <code>print</code> command, otherwise the output is suppressed, default
 is <code>FALSE</code>.</p></dd>
 
+
+<dt id="arg-variancemethod">varianceMethod<a class="anchor" aria-label="anchor" href="#arg-variancemethod"></a></dt>
+<dd><p>Variance method for two-sample t plans. The default <code>"auto"</code>
+preserves the existing design-specific choice. Use <code>"welch"</code> for separate group
+variance estimates, including when planned standard deviations are equal, or
+<code>"pooled"</code> to pool the observed variances. Unequal planned standard deviations are supported
+in one-sided power calculations for fixed and two- to ten-stage inverse normal designs,
+in inverse normal simulations with fixed or adaptive cohorts, and in fixed or group sequential simulations with fixed cohorts.</p></dd>
+
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
@@ -229,10 +239,44 @@ The following generics (R generic functions) are available for this object:</p><
 </ul></div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
-    <p>At given design the function simulates the power, stopping probabilities, conditional power, and expected
+    <p>For two-sample t simulations, <code>varianceMethod = "legacy"</code> uses the
+noncentral t simulation and effect estimation from rpact &lt;= 5.0.0 to reproduce
+historical results. With unequal standard deviations, this is a distributional
+approximation. The legacy method does not support plan-dependent futility scales.</p>
+<p>At given design the function simulates the power, stopping probabilities, conditional power, and expected
 sample size at given number of subjects and parameter configuration.
 Additionally, an allocation ratio = n1/n2 can be specified where n1 and n2 are the number
 of subjects in the two treatment groups.</p>
+<p>For one-sided designs with manual, non-binding futility and normal approximation,
+limits on the <code>"treatmentEffect"</code> or <code>"effectEstimate"</code> scale are
+converted using the planned information at each interim for fixed cohort sizes.
+The resulting <code>futilityBoundsZValueScale</code> applies to every alternative and iteration.
+With unknown variance, group sequential and inverse normal designs support fixed planned sample sizes
+for one-sample means and two-sample mean differences or ratios. Group sequential designs require
+a fixed allocation ratio. Inverse normal designs also allow a prespecified ratio for each cohort,
+including under sample size reassessment. For two-sample mean ratios, both scales
+use the variance of the null contrast, weighting the control variance by the squared null ratio.
+By default, unequal planned standard deviations select Welch's test, including
+designs with explicit Z boundaries. Each group's mean and residual sum of squares
+are simulated separately. The test uses observed Welch-Satterthwaite degrees of
+freedom, while the treatment-effect limits use the planned standard deviations.
+Welch simulation requires more than one subject per group in each cohort.
+With explicit <code>"pooled"</code>, each group is sampled with its own standard deviation.
+The t test pools the observed residual sums of squares on the original outcome scale.
+Treatment-effect limits use the expected pooled variance and the pooled degrees of freedom.
+Wald effect-estimate limits use the planned group-specific variances.
+Group sizes follow the planned allocation ratio without rounding.
+Treatment-effect limits use the cumulative planned sample size for the Student t to Z
+transformation by default. Inverse normal designs also support stagewise t to Z conversion
+using the prespecified combination weights. Null-centered effect estimates use the Wald transformation.
+With sample size reassessment in an inverse normal design, each reached interim uses
+the cohort sizes chosen on that path and the planned standard deviations. For pooled and
+Welch t-tests of mean ratios, both scales use the null-contrast variance at those sizes. Under normal
+approximation the original design weights combine the stage information for both scales.
+The directed Z boundary is determined before generating the new
+observations. Read <code>getData(simulation)$futilityBoundZValue</code> for the applied value;
+it is NA at disabled or final analyses. A common <code>futilityBoundsZValueScale</code> is
+not applicable. Explicit Z boundaries remain fixed under reassessment.</p>
 <p>The definition of <code>thetaH1</code> makes only sense if <code>kMax</code> &gt; 1
 and if <code>conditionalPower</code>, <code>minNumberOfSubjectsPerStage</code>, and
 <code>maxNumberOfSubjectsPerStage</code> (or <code>calcSubjectsFunction</code>) are defined.</p>

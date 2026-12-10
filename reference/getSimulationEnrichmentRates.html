@@ -9,7 +9,7 @@ and expected sample size for testing rates in an enrichment design testing situa
 
     <a class="navbar-brand me-2" href="../index.html">rpact</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">5.0.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">5.1.0.9331</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -34,7 +34,7 @@ and expected sample size for testing rates in an enrichment design testing situa
 <div class="row">
   <main id="main" class="col-md-9"><div class="page-header">
       <img src="../logo.png" class="logo" alt=""><h1>Get Simulation Enrichment Rates</h1>
-      <small class="dont-index">Source: <a href="https://github.com/rpact-com/rpact/blob/v5.0.0/R/f_simulation_enrichment_rates.R" class="external-link"><code>R/f_simulation_enrichment_rates.R</code></a></small>
+      <small class="dont-index">Source: <a href="https://github.com/rpact-com/rpact/blob/main/R/f_simulation_enrichment_rates.R" class="external-link"><code>R/f_simulation_enrichment_rates.R</code></a></small>
       <div class="d-none name"><code>getSimulationEnrichmentRates.Rd</code></div>
     </div>
 
@@ -276,6 +276,14 @@ selection probabilities, and expected sample size at given number of subjects,
 parameter configuration, and treatment arm selection rule in the enrichment situation.
 An allocation ratio can be specified referring to the ratio of number of
 subjects in the active treatment groups as compared to the control group.</p>
+<p>For inverse normal designs, effect-scale futility limits use
+the planned marginal rates of the full population, weighted by subset prevalence.
+Treatment-effect limits standardize a rate difference against the full-population
+control rate. Effect-estimate limits use Wald information for each treatment
+scenario. With sample size reassessment, each path uses its realized cohort totals and
+stage allocation ratios together with the original full-population rates and inverse normal weights.
+<code>getData(simulation)$futilityBoundZValue</code> reports the directed boundary for each reached
+interim analysis and is NA at disabled or final analyses.</p>
 <p>The definition of <code>piTreatmentH1</code> and/or <code>piControlH1</code> makes only sense if <code>kMax</code> &gt; 1
 and if <code>conditionalPower</code>, <code>minNumberOfSubjectsPerStage</code>, and
 <code>maxNumberOfSubjectsPerStage</code> (or <code>calcSubjectsFunction</code>) are defined.</p>
