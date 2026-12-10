@@ -107,8 +107,12 @@ NULL
                 # Omit absent optional fields for compatibility with existing factories.
                 # Quote language-valued arguments so diagnostic calls are not evaluated.
                 factoryArguments <- list(
-                    message = message, ..., code = code, category = category,
-                    call = call, class = class
+                    message = message, 
+                    ..., 
+                    code = code, 
+                    category = category,
+                    call = call, 
+                    class = class
                 )
                 if (!is.null(diagnosticId)) {
                     factoryArguments$diagnosticId <- diagnosticId

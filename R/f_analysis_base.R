@@ -534,7 +534,6 @@ getStageResults <- function(
     # Retain the original options and all observations before endpoint processing.
     analysisInputs <- c(list(
         dataInput = designAndDataInput$dataInput$clone(deep = TRUE),
-        stage = stage,
         directionUpper = directionUpper,
         scenario = scenario
     ), list(...))
@@ -583,6 +582,7 @@ getStageResults <- function(
             directionUpper = directionUpper, userFunctionCallEnabled = TRUE), analysisOptions))
     }
 
+    analysisInputs$stage <- result$stage
     attr(result, "rpact.analysis.inputs") <- analysisInputs
     return(result)
 }
