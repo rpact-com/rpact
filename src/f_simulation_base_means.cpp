@@ -366,7 +366,8 @@ List getSimulationStepMeans(
 		Nullable<Function> calcSubjectsFunctionR,
 		Rcpp::XPtr<calcSubjectsFunctionMeansPtr> calcSubjectsFunctionCppXPtr) {
 
-	double nz, testResult, thetaStandardized, simulatedConditionalPower, conditionalCriticalValue;
+	double nz, testResult, simulatedConditionalPower, conditionalCriticalValue;
+	double thetaStandardized = 0;
 	double stageSubjects = plannedSubjects[0];
 	double testStatisticValue;
 	double criticalValue = criticalValues[k - 1];
