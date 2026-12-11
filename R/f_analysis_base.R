@@ -43,28 +43,28 @@ NULL
     }
 }
 
-.getAnalysisPlanContext <- function(plan, dataInput, scenario, options, functionName) {
+.getAnalysisPlanContext <- function(designPlan, dataInput, scenario, options, functionName) {
     .assertIsDataset(dataInput)
-    means <- .isTrialDesignPlanMeans(plan)
-    rates <- .isTrialDesignPlanRates(plan)
-    compatible <- (means && dataInput$isDatasetMeans() && !isTRUE(plan$meanRatio)) ||
-        (rates && dataInput$isDatasetRates() && !isTRUE(plan$riskRatio)) ||
-        (.isTrialDesignPlanSurvival(plan) && dataInput$isDatasetSurvival())
+    means <- .isTrialDesignPlanMeans(designPlan)
+    rates <- .isTrialDesignPlanRates(designPlan)
+    compatible <- (means && dataInput$isDatasetMeans() && !isTRUE(designPlan$meanRatio)) ||
+        (rates && dataInput$isDatasetRates() && !isTRUE(designPlan$riskRatio)) ||
+        (.isTrialDesignPlanSurvival(designPlan) && dataInput$isDatasetSurvival())
     if (!compatible || .isMultiArmDataset(dataInput) || .isEnrichmentDataset(dataInput) ||
-            ((means || rates) && plan$groups != dataInput$getNumberOfGroups())) {
+            ((means || rates) && designPlan$groups != dataInput$getNumberOfGroups())) {
         stopConflictingArguments("The plan and analysis data must use the same supported endpoint, effect and groups.",
-            functionName = functionName, parameter = "design", value = class(plan),
+            functionName = functionName, parameter = "design", value = class(designPlan),
             relatedParameter = "dataInput", relatedValue = class(dataInput),
             constraint = "matching single-hypothesis endpoint and groups",
             diagnosticId = "analysis.plan_endpoint_mismatch")
     }
 
-    planned <- list(thetaH0 = plan$thetaH0)
+    planned <- list(thetaH0 = designPlan$thetaH0)
     if (means || rates) {
-        planned$normalApproximation <- plan$normalApproximation
+        planned$normalApproximation <- designPlan$normalApproximation
     }
-    if (means && plan$groups == 2 && !plan$normalApproximation) {
-        planned$equalVariances <- !.usesWelchDegreesOfFreedom(plan)
+    if (means && designPlan$groups == 2 && !designPlan$normalApproximation) {
+        planned$equalVariances <- !.usesWelchDegreesOfFreedom(designPlan)
     }
     for (name in names(planned)) {
         supplied <- options[[name]]
@@ -79,21 +79,21 @@ NULL
         options[[name]] <- planned[[name]]
     }
 
-    design <- plan$.design$clone(deep = TRUE)
-    direction <- .getDirectionUpper(plan)
+    design <- designPlan$.design$clone(deep = TRUE)
+    direction <- .getDirectionUpper(designPlan)
     bounds <- NULL
-    if (.hasPlannedFutilityBounds(plan)) {
-        bounds <- .getPlanFutilityZValues(plan, seq_len(design$kMax - 1L))
+    if (.hasPlannedFutilityBounds(designPlan)) {
+        bounds <- .getPlanFutilityZValues(designPlan, seq_len(design$kMax - 1L))
     } else if (isTRUE(design$futilityBoundsScale %in% C_PLAN_DEPENDENT_FUTILITY_SCALES)) {
         stopIllegalArgument("The supplied plan has no calculated interim Z boundaries for the '",
             design$futilityBoundsScale, "' scale.",
-            functionName = functionName, parameter = "design", value = class(plan),
+            functionName = functionName, parameter = "design", value = class(designPlan),
             constraint = "plan with generated futilityBoundsZValueScale",
             context = list(futilityBoundsScale = design$futilityBoundsScale),
             diagnosticId = "analysis.plan_futility_unavailable")
     }
-    scenarios <- max(1L, NCOL(bounds), length(direction), length(plan$overallReject),
-        length(plan$maxNumberOfSubjects))
+    scenarios <- max(1L, NCOL(bounds), length(direction), length(designPlan$overallReject),
+        length(designPlan$maxNumberOfSubjects))
     if (is.null(scenario)) {
         if (length(unique(direction)) > 1L || (!is.null(bounds) && any(bounds != bounds[, 1L]))) {
             stopMissingArgument("Specify 'scenario' to select the plan's interim Z boundaries.",

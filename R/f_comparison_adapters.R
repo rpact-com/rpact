@@ -39,9 +39,9 @@
         return(object$.simulationResults$.design)
     }
     if (inherits(object, "FisherInformation")) {
-        plan <- object$.getDesignPlan()
-        if (!is.null(plan)) {
-            return(plan$.design)
+        designPlan <- object$.getDesignPlan()
+        if (!is.null(designPlan)) {
+            return(designPlan$.design)
         }
         return(NULL)
     }
@@ -172,17 +172,17 @@
         data <- as.data.frame(object)
         names(data) <- c("stage", "situations", "information")
         data$type <- rep(object$type, nrow(data))
-        plan <- object$.getDesignPlan()
-        if (!is.null(plan)) {
+        designPlan <- object$.getDesignPlan()
+        if (!is.null(designPlan)) {
             matrix <- as.matrix(object)
-            for (parameter in intersect(c("alternative", "pi1", "lambda1", "hazardRatio", "theta"), names(plan))) {
-                value <- plan[[parameter]]
+            for (parameter in intersect(c("alternative", "pi1", "lambda1", "hazardRatio", "theta"), names(designPlan))) {
+                value <- designPlan[[parameter]]
                 if (length(value) == ncol(matrix)) {
                     data[[parameter]] <- rep(value, each = nrow(matrix))
                 }
             }
         }
-        return(.addComparisonContext(data, plan))
+        return(.addComparisonContext(data, designPlan))
     }
     if (adapter == "ConditionalPowerResults") {
         return(.getComparisonConditionalPowerData(object))
@@ -405,8 +405,8 @@
             context = list(objectClass = class(object)[1L]))
     }
     if (inherits(object, "FisherInformation")) {
-        plan <- object$.getDesignPlan()
-        if (is.null(plan)) {
+        designPlan <- object$.getDesignPlan()
+        if (is.null(designPlan)) {
             # Standalone information objects have no source plan to recalculate.
             code <- paste0("getFromNamespace(\"FisherInformation\", \"rpact\")$new(",
                 "information = ", .comparisonValueRCode(object$information),
@@ -414,7 +414,7 @@
                 ", stage = ", .comparisonValueRCode(object$stage),
                 ", situations = ", .comparisonValueRCode(object$situations), ")")
         } else {
-            planCode <- .getComparisonObjectRCode(plan, includeDefaultParameters, tolerance, pipeOperator)
+            planCode <- .getComparisonObjectRCode(designPlan, includeDefaultParameters, tolerance, pipeOperator)
             code <- paste0("getFisherInformation(", paste(planCode, collapse = "\n"),
                 ", stage = ", .comparisonValueRCode(object$stage),
                 ", type = ", .comparisonValueRCode(object$type), ")")

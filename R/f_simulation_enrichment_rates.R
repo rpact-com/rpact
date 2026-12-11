@@ -82,8 +82,8 @@ NULL
     return(newSubjects)
 }
 
-.getEnrichmentRatesPathFutilityBounds <- function(plan, stageResults, scenarioRate, activeStages, weights) {
-    design <- plan$.design
+.getEnrichmentRatesPathFutilityBounds <- function(designPlan, stageResults, scenarioRate, activeStages, weights) {
+    design <- designPlan$.design
     bounds <- rep(NA_real_, design$kMax - 1L)
     # Sum disjoint subsets before applying the full-population allocation used by fixed plans.
     cohorts <- colSums(stageResults$subjectsPerStage)
@@ -96,10 +96,10 @@ NULL
         sizes <- list(n1 = groups$n1[prefix], n2 = groups$n2[prefix], weights = weights[[stage]])
         value <- design$futilityBounds[stage]
         if (design$futilityBoundsScale == "treatmentEffect") {
-            bounds[stage] <- .getSimulationRatesBoundary(plan, stage, value, toZ = TRUE, sizes = sizes)
+            bounds[stage] <- .getSimulationRatesBoundary(designPlan, stage, value, toZ = TRUE, sizes = sizes)
         } else {
             bounds[stage] <- value * sqrt(.getSimulationRatesWaldInformation(
-                sizes, scenarioRate, .getEnrichmentControlRate(plan), 0))
+                sizes, scenarioRate, .getEnrichmentControlRate(designPlan), 0))
         }
     }
     return(bounds)

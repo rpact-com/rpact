@@ -683,41 +683,42 @@ getSimulationMeans <- function(
     return(simulationResults)
 }
 
-.usesWelchMeansSimulation <- function(plan) {
-    if (plan$normalApproximation || !.usesWelchDegreesOfFreedom(plan)) {
+.usesWelchMeansSimulation <- function(designPlan) {
+    if (designPlan$normalApproximation || !.usesWelchDegreesOfFreedom(designPlan)) {
         return(FALSE)
     }
-    if (.isTrialDesignFixed(plan$.design)) {
-        return(identical(plan$varianceMethod, "welch"))
+    if (.isTrialDesignFixed(designPlan$.design)) {
+        return(identical(designPlan$varianceMethod, "welch"))
     }
-    return(.isTrialDesignInverseNormal(plan$.design) ||
-        (.isTrialDesignGroupSequential(plan$.design) && is.na(plan$conditionalPower) &&
-            !plan$isUserDefinedParameter("calcSubjectsFunction") && length(unique(plan$allocationRatioPlanned)) == 1L))
+    return(.isTrialDesignInverseNormal(designPlan$.design) ||
+        (.isTrialDesignGroupSequential(designPlan$.design) && is.na(designPlan$conditionalPower) &&
+            !designPlan$isUserDefinedParameter("calcSubjectsFunction") && 
+            length(unique(designPlan$allocationRatioPlanned)) == 1L))
 }
 
-.assertMeansTSimulationFutilitySupported <- function(plan, functionName, adaptive = FALSE) {
-    design <- plan$.design
+.assertMeansTSimulationFutilitySupported <- function(designPlan, functionName, adaptive = FALSE) {
+    design <- designPlan$.design
     if (!.isTrialDesignInverseNormalOrGroupSequential(design)) {
         stopConflictingArguments("Unknown-variance simulation with effect-scale futility requires a group sequential or inverse normal design.",
             functionName = functionName, parameter = "design", value = .getClassName(design),
             relatedParameter = "normalApproximation", relatedValue = FALSE,
             constraint = "group sequential or inverse normal design", diagnosticId = "futility.simulation_means_t_design")
     }
-    customFunction <- plan$isUserDefinedParameter("calcSubjectsFunction")
-    if (!adaptive && (!is.na(plan$conditionalPower) || customFunction)) {
+    customFunction <- designPlan$isUserDefinedParameter("calcSubjectsFunction")
+    if (!adaptive && (!is.na(designPlan$conditionalPower) || customFunction)) {
         stopConflictingArguments("Unknown-variance simulation with effect-scale futility requires fixed plannedSubjects.",
             functionName = functionName, parameter = c("conditionalPower", "calcSubjectsFunction"),
-            value = list(conditionalPower = plan$conditionalPower, customFunction = customFunction),
-            relatedParameter = "plannedSubjects", relatedValue = plan$plannedSubjects,
+            value = list(conditionalPower = designPlan$conditionalPower, customFunction = customFunction),
+            relatedParameter = "plannedSubjects", relatedValue = designPlan$plannedSubjects,
             constraint = "fixed stage sizes without reassessment", diagnosticId = "futility.simulation_means_t_fixed_sizes")
     }
-    if (plan$groups == 2L && length(plan$allocationRatioPlanned) != 1L && !.isTrialDesignInverseNormal(design)) {
+    if (designPlan$groups == 2L && length(designPlan$allocationRatioPlanned) != 1L && !.isTrialDesignInverseNormal(design)) {
         stopConflictingArguments("Group sequential two-group t simulation with effect-scale futility requires a fixed allocation ratio.",
-            functionName = functionName, parameter = "allocationRatioPlanned", value = plan$allocationRatioPlanned,
+            functionName = functionName, parameter = "allocationRatioPlanned", value = designPlan$allocationRatioPlanned,
             relatedParameter = "normalApproximation", relatedValue = FALSE,
             constraint = "one fixed allocation ratio", diagnosticId = "futility.simulation_means_t_fixed_allocation")
     }
-    if (plan$groups == 2L && isTRUE(plan$meanRatio) && identical(design$futilityBoundsScale, "treatmentEffect")) {
+    if (designPlan$groups == 2L && isTRUE(designPlan$meanRatio) && identical(design$futilityBoundsScale, "treatmentEffect")) {
         active <- is.na(design$futilityStops) | design$futilityStops
         .assertIsInOpenInterval(design$futilityBounds[active], "futilityBounds", lower = 0, upper = Inf)
     }
@@ -725,36 +726,36 @@ getSimulationMeans <- function(
         # The simulation loop validates each chosen increment before generating that cohort.
         return(invisible(TRUE))
     }
-    .assertMeansTSimulationStageSizes(plan, functionName)
+    .assertMeansTSimulationStageSizes(designPlan, functionName)
 }
 
-.assertMeansTSimulationStageSizes <- function(plan, functionName) {
-    increments <- diff(c(0, plan$plannedSubjects))
-    invalid <- increments <= plan$groups
-    if (plan$groups == 2L) {
-        if (.usesWelchDegreesOfFreedom(plan)) {
-            .assertWelchSimulationGroupSizes(plan, functionName)
+.assertMeansTSimulationStageSizes <- function(designPlan, functionName) {
+    increments <- diff(c(0, designPlan$plannedSubjects))
+    invalid <- increments <= designPlan$groups
+    if (designPlan$groups == 2L) {
+        if (.usesWelchDegreesOfFreedom(designPlan)) {
+            .assertWelchSimulationGroupSizes(designPlan, functionName)
         }
-        sizes <- .getNumberOfSubjectsTwoSample(increments, plan$allocationRatioPlanned)
+        sizes <- .getNumberOfSubjectsTwoSample(increments, designPlan$allocationRatioPlanned)
         invalid <- invalid | sizes$n1 < 1 | sizes$n2 < 1
     }
     if (any(invalid)) {
         stopIllegalArgument("Each stage increment requires positive t degrees of freedom and at least one subject per group.",
-            functionName = functionName, parameter = "plannedSubjects", value = plan$plannedSubjects,
-            relatedParameter = "groups", relatedValue = plan$groups,
+            functionName = functionName, parameter = "plannedSubjects", value = designPlan$plannedSubjects,
+            relatedParameter = "groups", relatedValue = designPlan$groups,
             constraint = "stage size exceeds the number of groups with at least one subject per group",
-            context = list(stages = which(invalid), stageSizes = increments, allocationRatioPlanned = plan$allocationRatioPlanned),
+            context = list(stages = which(invalid), stageSizes = increments, allocationRatioPlanned = designPlan$allocationRatioPlanned),
             diagnosticId = "futility.simulation_means_t_stage_sizes")
     }
 }
 
-.assertWelchSimulationGroupSizes <- function(plan, functionName) {
-    counts <- .getNumberOfSubjectsTwoSample(diff(c(0, plan$plannedSubjects)), plan$allocationRatioPlanned)
+.assertWelchSimulationGroupSizes <- function(designPlan, functionName) {
+    counts <- .getNumberOfSubjectsTwoSample(diff(c(0, designPlan$plannedSubjects)), designPlan$allocationRatioPlanned)
     invalid <- counts$n1 <= 1 | counts$n2 <= 1
     if (any(invalid)) {
         stopConflictingArguments("Welch simulation requires more than one planned subject per group in every stage.",
-            functionName = functionName, parameter = "plannedSubjects", value = plan$plannedSubjects,
-            relatedParameter = "allocationRatioPlanned", relatedValue = plan$allocationRatioPlanned,
+            functionName = functionName, parameter = "plannedSubjects", value = designPlan$plannedSubjects,
+            relatedParameter = "allocationRatioPlanned", relatedValue = designPlan$allocationRatioPlanned,
             constraint = "both planned group sizes strictly greater than one in every stage increment",
             context = list(stages = which(invalid), subjects1 = counts$n1, subjects2 = counts$n2),
             diagnosticId = "simulation.means_welch_stage_sizes")

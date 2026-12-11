@@ -554,11 +554,11 @@ summary.FutilityBounds <- function(object, ...) {
     ))
 }
 
-.getPlanFutilityZValues <- function(plan, stages) {
-    if (.hasPlannedFutilityBounds(plan)) {
-        return(plan$futilityBoundsZValueScale[stages, , drop = FALSE])
+.getPlanFutilityZValues <- function(designPlan, stages) {
+    if (.hasPlannedFutilityBounds(designPlan)) {
+        return(designPlan$futilityBoundsZValueScale[stages, , drop = FALSE])
     }
-    return(matrix(.getFutilityBounds(plan$.design, stages), nrow = length(stages)))
+    return(matrix(.getFutilityBounds(designPlan$.design, stages), nrow = length(stages)))
 }
 
 .getFutilityBoundsFromDesignPlanWithoutFisherInformation <- function(
@@ -740,16 +740,16 @@ summary.FutilityBounds <- function(object, ...) {
     return(result)
 }
 
-.assertFixedMultiArmFutility <- function(plan, functionName) {
-    if (!.isTrialDesignInverseNormal(plan$.design) || !is.na(plan$conditionalPower) ||
-            plan$isUserDefinedParameter("calcSubjectsFunction")) {
+.assertFixedMultiArmFutility <- function(designPlan, functionName) {
+    if (!.isTrialDesignInverseNormal(designPlan$.design) || !is.na(designPlan$conditionalPower) ||
+            designPlan$isUserDefinedParameter("calcSubjectsFunction")) {
         stopConflictingArguments("Multi-arm conversion requires an inverse normal design with fixed stage sizes.",
-            functionName = functionName, parameter = "futilityBoundsScale", value = plan$.design$futilityBoundsScale,
+            functionName = functionName, parameter = "futilityBoundsScale", value = designPlan$.design$futilityBoundsScale,
             relatedParameter = c("design", "conditionalPower", "calcSubjectsFunction"),
-            relatedValue = list(design = .getClassName(plan$.design), conditionalPower = plan$conditionalPower,
-                calcSubjectsFunction = plan$calcSubjectsFunction),
+            relatedValue = list(design = .getClassName(designPlan$.design), conditionalPower = designPlan$conditionalPower,
+                calcSubjectsFunction = designPlan$calcSubjectsFunction),
             constraint = "inverse normal design without sample size reassessment",
-            diagnosticId = if (inherits(plan, "SimulationResultsMultiArmRates")) {
+            diagnosticId = if (inherits(designPlan, "SimulationResultsMultiArmRates")) {
                 "futility.multiarm_rates_fixed_sizes"
             } else {
                 "futility.multiarm_means_fixed_sizes"
@@ -757,16 +757,16 @@ summary.FutilityBounds <- function(object, ...) {
     }
 }
 
-.assertFixedSurvivalIntersectionFutility <- function(plan, functionName) {
-    if (!.isTrialDesignInverseNormal(plan$.design) || !is.na(plan$conditionalPower) ||
-            plan$isUserDefinedParameter("calcEventsFunction")) {
+.assertFixedSurvivalIntersectionFutility <- function(designPlan, functionName) {
+    if (!.isTrialDesignInverseNormal(designPlan$.design) || !is.na(designPlan$conditionalPower) ||
+            designPlan$isUserDefinedParameter("calcEventsFunction")) {
         stopConflictingArguments("Survival intersection-test conversion requires an inverse normal design with fixed event counts.",
-            functionName = functionName, parameter = "futilityBoundsScale", value = plan$.design$futilityBoundsScale,
+            functionName = functionName, parameter = "futilityBoundsScale", value = designPlan$.design$futilityBoundsScale,
             constraint = "inverse normal design without event count reassessment",
             relatedParameter = c("design", "conditionalPower", "calcEventsFunction"),
-            relatedValue = list(design = .getClassName(plan$.design), conditionalPower = plan$conditionalPower,
-                calcEventsFunction = plan$calcEventsFunction),
-            diagnosticId = if (inherits(plan, "SimulationResultsEnrichmentSurvival")) {
+            relatedValue = list(design = .getClassName(designPlan$.design), conditionalPower = designPlan$conditionalPower,
+                calcEventsFunction = designPlan$calcEventsFunction),
+            diagnosticId = if (inherits(designPlan, "SimulationResultsEnrichmentSurvival")) {
                 "futility.enrichment_survival_fixed_events"
             } else {
                 "futility.multiarm_survival_fixed_events"
@@ -774,16 +774,16 @@ summary.FutilityBounds <- function(object, ...) {
     }
 }
 
-.assertFixedEnrichmentFutility <- function(plan, functionName) {
-    if (!.isTrialDesignInverseNormal(plan$.design) || !is.na(plan$conditionalPower) ||
-            plan$isUserDefinedParameter("calcSubjectsFunction")) {
+.assertFixedEnrichmentFutility <- function(designPlan, functionName) {
+    if (!.isTrialDesignInverseNormal(designPlan$.design) || !is.na(designPlan$conditionalPower) ||
+            designPlan$isUserDefinedParameter("calcSubjectsFunction")) {
         stopConflictingArguments("Enrichment conversion requires an inverse normal design with fixed stage sizes.",
-            functionName = functionName, parameter = "futilityBoundsScale", value = plan$.design$futilityBoundsScale,
+            functionName = functionName, parameter = "futilityBoundsScale", value = designPlan$.design$futilityBoundsScale,
             constraint = "inverse normal design without sample size reassessment",
             relatedParameter = c("design", "conditionalPower", "calcSubjectsFunction"),
-            relatedValue = list(design = .getClassName(plan$.design), conditionalPower = plan$conditionalPower,
-                calcSubjectsFunction = plan$calcSubjectsFunction),
-            diagnosticId = if (inherits(plan, "SimulationResultsEnrichmentRates")) {
+            relatedValue = list(design = .getClassName(designPlan$.design), conditionalPower = designPlan$conditionalPower,
+                calcSubjectsFunction = designPlan$calcSubjectsFunction),
+            diagnosticId = if (inherits(designPlan, "SimulationResultsEnrichmentRates")) {
                 "futility.enrichment_rates_fixed_sizes"
             } else {
                 "futility.enrichment_means_fixed_sizes"
@@ -2247,22 +2247,22 @@ getFutilityBounds <- function(
     return(1 / (pi1 * (1 - pi1) / n1 + pi2 * (1 - pi2) / n2))
 }
 
-.getSimulationRatesStageWeights <- function(plan, stage, subjects = plan$plannedSubjects) {
+.getSimulationRatesStageWeights <- function(designPlan, stage, subjects = designPlan$plannedSubjects) {
     stages <- seq_len(stage)
     total <- diff(c(0, subjects[stages]))
     sizes <- list(n1 = total)
-    if (inherits(plan, "SimulationResultsMultiArmRates")) {
-        allocation <- rep_len(plan$allocationRatioPlanned, plan$.design$kMax)[stages]
+    if (inherits(designPlan, "SimulationResultsMultiArmRates")) {
+        allocation <- rep_len(designPlan$allocationRatioPlanned, designPlan$.design$kMax)[stages]
         sizes$n2 <- trunc(total / allocation)
-    } else if (inherits(plan, "SimulationResultsEnrichmentRates")) {
-        sizes <- .getNumberOfSubjectsTwoSample(total, rep_len(plan$allocationRatioPlanned, plan$.design$kMax)[stages])
-    } else if (plan$groups == 2L) {
-        allocation <- rep_len(plan$allocationRatioPlanned, plan$.design$kMax)[stages]
+    } else if (inherits(designPlan, "SimulationResultsEnrichmentRates")) {
+        sizes <- .getNumberOfSubjectsTwoSample(total, rep_len(designPlan$allocationRatioPlanned, designPlan$.design$kMax)[stages])
+    } else if (designPlan$groups == 2L) {
+        allocation <- rep_len(designPlan$allocationRatioPlanned, designPlan$.design$kMax)[stages]
         sizes$n1 <- ceiling(allocation * total / (1 + allocation))
         sizes$n2 <- total - sizes$n1
     }
-    if (.isTrialDesignInverseNormal(plan$.design)) {
-        rates <- plan$.design$informationRates[stages]
+    if (.isTrialDesignInverseNormal(designPlan$.design)) {
+        rates <- designPlan$.design$informationRates[stages]
         sizes$weights <- sqrt(diff(c(0, rates)) / rates[stage])
     } else {
         sizes <- lapply(sizes, sum)
@@ -2272,16 +2272,16 @@ getFutilityBounds <- function(
 }
 
 # Closed tests share one calibration within a scenario, even when individual arm rates differ.
-.getMultiArmRatesFutilityInformation <- function(plan, stages) {
-    .assertFixedMultiArmFutility(plan, "getFutilityBounds")
-    rates <- plan$piMaxVector
+.getMultiArmRatesFutilityInformation <- function(designPlan, stages) {
+    .assertFixedMultiArmFutility(designPlan, "getFutilityBounds")
+    rates <- designPlan$piMaxVector
     information <- matrix(NA_real_, nrow = length(stages), ncol = length(rates))
     for (row in seq_along(stages)) {
-        sizes <- .getSimulationRatesStageWeights(plan, stages[row])
-        information[row, ] <- .getSimulationRatesWaldInformation(sizes, rates, plan$piControl, plan$thetaH0)
+        sizes <- .getSimulationRatesStageWeights(designPlan, stages[row])
+        information[row, ] <- .getSimulationRatesWaldInformation(sizes, rates, designPlan$piControl, designPlan$thetaH0)
     }
     situations <- paste0("piMax = ", rates)
-    return(FisherInformation$new(information, "cumulative", stages, situations, designPlan = plan))
+    return(FisherInformation$new(information, "cumulative", stages, situations, designPlan = designPlan))
 }
 
 .getSimulationRatesWaldInformation <- function(sizes, rates, piControl, thetaH0) {
@@ -2291,21 +2291,21 @@ getFutilityBounds <- function(
     }, numeric(1L)))
 }
 
-.getWeightedRatesInformation <- function(plan, stage, subjects) {
-    sizes <- .getSimulationRatesStageWeights(plan, stage, subjects)
+.getWeightedRatesInformation <- function(designPlan, stage, subjects) {
+    sizes <- .getSimulationRatesStageWeights(designPlan, stage, subjects)
     groupSizes <- rbind(sizes$n1, sizes$n2)
-    if (plan$groups == 1L) {
-        return(.getRatesWaldInformationRootCpp(groupSizes, sizes$weights, NA_real_, NA_real_, plan$thetaH0)^2)
+    if (designPlan$groups == 1L) {
+        return(.getRatesWaldInformationRootCpp(groupSizes, sizes$weights, NA_real_, NA_real_, designPlan$thetaH0)^2)
     }
-    return(.getSimulationRatesWaldInformation(sizes, plan$pi1, plan$pi2, plan$thetaH0))
+    return(.getSimulationRatesWaldInformation(sizes, designPlan$pi1, designPlan$pi2, designPlan$thetaH0))
 }
 
-.getEnrichmentControlRate <- function(plan) {
-    return(sum(plan$effectList$prevalences * plan$effectList$piControls))
+.getEnrichmentControlRate <- function(designPlan) {
+    return(sum(designPlan$effectList$prevalences * designPlan$effectList$piControls))
 }
 
-.getEnrichmentTreatmentRates <- function(plan) {
-    strata <- plan$effectList
+.getEnrichmentTreatmentRates <- function(designPlan) {
+    strata <- designPlan$effectList
     return(as.numeric(strata$piTreatments %*% strata$prevalences))
 }
 
@@ -2325,7 +2325,7 @@ getFutilityBounds <- function(
         # Rounding can change the relative information of the independent
         # cohorts. Calibrate each look with the original test weights.
         return(apply(designPlan$numberOfSubjects, 2L, .getWeightedRatesInformation,
-            plan = designPlan, stage = stage))
+            designPlan = designPlan, stage = stage))
     }
     nTotal <- .getNumberOfSubjects(designPlan, stage)
 
@@ -2367,19 +2367,19 @@ getFutilityBounds <- function(
 }
 
 # Calibrate each closed test to the planned comparison of the last active arm with control.
-.getMultiArmSurvivalFutilityInformation <- function(plan, stages) {
-    .assertFixedSurvivalIntersectionFutility(plan, "getFisherInformation")
-    ratios <- rep_len(plan$allocationRatioPlanned, plan$.design$kMax)
-    events <- diff(c(0, plan$plannedEvents))
-    rates <- plan$.design$informationRates
-    hazards <- plan$effectMatrix
+.getMultiArmSurvivalFutilityInformation <- function(designPlan, stages) {
+    .assertFixedSurvivalIntersectionFutility(designPlan, "getFisherInformation")
+    ratios <- rep_len(designPlan$allocationRatioPlanned, designPlan$.design$kMax)
+    events <- diff(c(0, designPlan$plannedEvents))
+    rates <- designPlan$.design$informationRates
+    hazards <- designPlan$effectMatrix
     information <- matrix(NA_real_, nrow = length(stages), ncol = ncol(hazards))
     for (scenario in seq_len(ncol(hazards))) {
         eventShare <- (1 + ratios * hazards[nrow(hazards), scenario]) / (1 + ratios * sum(hazards[, scenario]))
         cumulative <- .getPlannedSurvivalIntersectionInformation(events * eventShare, ratios, rates)
         information[, scenario] <- cumulative[stages]
     }
-    return(FisherInformation$new(information, "cumulative", stages, designPlan = plan))
+    return(FisherInformation$new(information, "cumulative", stages, designPlan = designPlan))
 }
 
 .getFisherInformationSurvival <- function(designPlan, stage = NA_integer_) {
@@ -3312,12 +3312,12 @@ getFisherInformation <- function(
     return(result)
 }
 
-.getFutilityNullEffect <- function(plan) {
+.getFutilityNullEffect <- function(designPlan) {
     # Enrichment tests compare treatment differences against zero in every population.
-    if (inherits(plan, c("SimulationResultsEnrichmentMeans", "SimulationResultsEnrichmentRates"))) {
+    if (inherits(designPlan, c("SimulationResultsEnrichmentMeans", "SimulationResultsEnrichmentRates"))) {
         return(0)
     }
-    return(plan$thetaH0)
+    return(designPlan$thetaH0)
 }
 
 .getFutilityBoundsTreatmentEffectScale <- function(
@@ -3630,20 +3630,20 @@ getFisherInformation <- function(
     return(length(as.numeric(getFisherInformation(designPlan, stage = 1L))))
 }
 
-.getSimulationRatesBoundary <- function(plan, stage, value, toZ, sizes = .getSimulationRatesStageWeights(plan, stage)) {
+.getSimulationRatesBoundary <- function(designPlan, stage, value, toZ, sizes = .getSimulationRatesStageWeights(designPlan, stage)) {
     groupSizes <- rbind(sizes$n1, sizes$n2)
-    sign <- ifelse(.getDirectionUpper(plan), 1, -1)
-    riskRatio <- inherits(plan, "SimulationResultsRates") && isTRUE(plan$riskRatio)
-    pi2 <- if (inherits(plan, "SimulationResultsMultiArmRates")) {
-        plan$piControl
-    } else if (inherits(plan, "SimulationResultsEnrichmentRates")) {
-        .getEnrichmentControlRate(plan)
+    sign <- ifelse(.getDirectionUpper(designPlan), 1, -1)
+    riskRatio <- inherits(designPlan, "SimulationResultsRates") && isTRUE(designPlan$riskRatio)
+    pi2 <- if (inherits(designPlan, "SimulationResultsMultiArmRates")) {
+        designPlan$piControl
+    } else if (inherits(designPlan, "SimulationResultsEnrichmentRates")) {
+        .getEnrichmentControlRate(designPlan)
     } else {
-        plan$pi2
+        designPlan$pi2
     }
     score <- function(pi1) {
         return(sign * .getRatesWeightedBoundaryScoreCpp(groupSizes, sizes$weights,
-            pi1, pi2, .getFutilityNullEffect(plan), riskRatio))
+            pi1, pi2, .getFutilityNullEffect(designPlan), riskRatio))
     }
     if (is.na(value)) {
         return(NA_real_)
@@ -3661,10 +3661,10 @@ getFisherInformation <- function(
     return(ifelse(riskRatio, pi1 / pi2, pi1 - pi2))
 }
 
-.getSimulationRatesTreatmentBounds <- function(plan, stages, values, toZ) {
+.getSimulationRatesTreatmentBounds <- function(designPlan, stages, values, toZ) {
     for (column in seq_len(ncol(values))) {
         for (row in seq_along(stages)) {
-            values[row, column] <- .getSimulationRatesBoundary(plan, stages[row], values[row, column], toZ)
+            values[row, column] <- .getSimulationRatesBoundary(designPlan, stages[row], values[row, column], toZ)
         }
     }
     return(values)

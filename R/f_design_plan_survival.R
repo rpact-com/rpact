@@ -1492,31 +1492,31 @@ NULL
 # For fixed enrollment, even unlimited follow-up yields fewer events when
 # subjects can drop out. Apply this bound only when enrollment is fixed by the inputs:
 # temporary enrollment values used to solve for accrual are not constraints.
-.getSurvivalEventLimits <- function(plan) {
-    phi <- -log1p(-c(plan$dropoutRate1, plan$dropoutRate2)) / plan$dropoutTime
-    maximum <- numeric(length(plan$hazardRatio))
+.getSurvivalEventLimits <- function(designPlan) {
+    phi <- -log1p(-c(designPlan$dropoutRate1, designPlan$dropoutRate2)) / designPlan$dropoutTime
+    maximum <- numeric(length(designPlan$hazardRatio))
     for (i in seq_along(maximum)) {
-        lambda1 <- .getLambda(groupNumber = 1, lambda2 = plan$lambda2, lambda1 = NA_real_,
-            hazardRatio = plan$hazardRatio[i], kappa = plan$kappa)
-        dropout <- c(.getDropoutIncidence(Inf, lambda1, plan$piecewiseSurvivalTime, phi[1L]),
-            .getDropoutIncidence(Inf, plan$lambda2, plan$piecewiseSurvivalTime, phi[2L]))
-        probability <- .getEventProbabilitiesOverall(1 - dropout, plan$allocationRatioPlanned)
-        maximum[i] <- plan$nFixed[i] * probability
+        lambda1 <- .getLambda(groupNumber = 1, lambda2 = designPlan$lambda2, lambda1 = NA_real_,
+            hazardRatio = designPlan$hazardRatio[i], kappa = designPlan$kappa)
+        dropout <- c(.getDropoutIncidence(Inf, lambda1, designPlan$piecewiseSurvivalTime, phi[1L]),
+            .getDropoutIncidence(Inf, designPlan$lambda2, designPlan$piecewiseSurvivalTime, phi[2L]))
+        probability <- .getEventProbabilitiesOverall(1 - dropout, designPlan$allocationRatioPlanned)
+        maximum[i] <- designPlan$nFixed[i] * probability
     }
     return(maximum)
 }
 
-.getSequentialSurvivalEventPlan <- function(plan, limitEventsByEnrollment = FALSE) {
-    if (.isPlanDependentFutilityDesign(plan$.design)) {
-        .setDirectionUpperDesignPlan(plan)
+.getSequentialSurvivalEventPlan <- function(designPlan, limitEventsByEnrollment = FALSE) {
+    if (.isPlanDependentFutilityDesign(designPlan$.design)) {
+        .setDirectionUpperDesignPlan(designPlan)
         maximumEvents <- Inf
-        if (limitEventsByEnrollment && isTRUE(plan$.calculateFollowUpTime)) {
-            maximumEvents <- .getSurvivalEventLimits(plan)
+        if (limitEventsByEnrollment && isTRUE(designPlan$.calculateFollowUpTime)) {
+            maximumEvents <- .getSurvivalEventLimits(designPlan)
         }
-        scenarios <- .getSampleSizeFutilityScenarios(plan, "hazardRatio", plan$eventsFixed,
+        scenarios <- .getSampleSizeFutilityScenarios(designPlan, "hazardRatio", designPlan$eventsFixed,
             "getSampleSizeSurvival", maximumEvents)
         return(list(
-            informationRates = plan$.design$informationRates,
+            informationRates = designPlan$.design$informationRates,
             events = vapply(scenarios, "[[", numeric(1L), "nMax"),
             expectedEvents = do.call(cbind, lapply(scenarios, "[[", "asn")),
             reject = do.call(cbind, lapply(scenarios, "[[", "reject")),
@@ -1524,13 +1524,13 @@ NULL
         ))
     }
 
-    characteristics <- getDesignCharacteristics(plan$.design)
+    characteristics <- getDesignCharacteristics(designPlan$.design)
     expectedFactors <- c(characteristics$averageSampleNumber0,
         characteristics$averageSampleNumber01, characteristics$averageSampleNumber1)
     return(list(
         informationRates = characteristics$information / characteristics$shift,
-        events = plan$eventsFixed * characteristics$inflationFactor,
-        expectedEvents = outer(expectedFactors, plan$eventsFixed),
+        events = designPlan$eventsFixed * characteristics$inflationFactor,
+        expectedEvents = outer(expectedFactors, designPlan$eventsFixed),
         reject = characteristics$rejectionProbabilities,
         futility = characteristics$futilityProbabilities
     ))

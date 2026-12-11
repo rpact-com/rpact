@@ -40,15 +40,15 @@
     return(list(nodes = pmin(1, pmax(0, rule$values)), weights = rule$vectors[1L, ]^2))
 }
 
-.getPooledMeansStageDistribution <- function(n, plan, order) {
-    counts <- .getNumberOfSubjectsTwoSample(n, plan$allocationRatioPlanned)
-    weight <- if (plan$meanRatio) {
-        plan$thetaH0
+.getPooledMeansStageDistribution <- function(n, designPlan, order) {
+    counts <- .getNumberOfSubjectsTwoSample(n, designPlan$allocationRatioPlanned)
+    weight <- if (designPlan$meanRatio) {
+        designPlan$thetaH0
     } else {
         1
     }
     rule <- .getPooledMeansBetaRule((counts$n1 - 1) / 2, (counts$n2 - 1) / 2, order)
-    variances <- plan$stDev^2
+    variances <- designPlan$stDev^2
     h <- 1 / counts$n1 + weight^2 / counts$n2
     variance <- variances[1L] / counts$n1 + weight^2 * variances[2L] / counts$n2
     pooled <- rule$nodes * variances[1L] + (1 - rule$nodes) * variances[2L]
@@ -376,26 +376,26 @@
     return(c(reject, stopForFutility, correction))
 }
 
-.getPooledMeansPower <- function(plan) {
-    design <- plan$.design
+.getPooledMeansPower <- function(designPlan) {
+    design <- designPlan$.design
     rates <- design$informationRates
-    planned <- rates * plan$maxNumberOfSubjects
+    planned <- rates * designPlan$maxNumberOfSubjects
     # Recover integer analysis sizes affected by floating-point multiplication
     # before differencing, particularly for cohorts with a single control.
     rounded <- round(planned)
     nearInteger <- abs(planned - rounded) <= 4 * .Machine$double.eps * pmax(1, planned)
     planned[nearInteger] <- rounded[nearInteger]
     sizes <- diff(c(0, planned))
-    counts <- .getNumberOfSubjectsTwoSample(sizes, plan$allocationRatioPlanned)
+    counts <- .getNumberOfSubjectsTwoSample(sizes, designPlan$allocationRatioPlanned)
     if (any(sizes <= 2 | counts$n1 < 1 | counts$n2 < 1)) {
         stopConflictingArguments("Each cohort requires positive residual degrees of freedom and at least one subject per group.",
-            functionName = "getPowerMeans", parameter = "maxNumberOfSubjects", value = plan$maxNumberOfSubjects,
-            relatedParameter = "allocationRatioPlanned", relatedValue = plan$allocationRatioPlanned,
+            functionName = "getPowerMeans", parameter = "maxNumberOfSubjects", value = designPlan$maxNumberOfSubjects,
+            relatedParameter = "allocationRatioPlanned", relatedValue = designPlan$allocationRatioPlanned,
             constraint = "both group sizes >= 1 and total cohort size > 2",
             context = list(cohortSizes = sizes), diagnosticId = "power.means_pooled_cohort_sizes")
     }
-    effect <- plan$alternative - plan$thetaH0
-    if (isFALSE(plan$directionUpper)) {
+    effect <- designPlan$alternative - designPlan$thetaH0
+    if (isFALSE(designPlan$directionUpper)) {
         effect <- -effect
     }
     critical <- .getCriticalValues(design)
@@ -403,7 +403,7 @@
     futility[is.na(futility)] <- -Inf
     previous <- NULL
     for (order in c(8L, 16L, 32L, 64L, 128L)) {
-        stages <- lapply(sizes, .getPooledMeansStageDistribution, plan = plan, order = order)
+        stages <- lapply(sizes, .getPooledMeansStageDistribution, designPlan = designPlan, order = order)
         resolved <- TRUE
         if (length(rates) > 3L) {
             rule <- .getPooledMeansContinuationRule(order)
@@ -424,7 +424,7 @@
         }
         if (order == 128L) {
             stopRuntimeIssue("Pooled t probability integration did not converge.",
-                functionName = "getPowerMeans", context = list(cohortSizes = sizes, stDev = plan$stDev),
+                functionName = "getPowerMeans", context = list(cohortSizes = sizes, stDev = designPlan$stDev),
                 diagnosticId = "power.means_pooled_integration")
         }
         previous <- probabilities
@@ -444,5 +444,5 @@
     }
     return(list(overallReject = colSums(reject), rejectPerStage = reject,
         overallFutility = overallFutility, futilityPerStage = futilityPerStage, overallEarlyStop = early,
-        averageSampleNumber = plan$maxNumberOfSubjects * (1 - savedFraction)))
+        averageSampleNumber = designPlan$maxNumberOfSubjects * (1 - savedFraction)))
 }
