@@ -17,6 +17,25 @@
 ## |  Contact: info@rpact.com
 ## |
 
+#'
+#' @title
+#' Calculate Observed Information Rates
+#'
+#' @description
+#' Calculates cumulative information through the requested look and divides
+#' it by the maximum information. For general estimates, cumulative input
+#' supplies information at each look directly through its standard error.
+#'
+#' @param dataInput The dataset containing the observed data.
+#' @param maxInformation The maximum information on the endpoint's scale.
+#' @param stage The last observed look to include. The default uses all
+#'   available looks.
+#'
+#' @return A list containing `informationRates`, `absoluteInformations`,
+#'   and the last included `stage`.
+#'
+#' @noRd
+#'
 .getRecalculatedInformationRates <- function(
         dataInput,
         maxInformation,
@@ -30,7 +49,7 @@
     informationRates <- rep(NA_real_, stage)
     absoluteInformations <- rep(NA_real_, stage)
     if (.isDatasetGeneral(dataInput)) {
-        absoluteInformations <- cumsum(dataInput$getInformationsUpTo(stage))
+        absoluteInformations <- dataInput$getInformationsUpTo(stage)
         informationRates <- absoluteInformations / maxInformation
     } else if (.isDatasetMeans(dataInput) || .isDatasetRates(dataInput)) {
         for (k in 1:stage) {
@@ -58,6 +77,7 @@
     ))
 }
 
+#'
 #' @title
 #' Get Observed Information Rates
 #'
@@ -71,8 +91,9 @@
 #' @inheritParams param_three_dots
 #'
 #' @details
-#' For general estimates, information is calculated as the cumulative inverse
-#' squared standard error. For means and rates the maximum information is the maximum number of subjects
+#' General estimates require cumulative input. Information at each look is the inverse
+#' square of the supplied cumulative standard error.
+#' For means and rates the maximum information is the maximum number of subjects
 #' or the relative proportion if \code{informationEpsilon} < 1;
 #' for survival data it is the maximum number of events
 #' or the relative proportion if \code{informationEpsilon} < 1.
@@ -119,6 +140,17 @@ getObservedInformationRates <- function(
         informationEpsilon = NULL,
         stage = NA_integer_) {
     .assertIsDataset(dataInput)
+    if (.isDatasetGeneral(dataInput) && dataInput$.inputType == "stagewise") {
+        stopIllegalDataInput("observed information rates for general estimates require cumulative inputs ",
+            "(cumEst, cumSe, optional cumDf)",
+            functionName = "getObservedInformationRates",
+            parameter = "dataInput",
+            value = dataInput,
+            constraint = "supply cumulative general estimates and standard errors",
+            diagnosticId = "analysis.observed_information_requires_cumulative_estimates",
+            context = list(inputType = dataInput$.inputType)
+        )
+    }
     .assertIsSingleNumber(maxInformation, "maxInformation")
     .assertIsInOpenInterval(
         maxInformation,

@@ -148,6 +148,14 @@ conditional rejection probability (CRP), conditional power, Repeated Confidence 
 repeated overall p-values, and final stage p-values, median unbiased effect estimates,
 and final confidence intervals.
 
+For a \code{\link{DatasetGeneral}} with multiple looks, group sequential designs require
+cumulative estimates (\code{cumEst}, \code{cumSe}, optional \code{cumDf}). Inverse normal and Fisher
+combination designs require stage-wise estimates (\code{est}, \code{se}, optional \code{df}).
+Fixed designs accept either form. Supplying the wrong form for the design raises an error.
+For stage-wise inputs, the analysis reports statistics for each observed stage and
+the applicable combination test statistics and inference. Overall estimates,
+standard errors, degrees of freedom, and their tests require cumulative input.
+
 For designs with more than two treatments arms (multi-arm designs) or enrichment designs
 a closed combination test is performed.
 That is, additionally the statistics to be used in a closed testing procedure are provided.

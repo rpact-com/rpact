@@ -724,6 +724,16 @@ ClosedCombinationTestResults <- R6::R6Class("ClosedCombinationTestResults",
 #'   \item \code{\link{AnalysisResultsEnrichmentInverseNormal}}.
 #' }
 #'
+#' @section `.getStageResultParametersToShow()`:
+#' Selects the stage-result fields for the design and endpoint. For general
+#' estimates it checks each field's applicability on the stage-result object.
+#'
+#' @section `.show(showType, digits, consoleOutputEnabled)`:
+#' Formats the design, inputs, stage statistics, and generated results.
+#' General-estimates output includes the supplied estimates and standard
+#' errors. The analysis and stage-result parameter types determine which
+#' calculated fields apply.
+#'
 #' @include class_core_parameter_set.R
 #' @include class_core_plot_settings.R
 #' @include class_analysis_dataset.R
@@ -828,6 +838,11 @@ AnalysisResults <- R6::R6Class("AnalysisResults",
             } else if (.isTrialDesignFisher(self$.design)) {
                 stageResultParametersToShow <- c(stageResultParametersToShow, ".stageResults$combFisher")
             }
+            if (self$.dataInput$isDatasetGeneral()) {
+                parameters <- substring(stageResultParametersToShow, nchar(".stageResults$") + 1L)
+                applicable <- vapply(parameters, self$.stageResults$isApplicableParameter, logical(1))
+                stageResultParametersToShow <- stageResultParametersToShow[applicable]
+            }
             return(stageResultParametersToShow)
         },
         .show = function(showType = 1, digits = NA_integer_, consoleOutputEnabled = TRUE) {
@@ -893,7 +908,6 @@ AnalysisResults <- R6::R6Class("AnalysisResults",
                     c("assumedStDevs", "thetaH1", "pi1", "pi2", "piTreatments", "piTreatments", "piControl", "piControls"))]
 
                 if (self$.dataInput$isDatasetGeneral()) {
-                    generatedParams <- generatedParams[generatedParams != "assumedStDev"]
                     estimateParameterNames <- c("estimates", "degreesOfFreedom", "standardErrors")
                     estimateParameterValues <- lapply(estimateParameterNames, function(parameterName) {
                         self$.dataInput[[parameterName]]

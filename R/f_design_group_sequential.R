@@ -1552,6 +1552,19 @@ C_PLAN_DEPENDENT_FUTILITY_SCALES <- c("treatmentEffect", "effectEstimate")
     }
 }
 
+#'
+#' @title
+#' Get Group Sequential Design Argument Defaults
+#'
+#' @description
+#' Returns the argument defaults shared by group sequential and inverse normal designs.
+#'
+#' @param designFun Optional design function whose arguments are checked for coverage.
+#'
+#' @return A named list of default values.
+#'
+#' @noRd
+#'
 .getDesignGroupSequentialDefaultValues <- function(designFun = NULL) {
     defaultValues <- list(
         kMax = NA_integer_,

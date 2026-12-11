@@ -6,6 +6,9 @@
 \usage{
 getWideFormat(dataInput)
 }
+\arguments{
+\item{dataInput}{The dataset to convert to wide format.}
+}
 \value{
 A \code{\link[base]{data.frame}} will be returned.
 }
@@ -15,6 +18,8 @@ Returns the specified dataset as a \code{\link[base]{data.frame}} in so-called w
 \details{
 In the wide format (unstacked), the data are presented with each different data variable in a separate column, i.e.,
 the different groups are in separate columns.
+Cumulative general estimates use \code{cumEst}, \code{cumSe}, and \code{cumDf} as column names,
+so the exported data can be passed back to \code{\link[=getDataset]{getDataset()}}.
 }
 \seealso{
 \code{\link[=getLongFormat]{getLongFormat()}} for returning the dataset as a \code{\link[base]{data.frame}} in long format.

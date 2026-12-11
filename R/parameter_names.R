@@ -424,6 +424,24 @@ C_PARAMETER_NAMES_PLOT_SETTINGS <- createDictionary("C_PARAMETER_NAMES_PLOT_SETT
     return(parameterName)
 }
 
+#'
+#' @title
+#' Resolve a Parameter Caption
+#'
+#' @description
+#' Resolves a display label for a parameter in its object and output context.
+#' Captions for cumulative general estimates identify the supplied values as
+#' cumulative.
+#'
+#' @param parameterName The parameter name, possibly qualified by a related object.
+#' @param obj The object supplying context for the caption.
+#' @param ... Reserved for optional arguments.
+#' @param tableOutputEnabled Whether to use the caption for tabular output.
+#'
+#' @return A character caption, or `NULL` when a caption is unavailable.
+#'
+#' @noRd
+#'
 .getParameterCaption <- function(parameterName, obj = NULL, ..., tableOutputEnabled = FALSE) {
     .assertIsSingleCharacter(parameterName, "parameterName")
 
@@ -446,6 +464,17 @@ C_PARAMETER_NAMES_PLOT_SETTINGS <- createDictionary("C_PARAMETER_NAMES_PLOT_SETT
     }
 
     parameterName <- .getParameterNameTrialDesign(parameterName, obj)
+
+    if (inherits(obj, "DatasetGeneral") && identical(obj$.inputType, "overall")) {
+        captions <- c(
+            estimates = "Cumulative estimates",
+            standardErrors = "Cumulative standard errors",
+            degreesOfFreedom = "Cumulative degrees of freedom"
+        )
+        if (parameterName %in% names(captions)) {
+            return(captions[[parameterName]])
+        }
+    }
 
     if (inherits(obj, "PlotSettings")) {
         return(C_PARAMETER_NAMES_PLOT_SETTINGS[[parameterName]])

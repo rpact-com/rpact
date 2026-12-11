@@ -95,6 +95,9 @@ Returns summary statistics and p-values for a given data set and a given design.
 }
 \details{
 Calculates and returns the stage results of the specified design and data input at the specified stage.
+For general estimates, use the input form required by the design as described in
+\code{\link{getAnalysisResults}}.
+Overall results for general estimates are available only with cumulative input.
 }
 \section{How to get help for generic functions}{
 

@@ -227,7 +227,21 @@ NULL
 }
 
 #'
-#' Main function for creating a summary of an analysis result
+#' @title
+#' Create an Analysis Results Summary
+#'
+#' @description
+#' Formats the observed results and inference for console or Markdown output.
+#' For stage-wise general estimates, shows the supplied estimates, standard
+#' errors, and degrees of freedom through the requested look.
+#'
+#' @param object The analysis results.
+#' @param ... Additional summary options.
+#' @param digits The requested rounding precision.
+#' @param output The part of the summary to return.
+#' @param markdown Whether to format the summary as Markdown.
+#'
+#' @return The formatted analysis results summary.
 #'
 #' @noRd
 #'
@@ -306,6 +320,22 @@ NULL
             parameterCaption = "Cumulative standard error",
             roundDigits = digitSettings$digitsGeneral
         )
+        if (stageResults$isNotApplicableParameter("overallEstimates")) {
+            stagewiseCaptions <- c(
+                estimates = "Stage-wise estimate",
+                standardErrors = "Stage-wise standard error",
+                degreesOfFreedom = "Stage-wise degrees of freedom"
+            )
+            for (parameterName in names(stagewiseCaptions)) {
+                values <- dataInput[[parameterName]][seq_len(stageResults$stage)]
+                summaryFactory$addParameter(dataInput,
+                    parameterName = parameterName,
+                    values = .fillWithNAs(values, design$kMax),
+                    parameterCaption = stagewiseCaptions[[parameterName]],
+                    roundDigits = digitSettings$digitsGeneral
+                )
+            }
+        }
     } else if (stageResults$isDatasetMeans()) {
         parameterCaption <- ifelse(stageResults$isOneSampleDataset(),
             "Cumulative standard deviation", "Cumulative (pooled) standard deviation"
@@ -348,7 +378,8 @@ NULL
         }
     }
 
-    if (.isTrialDesignGroupSequential(design)) {
+    if (.isTrialDesignGroupSequential(design) &&
+            (!stageResults$isDatasetGeneral() || stageResults$isApplicableParameter("overallPValues"))) {
         summaryFactory$addParameter(stageResults,
             parameterName = "overallTestStatistics",
             parameterCaption = "Overall test statistic",
