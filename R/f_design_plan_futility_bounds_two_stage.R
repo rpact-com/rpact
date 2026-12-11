@@ -44,7 +44,8 @@ NULL
     gridLower <- pmax(C_FUTILITY_BOUNDS_DEFAULT, lower)
     gridUpper <- pmax(C_FUTILITY_BOUNDS_DEFAULT, upper)
     interimDrift <- curve$interimDrift * (mean(upper) < C_UPPER_BOUNDS_DEFAULT)
-    finalDrift <- curve$finalDrift * (mean(final) > C_FUTILITY_BOUNDS_DEFAULT && mean(final) < C_UPPER_BOUNDS_DEFAULT)
+    finalDrift <- curve$finalDrift * (mean(final) > C_FUTILITY_BOUNDS_DEFAULT && 
+        mean(final) < C_UPPER_BOUNDS_DEFAULT)
     gain <- interimDrift * .normalDensityRange(upper)
     if (mean(upper) <= C_FUTILITY_BOUNDS_DEFAULT) {
         gain <- (as.integer(curve$earlyEfficacy) - 1) * rev(gain)
@@ -183,7 +184,8 @@ NULL
     residual[abs(residual) <= tolerance] <- 0
     roots <- numeric()
     for (i in which(utils::head(residual, -1L) * utils::tail(residual, -1L) < 0)) {
-        root <- .getOneDimensionalRoot(.getTwoStagePowerResidual, curve = curve, designPlan = designPlan, scenario = scenario,
+        root <- .getOneDimensionalRoot(.getTwoStagePowerResidual, curve = curve, 
+            designPlan = designPlan, scenario = scenario,
             lower = knots[i], upper = knots[i + 1L], tolerance = 1e-12, 
             callingFunctionInformation = curve$functionName)
         if (!is.finite(root)) {
