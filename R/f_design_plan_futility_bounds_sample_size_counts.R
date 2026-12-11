@@ -51,7 +51,8 @@
         stopRuntimeIssue("Power evaluation failed at total sample size ", n, ".",
             functionName = "getSampleSizeCounts", parameter = "lambda1", value = designPlan$lambda1,
             constraint = "finite rejection probabilities",
-            context = list(maximumN = n, lambda2 = designPlan$lambda2), diagnosticId = "futility.sample_size_power_evaluation")
+            context = list(maximumN = n, lambda2 = designPlan$lambda2), 
+            diagnosticId = "futility.sample_size_power_evaluation")
     }
     return(result)
 }
@@ -72,9 +73,13 @@
         }
     }
     if (lower == upper) {
-        stopConflictingArguments("The target power cannot be reached at an admissible allocation block for lambda1 = ", designPlan$lambda1, ".",
-            functionName = "getSampleSizeCounts", parameter = "lambda1", value = designPlan$lambda1,
-            relatedParameter = "futilityBounds", relatedValue = designPlan$.design$futilityBounds,
+        stopConflictingArguments("The target power cannot be reached at an ",
+            "admissible allocation block for lambda1 = ", designPlan$lambda1, ".",
+            functionName = "getSampleSizeCounts", 
+            parameter = "lambda1", 
+            value = designPlan$lambda1,
+            relatedParameter = "futilityBounds", 
+            relatedValue = designPlan$.design$futilityBounds,
             constraint = "target power attainable before the sample size or continuation limit",
             context = list(targetPower = target, maximumBlocks = lastBlock, blockSize = blockSize),
             diagnosticId = "futility.counts_target_unreachable")
@@ -106,9 +111,13 @@
             }
         }
     }
-    stopConflictingArguments("No whole allocation block attains the target power for lambda1 = ", designPlan$lambda1, ".",
-        functionName = "getSampleSizeCounts", parameter = "allocationRatioPlanned", value = designPlan$allocationRatioPlanned,
-        relatedParameter = "lambda1", relatedValue = designPlan$lambda1,
+    stopConflictingArguments(
+        "No whole allocation block attains the target power for lambda1 = ", designPlan$lambda1, ".",
+        functionName = "getSampleSizeCounts", 
+        parameter = "allocationRatioPlanned", 
+        value = designPlan$allocationRatioPlanned,
+        relatedParameter = "lambda1", 
+        relatedValue = designPlan$lambda1,
         constraint = "a target interval contains an admissible whole allocation block",
         context = list(targetPower = target, targetIntervals = intervals, blockSize = blockSize),
         diagnosticId = "futility.counts_no_target_block")
@@ -154,11 +163,18 @@
     nonmonotone <- any(unitBounds > drift + 8 * .Machine$double.eps * abs(drift))
     if (!is.finite(slope) || slope <= 0 || any(!is.finite(unitBounds)) ||
             (nonmonotone && !designPlan$.design$kMax %in% 2:10)) {
-        stopConflictingArguments("Count sample size planning requires positive directed drift and supports nonmonotone limits for two to ten analyses.",
-            functionName = "getSampleSizeCounts", parameter = "futilityBounds", value = designPlan$.design$futilityBounds,
-            relatedParameter = "lambda1", relatedValue = lambda1,
-            constraint = "finite directed limits, positive finite drift, and two to ten analyses for nonmonotone limits",
-            context = list(kMax = designPlan$.design$kMax, lambda2 = designPlan$lambda2, directedBounds = unitBounds, interimDrift = drift),
+        stopConflictingArguments(
+            "Count sample size planning requires positive directed drift ",
+            "and supports nonmonotone limits for two to ten analyses.",
+            functionName = "getSampleSizeCounts", 
+            parameter = "futilityBounds", 
+            value = designPlan$.design$futilityBounds,
+            relatedParameter = "lambda1", 
+            relatedValue = lambda1,
+            constraint = paste0("finite directed limits, positive finite drift, ",
+                "and two to ten analyses for nonmonotone limits"),
+            context = list(kMax = designPlan$.design$kMax, 
+                lambda2 = designPlan$lambda2, directedBounds = unitBounds, interimDrift = drift),
             diagnosticId = "futility.counts_monotone_required")
     }
 
@@ -179,30 +195,48 @@
     }
     power <- .getCountSampleSizePower(designPlan, blocks * blockSize, slope, 1 / variance, fractions = c(0, 0.5, 1))
     return(list(n1 = blocks * block[1L], n2 = blocks * block[2L], intervals = intervals,
-        curve = scenario, blockSize = blockSize, maximum = limit$maximum, bounds = as.numeric(designPlan$futilityBoundsZValueScale),
-        information = designPlan$maxInformation, expectedInformation = power$averageSampleNumber / variance,
-        reject = as.numeric(power$rejectPerStage[, 3L]), futility = as.numeric(power$futilityPerStage[, 3L]),
+        curve = scenario, blockSize = blockSize, 
+        maximum = limit$maximum, 
+        bounds = as.numeric(designPlan$futilityBoundsZValueScale),
+        information = designPlan$maxInformation, 
+        expectedInformation = power$averageSampleNumber / variance,
+        reject = as.numeric(power$rejectPerStage[, 3L]), 
+        futility = as.numeric(power$futilityPerStage[, 3L]),
         achievedPower = power$overallReject[3L]))
 }
 
 .getCountSampleSizeFutilityScenarios <- function(designPlan, totalCases) {
     variable <- is.na(designPlan$fixedExposureTime)
-    durationSearch <- variable && (!anyNA(designPlan$accrualIntensity) || !is.na(designPlan$maxNumberOfSubjects)) &&
+    durationSearch <- variable && (!anyNA(designPlan$accrualIntensity) || 
+        !is.na(designPlan$maxNumberOfSubjects)) &&
         !anyNA(designPlan$accrualTime) && is.na(designPlan$followUpTime) && designPlan$.design$kMax %in% 2:10
-    if (variable && !durationSearch && (!designPlan$.design$kMax %in% 2:10 || anyNA(designPlan$accrualTime) || is.na(designPlan$followUpTime) ||
+    if (variable && !durationSearch && 
+            (!designPlan$.design$kMax %in% 2:10 || anyNA(designPlan$accrualTime) || 
+            is.na(designPlan$followUpTime) ||
             !all(is.na(designPlan$accrualIntensity)) || !is.na(designPlan$maxNumberOfSubjects))) {
-        stopConflictingArguments("Variable-exposure block planning requires two to ten analyses, accrualTime and followUpTime, with sample size to be determined.",
-            functionName = "getSampleSizeCounts", parameter = "futilityBoundsScale", value = designPlan$.design$futilityBoundsScale,
-            relatedParameter = "followUpTime", relatedValue = designPlan$followUpTime,
+        stopConflictingArguments(
+            "Variable-exposure block planning requires two to ten analyses, ",
+            "accrualTime and followUpTime, with sample size to be determined.",
+            functionName = "getSampleSizeCounts", 
+            parameter = "futilityBoundsScale", 
+            value = designPlan$.design$futilityBoundsScale,
+            relatedParameter = "followUpTime", 
+            relatedValue = designPlan$followUpTime,
             constraint = "two to ten analyses with specified uniform accrual duration and follow-up",
-            context = list(kMax = designPlan$.design$kMax, accrualTime = designPlan$accrualTime, accrualIntensity = designPlan$accrualIntensity,
-                maxNumberOfSubjects = designPlan$maxNumberOfSubjects), diagnosticId = "futility.counts_variable_block_plan")
+            context = list(kMax = designPlan$.design$kMax, 
+                accrualTime = designPlan$accrualTime, accrualIntensity = designPlan$accrualIntensity,
+                maxNumberOfSubjects = designPlan$maxNumberOfSubjects), 
+            diagnosticId = "futility.counts_variable_block_plan")
     }
     ratios <- designPlan$allocationRatioPlanned
     if (!length(ratios) %in% c(1L, totalCases)) {
         stopArgumentLengthOutOfBounds("Supply one allocation ratio or one per rate scenario.",
-            functionName = "getSampleSizeCounts", parameter = "allocationRatioPlanned", value = ratios,
-            expectedLength = c(1L, totalCases), actualLength = length(ratios), constraint = "one ratio or one per scenario",
+            functionName = "getSampleSizeCounts", 
+            parameter = "allocationRatioPlanned", 
+            value = ratios,
+            expectedLength = c(1L, totalCases), 
+            actualLength = length(ratios), 
+            constraint = "one ratio or one per scenario",
             diagnosticId = "futility.counts_allocation_length")
     }
     rates <- .getCountDataPlanningRates(designPlan, totalCases, ratios)
@@ -245,7 +279,8 @@
     designPlan$rejectPerStage <- do.call(cbind, lapply(scenarios, "[[", "reject"))
     designPlan$futilityPerStage <- do.call(cbind, lapply(scenarios, "[[", "futility"))
     designPlan$futilityStop <- colSums(designPlan$futilityPerStage)
-    designPlan$earlyStop <- designPlan$futilityStop + colSums(designPlan$rejectPerStage[-designPlan$.design$kMax, , drop = FALSE])
+    designPlan$earlyStop <- designPlan$futilityStop + 
+        colSums(designPlan$rejectPerStage[-designPlan$.design$kMax, , drop = FALSE])
     designPlan$overallReject <- vapply(scenarios, "[[", numeric(1L), "achievedPower")
     for (field in c("futilityBoundsZValueScale", "futilityBoundsPValueScale", "rejectPerStage",
             "futilityPerStage", "futilityStop", "overallReject", "earlyStop")) {
@@ -293,9 +328,13 @@
     effect <- (2 * .getDirectionUpper(designPlan) - 1) * log(designPlan$theta / designPlan$thetaH0)
     if (!is.finite(effect) || effect <= 0) {
         stopConflictingArguments("The alternative rate must lie in the rejection direction.",
-            functionName = "getSampleSizeCounts", parameter = "lambda1", value = lambda1,
-            relatedParameter = "thetaH0", relatedValue = designPlan$thetaH0,
-            constraint = "finite positive directed log rate ratio", context = list(lambda2 = designPlan$lambda2),
+            functionName = "getSampleSizeCounts", 
+            parameter = "lambda1", 
+            value = lambda1,
+            relatedParameter = "thetaH0", 
+            relatedValue = designPlan$thetaH0,
+            constraint = "finite positive directed log rate ratio", 
+            context = list(lambda2 = designPlan$lambda2),
             diagnosticId = "futility.counts_block_direction")
     }
     critical <- .getCriticalValues(designPlan$.design)
@@ -320,8 +359,10 @@
         bound <- as.numeric(.getDirectedPlanFutilityBounds(designPlan))
         if (!is.finite(information) || information <= 0 || any(!is.finite(bound))) {
             stopRuntimeIssue("Nonfinite block information or futility limit in count planning.",
-                functionName = "getSampleSizeCounts", constraint = "positive finite information and finite Z limit",
-                context = list(block = m, lambda1 = lambda1, information = information, bound = bound),
+                functionName = "getSampleSizeCounts", 
+                constraint = "positive finite information and finite Z limit",
+                context = list(block = m, lambda1 = lambda1, 
+                    information = information, bound = bound),
                 diagnosticId = "futility.counts_block_information")
         }
         # At a positive limit the information evaluated at the boundary rate
@@ -331,7 +372,8 @@
         }
         .setPowerFutilityScenario(designPlan$.design, bound)
         slope <- effect / sqrt(n / information)
-        power <- getPowerAndAverageSampleNumber(designPlan$.design, theta = slope, nMax = n)$overallReject
+        power <- getPowerAndAverageSampleNumber(designPlan$.design, 
+            theta = slope, nMax = n)$overallReject
         if (!is.finite(power)) {
             stopRuntimeIssue("Power evaluation failed at total sample size ", n, ".",
                 functionName = "getSampleSizeCounts", parameter = "lambda1", value = lambda1,
@@ -372,10 +414,16 @@
         last <- c(last, m - 1)
     }
     if (!length(first)) {
-        stopConflictingArguments("No whole allocation block attains the target power for lambda1 = ", lambda1, ".",
-            functionName = "getSampleSizeCounts", parameter = "allocationRatioPlanned", value = ratio,
-            relatedParameter = "lambda1", relatedValue = lambda1, constraint = "target power attainable at an admissible block",
-            context = list(targetPower = target, blockSize = size), diagnosticId = "futility.counts_no_target_block")
+        stopConflictingArguments("No whole allocation block attains the ",
+            "target power for lambda1 = ", lambda1, ".",
+            functionName = "getSampleSizeCounts", 
+            parameter = "allocationRatioPlanned", 
+            value = ratio,
+            relatedParameter = "lambda1", 
+            relatedValue = lambda1, 
+            constraint = "target power attainable at an admissible block",
+            context = list(targetPower = target, blockSize = size), 
+            diagnosticId = "futility.counts_no_target_block")
     }
     n <- first[1L] * size
     information <- .getFisherInformationCountDataFinal(designPlan, lambda1, designPlan$lambda2, ratio, n)
