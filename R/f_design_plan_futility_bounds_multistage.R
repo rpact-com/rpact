@@ -2,7 +2,7 @@
 ## |  rpact: Confirmatory Adaptive Clinical Trial Design and Analysis
 ## |  This file is part of the rpact R package.
 ## |
-## |  RPACT — Statistical Tools for Drug Development
+## |  RPACT - Statistical Tools for Drug Development
 ## |
 ## |  Authors: Gernot Wassmer, PhD, and Friedrich Pahlke, PhD
 ## |  SPDX-FileCopyrightText: RPACT GmbH, Germany <info@rpact.com>
@@ -171,11 +171,11 @@ NULL
     return(sort(unique(c(left, breaks[is.finite(breaks) & breaks > left & breaks < right], right))))
 }
 
-.getMultistageTargetIntervals <- function(plan, scenario, unitBounds, limit, target) {
+.getMultistageTargetIntervals <- function(designPlan, scenario, unitBounds, limit, target) {
     if (limit$maximum < 1) {
-        .stopUnreachableSampleSizePower(plan, scenario, limit, target, NA_real_)
+        .stopUnreachableSampleSizePower(designPlan, scenario, limit, target, NA_real_)
     }
-    rates <- plan$.design$informationRates
+    rates <- designPlan$.design$informationRates
     degrees <- 0:16
     angles <- pi * degrees / max(degrees)
     nodes <- cos(angles)
@@ -189,9 +189,9 @@ NULL
     drift <- scenario$slope * sqrt(rates)
     offset <- scenario$correction * sqrt(rates)
     curve <- c(scenario, list(rates = rates, unitBounds = unitBounds, target = target,
-        upperIntercept = .getCriticalValues(plan$.design) - offset, drift = drift,
+        upperIntercept = .getCriticalValues(designPlan$.design) - offset, drift = drift,
         lowerIntercept = -offset, lowerSlope = c(unitBounds, 0) - drift,
-        efficacy = .getNoEarlyEfficacyZeroCorrectedValues(plan$.design, rep(1, length(rates))) == 1,
+        efficacy = .getNoEarlyEfficacyZeroCorrectedValues(designPlan$.design, rep(1, length(rates))) == 1,
         nodes = nodes, degrees = degrees, transform = transform,
         rho = sqrt(c(0, utils::head(rates, -1L)) / rates),
         sd = sqrt(c(rates[1L], diff(rates)) / rates)))
@@ -242,7 +242,7 @@ NULL
     runs <- rle(residual[indices] >= 0)
     ends <- cumsum(runs$lengths)[runs$values]
     if (length(ends) == 0L) {
-        .stopUnreachableSampleSizePower(plan, scenario, limit, target, NA_real_)
+        .stopUnreachableSampleSizePower(designPlan, scenario, limit, target, NA_real_)
     }
     starts <- ends - runs$lengths[runs$values] + 1L
     intervals <- data.frame(lower = points[starts]^2, upper = points[ends]^2,
@@ -251,7 +251,7 @@ NULL
     # conversion code, including the endpoints limited by design feasibility.
     boundaries <- unique(c(intervals$lower, intervals$upper))
     check <- vapply(log(boundaries), .getSampleSizePowerResidual, numeric(1L),
-        plan = plan, scenario = scenario, target = target)
+        designPlan = designPlan, scenario = scenario, target = target)
     interior <- boundaries > 1 & boundaries < right^2
     if (any(check < -1e-9 | (interior & abs(check) > 1e-9))) {
         .stopMultistageResolution(curve, 1, right)

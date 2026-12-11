@@ -2,7 +2,7 @@
 ## |  rpact: Confirmatory Adaptive Clinical Trial Design and Analysis
 ## |  This file is part of the rpact R package.
 ## |
-## |  RPACT — Statistical Tools for Drug Development
+## |  RPACT - Statistical Tools for Drug Development
 ## |
 ## |  Authors: Gernot Wassmer, PhD, and Friedrich Pahlke, PhD
 ## |  SPDX-FileCopyrightText: RPACT GmbH, Germany <info@rpact.com>
@@ -142,12 +142,15 @@ NULL
                             lower <- max(1, 1 / allocationRatioPlanned) * (1 + 16 * .Machine$double.eps)
                         }
                         up <- max(2, 2 * lower)
-                        while (.getFixedMeansPowerResidual(up, allocationRatioPlanned, stDev,
-                                effectAbsolute, alpha / sided, beta, controlWeight, useWelch) > 0) {
+                        while (.getFixedMeansPowerResidual(
+                            up, allocationRatioPlanned, stDev,
+                            effectAbsolute, alpha / sided, beta, controlWeight, useWelch
+                        ) > 0) {
                             up <- 2 * up
                         }
                         n2Fixed <- .getOneDimensionalRoot(
-                            .getFixedMeansPowerResidual, ratio = allocationRatioPlanned, stDev = stDev,
+                            .getFixedMeansPowerResidual,
+                            ratio = allocationRatioPlanned, stDev = stDev,
                             effect = effectAbsolute, alpha = alpha / sided, beta = beta,
                             controlWeight = controlWeight, useWelch = useWelch,
                             lower = lower, upper = up, tolerance = 1e-04,
@@ -442,9 +445,10 @@ NULL
     }
 
     designPlan <- TrialDesignPlanMeans$new(
-        design = design, 
+        design = design,
         meanRatio = meanRatio,
-        objectType = objectType)
+        objectType = objectType
+    )
 
     if (objectType == "sampleSize") {
         directionUpper <- .assertIsValidDirectionUpper(
@@ -452,7 +456,7 @@ NULL
             objectType = objectType,
             userFunctionCallEnabled = TRUE, default = NA
         )
-        
+
         if (!anyNA(alternative)) {
             if (any(alternative - thetaH0 == 0)) {
                 stopIllegalArgument("any 'alternative' (", .arrayToString(alternative), ") ",
@@ -473,7 +477,8 @@ NULL
             directionUpper,
             objectType = objectType,
             endpoint = "means",
-            userFunctionCallEnabled = !identical(objectType, "sampleSize"))
+            userFunctionCallEnabled = !identical(objectType, "sampleSize")
+        )
     }
 
 
@@ -893,65 +898,90 @@ getPowerMeans <- function(
     return(designPlan)
 }
 
-.setMeansVarianceMethod <- function(plan, varianceMethod, functionName) {
+.setMeansVarianceMethod <- function(designPlan, varianceMethod, functionName) {
     .assertIsSingleCharacter(varianceMethod, "varianceMethod")
     methods <- c("auto", "pooled", "welch")
-    if (inherits(plan, "SimulationResultsMeans")) {
+    if (inherits(designPlan, "SimulationResultsMeans")) {
         methods <- c(methods, "legacy")
     }
     if (!varianceMethod %in% methods) {
         stopIllegalArgument("Unknown variance method ", sQuote(varianceMethod), ".",
             functionName = functionName, parameter = "varianceMethod", value = varianceMethod,
             constraint = paste(methods, collapse = ", "), context = list(allowedValues = methods),
-            diagnosticId = "planning.means_variance_method")
+            diagnosticId = "planning.means_variance_method"
+        )
     }
-    applicable <- plan$groups == 2L && !plan$normalApproximation
+    applicable <- designPlan$groups == 2L && !designPlan$normalApproximation
     if (!applicable && varianceMethod != "auto") {
         stopConflictingArguments("An explicit variance method requires a two-sample t plan.",
-            functionName = functionName, parameter = "varianceMethod", value = varianceMethod,
+            functionName = functionName,
+            parameter = "varianceMethod",
+            value = varianceMethod,
             relatedParameter = c("groups", "normalApproximation"),
-            relatedValue = list(groups = plan$groups, normalApproximation = plan$normalApproximation),
+            relatedValue = list(
+                groups = designPlan$groups,
+                normalApproximation = designPlan$normalApproximation
+            ),
             constraint = "two groups with normalApproximation = FALSE",
-            diagnosticId = "planning.means_variance_method_applicability")
+            diagnosticId = "planning.means_variance_method_applicability"
+        )
     }
-    if (varianceMethod == "pooled" && length(unique(plan$stDev)) > 1L && !inherits(plan, "SimulationResultsMeans")) {
-        supportedPower <- plan$.isPowerObject() && plan$.design$sided == 1L &&
-            (.isTrialDesignFixed(plan$.design) || (.isTrialDesignInverseNormal(plan$.design) && plan$.design$kMax %in% 2:10))
+    if (varianceMethod == "pooled" && length(unique(designPlan$stDev)) > 1L &&
+            !inherits(designPlan, "SimulationResultsMeans")) {
+        supportedPower <- designPlan$.isPowerObject() && designPlan$.design$sided == 1L &&
+            (.isTrialDesignFixed(designPlan$.design) ||
+                (.isTrialDesignInverseNormal(designPlan$.design) && designPlan$.design$kMax %in% 2:10))
         if (!supportedPower) {
-            stopConflictingArguments("Pooled t planning requires equal planned standard deviations except for one-sided power in fixed designs or inverse normal designs with two to ten stages.",
-                functionName = functionName, parameter = "varianceMethod", value = varianceMethod,
-                relatedParameter = "stDev", relatedValue = plan$stDev,
-                constraint = "equal planned SDs or one-sided power in fixed designs or inverse normal designs with two to ten stages",
-                context = list(design = .getClassName(plan$.design), kMax = plan$.design$kMax, sided = plan$.design$sided),
-                diagnosticId = "planning.means_pooled_equal_variance")
+            stopConflictingArguments(
+                "Pooled t planning requires equal planned standard deviations ",
+                "except for one-sided power in fixed designs or inverse normal designs with two to ten stages.",
+                functionName = functionName,
+                parameter = "varianceMethod",
+                value = varianceMethod,
+                relatedParameter = "stDev",
+                relatedValue = designPlan$stDev,
+                constraint = paste0(
+                    "equal planned SDs or one-sided power in fixed ",
+                    "designs or inverse normal designs with two to ten stages"
+                ),
+                context = list(
+                    design = .getClassName(designPlan$.design),
+                    kMax = designPlan$.design$kMax,
+                    sided = designPlan$.design$sided
+                ),
+                diagnosticId = "planning.means_pooled_equal_variance"
+            )
         }
     }
-    .setValueAndParameterType(plan, "varianceMethod", varianceMethod, "auto")
+    .setValueAndParameterType(designPlan, "varianceMethod", varianceMethod, "auto")
     if (!applicable) {
-        plan$.setParameterType("varianceMethod", C_PARAM_NOT_APPLICABLE)
+        designPlan$.setParameterType("varianceMethod", C_PARAM_NOT_APPLICABLE)
     }
 }
 
-.usesHeterogeneousPooledMeans <- function(plan) {
-    return(inherits(plan, c("TrialDesignPlanMeans", "SimulationResultsMeans")) && identical(plan$varianceMethod, "pooled") &&
-        length(unique(plan$stDev)) > 1L)
+.usesHeterogeneousPooledMeans <- function(designPlan) {
+    return(inherits(designPlan, c("TrialDesignPlanMeans", "SimulationResultsMeans")) &&
+        identical(designPlan$varianceMethod, "pooled") &&
+        length(unique(designPlan$stDev)) > 1L)
 }
 
-.usesWelchDegreesOfFreedom <- function(plan) {
-    return(plan$groups == 2L && !identical(plan$varianceMethod, "pooled") && !identical(plan$varianceMethod, "legacy") &&
-        (identical(plan$varianceMethod, "welch") || length(unique(plan$stDev)) == 2L))
+.usesWelchDegreesOfFreedom <- function(designPlan) {
+    return(designPlan$groups == 2L &&
+        !identical(designPlan$varianceMethod, "pooled") &&
+        !identical(designPlan$varianceMethod, "legacy") &&
+        (identical(designPlan$varianceMethod, "welch") || length(unique(designPlan$stDev)) == 2L))
 }
 
-.getMeansTDegreesOfFreedom <- function(plan, n, allocation = plan$allocationRatioPlanned) {
-    if (!.usesWelchDegreesOfFreedom(plan)) {
-        return(n - plan$groups)
+.getMeansTDegreesOfFreedom <- function(designPlan, n, allocation = designPlan$allocationRatioPlanned) {
+    if (!.usesWelchDegreesOfFreedom(designPlan)) {
+        return(n - designPlan$groups)
     }
     sizes <- .getNumberOfSubjectsTwoSample(n, allocation)
     controlWeight <- 1
-    if (isTRUE(plan$meanRatio)) {
-        controlWeight <- plan$thetaH0
+    if (isTRUE(designPlan$meanRatio)) {
+        controlWeight <- designPlan$thetaH0
     }
-    return(.getWelchDegreesOfFreedom(sizes$n1, sizes$n2, plan$stDev, controlWeight))
+    return(.getWelchDegreesOfFreedom(sizes$n1, sizes$n2, designPlan$stDev, controlWeight))
 }
 
 .getWelchDegreesOfFreedom <- function(n1, n2, stDev, controlWeight = 1) {
@@ -964,35 +994,39 @@ getPowerMeans <- function(
     return(df)
 }
 
-.getMeansTBoundaryDegreesOfFreedom <- function(plan, stages) {
-    if (inherits(plan, "SimulationResultsMeans")) {
-        allocation <- .getCumulativeMeansSimulationAllocation(plan, stages)
-        return(matrix(.getMeansTDegreesOfFreedom(plan, plan$plannedSubjects[stages], allocation), ncol = 1L))
+.getMeansTBoundaryDegreesOfFreedom <- function(designPlan, stages) {
+    if (inherits(designPlan, "SimulationResultsMeans")) {
+        allocation <- .getCumulativeMeansSimulationAllocation(designPlan, stages)
+        return(matrix(.getMeansTDegreesOfFreedom(
+            designPlan,
+            designPlan$plannedSubjects[stages], allocation
+        ), ncol = 1L))
     }
-    n <- plan$.design$informationRates[stages] %*% t(plan$maxNumberOfSubjects)
-    useWelch <- plan$.isPowerObject() ||
-        isTRUE(plan$.design$futilityBoundsScale %in% C_PLAN_DEPENDENT_FUTILITY_SCALES)
-    if (.usesWelchDegreesOfFreedom(plan) && (useWelch || identical(plan$varianceMethod, "welch"))) {
-        return(.getMeansTDegreesOfFreedom(plan, n))
+    n <- designPlan$.design$informationRates[stages] %*% t(designPlan$maxNumberOfSubjects)
+    useWelch <- designPlan$.isPowerObject() ||
+        isTRUE(designPlan$.design$futilityBoundsScale %in% C_PLAN_DEPENDENT_FUTILITY_SCALES)
+    if (.usesWelchDegreesOfFreedom(designPlan) && (useWelch ||
+            identical(designPlan$varianceMethod, "welch"))) {
+        return(.getMeansTDegreesOfFreedom(designPlan, n))
     }
     # Other t plans retain their pooled boundary convention.
-    return(pmax(n - plan$groups, 1e-04))
+    return(pmax(n - designPlan$groups, 1e-04))
 }
 
-.getMeansStandardizedEffect <- function(plan, alternative = plan$alternative) {
-    stDev <- rep_len(plan$stDev, plan$groups)
-    effect <- alternative - plan$thetaH0
-    if (plan$groups == 1L) {
+.getMeansStandardizedEffect <- function(designPlan, alternative = designPlan$alternative) {
+    stDev <- rep_len(designPlan$stDev, designPlan$groups)
+    effect <- alternative - designPlan$thetaH0
+    if (designPlan$groups == 1L) {
         theta <- effect / stDev
     } else {
-        ratio <- plan$allocationRatioPlanned
+        ratio <- designPlan$allocationRatioPlanned
         variance <- stDev[2L]^2
-        if (plan$meanRatio) {
-            variance <- variance * plan$thetaH0^2
+        if (designPlan$meanRatio) {
+            variance <- variance * designPlan$thetaH0^2
         }
         theta <- sqrt(ratio / (1 + ratio)) * effect / sqrt(stDev[1L]^2 + ratio * variance)
     }
-    if (isFALSE(plan$directionUpper)) {
+    if (isFALSE(designPlan$directionUpper)) {
         theta <- -theta
     }
     return(theta)
@@ -1007,35 +1041,38 @@ getPowerMeans <- function(
         exp(-df * (3 - log(4)) / 2)))
 }
 
-.getMeansPowerDrift <- function(plan, alternative = plan$alternative) {
-    theta <- .getMeansStandardizedEffect(plan, alternative)
-    if (plan$normalApproximation) {
+.getMeansPowerDrift <- function(designPlan, alternative = designPlan$alternative) {
+    theta <- .getMeansStandardizedEffect(designPlan, alternative)
+    if (designPlan$normalApproximation) {
         return(theta)
     }
 
-    n <- plan$maxNumberOfSubjects
-    df <- .getMeansTDegreesOfFreedom(plan, n)
+    n <- designPlan$maxNumberOfSubjects
+    df <- .getMeansTDegreesOfFreedom(designPlan, n)
 
     # Match the final fixed-design t-test power on the canonical Z scale.
-    alpha <- plan$.design$alpha / plan$.design$sided
+    alpha <- designPlan$.design$alpha / designPlan$.design$sided
     critical <- sign(theta) * stats::qt(1 - alpha, df)
     noncentrality <- theta * sqrt(n)
     probability <- stats::pt(critical, df, ncp = noncentrality)
     # The noncentral t CDF can lose accuracy in the extreme left tail.
     # Enforce its analytic upper bound in power and sample size alike.
     probability <- ifelse(noncentrality > 0,
-        pmin(probability, .getMeansTFailureProbabilityBound(noncentrality, df, critical)), probability)
+        pmin(probability, .getMeansTFailureProbabilityBound(noncentrality, df, critical)), probability
+    )
     return((sign(theta) * .getOneMinusQNorm(alpha) - .getQNorm(probability)) / sqrt(n))
 }
 
-.assertMeansTFutilityModel <- function(plan) {
-    if (plan$groups == 2L) {
-        if (plan$meanRatio && plan$.design$futilityBoundsScale == "treatmentEffect") {
-            active <- is.na(plan$.design$futilityStops) | plan$.design$futilityStops
-            .assertIsInOpenInterval(plan$.design$futilityBounds[active], "futilityBounds", lower = 0, upper = Inf)
+.assertMeansTFutilityModel <- function(designPlan) {
+    if (designPlan$groups == 2L) {
+        if (designPlan$meanRatio && designPlan$.design$futilityBoundsScale == "treatmentEffect") {
+            active <- is.na(designPlan$.design$futilityStops) | designPlan$.design$futilityStops
+            .assertIsInOpenInterval(designPlan$.design$futilityBounds[active], 
+                "futilityBounds", lower = 0, upper = Inf)
         }
-        .assertIsInOpenInterval(plan$allocationRatioPlanned, "allocationRatioPlanned",
-            lower = 0, upper = Inf)
+        .assertIsInOpenInterval(designPlan$allocationRatioPlanned, "allocationRatioPlanned",
+            lower = 0, upper = Inf
+        )
     }
 }
 
@@ -1048,39 +1085,51 @@ getPowerMeans <- function(
     return(which(efficacy | c(is.na(futility) | futility, FALSE))[1L])
 }
 
-.assertMeansTPowerFutilitySupported <- function(plan) {
-    .assertMeansTFutilityModel(plan)
-    design <- plan$.design
-    limiting <- .getLimitingMeansTAnalysis(plan)
+.assertMeansTPowerFutilitySupported <- function(designPlan) {
+    .assertMeansTFutilityModel(designPlan)
+    design <- designPlan$.design
+    limiting <- .getLimitingMeansTAnalysis(designPlan)
     stage <- limiting$stage
-    n <- plan$maxNumberOfSubjects * limiting$rate
-    if (plan$groups == 2L) {
-        counts <- .getNumberOfSubjectsTwoSample(n, plan$allocationRatioPlanned)
-        if (.usesWelchDegreesOfFreedom(plan) && min(counts$n1, counts$n2) <= 1) {
+    n <- designPlan$maxNumberOfSubjects * limiting$rate
+    if (designPlan$groups == 2L) {
+        counts <- .getNumberOfSubjectsTwoSample(n, designPlan$allocationRatioPlanned)
+        if (.usesWelchDegreesOfFreedom(designPlan) && min(counts$n1, counts$n2) <= 1) {
             stopConflictingArguments("Welch degrees of freedom require more than one subject per group ",
                 "at the limiting analysis.",
-                functionName = "getPowerMeans", parameter = "maxNumberOfSubjects", value = plan$maxNumberOfSubjects,
-                relatedParameter = "allocationRatioPlanned", relatedValue = plan$allocationRatioPlanned,
+                functionName = "getPowerMeans", 
+                parameter = "maxNumberOfSubjects", 
+                value = designPlan$maxNumberOfSubjects,
+                relatedParameter = "allocationRatioPlanned", 
+                relatedValue = designPlan$allocationRatioPlanned,
                 constraint = "both planned group sizes strictly greater than one at the limiting analysis",
                 context = list(stage = stage, subjects1 = counts$n1, subjects2 = counts$n2),
-                diagnosticId = "futility.means_welch_group_sizes")
+                diagnosticId = "futility.means_welch_group_sizes"
+            )
         }
         if (min(counts$n1, counts$n2) < 1) {
             stopConflictingArguments("The limiting t analysis requires at least one subject per group.",
-                functionName = "getPowerMeans", parameter = "maxNumberOfSubjects", value = plan$maxNumberOfSubjects,
-                relatedParameter = "allocationRatioPlanned", relatedValue = plan$allocationRatioPlanned,
+                functionName = "getPowerMeans", 
+                parameter = "maxNumberOfSubjects", 
+                value = designPlan$maxNumberOfSubjects,
+                relatedParameter = "allocationRatioPlanned", 
+                relatedValue = designPlan$allocationRatioPlanned,
                 constraint = "at least one planned subject in each group at the limiting analysis",
                 context = list(stage = stage, subjects1 = counts$n1, subjects2 = counts$n2),
-                diagnosticId = "futility.means_t_group_sizes")
+                diagnosticId = "futility.means_t_group_sizes"
+            )
         }
     }
-    if (n <= plan$groups) {
+    if (n <= designPlan$groups) {
         stopArgumentOutOfRange("The limiting analysis requires positive t degrees of freedom.",
-            functionName = "getPowerMeans", parameter = "maxNumberOfSubjects", value = plan$maxNumberOfSubjects,
-            relatedParameter = "informationRates", relatedValue = design$informationRates,
-            lowerBound = plan$groups / limiting$rate,
+            functionName = "getPowerMeans", 
+            parameter = "maxNumberOfSubjects", 
+            value = designPlan$maxNumberOfSubjects,
+            relatedParameter = "informationRates", 
+            relatedValue = design$informationRates,
+            lowerBound = designPlan$groups / limiting$rate,
             constraint = "planned sample size used in the transformation strictly greater than the number of groups",
-            context = list(stage = stage, groups = plan$groups, subjects = n),
-            diagnosticId = "futility.means_positive_t_df")
+            context = list(stage = stage, groups = designPlan$groups, subjects = n),
+            diagnosticId = "futility.means_positive_t_df"
+        )
     }
 }

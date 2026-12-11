@@ -182,6 +182,7 @@
 * Fixed the sign of critical values and futility bounds in console and Markdown output from `print()` and `summary()` for one-sided trial design plans and simulation results when `directionUpper = FALSE` is specified in the planning or simulation call and left unspecified in the design. In `print()` output, default futility bounds on the z-value scale are displayed as `Inf` for a lower alternative and `-Inf` for an upper alternative. The design object is unchanged.
 * Corrected treatment-effect-scale futility bounds for lower alternatives so that stages without a futility stopping rule do not report a finite boundary. Power summaries for means also omit these stage values in previously calculated plans.
 * Fixed Markdown output for Fisher information. Both `print()` and `summary()` now support Markdown tables by stage and planning situation.
+<<<<<<< HEAD
 * Trial comparison plot diagnostics now report the `category` and `group` candidates from `getComparisonPlotParameters()` in data-frame column order. Category suggestions list varying object identifiers first, followed by varying factor, character, and logical columns. Group suggestions use the same profile comparison as `as.data.frame(removeConstantParameters = TRUE)` for trial comparisons.
 * Trial comparison plots draw lines only when at least one curve has two or more observations with both axis values available. Point-only plots still show legends for varying categories and groups.
 * Fixed `getObjectRCode()` reconstruction of numeric sequences whose step size loses precision when printed. For example, code previously generated for `seq(0.35, 1, length.out = 10)` could reconstruct slightly different information rates and hence different integer stage sample sizes. Regenerate the code from the original object to reproduce its rates and sample sizes.
@@ -194,6 +195,9 @@
 * With variable exposure and a specified whole-number sample size, `getPowerCounts()` now truncates the final allocation block at the requested total. Previously, when the planned group sizes were fractional, both recruitment sequences were rounded up, so an extra subject could contribute information. Power and effect-scale Z boundaries can therefore differ for these plans.
 * `getSampleSizeRates()` and `getPowerRates()` identify incompatible planning settings, report the affected scenarios for undefined risk ratios or sample size alternatives equal to the null, and distinguish missing sample sizes from invalid allocation ratios. Exact power diagnostics show rounded cumulative sample sizes and identify every analysis with an empty cohort. These diagnostics retain the public function name in structured error metadata only.
 
+=======
+* Fixed two-sided confidence intervals for general estimates. For designs with multiple looks, group sequential tests require cumulative estimates and standard errors (`cumEst`, `cumSe`, and optional `cumDf`), and inverse normal and Fisher combination tests require stage-wise inputs (`est`, `se`, and optional `df`). Fixed single-look designs accept either form. Omitting degrees of freedom uses the normal reference distribution. Overall results and observed information rates for general estimates require cumulative input. For group sequential and inverse normal designs, final intervals and median-unbiased estimates use stage-wise ordering at the stopping look.
+>>>>>>> faf75117e2f1b92fd3deefdf45bd230be63521d6
 
 # rpact 5.0.0
 

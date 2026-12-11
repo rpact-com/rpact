@@ -2,7 +2,7 @@
 ## |  rpact: Confirmatory Adaptive Clinical Trial Design and Analysis
 ## |  This file is part of the rpact R package.
 ## |
-## |  RPACT — Statistical Tools for Drug Development
+## |  RPACT - Statistical Tools for Drug Development
 ## |
 ## |  Authors: Gernot Wassmer, PhD, and Friedrich Pahlke, PhD
 ## |  SPDX-FileCopyrightText: RPACT GmbH, Germany <info@rpact.com>
@@ -20,10 +20,10 @@
 #' @include f_design_plan_rates.R
 NULL
 
-.usesExactRatesStageSizes <- function(plan) {
-    return(.isTrialDesignPlanRates(plan) && isFALSE(plan$normalApproximation) &&
-        (plan$.isPowerObject() || (plan$.isSampleSizeObject() &&
-            isTRUE(plan$.design$futilityBoundsScale %in% C_PLAN_DEPENDENT_FUTILITY_SCALES))))
+.usesExactRatesStageSizes <- function(designPlan) {
+    return(.isTrialDesignPlanRates(designPlan) && isFALSE(designPlan$normalApproximation) &&
+        (designPlan$.isPowerObject() || (designPlan$.isSampleSizeObject() &&
+            isTRUE(designPlan$.design$futilityBoundsScale %in% C_PLAN_DEPENDENT_FUTILITY_SCALES))))
 }
 
 .assertExactRatesSided <- function(design, functionName) {
@@ -42,8 +42,8 @@ NULL
     }
 }
 
-.assertExactRatesDesign <- function(plan, functionName) {
-    design <- plan$.design
+.assertExactRatesDesign <- function(designPlan, functionName) {
+    design <- designPlan$.design
     inverse <- .isTrialDesignInverseNormal(design)
     if (!inverse && !.isTrialDesignGroupSequential(design)) {
         stopConflictingArguments(
@@ -86,10 +86,10 @@ NULL
     return(round(design$informationRates * n))
 }
 
-.getExactRatesCumulativeSubjects <- function(plan) {
-    design <- plan$.design
-    .assertExactRatesDesign(plan, "getPowerRates")
-    n <- plan$maxNumberOfSubjects
+.getExactRatesCumulativeSubjects <- function(designPlan) {
+    design <- designPlan$.design
+    .assertExactRatesDesign(designPlan, "getPowerRates")
+    n <- designPlan$maxNumberOfSubjects
     .assertIsInClosedInterval(n, "maxNumberOfSubjects", lower = 1, upper = .Machine$integer.max)
     .assertIsSingleInteger(n, "maxNumberOfSubjects", validateType = FALSE)
     sizes <- .getRoundedRatesStageSizes(design, n)
@@ -108,36 +108,36 @@ NULL
 
 # Count favorable outcomes (failures for a lower-tail alternative), so the
 # rejection and futility sets are contiguous in the same direction at every look.
-.getExactRatesBinomialScores <- function(plan, n) {
+.getExactRatesBinomialScores <- function(designPlan, n) {
     counts <- 0:n
-    p <- if (.getDirectionUpper(plan)) {
-        stats::pbinom(counts - 1, n, plan$thetaH0, lower.tail = FALSE)
+    p <- if (.getDirectionUpper(designPlan)) {
+        stats::pbinom(counts - 1, n, designPlan$thetaH0, lower.tail = FALSE)
     } else {
-        stats::pbinom(n - counts, n, plan$thetaH0)
+        stats::pbinom(n - counts, n, designPlan$thetaH0)
     }
     # Preserve the exact Z = 0 tie at the central favorable count.
-    if (plan$thetaH0 == 0.5 && n %% 2 == 1) {
+    if (designPlan$thetaH0 == 0.5 && n %% 2 == 1) {
         p[(n + 1) / 2 + 1] <- 0.5
     }
     return(.getOneMinusQNorm(p))
 }
 
-.getExactRatesFutilityLimits <- function(plan) {
-    design <- plan$.design
+.getExactRatesFutilityLimits <- function(designPlan) {
+    design <- designPlan$.design
     interim <- seq_len(design$kMax - 1L)
-    futility <- as.numeric(.getPlanFutilityZValues(plan, interim))
+    futility <- as.numeric(.getPlanFutilityZValues(designPlan, interim))
     return(.getActiveFutilityZBounds(futility, design$futilityStops))
 }
 
-.getExactRatesDecisionLimits <- function(plan, sizes) {
-    design <- plan$.design
+.getExactRatesDecisionLimits <- function(designPlan, sizes) {
+    design <- designPlan$.design
     interim <- seq_len(design$kMax - 1L)
-    futility <- .getExactRatesFutilityLimits(plan)
+    futility <- .getExactRatesFutilityLimits(designPlan)
     critical <- .getCriticalValues(design)
     reject <- sizes + 1
     futilityCutoff <- rep(-1, length(interim))
     for (stage in seq_along(sizes)) {
-        z <- .getExactRatesBinomialScores(plan, sizes[stage])
+        z <- .getExactRatesBinomialScores(designPlan, sizes[stage])
         reject[stage] <- sum(z < critical[stage])
         if (stage < design$kMax && !is.na(futility[stage])) {
             futilityCutoff[stage] <- min(reject[stage], sum(z <= futility[stage])) - 1
@@ -146,13 +146,13 @@ NULL
     return(list(reject = reject, futility = futilityCutoff))
 }
 
-.getExactInverseNormalRatesPower <- function(plan, sizes, rates) {
-    design <- plan$.design
+.getExactInverseNormalRatesPower <- function(designPlan, sizes, rates) {
+    design <- designPlan$.design
     k <- length(sizes)
     cohorts <- diff(c(0, sizes))
-    scores <- lapply(cohorts, .getExactRatesBinomialScores, plan = plan)
+    scores <- lapply(cohorts, .getExactRatesBinomialScores, designPlan = designPlan)
     paths <- .getExactInverseRatesPathsCpp(scores, rates, design$informationRates,
-        .getCriticalValues(design), .getExactRatesFutilityLimits(plan))
+        .getCriticalValues(design), .getExactRatesFutilityLimits(designPlan))
     reject <- paths$reject
     futility <- paths$futility
     early <- numeric(length(rates))
@@ -166,35 +166,35 @@ NULL
         rejectPerStage = reject, futilityPerStage = futility))
 }
 
-.getInverseRatesTargetDecision <- function(plan, alternatives, target) {
-    design <- plan$.design
-    cohorts <- diff(c(0, as.numeric(plan$numberOfSubjects)))
-    scores <- lapply(cohorts, .getExactRatesBinomialScores, plan = plan)
-    rates <- if (.getDirectionUpper(plan)) {
+.getInverseRatesTargetDecision <- function(designPlan, alternatives, target) {
+    design <- designPlan$.design
+    cohorts <- diff(c(0, as.numeric(designPlan$numberOfSubjects)))
+    scores <- lapply(cohorts, .getExactRatesBinomialScores, designPlan = designPlan)
+    rates <- if (.getDirectionUpper(designPlan)) {
         alternatives
     } else {
         1 - alternatives
     }
     attained <- .getInverseRatesTargetCertifiedCpp(scores, rates, design$informationRates,
-        .getCriticalValues(design), .getExactRatesFutilityLimits(plan), target)
+        .getCriticalValues(design), .getExactRatesFutilityLimits(designPlan), target)
     exactPower <- rep(NA_real_, length(alternatives))
     if (any(!attained)) {
-        exactPower[!attained] <- .getExactRatesPower(plan, alternatives[!attained])$overallReject
+        exactPower[!attained] <- .getExactRatesPower(designPlan, alternatives[!attained])$overallReject
         attained[!attained] <- exactPower[!attained] >= target
     }
     return(list(attained = attained, exactPower = exactPower))
 }
 
-.getExactRatesPower <- function(plan, rates = plan$pi1) {
-    sizes <- as.numeric(plan$numberOfSubjects)
+.getExactRatesPower <- function(designPlan, rates = designPlan$pi1) {
+    sizes <- as.numeric(designPlan$numberOfSubjects)
     increments <- diff(c(0, sizes))
-    if (!.getDirectionUpper(plan)) {
+    if (!.getDirectionUpper(designPlan)) {
         rates <- 1 - rates
     }
-    if (.isTrialDesignInverseNormal(plan$.design)) {
-        return(.getExactInverseNormalRatesPower(plan, sizes, rates))
+    if (.isTrialDesignInverseNormal(designPlan$.design)) {
+        return(.getExactInverseNormalRatesPower(designPlan, sizes, rates))
     }
-    limits <- .getExactRatesDecisionLimits(plan, sizes)
+    limits <- .getExactRatesDecisionLimits(designPlan, sizes)
     kMax <- length(sizes)
     reject <- matrix(0, kMax, length(rates))
     futility <- matrix(0, kMax - 1L, length(rates))
@@ -231,10 +231,10 @@ NULL
         rejectPerStage = reject, futilityPerStage = futility))
 }
 
-.setExactRatesCandidate <- function(plan, n, sizes) {
-    plan$maxNumberOfSubjects <- n
-    plan$numberOfSubjects <- matrix(sizes, ncol = 1L)
-    plan$futilityBoundsZValueScale <- .getDirectedPlanFutilityBounds(plan)
+.setExactRatesCandidate <- function(designPlan, n, sizes) {
+    designPlan$maxNumberOfSubjects <- n
+    designPlan$numberOfSubjects <- matrix(sizes, ncol = 1L)
+    designPlan$futilityBoundsZValueScale <- .getDirectedPlanFutilityBounds(designPlan)
 }
 
 # Every admissible rounded schedule at or above n has at least these cohort
@@ -328,14 +328,14 @@ NULL
     return(min(pmax(nullSizes, alternativeSizes)))
 }
 
-.getExactRatesTailStart <- function(plan, alternative, limit) {
-    design <- plan$.design
+.getExactRatesTailStart <- function(designPlan, alternative, limit) {
+    design <- designPlan$.design
     k <- design$kMax
     enabled <- rep_len(is.na(design$futilityStops) | design$futilityStops, k - 1L)
     stages <- c(which(enabled), k)
     critical <- .getCriticalValues(design, k)
-    delta <- alternative - plan$thetaH0
-    if (!.getDirectionUpper(plan)) {
+    delta <- alternative - designPlan$thetaH0
+    if (!.getDirectionUpper(designPlan)) {
         delta <- -delta
     }
 
@@ -357,15 +357,15 @@ NULL
         # Cumulative looks clear nonpositive interim limits at p < 1/2.
         logLevels <- c(rep(log(0.5), length(stages) - 1L), stats::pnorm(-critical, log.p = TRUE))
     }
-    logFailure <- log(plan$getBeta()) - log(length(stages))
+    logFailure <- log(designPlan$getBeta()) - log(length(stages))
     required <- (sqrt(-logLevels) + sqrt(-logFailure))^2 / (2 * delta^2)
     if (inverse && k >= 4L && delta > 0) {
-        null <- if (.getDirectionUpper(plan)) {
-            plan$thetaH0
+        null <- if (.getDirectionUpper(designPlan)) {
+            designPlan$thetaH0
         } else {
-            1 - plan$thetaH0
+            1 - designPlan$thetaH0
         }
-        favorableRate <- if (.getDirectionUpper(plan)) {
+        favorableRate <- if (.getDirectionUpper(designPlan)) {
             alternative
         } else {
             1 - alternative
@@ -375,12 +375,13 @@ NULL
     required <- required * (1 + 32 * .Machine$double.eps)
     sizes <- .getExactRatesTailSizes(design, limit, stages, inverse)
     if (delta <= 0 || critical > C_QNORM_MAXIMUM || any(sizes <= required)) {
-        stopConflictingArguments(.getRatesFutilityBoundsDescription(design), "target power ", 100 * (1 - plan$getBeta()), "% for pi1 = ", alternative,
+        stopConflictingArguments(.getRatesFutilityBoundsDescription(design), 
+            "target power ", 100 * (1 - designPlan$getBeta()), "% for pi1 = ", alternative,
             " cannot be certified for all larger admissible sizes within rpact.exactRatesSearchLimit = ", limit, ".",
             functionName = "getSampleSizeRates", parameter = "rpact.exactRatesSearchLimit", value = limit,
             relatedParameter = "pi1", relatedValue = alternative,
             constraint = "search limit includes a sample size certifying the power tail",
-            context = list(stages = stages, requiredStageSizesExclusive = required, targetPower = 1 - plan$getBeta(),
+            context = list(stages = stages, requiredStageSizesExclusive = required, targetPower = 1 - designPlan$getBeta(),
                 futilityBounds = design$futilityBounds, futilityBoundsScale = design$futilityBoundsScale),
             diagnosticId = "rates.exact_conservative_tail_limit")
     }
@@ -403,23 +404,29 @@ NULL
         higher <- higher + 1
     }
     if (higher > limit) {
-        stopConflictingArguments(.getRatesFutilityBoundsDescription(design), "target power ", 100 * (1 - plan$getBeta()),
-            "% for pi1 = ", alternative, " requires an admissible certified starting size within rpact.exactRatesSearchLimit = ", limit, ".",
-            functionName = "getSampleSizeRates", parameter = "rpact.exactRatesSearchLimit", value = limit,
-            relatedParameter = "informationRates", relatedValue = design$informationRates,
+        stopConflictingArguments(.getRatesFutilityBoundsDescription(design), 
+            "target power ", 100 * (1 - designPlan$getBeta()),
+            "% for pi1 = ", alternative, " requires an admissible certified ", 
+            "starting size within rpact.exactRatesSearchLimit = ", limit, ".",
+            functionName = "getSampleSizeRates", 
+            parameter = "rpact.exactRatesSearchLimit", 
+            value = limit,
+            relatedParameter = "informationRates", 
+            relatedValue = design$informationRates,
             constraint = "strictly increasing rounded sizes at a certified starting total within the search limit",
-            context = list(alternative = alternative, targetPower = 1 - plan$getBeta(),
+            context = list(alternative = alternative, targetPower = 1 - designPlan$getBeta(),
                 futilityBounds = design$futilityBounds, futilityBoundsScale = design$futilityBoundsScale),
             diagnosticId = "rates.exact_conservative_tail_schedule")
     }
     return(higher)
 }
 
-.stopExactRatesTargetMiss <- function(plan, alternatives, target, power, sizes, designMaximum, limit) {
-    design <- plan$.design
+.stopExactRatesTargetMiss <- function(designPlan, alternatives, target, power, sizes, designMaximum, limit) {
+    design <- designPlan$.design
     complete <- !is.na(designMaximum) && designMaximum <= limit
     context <- list(futilityBoundsScale = design$futilityBoundsScale, targetPower = target,
-        achievedPower = power, sampleSize = sizes, designMaximum = designMaximum, conservative = plan$conservative)
+        achievedPower = power, sampleSize = sizes, 
+        designMaximum = designMaximum, conservative = designPlan$conservative)
     description <- .getRatesFutilityBoundsDescription(design)
     targetLabel <- paste0(100 * target, "%")
     if (anyNA(sizes)) {
@@ -431,7 +438,7 @@ NULL
         powerLabel[close] <- paste0(100 * power[close], "%")
         powerLabel[powerLabel == targetLabel] <- paste0("<", targetLabel)
         scenarios <- paste0("pi1 = ", alternatives, ": ", powerLabel, " (N = ", sizes, ")")
-        if (plan$conservative) {
+        if (designPlan$conservative) {
             label <- "power at the largest admissible sample size"
         } else if (complete) {
             label <- "the highest attainable power"
@@ -442,46 +449,55 @@ NULL
             paste(scenarios, collapse = "; "), ".")
     }
     if (complete) {
-        diagnosticId <- if (plan$conservative) {
+        diagnosticId <- if (designPlan$conservative) {
             context$boundaryLimit <- designMaximum
             "rates.exact_conservative_target_unattainable"
         } else {
             "rates.exact_target_unattainable"
         }
         stopConflictingArguments(description, detail, " Consider less stringent futility bounds.",
-            functionName = "getSampleSizeRates", parameter = "futilityBounds", value = design$futilityBounds,
-            relatedParameter = "pi1", relatedValue = alternatives, constraint = "target power within the admissible design range",
-            context = context, diagnosticId = diagnosticId)
+            functionName = "getSampleSizeRates", 
+            parameter = "futilityBounds", value = design$futilityBounds,
+            relatedParameter = "pi1", 
+            relatedValue = alternatives, 
+            constraint = "target power within the admissible design range",
+            context = context, 
+            diagnosticId = diagnosticId)
     }
-    stopConflictingArguments(description, detail, " The search was limited by rpact.exactRatesSearchLimit = ", limit, ".",
-        functionName = "getSampleSizeRates", parameter = "rpact.exactRatesSearchLimit", value = limit,
-        relatedParameter = "pi1", relatedValue = alternatives, constraint = "target power within the search limit",
+    stopConflictingArguments(description, detail, 
+        " The search was limited by rpact.exactRatesSearchLimit = ", limit, ".",
+        functionName = "getSampleSizeRates", parameter = "rpact.exactRatesSearchLimit", 
+        value = limit,
+        relatedParameter = "pi1", 
+        relatedValue = alternatives, 
+        constraint = "target power within the search limit",
         context = c(context, list(futilityBounds = design$futilityBounds, lastCandidate = limit)),
         diagnosticId = "rates.exact_sample_size_target_not_found")
 }
 
-.getExactRatesSampleSize <- function(plan) {
+.getExactRatesSampleSize <- function(designPlan) {
     limit <- getOption("rpact.exactRatesSearchLimit", 1000L)
     .assertIsSingleInteger(limit, "rpact.exactRatesSearchLimit", validateType = FALSE)
-    .assertIsInClosedInterval(limit, "rpact.exactRatesSearchLimit", lower = 1, upper = .Machine$integer.max)
-    design <- plan$.design
+    .assertIsInClosedInterval(limit, "rpact.exactRatesSearchLimit", 
+        lower = 1, upper = .Machine$integer.max)
+    design <- designPlan$.design
     k <- design$kMax
-    target <- 1 - plan$getBeta()
-    alternatives <- plan$pi1
+    target <- 1 - designPlan$getBeta()
+    alternatives <- designPlan$pi1
     pending <- seq_along(alternatives)
     minimum <- rep(NA_real_, length(pending))
     diagnosticPower <- diagnosticSize <- rep(NA_real_, length(pending))
     designMaximum <- Inf
 
     # One-sample information uses the null rate, shared by all alternatives.
-    candidate <- plan$clone(deep = TRUE)
+    candidate <- designPlan$clone(deep = TRUE)
     candidate$pi1 <- alternatives[1L]
     candidate$.setParameterType("futilityBoundsZValueScale", C_PARAM_GENERATED)
     upper <- pmin(.getCriticalValues(design, seq_len(k - 1L)) - 0.01, C_FUTILITY_BOUNDS_MAX_VALUE)
     n <- as.numeric(k)
     step <- 1
     starts <- rep(limit, length(alternatives))
-    if (plan$conservative) {
+    if (designPlan$conservative) {
         .setExactRatesCandidate(candidate, k, seq_len(k))
         if (any(candidate$futilityBoundsZValueScale > 0)) {
             designMaximum <- .getExactRatesDesignMaximum(candidate, upper, limit)
@@ -494,8 +510,11 @@ NULL
                 stopConflictingArguments(.getRatesFutilityBoundsDescription(design), reason,
                     ". Target power ", 100 * target, "% for pi1 = ", paste(alternatives, collapse = ", "),
                     " cannot be certified within rpact.exactRatesSearchLimit = ", limit, ".",
-                    functionName = "getSampleSizeRates", parameter = "rpact.exactRatesSearchLimit", value = limit,
-                    relatedParameter = "futilityBounds", relatedValue = design$futilityBounds,
+                    functionName = "getSampleSizeRates", 
+                    parameter = "rpact.exactRatesSearchLimit", 
+                    value = limit,
+                    relatedParameter = "futilityBounds", 
+                    relatedValue = design$futilityBounds,
                     constraint = "search limit covers the finite design endpoint",
                     context = list(pi1 = alternatives, targetPower = target, designMaximum = designMaximum,
                         futilityBoundsScale = design$futilityBoundsScale),
@@ -507,13 +526,13 @@ NULL
             }
             starts[] <- designMaximum
         } else {
-            starts <- vapply(alternatives, .getExactRatesTailStart, numeric(1L), plan = plan, limit = limit)
+            starts <- vapply(alternatives, .getExactRatesTailStart, numeric(1L), designPlan = designPlan, limit = limit)
         }
         n <- max(starts)
         step <- -1
     }
     while (length(pending) > 0L && n >= k && n <= limit) {
-        if (plan$conservative) {
+        if (designPlan$conservative) {
             n <- min(n, max(starts[pending]))
         }
         cumulative <- .getRoundedRatesStageSizes(design, n)
@@ -529,7 +548,7 @@ NULL
                 break
             }
             evaluating <- pending[n <= starts[pending]]
-            if (plan$conservative && k >= 4L && .isTrialDesignInverseNormal(design)) {
+            if (designPlan$conservative && k >= 4L && .isTrialDesignInverseNormal(design)) {
                 decision <- .getInverseRatesTargetDecision(candidate, alternatives[evaluating], target)
                 attained <- decision$attained
                 exactPower <- decision$exactPower
@@ -539,13 +558,13 @@ NULL
             }
             # For a conservative miss only the upper endpoint is decisive.
             # Ascending search retains the first total attaining each scenario's best power.
-            if (!plan$conservative || n == designMaximum) {
+            if (!designPlan$conservative || n == designMaximum) {
                 improved <- !attained & (is.na(diagnosticPower[evaluating]) | exactPower > diagnosticPower[evaluating])
                 diagnosticPower[evaluating[improved]] <- exactPower[improved]
                 diagnosticSize[evaluating[improved]] <- n
             }
             minimum[evaluating[attained]] <- n
-            if (plan$conservative) {
+            if (designPlan$conservative) {
                 # Descending: the first miss closes the terminal run of hits.
                 pending <- setdiff(pending, evaluating[!attained])
             } else {
@@ -555,7 +574,7 @@ NULL
         n <- n + step
     }
     if (anyNA(minimum)) {
-        if (!plan$conservative) {
+        if (!designPlan$conservative) {
             # Check whether the searched range already exhausted every admissible total.
             .setExactRatesCandidate(candidate, k, seq_len(k))
             if (any(candidate$futilityBoundsZValueScale > 0)) {
@@ -563,7 +582,7 @@ NULL
             }
         }
         failed <- is.na(minimum)
-        .stopExactRatesTargetMiss(plan, alternatives[failed], target, diagnosticPower[failed],
+        .stopExactRatesTargetMiss(designPlan, alternatives[failed], target, diagnosticPower[failed],
             diagnosticSize[failed], designMaximum, limit)
     }
     sizes <- reject <- matrix(NA_real_, k, length(minimum))
@@ -573,21 +592,21 @@ NULL
         sizes[, i] <- .getRoundedRatesStageSizes(design, minimum[i])
         .setExactRatesCandidate(candidate, minimum[i], sizes[, i])
         bounds[, i] <- as.numeric(candidate$futilityBoundsZValueScale)
-        midpoint <- (plan$thetaH0 + alternatives[i]) / 2
-        power <- .getExactRatesPower(candidate, c(plan$thetaH0, midpoint, alternatives[i]))
+        midpoint <- (designPlan$thetaH0 + alternatives[i]) / 2
+        power <- .getExactRatesPower(candidate, c(designPlan$thetaH0, midpoint, alternatives[i]))
         expected[, i] <- power$averageSampleNumber
         reject[, i] <- power$rejectPerStage[, 3L]
         futility[, i] <- power$futilityPerStage[, 3L]
     }
-    if (plan$conservative) {
-        plan$targetPowerIntervals <- data.frame(scenario = seq_along(minimum), alternative = alternatives,
+    if (designPlan$conservative) {
+        designPlan$targetPowerIntervals <- data.frame(scenario = seq_along(minimum), alternative = alternatives,
             lower = minimum, upper = designMaximum, upperAtDesignLimit = is.finite(designMaximum))
-        plan$.setParameterType("targetPowerIntervals", C_PARAM_GENERATED)
+        designPlan$.setParameterType("targetPowerIntervals", C_PARAM_GENERATED)
     }
-    plan$futilityBoundsZValueScale <- bounds
-    plan$futilityBoundsPValueScale <- stats::pnorm(-bounds)
-    plan$.setParameterType("futilityBoundsZValueScale", C_PARAM_GENERATED)
-    plan$.setParameterType("futilityBoundsPValueScale", C_PARAM_GENERATED)
+    designPlan$futilityBoundsZValueScale <- bounds
+    designPlan$futilityBoundsPValueScale <- stats::pnorm(-bounds)
+    designPlan$.setParameterType("futilityBoundsZValueScale", C_PARAM_GENERATED)
+    designPlan$.setParameterType("futilityBoundsPValueScale", C_PARAM_GENERATED)
     return(list(informationRates = matrix(design$informationRates, ncol = 1L),
         maxNumberOfSubjects = sizes[k, ], numberOfSubjects = sizes, rejectPerStage = reject,
         futilityPerStage = futility, expectedNumberOfSubjectsH0 = expected[1L, ],

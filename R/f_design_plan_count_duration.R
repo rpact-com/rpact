@@ -2,7 +2,7 @@
 ## |  rpact: Confirmatory Adaptive Clinical Trial Design and Analysis
 ## |  This file is part of the rpact R package.
 ## |
-## |  RPACT — Statistical Tools for Drug Development
+## |  RPACT - Statistical Tools for Drug Development
 ## |
 ## |  Authors: Gernot Wassmer, PhD, and Friedrich Pahlke, PhD
 ## |  SPDX-FileCopyrightText: RPACT GmbH, Germany <info@rpact.com>
@@ -18,15 +18,15 @@
 ## |
 
 # Evaluate the same marginal information, conversion and rejection probability as the power plan.
-.getCountDurationState <- function(followUp, plan, recruitment) {
-    plan$followUpTime <- followUp
-    information <- .getFisherInformationCountDataAtAnalysisTime(plan$lambda1, plan$lambda2,
-        plan$overdispersion, NA_real_, max(plan$accrualTime) + followUp, recruitment$recruit1, recruitment$recruit2)
-    plan$maxInformation <- information
+.getCountDurationState <- function(followUp, designPlan, recruitment) {
+    designPlan$followUpTime <- followUp
+    information <- .getFisherInformationCountDataAtAnalysisTime(designPlan$lambda1, designPlan$lambda2,
+        designPlan$overdispersion, NA_real_, max(designPlan$accrualTime) + followUp, recruitment$recruit1, recruitment$recruit2)
+    designPlan$maxInformation <- information
     bounds <- if (information == 0) {
-        rep(0, plan$.design$kMax - 1L)
+        rep(0, designPlan$.design$kMax - 1L)
     } else {
-        as.numeric(.getDirectedPlanFutilityBounds(plan))
+        as.numeric(.getDirectedPlanFutilityBounds(designPlan))
     }
     return(list(time = followUp, information = information, bounds = bounds))
 }
@@ -35,8 +35,8 @@
     if (any(bounds > search$limit)) {
         return(-Inf)
     }
-    .setPowerFutilityScenario(search$plan$.design, bounds)
-    result <- getPowerAndAverageSampleNumber(search$plan$.design,
+    .setPowerFutilityScenario(search$designPlan$.design, bounds)
+    result <- getPowerAndAverageSampleNumber(search$designPlan$.design,
         theta = search$effect * sqrt(information / search$n), nMax = search$n)
     return(result$overallReject)
 }
@@ -75,7 +75,7 @@
     if (mid <= left$time || mid >= right$time) {
         return(NULL)
     }
-    middle <- .getCountDurationState(mid, search$plan, search$recruitment)
+    middle <- .getCountDurationState(mid, search$designPlan, search$recruitment)
     found <- .findFirstCountDuration(left, middle, search)
     if (!is.null(found)) {
         return(found)
@@ -83,59 +83,59 @@
     return(.findFirstCountDuration(middle, right, search))
 }
 
-.getCountDurationScenario <- function(plan, lambda1, lambda2, ratio) {
-    plan$lambda2 <- lambda2
-    plan$lambda1 <- lambda1
-    plan$theta <- lambda1 / plan$lambda2
-    plan$allocationRatioPlanned <- ratio
+.getCountDurationScenario <- function(designPlan, lambda1, lambda2, ratio) {
+    designPlan$lambda2 <- lambda2
+    designPlan$lambda1 <- lambda1
+    designPlan$theta <- lambda1 / designPlan$lambda2
+    designPlan$allocationRatioPlanned <- ratio
     .assertIsInOpenInterval(ratio, "allocationRatioPlanned", lower = 0, upper = Inf)
-    recruitment <- .getCountDataRecruitmentTimes(plan, ratio, plan$maxNumberOfSubjects)
+    recruitment <- .getCountDataRecruitmentTimes(designPlan, ratio, designPlan$maxNumberOfSubjects)
     n1 <- length(recruitment$recruit1)
     n2 <- length(recruitment$recruit2)
-    plan$maxNumberOfSubjects <- n1 + n2
-    sign <- ifelse(.getDirectionUpper(plan), 1, -1)
-    effect <- sign * log(plan$theta / plan$thetaH0)
+    designPlan$maxNumberOfSubjects <- n1 + n2
+    sign <- ifelse(.getDirectionUpper(designPlan), 1, -1)
+    effect <- sign * log(designPlan$theta / designPlan$thetaH0)
     if (!is.finite(effect) || effect <= 0) {
         stopConflictingArguments("The alternative rate must lie in the rejection direction.",
             functionName = "getSampleSizeCounts", parameter = "lambda1", value = lambda1,
-            relatedParameter = "thetaH0", relatedValue = plan$thetaH0,
+            relatedParameter = "thetaH0", relatedValue = designPlan$thetaH0,
             constraint = "positive finite directed log rate ratio", diagnosticId = "futility.counts_block_direction")
     }
-    stages <- seq_len(plan$.design$kMax - 1L)
-    target <- 1 - plan$getBeta()
-    critical <- .getCriticalValues(plan$.design)
-    search <- list(plan = plan, recruitment = recruitment, target = target, effect = effect, n = n1 + n2,
-        critical = critical, rates = plan$.design$informationRates,
-        efficacy = .getNoEarlyEfficacyZeroCorrectedValues(plan$.design, rep(TRUE, length(critical))) == 1,
+    stages <- seq_len(designPlan$.design$kMax - 1L)
+    target <- 1 - designPlan$getBeta()
+    critical <- .getCriticalValues(designPlan$.design)
+    search <- list(designPlan = designPlan, recruitment = recruitment, target = target, effect = effect, n = n1 + n2,
+        critical = critical, rates = designPlan$.design$informationRates,
+        efficacy = .getNoEarlyEfficacyZeroCorrectedValues(designPlan$.design, rep(TRUE, length(critical))) == 1,
         limit = pmin(C_FUTILITY_BOUNDS_MAX_VALUE, critical[stages] - 0.01))
-    left <- .getCountDurationState(0, plan, recruitment)
+    left <- .getCountDurationState(0, designPlan, recruitment)
     selected <- NULL
     if (.getCountDurationPower(left$bounds, left$information, search) >= target) {
         selected <- left
     }
-    if (plan$overdispersion > 0) {
+    if (designPlan$overdispersion > 0) {
         # Each subject contributes at most 1 / dispersion, at every positive rate.
-        cap <- 1 / (plan$overdispersion * (1 / n1 + 1 / n2))
-        delta <- plan$.design$futilityBounds
-        if (plan$.design$futilityBoundsScale == "treatmentEffect") {
-            delta <- sign * log(delta / plan$thetaH0)
+        cap <- 1 / (designPlan$overdispersion * (1 / n1 + 1 / n2))
+        delta <- designPlan$.design$futilityBounds
+        if (designPlan$.design$futilityBoundsScale == "treatmentEffect") {
+            delta <- sign * log(delta / designPlan$thetaH0)
         }
-        limitingBounds <- delta * sqrt(cap * plan$.design$informationRates[stages])
-        limitingBounds[which(!plan$.design$futilityStops)] <- C_FUTILITY_BOUNDS_DEFAULT
+        limitingBounds <- delta * sqrt(cap * designPlan$.design$informationRates[stages])
+        limitingBounds[which(!designPlan$.design$futilityStops)] <- C_FUTILITY_BOUNDS_DEFAULT
         asymptote <- list(information = cap, bounds = limitingBounds)
     }
-    step <- max(1, plan$accrualTime)
+    step <- max(1, designPlan$accrualTime)
     while (is.null(selected)) {
-        if (any(left$bounds > search$limit) || (plan$overdispersion > 0 &&
+        if (any(left$bounds > search$limit) || (designPlan$overdispersion > 0 &&
                 .getCountDurationPowerUpperBound(left, asymptote, search) <= target)) {
             stopConflictingArguments("No admissible study duration attains target power ", target,
                 " for lambda1 = ", lambda1, " with the specified recruitment and futility bounds.",
-                functionName = "getSampleSizeCounts", parameter = "futilityBounds", value = plan$.design$futilityBounds,
+                functionName = "getSampleSizeCounts", parameter = "futilityBounds", value = designPlan$.design$futilityBounds,
                 relatedParameter = "lambda1", relatedValue = lambda1, constraint = "target attainable after accrual ends",
-                context = list(targetPower = target, accrualTime = plan$accrualTime, accrualIntensity = plan$accrualIntensity),
+                context = list(targetPower = target, accrualTime = designPlan$accrualTime, accrualIntensity = designPlan$accrualIntensity),
                 diagnosticId = "counts.duration_target_unattainable")
         }
-        right <- .getCountDurationState(left$time + step, plan, recruitment)
+        right <- .getCountDurationState(left$time + step, designPlan, recruitment)
         if (!is.finite(right$information) || right$information <= left$information) {
             stopRuntimeIssue("Further follow-up cannot resolve the target power for lambda1 = ", lambda1, ".",
                 functionName = "getSampleSizeCounts", constraint = "numerically distinguishable follow-up information",
@@ -146,17 +146,17 @@
         left <- right
         step <- 2 * step
     }
-    plan$followUpTime <- selected$time
+    designPlan$followUpTime <- selected$time
     information <- selected$information
     n <- n1 + n2
-    power <- .getCountSampleSizePower(plan, n, effect * sqrt(information / n), information / n, c(0, 0.5, 1))
-    calendar <- vapply(plan$.design$informationRates[stages], .getCalendarTime, numeric(1L),
-        n1 = n1, n2 = n2, shift = information * effect^2, accrualTime = plan$accrualTime,
+    power <- .getCountSampleSizePower(designPlan, n, effect * sqrt(information / n), information / n, c(0, 0.5, 1))
+    calendar <- vapply(designPlan$.design$informationRates[stages], .getCalendarTime, numeric(1L),
+        n1 = n1, n2 = n2, shift = information * effect^2, accrualTime = designPlan$accrualTime,
         recruit1 = recruitment$recruit1, recruit2 = recruitment$recruit2, fixedExposureTime = NA_real_,
-        lambda1 = lambda1, lambda2 = plan$lambda2, thetaH0 = plan$thetaH0, overdispersion = plan$overdispersion)
+        lambda1 = lambda1, lambda2 = designPlan$lambda2, thetaH0 = designPlan$thetaH0, overdispersion = designPlan$overdispersion)
     return(list(n1 = n1, n2 = n2, followUp = selected$time, recruitment = recruitment,
-        calendarTime = c(calendar, max(plan$accrualTime) + selected$time), information = information,
+        calendarTime = c(calendar, max(designPlan$accrualTime) + selected$time), information = information,
         expectedInformation = power$averageSampleNumber * (information / n),
         reject = as.numeric(power$rejectPerStage[, 3L]), futility = as.numeric(power$futilityPerStage[, 3L]),
-        bounds = as.numeric(plan$futilityBoundsZValueScale), achievedPower = power$overallReject[3L]))
+        bounds = as.numeric(designPlan$futilityBoundsZValueScale), achievedPower = power$overallReject[3L]))
 }

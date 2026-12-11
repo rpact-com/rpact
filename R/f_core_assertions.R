@@ -2,7 +2,7 @@
 ## |  rpact: Confirmatory Adaptive Clinical Trial Design and Analysis
 ## |  This file is part of the rpact R package.
 ## |
-## |  RPACT — Statistical Tools for Drug Development
+## |  RPACT - Statistical Tools for Drug Development
 ## |
 ## |  Authors: Gernot Wassmer, PhD, and Friedrich Pahlke, PhD
 ## |  SPDX-FileCopyrightText: RPACT GmbH, Germany <info@rpact.com>
@@ -3107,6 +3107,22 @@ NULL
     )
 }
 
+#'
+#' @title
+#' Check Observed Information Against the Planned Design
+#'
+#' @description
+#' Warns when observed information through the specified look differs from
+#' the planned information rates in a group sequential design. Observed
+#' information is scaled to the design rate at the first look. For general
+#' estimates, it comes from the supplied cumulative standard errors.
+#'
+#' @param design The trial design.
+#' @param dataInput The observed dataset.
+#' @param stage The last observed look included in the comparison.
+#'
+#' @noRd
+#'
 .assertAreSuitableInformationRates <- function(design, dataInput, stage) {
     if (!.isTrialDesignGroupSequential(design) || stage == 1) {
         return(invisible())
@@ -3115,7 +3131,7 @@ NULL
     param <- NA_character_
     paramValues <- NA_real_
     if (dataInput$isDatasetGeneral()) {
-        observedInformations <- cumsum(dataInput$getInformationsUpTo(stage))
+        observedInformations <- dataInput$getInformationsUpTo(stage)
         if (any(abs(design$informationRates[2:stage] -
                 observedInformations[2:stage] / observedInformations[1] * design$informationRates[1]) >
                 C_ACCEPT_DEVIATION_INFORMATIONRATES)) {

@@ -2,7 +2,7 @@
 ## |  rpact: Confirmatory Adaptive Clinical Trial Design and Analysis
 ## |  This file is part of the rpact R package.
 ## |
-## |  RPACT — Statistical Tools for Drug Development
+## |  RPACT - Statistical Tools for Drug Development
 ## |
 ## |  Authors: Gernot Wassmer, PhD, and Friedrich Pahlke, PhD
 ## |  SPDX-FileCopyrightText: RPACT GmbH, Germany <info@rpact.com>
@@ -552,6 +552,24 @@ NULL
     return(sub("\n$", "", fieldSet$.catLines))
 }
 
+#'
+#' @title
+#' Build the Analysis Summary Header
+#'
+#' @description
+#' Describes the design, test, and hypotheses for an analysis summary. For
+#' general estimates, identifies the reference distributions used through
+#' the analyzed look from the supplied degrees of freedom.
+#'
+#' @param design The trial design.
+#' @param analysisResults The analysis result object.
+#' @param summaryFactory The summary factory used for hypothesis formatting.
+#' @param digits The requested number of digits for displayed values.
+#'
+#' @return A character string containing the summary header.
+#'
+#' @noRd
+#'
 .createSummaryHeaderAnalysisResults <- function(design, analysisResults, summaryFactory, digits) {
     digitSettings <- .getSummaryDigits(digits)
 
@@ -578,7 +596,14 @@ NULL
 
     header <- paste0(header, "The results were calculated using a ")
     if (stageResults$isDatasetGeneral()) {
-        header <- paste0(header, "t-test based on general estimates")
+        degreesOfFreedom <- dataInput$getDegreesOfFreedomUpTo(stageResults$stage)
+        if (all(is.infinite(degreesOfFreedom))) {
+            header <- paste0(header, "normal reference distribution for general estimates")
+        } else if (all(is.finite(degreesOfFreedom))) {
+            header <- paste0(header, "Student t reference distribution for general estimates")
+        } else {
+            header <- paste0(header, "Student t or normal reference distribution at each look for general estimates")
+        }
     } else if (stageResults$isDatasetMeans()) {
         if (dataInput$getNumberOfGroups() == 1) {
             header <- paste0(header, "one-sample t-test")

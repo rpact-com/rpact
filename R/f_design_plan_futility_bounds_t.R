@@ -2,7 +2,7 @@
 ## |  rpact: Confirmatory Adaptive Clinical Trial Design and Analysis
 ## |  This file is part of the rpact R package.
 ## |
-## |  RPACT — Statistical Tools for Drug Development
+## |  RPACT - Statistical Tools for Drug Development
 ## |
 ## |  Authors: Gernot Wassmer, PhD, and Friedrich Pahlke, PhD
 ## |  SPDX-FileCopyrightText: RPACT GmbH, Germany <info@rpact.com>
@@ -20,30 +20,30 @@
 #' @include f_design_plan_multistage_futility.R
 NULL
 
-.getMeansTDirectedEffects <- function(plan) {
-    design <- plan$.design
+.getMeansTDirectedEffects <- function(designPlan) {
+    design <- designPlan$.design
     bounds <- design$futilityBounds[is.na(design$futilityStops) | design$futilityStops]
     if (design$futilityBoundsScale == "treatmentEffect") {
-        bounds <- bounds - plan$thetaH0
-        if (!.getDirectionUpper(plan)) {
+        bounds <- bounds - designPlan$thetaH0
+        if (!.getDirectionUpper(designPlan)) {
             bounds <- -bounds
         }
     }
     return(bounds)
 }
 
-.getMeansTBoundsAtSize <- function(n, plan) {
-    .setSampleSizeFutilityInformation(plan, n)
-    return(as.numeric(.getDirectedPlanFutilityBounds(plan)))
+.getMeansTBoundsAtSize <- function(n, designPlan) {
+    .setSampleSizeFutilityInformation(designPlan, n)
+    return(as.numeric(.getDirectedPlanFutilityBounds(designPlan)))
 }
 
-.getMeansTSampleSizeLimit <- function(plan, scenario, minimum, target) {
-    caps <- pmin(C_FUTILITY_BOUNDS_MAX_VALUE, utils::head(.getCriticalValues(plan$.design), -1L) - 0.01)
+.getMeansTSampleSizeLimit <- function(designPlan, scenario, minimum, target) {
+    caps <- pmin(C_FUTILITY_BOUNDS_MAX_VALUE, utils::head(.getCriticalValues(designPlan$.design), -1L) - 0.01)
     left <- minimum
-    bounds <- .getMeansTBoundsAtSize(left, plan)
+    bounds <- .getMeansTBoundsAtSize(left, designPlan)
     if (any(bounds > caps)) {
         limit <- list(stage = which.max(bounds - caps), maximum = minimum)
-        .stopUnreachableSampleSizePower(plan, scenario, limit, target, NA_real_)
+        .stopUnreachableSampleSizePower(designPlan, scenario, limit, target, NA_real_)
     }
     # For a positive directed effect, both its standardized value and its
     # Student CDF at positive arguments increase with cumulative sample size.
@@ -52,7 +52,7 @@ NULL
         if (!is.finite(right)) {
             .stopMultistageResolution(scenario, sqrt(left), sqrt(right))
         }
-        bounds <- .getMeansTBoundsAtSize(right, plan)
+        bounds <- .getMeansTBoundsAtSize(right, designPlan)
         if (any(bounds > caps)) {
             break
         }
@@ -61,7 +61,7 @@ NULL
     }
     while (right - left > 8 * .Machine$double.eps * right) {
         mid <- left + (right - left) / 2
-        bounds <- .getMeansTBoundsAtSize(mid, plan)
+        bounds <- .getMeansTBoundsAtSize(mid, designPlan)
         if (any(bounds > caps)) {
             right <- mid
         } else {
@@ -73,19 +73,19 @@ NULL
 }
 
 .getMeansTSearchPoints <- function(n, curve) {
-    plan <- curve$plan
-    plan$maxNumberOfSubjects <- n
-    plan$numberOfSubjects <- outer(curve$rates, n)
+    designPlan <- curve$designPlan
+    designPlan$maxNumberOfSubjects <- n
+    designPlan$numberOfSubjects <- outer(curve$rates, n)
     if (is.null(curve$waldReference)) {
         # getFutilityBounds converts all sample sizes in one stage-by-scenario matrix.
-        bounds <- .getDirectedPlanFutilityBounds(plan)
+        bounds <- .getDirectedPlanFutilityBounds(designPlan)
     } else {
         # With fixed allocation the Wald boundary scales exactly with sqrt(N).
         reference <- curve$waldReference
         bounds <- outer(reference$bounds, sqrt(n / reference$n))
         bounds[reference$disabled, ] <- C_FUTILITY_BOUNDS_DEFAULT
     }
-    shift <- outer(sqrt(curve$rates), .getMeansPowerDrift(plan) * sqrt(n))
+    shift <- outer(sqrt(curve$rates), .getMeansPowerDrift(designPlan) * sqrt(n))
     if (any(!is.finite(c(bounds, shift)))) {
         .stopMultistageResolution(curve$scenario, sqrt(min(n)), sqrt(max(n)))
     }
@@ -208,14 +208,14 @@ NULL
 
 # Split at adjoining representable sample sizes around each switch to the
 # fixed lower integration limit in the one-sided power recursion.
-.getMeansTSearchRanges <- function(plan, minimum, maximum) {
+.getMeansTSearchRanges <- function(designPlan, minimum, maximum) {
     ranges <- data.frame(lower = minimum, upper = maximum)
-    if (!any(.getMeansTDirectedEffects(plan) < 0)) {
+    if (!any(.getMeansTDirectedEffects(designPlan) < 0)) {
         return(ranges)
     }
     threshold <- C_FUTILITY_BOUNDS_DEFAULT
-    start <- .getMeansTBoundsAtSize(minimum, plan)
-    end <- .getMeansTBoundsAtSize(maximum, plan)
+    start <- .getMeansTBoundsAtSize(minimum, designPlan)
+    end <- .getMeansTBoundsAtSize(maximum, designPlan)
     stages <- which(start > threshold & end <= threshold)
     if (!length(stages)) {
         return(ranges)
@@ -228,7 +228,7 @@ NULL
             if (middle == left || middle == right) {
                 break
             }
-            if (.getMeansTBoundsAtSize(middle, plan)[stage] <= threshold) {
+            if (.getMeansTBoundsAtSize(middle, designPlan)[stage] <= threshold) {
                 right <- middle
             } else {
                 left <- middle
@@ -242,7 +242,7 @@ NULL
 }
 
 .getMeansTTargetIntervalsInRange <- function(minimum, maximum, curve) {
-    plan <- curve$plan
+    designPlan <- curve$designPlan
     scenario <- curve$scenario
     target <- curve$target
     if (minimum == maximum) {
@@ -310,9 +310,9 @@ NULL
 # Bound rejection by each enabled look. Subtract the marginal probabilities
 # of all earlier futility stops and uncredited efficacy crossings.
 .getMeansTOpenTailSearchEnd <- function(curve, minimum) {
-    plan <- curve$plan
-    effect <- .getMeansStandardizedEffect(plan)
-    alpha <- plan$.design$alpha / plan$.design$sided
+    designPlan <- curve$designPlan
+    effect <- .getMeansStandardizedEffect(designPlan)
+    alpha <- designPlan$.design$alpha / designPlan$.design$sided
     criticalZ <- .getOneMinusQNorm(alpha)
     rootRates <- sqrt(curve$rates)
     maximumShift <- (criticalZ - C_QNORM_MINIMUM) * rootRates
@@ -321,10 +321,10 @@ NULL
         utils::head(curve$critical - maximumShift, -1L)), lower.tail = FALSE)
     n <- minimum
     repeat {
-        df <- .getMeansTDegreesOfFreedom(plan, n)
+        df <- .getMeansTDegreesOfFreedom(designPlan, n)
         failure <- .getMeansTFailureProbabilityBound(effect * sqrt(n), df, stats::qt(1 - alpha, df))
         shift <- (criticalZ - .getQNorm(failure)) * rootRates
-        bounds <- .getMeansTBoundsAtSize(n, plan)
+        bounds <- .getMeansTBoundsAtSize(n, designPlan)
         # A negative raw limit can switch to the unshifted sentinel. The
         # integration grid also clips centered limits at this same value.
         lower <- pmax(C_FUTILITY_BOUNDS_DEFAULT, bounds - utils::head(shift, -1L))
@@ -342,24 +342,25 @@ NULL
     }
 }
 
-.getMeansTIntervalPlan <- function(plan, scenario, minimum, target) {
-    design <- plan$.design
-    curve <- list(plan = plan, scenario = scenario, rates = design$informationRates, target = target,
+.getMeansTIntervalPlan <- function(designPlan, scenario, minimum, target) {
+    design <- designPlan$.design
+    curve <- list(designPlan = designPlan, scenario = scenario, 
+        rates = design$informationRates, target = target,
         critical = .getCriticalValues(design),
         efficacy = .getNoEarlyEfficacyZeroCorrectedValues(design, rep(1, design$kMax)) == 1)
-    if (design$futilityBoundsScale == "effectEstimate" && !any(.getMeansTDirectedEffects(plan) < 0)) {
-        curve$waldReference <- list(n = minimum, bounds = .getMeansTBoundsAtSize(minimum, plan),
+    if (design$futilityBoundsScale == "effectEstimate" && !any(.getMeansTDirectedEffects(designPlan) < 0)) {
+        curve$waldReference <- list(n = minimum, bounds = .getMeansTBoundsAtSize(minimum, designPlan),
             disabled = !is.na(design$futilityStops) & !design$futilityStops)
     }
-    openTail <- all(.getMeansTDirectedEffects(plan) <= 0)
+    openTail <- all(.getMeansTDirectedEffects(designPlan) <= 0)
     if (openTail) {
         limit <- list(maximum = Inf)
         searchEnd <- .getMeansTOpenTailSearchEnd(curve, minimum)
     } else {
-        limit <- .getMeansTSampleSizeLimit(plan, scenario, minimum, target)
+        limit <- .getMeansTSampleSizeLimit(designPlan, scenario, minimum, target)
         searchEnd <- limit$maximum
     }
-    ranges <- .getMeansTSearchRanges(plan, minimum, searchEnd)
+    ranges <- .getMeansTSearchRanges(designPlan, minimum, searchEnd)
     intervals <- NULL
     for (i in seq_len(nrow(ranges))) {
         part <- .getMeansTTargetIntervalsInRange(ranges$lower[i], ranges$upper[i], curve)
@@ -381,10 +382,10 @@ NULL
         intervals$upper[nrow(intervals)] <- Inf
     }
     if (NROW(intervals) == 0L) {
-        .stopUnreachableSampleSizePower(plan, scenario, limit, target, NA_real_)
+        .stopUnreachableSampleSizePower(designPlan, scenario, limit, target, NA_real_)
     }
     intervals$upperAtDesignLimit <- is.finite(limit$maximum) & intervals$upper == limit$maximum
     selected <- intervals$lower[1L]
-    return(.getVerifiedSampleSizeFutilityResult(plan, scenario, selected, intervals, limit, target,
+    return(.getVerifiedSampleSizeFutilityResult(designPlan, scenario, selected, intervals, limit, target,
         minimum = ranges$lower[findInterval(selected, ranges$lower)]))
 }

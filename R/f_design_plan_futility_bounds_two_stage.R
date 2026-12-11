@@ -2,7 +2,7 @@
 ## |  rpact: Confirmatory Adaptive Clinical Trial Design and Analysis
 ## |  This file is part of the rpact R package.
 ## |
-## |  RPACT — Statistical Tools for Drug Development
+## |  RPACT - Statistical Tools for Drug Development
 ## |
 ## |  Authors: Gernot Wassmer, PhD, and Friedrich Pahlke, PhD
 ## |  SPDX-FileCopyrightText: RPACT GmbH, Germany <info@rpact.com>
@@ -44,7 +44,8 @@ NULL
     gridLower <- pmax(C_FUTILITY_BOUNDS_DEFAULT, lower)
     gridUpper <- pmax(C_FUTILITY_BOUNDS_DEFAULT, upper)
     interimDrift <- curve$interimDrift * (mean(upper) < C_UPPER_BOUNDS_DEFAULT)
-    finalDrift <- curve$finalDrift * (mean(final) > C_FUTILITY_BOUNDS_DEFAULT && mean(final) < C_UPPER_BOUNDS_DEFAULT)
+    finalDrift <- curve$finalDrift * (mean(final) > C_FUTILITY_BOUNDS_DEFAULT && 
+        mean(final) < C_UPPER_BOUNDS_DEFAULT)
     gain <- interimDrift * .normalDensityRange(upper)
     if (mean(upper) <= C_FUTILITY_BOUNDS_DEFAULT) {
         gain <- (as.integer(curve$earlyEfficacy) - 1) * rev(gain)
@@ -132,51 +133,61 @@ NULL
     return(sort(unique(c(knots, extrema))))
 }
 
-.getTwoStagePowerResidual <- function(x, curve, plan, scenario) {
+.getTwoStagePowerResidual <- function(x, curve, designPlan, scenario) {
     n <- max(1, (x / curve$unitBound)^2)
-    return(.getSampleSizePowerResidual(log(n), plan, scenario, curve$target))
+    return(.getSampleSizePowerResidual(log(n), designPlan, scenario, curve$target))
 }
 
-.getTwoStageTargetIntervals <- function(plan, scenario, unitBound, limit, target) {
-    rho <- sqrt(plan$.design$informationRates[1L])
+.getTwoStageTargetIntervals <- function(designPlan, scenario, unitBound, limit, target) {
+    rho <- sqrt(designPlan$.design$informationRates[1L])
     drift <- scenario$slope / unitBound
     curve <- list(unitBound = unitBound, target = target, alternative = scenario$alternative,
-        rho = rho, conditionalSD = sqrt(1 - plan$.design$informationRates[1L]), critical = .getCriticalValues(plan$.design),
+        rho = rho, conditionalSD = sqrt(1 - designPlan$.design$informationRates[1L]), 
+        critical = .getCriticalValues(designPlan$.design),
         interimDrift = rho * drift, finalDrift = drift,
         interimOffset = rho * scenario$correction, finalOffset = scenario$correction,
         functionName = scenario$functionName, parameter = scenario$parameter,
-        earlyEfficacy = .getNoEarlyEfficacyZeroCorrectedValues(plan$.design, c(1, 1))[1L] == 1)
+        earlyEfficacy = .getNoEarlyEfficacyZeroCorrectedValues(designPlan$.design, c(1, 1))[1L] == 1)
     if (!is.finite(limit$maximum) || !is.finite(curve$finalDrift)) {
         .stopTwoStagePowerResolution(curve)
     }
     if (limit$maximum < 1) {
-        .stopUnreachableSampleSizePower(plan, scenario, limit, target, NA_real_)
+        .stopUnreachableSampleSizePower(designPlan, scenario, limit, target, NA_real_)
     }
     right <- max(unitBound, sqrt(limit$maximum) * unitBound * (1 - 16 * .Machine$double.eps))
     knots <- .getTwoStagePowerKnots(unitBound, right, curve)
-    residual <- vapply(knots, .getTwoStagePowerResidual, numeric(1L), curve = curve, plan = plan, scenario = scenario)
+    residual <- vapply(knots, .getTwoStagePowerResidual, numeric(1L), 
+        curve = curve, designPlan = designPlan, scenario = scenario)
     best <- which.max(residual)
     tolerance <- 1e-10
     if (residual[best] < -tolerance) {
         bestN <- (knots[best] / unitBound)^2
-        sizeLabel <- if (.isTrialDesignPlanSurvival(plan)) {
+        sizeLabel <- if (.isTrialDesignPlanSurvival(designPlan)) {
             " events"
         } else {
             ""
         }
-        stopConflictingArguments("Target power ", target, " cannot be reached for alternative ", scenario$alternative,
-            ". Maximum power is approximately ", signif(target + residual[best], 8), " at N = ", signif(bestN, 8), sizeLabel, ".",
-            functionName = scenario$functionName, parameter = "futilityBounds", value = plan$.design$futilityBounds,
-            relatedParameter = scenario$parameter, relatedValue = scenario$alternative,
+        stopConflictingArguments("Target power ", target, 
+            " cannot be reached for alternative ", scenario$alternative,
+            ". Maximum power is approximately ", signif(target + residual[best], 8), 
+            " at N = ", signif(bestN, 8), sizeLabel, ".",
+            functionName = scenario$functionName, 
+            parameter = "futilityBounds", 
+            value = designPlan$.design$futilityBounds,
+            relatedParameter = scenario$parameter, 
+            relatedValue = scenario$alternative,
             constraint = "target power attainable in the admissible sample size range",
             context = list(targetPower = target, maximumPower = target + residual[best], bestN = bestN,
-                minimumN = 1, maximumN = limit$maximum), diagnosticId = "futility.sample_size_target_unreachable")
+                minimumN = 1, maximumN = limit$maximum), 
+            diagnosticId = "futility.sample_size_target_unreachable")
     }
     residual[abs(residual) <= tolerance] <- 0
     roots <- numeric()
     for (i in which(utils::head(residual, -1L) * utils::tail(residual, -1L) < 0)) {
-        root <- .getOneDimensionalRoot(.getTwoStagePowerResidual, curve = curve, plan = plan, scenario = scenario,
-            lower = knots[i], upper = knots[i + 1L], tolerance = 1e-12, callingFunctionInformation = curve$functionName)
+        root <- .getOneDimensionalRoot(.getTwoStagePowerResidual, curve = curve, 
+            designPlan = designPlan, scenario = scenario,
+            lower = knots[i], upper = knots[i + 1L], tolerance = 1e-12, 
+            callingFunctionInformation = curve$functionName)
         if (!is.finite(root)) {
             .stopTwoStagePowerResolution(curve)
         }

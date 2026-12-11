@@ -2,7 +2,7 @@
 ## |  rpact: Confirmatory Adaptive Clinical Trial Design and Analysis
 ## |  This file is part of the rpact R package.
 ## |
-## |  RPACT — Statistical Tools for Drug Development
+## |  RPACT - Statistical Tools for Drug Development
 ## |
 ## |  Authors: Gernot Wassmer, PhD, and Friedrich Pahlke, PhD
 ## |  SPDX-FileCopyrightText: RPACT GmbH, Germany <info@rpact.com>
@@ -265,11 +265,23 @@ StageResults <- R6::R6Class("StageResults",
 #'
 #' @name StageResultsGeneral
 #'
-#' @title Stage Results of General Estimates
+#' @title
+#' Stage Results of General Estimates
 #'
 #' @description
 #' Class for stage results calculated from endpoint-independent estimates,
 #' standard errors, and degrees of freedom.
+#'
+#' @details
+#' Obtain these objects with [getStageResults()] or from [getAnalysisResults()]
+#' using a general-estimates dataset.
+#'
+#' @section `initialize()`:
+#' Stores statistics for the supplied input form and records the null effect
+#' and alternative direction for R-code reconstruction. Overall fields apply
+#' to cumulative input. For a group sequential analysis with cumulative input,
+#' independent stage-wise statistics are inapplicable for display. The first
+#' look's values remain in the object for inference at that look.
 #'
 #' @keywords internal
 #'
@@ -314,6 +326,18 @@ StageResultsGeneral <- R6::R6Class("StageResultsGeneral",
 
             for (parameterName in self$.getParametersToShow()) {
                 self$.setParameterType(parameterName, C_PARAM_GENERATED)
+            }
+            .setValueAndParameterType(self, "thetaH0", self$thetaH0, C_THETA_H0_GENERAL_DEFAULT)
+            .setValueAndParameterType(self, "directionUpper", self$directionUpper, C_DIRECTION_UPPER_DEFAULT)
+            if (dataInput$.inputType == "stagewise") {
+                for (parameterName in c(
+                        "effectSizes", "overallTestStatistics", "overallPValues",
+                        "overallEstimates", "overallStandardErrors", "overallDegreesOfFreedom")) {
+                    self$.setParameterType(parameterName, C_PARAM_NOT_APPLICABLE)
+                }
+            } else if (.isTrialDesignGroupSequential(design)) {
+                self$.setParameterType("testStatistics", C_PARAM_NOT_APPLICABLE)
+                self$.setParameterType("pValues", C_PARAM_NOT_APPLICABLE)
             }
         },
         .getParametersToShow = function() {

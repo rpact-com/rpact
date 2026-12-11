@@ -2,7 +2,7 @@
 ## |  rpact: Confirmatory Adaptive Clinical Trial Design and Analysis
 ## |  This file is part of the rpact R package.
 ## |
-## |  RPACT — Statistical Tools for Drug Development
+## |  RPACT - Statistical Tools for Drug Development
 ## |
 ## |  Authors: Gernot Wassmer, PhD, and Friedrich Pahlke, PhD
 ## |  SPDX-FileCopyrightText: RPACT GmbH, Germany <info@rpact.com>
@@ -83,8 +83,8 @@ NULL
     return(newSubjects)
 }
 
-.getMultiArmRatesPathFutilityBounds <- function(plan, stageResults, scenarioRate, activeStages, weights) {
-    design <- plan$.design
+.getMultiArmRatesPathFutilityBounds <- function(designPlan, stageResults, scenarioRate, activeStages, weights) {
+    design <- designPlan$.design
     controlRow <- nrow(stageResults$subjectsPerStage)
     bounds <- rep(NA_real_, design$kMax - 1L)
     for (stage in activeStages) {
@@ -100,10 +100,10 @@ NULL
             weights = weights[[stage]])
         value <- design$futilityBounds[stage]
         if (design$futilityBoundsScale == "treatmentEffect") {
-            bounds[stage] <- .getSimulationRatesBoundary(plan, stage, value, toZ = TRUE, sizes = sizes)
+            bounds[stage] <- .getSimulationRatesBoundary(designPlan, stage, value, toZ = TRUE, sizes = sizes)
         } else {
             bounds[stage] <- value * sqrt(.getSimulationRatesWaldInformation(
-                sizes, scenarioRate, plan$piControl, plan$thetaH0))
+                sizes, scenarioRate, designPlan$piControl, designPlan$thetaH0))
         }
     }
     return(bounds)

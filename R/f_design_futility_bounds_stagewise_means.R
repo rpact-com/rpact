@@ -2,7 +2,7 @@
 ## |  rpact: Confirmatory Adaptive Clinical Trial Design and Analysis
 ## |  This file is part of the rpact R package.
 ## |
-## |  RPACT — Statistical Tools for Drug Development
+## |  RPACT - Statistical Tools for Drug Development
 ## |
 ## |  Authors: Gernot Wassmer, PhD, and Friedrich Pahlke, PhD
 ## |  SPDX-FileCopyrightText: RPACT GmbH, Germany <info@rpact.com>
@@ -17,13 +17,13 @@
 ## |  Contact: info@rpact.com
 ## |
 
-.usesStagewiseMeansConversion <- function(plan, method = NULL) {
+.usesStagewiseMeansConversion <- function(designPlan, method = NULL) {
     if (is.null(method)) {
-        method <- plan$.design$treatmentEffectConversion
+        method <- designPlan$.design$treatmentEffectConversion
     }
-    return(identical(method, "stagewise") && .isTrialDesignInverseNormal(plan$.design) &&
-        (.isTrialDesignPlanMeans(plan) || inherits(plan, "SimulationResultsMeans")) &&
-        isFALSE(plan$normalApproximation))
+    return(identical(method, "stagewise") && .isTrialDesignInverseNormal(designPlan$.design) &&
+        (.isTrialDesignPlanMeans(designPlan) || inherits(designPlan, "SimulationResultsMeans")) &&
+        isFALSE(designPlan$normalApproximation))
 }
 
 .getStagewiseMeansZScore <- function(statistic, df) {
@@ -57,47 +57,47 @@
     return(sign(target) * root)
 }
 
-.getCumulativeMeansSimulationAllocation <- function(plan, stages) {
-    if (length(plan$allocationRatioPlanned) == 1L) {
-        return(plan$allocationRatioPlanned)
+.getCumulativeMeansSimulationAllocation <- function(designPlan, stages) {
+    if (length(designPlan$allocationRatioPlanned) == 1L) {
+        return(designPlan$allocationRatioPlanned)
     }
-    sizes <- .getNumberOfSubjectsTwoSample(diff(c(0, plan$plannedSubjects)), plan$allocationRatioPlanned)
+    sizes <- .getNumberOfSubjectsTwoSample(diff(c(0, designPlan$plannedSubjects)), designPlan$allocationRatioPlanned)
     return(cumsum(sizes$n1)[stages] / cumsum(sizes$n2)[stages])
 }
 
-.getMeansInformationAtSize <- function(plan, n, allocation = plan$allocationRatioPlanned) {
-    if (plan$groups == 1L) {
-        return(n / plan$stDev[1L]^2)
+.getMeansInformationAtSize <- function(designPlan, n, allocation = designPlan$allocationRatioPlanned) {
+    if (designPlan$groups == 1L) {
+        return(n / designPlan$stDev[1L]^2)
     }
     counts <- .getNumberOfSubjectsTwoSample(n, allocation)
-    thetaMult <- if (isTRUE(plan$meanRatio)) {
-        plan$thetaH0^2
+    thetaMult <- if (isTRUE(designPlan$meanRatio)) {
+        designPlan$thetaH0^2
     } else {
         1
     }
-    if (.usesHeterogeneousPooledMeans(plan)) {
-        pooledVariance <- ((counts$n1 - 1) * plan$stDev[1L]^2 + (counts$n2 - 1) * plan$stDev[2L]^2) / (n - 2)
+    if (.usesHeterogeneousPooledMeans(designPlan)) {
+        pooledVariance <- ((counts$n1 - 1) * designPlan$stDev[1L]^2 + (counts$n2 - 1) * designPlan$stDev[2L]^2) / (n - 2)
         return(1 / (pooledVariance * (1 / counts$n1 + thetaMult / counts$n2)))
     }
-    return(.getFisherInformationMeansTwoSample(rep_len(plan$stDev, 2L), counts$n1, counts$n2, thetaMult))
+    return(.getFisherInformationMeansTwoSample(rep_len(designPlan$stDev, 2L), counts$n1, counts$n2, thetaMult))
 }
 
-.convertStagewiseMeansBounds <- function(plan, stages, bounds, directionSign, toZ) {
-    rates <- plan$.design$informationRates
+.convertStagewiseMeansBounds <- function(designPlan, stages, bounds, directionSign, toZ) {
+    rates <- designPlan$.design$informationRates
     increments <- diff(c(0, rates))
-    n <- if (inherits(plan, "SimulationResultsMeans")) {
-        matrix(diff(c(0, plan$plannedSubjects)), ncol = 1L)
+    n <- if (inherits(designPlan, "SimulationResultsMeans")) {
+        matrix(diff(c(0, designPlan$plannedSubjects)), ncol = 1L)
     } else {
-        increments %o% plan$maxNumberOfSubjects
+        increments %o% designPlan$maxNumberOfSubjects
     }
-    information <- .getMeansInformationAtSize(plan, n)
-    df <- .getMeansTDegreesOfFreedom(plan, n)
+    information <- .getMeansInformationAtSize(designPlan, n)
+    df <- .getMeansTDegreesOfFreedom(designPlan, n)
     result <- bounds
     for (row in seq_along(stages)) {
         contributing <- seq_len(stages[row])
         weights <- sqrt(increments[contributing] / rates[stages[row]])
         if (toZ) {
-            effect <- directionSign * (bounds[row, ] - plan$thetaH0)
+            effect <- directionSign * (bounds[row, ] - designPlan$thetaH0)
             score <- numeric(ncol(bounds))
             for (j in contributing) {
                 statistic <- effect * sqrt(information[j, ])
@@ -109,18 +109,18 @@
                 index <- min(column, ncol(n))
                 effect <- .invertWeightedMeansTScore(bounds[row, column], sqrt(information[contributing, index]),
                     df[contributing, index], weights)
-                result[row, column] <- plan$thetaH0 + directionSign[column] * effect
+                result[row, column] <- designPlan$thetaH0 + directionSign[column] * effect
             }
         }
     }
     return(result)
 }
 
-.getLimitingMeansTAnalysis <- function(plan) {
-    design <- plan$.design
+.getLimitingMeansTAnalysis <- function(designPlan) {
+    design <- designPlan$.design
     stage <- .getFirstMeansTAnalysis(design)
     rate <- design$informationRates[stage]
-    if (.usesStagewiseMeansConversion(plan) && identical(design$futilityBoundsScale, "treatmentEffect")) {
+    if (.usesStagewiseMeansConversion(designPlan) && identical(design$futilityBoundsScale, "treatmentEffect")) {
         active <- which(!is.na(design$futilityBounds) & (is.na(design$futilityStops) | design$futilityStops))
         if (length(active) > 0L) {
             increments <- diff(c(0, design$informationRates))[seq_len(max(active))]
@@ -133,29 +133,29 @@
     return(list(stage = stage, rate = rate))
 }
 
-.getInverseMeansSimulationZBounds <- function(plan, values, scale, stages, method) {
+.getInverseMeansSimulationZBounds <- function(designPlan, values, scale, stages, method) {
     bounds <- .getFutilityBoundsValuesMatrix(values, length(stages), 1L)
     treatmentEffect <- identical(scale, "treatmentEffect")
     if (treatmentEffect) {
-        bounds <- (bounds - plan$thetaH0) * ifelse(.getDirectionUpper(plan), 1, -1)
+        bounds <- (bounds - designPlan$thetaH0) * ifelse(.getDirectionUpper(designPlan), 1, -1)
     }
-    sizes <- diff(c(0, plan$plannedSubjects))
-    stagewise <- .usesStagewiseMeansConversion(plan, method)
-    allocation <- if (plan$groups == 1L) {
+    sizes <- diff(c(0, designPlan$plannedSubjects))
+    stagewise <- .usesStagewiseMeansConversion(designPlan, method)
+    allocation <- if (designPlan$groups == 1L) {
         1
     } else {
-        plan$allocationRatioPlanned
+        designPlan$allocationRatioPlanned
     }
-    controlWeight <- if (isTRUE(plan$meanRatio)) {
-        plan$thetaH0
+    controlWeight <- if (isTRUE(designPlan$meanRatio)) {
+        designPlan$thetaH0
     } else {
         1
     }
     for (i in seq_along(stages)) {
         bounds[i, 1L] <- .getSimulationMeansFutilityZCpp(bounds[i, 1L], sizes[seq_len(stages[i])],
-            plan$.design$informationRates, plan$groups, plan$stDev, allocation,
-            treatmentEffect, stagewise, controlWeight, .usesWelchDegreesOfFreedom(plan),
-            pooledGroups = .usesHeterogeneousPooledMeans(plan))
+            designPlan$.design$informationRates, designPlan$groups, designPlan$stDev, allocation,
+            treatmentEffect, stagewise, controlWeight, .usesWelchDegreesOfFreedom(designPlan),
+            pooledGroups = .usesHeterogeneousPooledMeans(designPlan))
     }
     return(bounds)
 }

@@ -608,21 +608,21 @@ NULL
 # The final standardized drift is slope * sqrt(N) + correction. The
 # variance correction is constant in N and therefore drops out of the
 # monotonicity check when solving for sample size.
-.getRatesPowerDrift <- function(plan) {
-    pi1 <- plan$pi1
-    null <- plan$thetaH0
+.getRatesPowerDrift <- function(designPlan) {
+    pi1 <- designPlan$pi1
+    null <- designPlan$thetaH0
     effect <- pi1 - null
     contrast <- effect
     variance <- pi1 * (1 - pi1)
     nullVariance <- null * (1 - null)
-    if (plan$groups == 2L) {
-        pi2 <- plan$pi2
-        allocation <- plan$allocationRatioPlanned
+    if (designPlan$groups == 2L) {
+        pi2 <- designPlan$pi2
+        allocation <- designPlan$allocationRatioPlanned
         method <- "diff"
         weight <- 1
         effect <- pi1 - pi2 - null
         contrast <- effect
-        if (plan$riskRatio) {
+        if (designPlan$riskRatio) {
             method <- "ratio"
             weight <- null
             effect <- pi1 / pi2 - null
@@ -636,9 +636,9 @@ NULL
                 weight^2 * fm$ml2 * (1 - fm$ml2))
         }
     }
-    directed <- .applyDirectionOfAlternative(contrast, plan$directionUpper,
+    directed <- .applyDirectionOfAlternative(contrast, designPlan$directionUpper,
         type = "negateIfLower", phase = "planning")
-    correction <- sign(directed) * .getOneMinusQNorm(plan$getAlpha() / plan$getSided()) *
+    correction <- sign(directed) * .getOneMinusQNorm(designPlan$getAlpha() / designPlan$getSided()) *
         (1 - sqrt(nullVariance / variance))
     return(list(effect = effect, slope = directed / sqrt(variance), correction = correction))
 }

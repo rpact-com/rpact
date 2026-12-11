@@ -2,7 +2,7 @@
 ## |  rpact: Confirmatory Adaptive Clinical Trial Design and Analysis
 ## |  This file is part of the rpact R package.
 ## |
-## |  RPACT — Statistical Tools for Drug Development
+## |  RPACT - Statistical Tools for Drug Development
 ## |
 ## |  Authors: Gernot Wassmer, PhD, and Friedrich Pahlke, PhD
 ## |  SPDX-FileCopyrightText: RPACT GmbH, Germany <info@rpact.com>
@@ -326,6 +326,21 @@ NULL
     )
 }
 
+#'
+#' @title
+#' Build a Dataset Data Frame from Named Vectors
+#'
+#' @description
+#' Checks the supplied vectors for compatible lengths, stages, missing values,
+#' and valid data types. For general estimates, only degrees of freedom may
+#' contain positive infinity.
+#'
+#' @param ... Named dataset vectors and an optional trial design.
+#'
+#' @return A data frame containing the supplied data and stage numbers.
+#'
+#' @noRd
+#'
 .createDataFrame <- function(...) {
     args <- list(...)
     args <- .removeDesignFromArgs(args)
@@ -487,13 +502,17 @@ NULL
             }
         }
 
+        degreesOfFreedomNames <- c(C_KEY_WORDS_DEGREES_OF_FREEDOM, C_KEY_WORDS_CUMULATIVE_DEGREES_OF_FREEDOM)
         infiniteDegreesOfFreedom <-
-            tolower(argName) %in% tolower(C_KEY_WORDS_DEGREES_OF_FREEDOM) &&
+            tolower(argName) %in% tolower(degreesOfFreedomNames) &&
             all(argValues[is.infinite(argValues)] > 0)
         if (sum(is.infinite(argValues)) > 0 && !infiniteDegreesOfFreedom) {
             stopIllegalArgument("all data values must be finite; ", .pQuote(argName), " contains infinite values",
-                functionName = ".createDataFrame",
-                parameter = argName
+                functionName = "getDataset",
+                parameter = argName,
+                value = argValues,
+                constraint = "only degrees of freedom can contain positive infinity",
+                diagnosticId = "dataset.infinite_input_values"
             )
         }
 
@@ -781,13 +800,23 @@ NULL
     return(.isDataObject(..., dataObjectkeyWords = dataObjectkeyWords))
 }
 
+#'
+#' @title
+#' Recognize General-Estimates Input
+#'
+#' @description
+#' Identifies stage-wise or cumulative general-estimates columns among the
+#' supplied dataset arguments.
+#'
+#' @param ... Dataset data vectors or a data frame, optionally with a design.
+#'
+#' @return `TRUE` if any recognized general-estimates column is present.
+#'
+#' @noRd
+#'
 .isDataObjectGeneral <- function(...) {
     return(.isDataObject(...,
-        dataObjectkeyWords = c(
-            C_KEY_WORDS_DEGREES_OF_FREEDOM,
-            C_KEY_WORDS_ESTIMATES,
-            C_KEY_WORDS_STANDARD_ERRORS
-        )
+        dataObjectkeyWords = c(C_KEY_WORDS_GENERAL_STAGEWISE, C_KEY_WORDS_GENERAL_CUMULATIVE)
     ))
 }
 
@@ -842,9 +871,13 @@ NULL
 #' @description
 #' Returns the specified dataset as a \code{\link[base]{data.frame}} in so-called wide format.
 #'
+#' @param dataInput The dataset to convert to wide format.
+#'
 #' @details
 #' In the wide format (unstacked), the data are presented with each different data variable in a separate column, i.e.,
 #' the different groups are in separate columns.
+#' Cumulative general estimates use `cumEst`, `cumSe`, and `cumDf` as column names,
+#' so the exported data can be passed back to [getDataset()].
 #'
 #' @seealso
 #' \code{\link[=getLongFormat]{getLongFormat()}} for returning the dataset as a \code{\link[base]{data.frame}} in long format.
@@ -874,7 +907,8 @@ getWideFormat <- function(dataInput) {
     }
     for (paramName in paramNames) {
         if (numberOfGroups == 1) {
-            df[[paramName]] <- dataInput[[paramName]]
+            columnName <- dataInput$.getDataFrameColumnCaption(paramName, niceColumnNamesEnabled = FALSE)
+            df[[columnName]] <- dataInput[[paramName]]
         } else {
             for (group in 1:numberOfGroups) {
                 if (paramName %in% c("stages", "subsets")) {

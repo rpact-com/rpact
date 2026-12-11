@@ -2,7 +2,7 @@
 ## |  rpact: Confirmatory Adaptive Clinical Trial Design and Analysis
 ## |  This file is part of the rpact R package.
 ## |
-## |  RPACT — Statistical Tools for Drug Development
+## |  RPACT - Statistical Tools for Drug Development
 ## |
 ## |  Authors: Gernot Wassmer, PhD, and Friedrich Pahlke, PhD
 ## |  SPDX-FileCopyrightText: RPACT GmbH, Germany <info@rpact.com>
@@ -1320,6 +1320,25 @@ ParameterSet <- R6::R6Class("ParameterSet",
     return(.expandDataFrameComponents(dataFrame, strict = strict))
 }
 
+#'
+#' @title
+#' Convert One-Dimensional Parameters to a Data Frame
+#'
+#' @description
+#' Creates a column for each applicable parameter, using the parameter set's
+#' column captions, and aligns values to the number of stages.
+#'
+#' @param parameterSet The parameter set supplying the values and captions.
+#' @param parameterNames Names of the parameters to convert.
+#' @param niceColumnNamesEnabled Whether to use human-readable captions.
+#' @param includeAllParameters Whether to include all requested parameters.
+#' @param returnParametersAsCharacter Whether to apply display formatting to
+#'   the parameter values.
+#'
+#' @return A data frame, or `NULL` if no columns were added.
+#'
+#' @noRd
+#'
 .getAsDataFrameUnidimensional <- function(
         parameterSet,
         parameterNames,
@@ -1331,13 +1350,7 @@ ParameterSet <- R6::R6Class("ParameterSet",
     for (parameterName in parameterNames) {
         tryCatch(
             {
-                parameterCaption <- parameterName
-                if (niceColumnNamesEnabled) {
-                    parameterCaption <- .getParameterCaption(parameterName, parameterSet, tableOutputEnabled = TRUE)
-                }
-                if (is.null(parameterCaption)) {
-                    parameterCaption <- parameterName
-                }
+                parameterCaption <- parameterSet$.getDataFrameColumnCaption(parameterName, niceColumnNamesEnabled)
                 parameterValues <- parameterSet[[parameterName]]
                 if (parameterName == "futilityBoundsZValue" || (parameterName == "futilityBounds" &&
                         (is.null(parameterSet$futilityBoundsScale) || parameterSet$futilityBoundsScale == "zValue"))) {

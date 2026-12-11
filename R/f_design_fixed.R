@@ -2,7 +2,7 @@
 ## |  rpact: Confirmatory Adaptive Clinical Trial Design and Analysis
 ## |  This file is part of the rpact R package.
 ## |
-## |  RPACT — Statistical Tools for Drug Development
+## |  RPACT - Statistical Tools for Drug Development
 ## |
 ## |  Authors: Gernot Wassmer, PhD, and Friedrich Pahlke, PhD
 ## |  SPDX-FileCopyrightText: RPACT GmbH, Germany <info@rpact.com>
@@ -104,10 +104,10 @@ getDesignFixed <- function(
     .warnInCaseOfUnknownArguments(functionName = "getDesignFixed", exceptionEnabled = TRUE, ...)
 
     if (is.na(alpha)) {
-        alpha <- 0.025
+        alpha <- C_ALPHA_DEFAULT
     }
     if (is.na(beta)) {
-        beta <- 0.2
+        beta <- C_BETA_DEFAULT
     }
 
     design <- TrialDesignFixed$new(
@@ -123,9 +123,9 @@ getDesignFixed <- function(
     design$.setParameterType("futilityBounds", C_PARAM_NOT_APPLICABLE)
     design$.setParameterType("stages", C_PARAM_NOT_APPLICABLE)
 
-    .setValueAndParameterType(design, "alpha", alpha, 0.025)
-    .setValueAndParameterType(design, "beta", beta, 0.2)
-    .setValueAndParameterType(design, "sided", sided, 1L)
+    .setValueAndParameterType(design, "alpha", alpha, C_ALPHA_DEFAULT)
+    .setValueAndParameterType(design, "beta", beta, C_BETA_DEFAULT)
+    .setValueAndParameterType(design, "sided", sided, C_SIDED_DEFAULT)
 
     if (sided == 2L) {
         if (is.na(twoSidedPower)) {

@@ -2,7 +2,7 @@
 ## |  rpact: Confirmatory Adaptive Clinical Trial Design and Analysis
 ## |  This file is part of the rpact R package.
 ## |
-## |  RPACT — Statistical Tools for Drug Development
+## |  RPACT - Statistical Tools for Drug Development
 ## |
 ## |  Authors: Gernot Wassmer, PhD, and Friedrich Pahlke, PhD
 ## |  SPDX-FileCopyrightText: RPACT GmbH, Germany <info@rpact.com>
@@ -1552,6 +1552,19 @@ C_PLAN_DEPENDENT_FUTILITY_SCALES <- c("treatmentEffect", "effectEstimate")
     }
 }
 
+#'
+#' @title
+#' Get Group Sequential Design Argument Defaults
+#'
+#' @description
+#' Returns the argument defaults shared by group sequential and inverse normal designs.
+#'
+#' @param designFun Optional design function whose arguments are checked for coverage.
+#'
+#' @return A named list of default values.
+#'
+#' @noRd
+#'
 .getDesignGroupSequentialDefaultValues <- function(designFun = NULL) {
     defaultValues <- list(
         kMax = NA_integer_,

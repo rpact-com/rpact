@@ -1,7 +1,7 @@
 Package: rpact
 Title: Confirmatory Adaptive Clinical Trial Design and Analysis
-Version: 5.1.0.9331
-Date: 2026-12-10
+Version: 5.1.0.9332
+Date: 2026-12-11
 Authors@R: c(
 	person(
 		given = "Gernot",
@@ -175,6 +175,7 @@ Collate:
     'f_design_fisher_combination_test.R'
     'f_design_fixed.R'
     'f_design_futility_bounds.R'
+    'f_design_futility_bounds_stagewise_means.R'
     'f_design_group_sequential.R'
     'parameter_descriptions.R'
     'f_design_optimal_background.R'
@@ -183,19 +184,18 @@ Collate:
     'f_design_plan_boundary_data.R'
     'f_design_plan_count_duration.R'
     'f_design_plan_counts.R'
-    'f_design_plan_rates.R'
-    'f_design_plan_exact_rates_power.R'
+    'f_design_plan_futility_bounds_multistage.R'
     'f_design_plan_means.R'
-    'f_design_plan_sample_size_futility.R'
-    'f_design_plan_two_stage_futility.R'
-    'f_design_plan_multistage_futility.R'
+    'f_design_plan_futility_bounds_sample_size.R'
+    'f_design_plan_futility_bounds_sample_size_counts.R'
+    'f_design_plan_futility_bounds_t.R'
+    'f_design_plan_futility_bounds_two_stage.R'
+    'f_design_plan_means_pooled_power_asn.R'
     'f_design_plan_plot.R'
-    'f_design_plan_pooled_means_power.R'
-    'f_design_plan_sample_size_counts_futility.R'
+    'f_design_plan_rates.R'
+    'f_design_plan_rates_exact_power.R'
     'f_design_plan_survival.R'
-    'f_design_plan_t_futility.R'
     'f_design_plan_utilities.R'
-    'f_design_stagewise_means_bounds.R'
     'f_io_utilities.R'
     'f_message_handling.R'
     'f_piecewise_survival_time.R'

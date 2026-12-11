@@ -2,7 +2,7 @@
 ## |  rpact: Confirmatory Adaptive Clinical Trial Design and Analysis
 ## |  This file is part of the rpact R package.
 ## |
-## |  RPACT — Statistical Tools for Drug Development
+## |  RPACT - Statistical Tools for Drug Development
 ## |
 ## |  Authors: Gernot Wassmer, PhD, and Friedrich Pahlke, PhD
 ## |  SPDX-FileCopyrightText: RPACT GmbH, Germany <info@rpact.com>
@@ -223,18 +223,18 @@ NULL
     return(newEvents)
 }
 
-.resolveMultiArmSurvivalFutility <- function(plan) {
-    design <- plan$.design
+.resolveMultiArmSurvivalFutility <- function(designPlan) {
+    design <- designPlan$.design
     if (!isTRUE(design$futilityBoundsScale %in% C_PLAN_DEPENDENT_FUTILITY_SCALES)) {
         return(NULL)
     }
-    if (.isTrialDesignInverseNormal(design) && (!is.na(plan$conditionalPower) ||
-            plan$isUserDefinedParameter("calcEventsFunction"))) {
+    if (.isTrialDesignInverseNormal(design) && (!is.na(designPlan$conditionalPower) ||
+            designPlan$isUserDefinedParameter("calcEventsFunction"))) {
         return(NULL)
     }
-    .assertFixedSurvivalIntersectionFutility(plan, "getSimulationMultiArmSurvival")
-    .resolvePlanFutility(plan, "getSimulationMultiArmSurvival")
-    bounds <- plan$futilityBoundsZValueScale
+    .assertFixedSurvivalIntersectionFutility(designPlan, "getSimulationMultiArmSurvival")
+    .resolvePlanFutility(designPlan, "getSimulationMultiArmSurvival")
+    bounds <- designPlan$futilityBoundsZValueScale
     return(lapply(seq_len(ncol(bounds)), function(scenario) {
         scenarioDesign <- design$clone(deep = TRUE)
         .setPowerFutilityScenario(scenarioDesign, bounds[, scenario])
