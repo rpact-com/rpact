@@ -157,7 +157,11 @@ object.
 ## Details
 
 Calculates and returns the stage results of the specified design and
-data input at the specified stage.
+data input at the specified stage. For general estimates, use the input
+form required by the design as described in
+[`getAnalysisResults`](https://docs.rpact.org/reference/getAnalysisResults.md).
+Overall results for general estimates are available only with cumulative
+input.
 
 ## How to get help for generic functions
 

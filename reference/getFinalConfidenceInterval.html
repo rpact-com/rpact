@@ -11,7 +11,7 @@ normally distributed variables."><meta property="og:image" content="https://docs
 
     <a class="navbar-brand me-2" href="../index.html">rpact</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">5.1.0.9331</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">5.1.0.9332</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -135,16 +135,18 @@ defining the null hypothesis H0: <code>pi = thetaH0</code>.</p></dd>
     <p>Returns a <code><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></code> containing</p><ul><li><p><code>finalStage</code>,</p></li>
 <li><p><code>medianUnbiased</code>,</p></li>
 <li><p><code>finalConfidenceInterval</code>,</p></li>
-<li><p><code>medianUnbiasedGeneral</code>, and</p></li>
-<li><p><code>finalConfidenceIntervalGeneral</code>.</p></li>
+<li><p><code>medianUnbiasedGeneral</code> and <code>finalConfidenceIntervalGeneral</code> for endpoints
+that also return inference on the standardized scale.</p></li>
 </ul></div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
     <p>Depending on <code>design</code> and <code>dataInput</code> the final confidence interval and median unbiased estimate
 that is based on the stage-wise ordering of the sample space will be calculated and returned.
-Additionally, a non-standardized ("general") version is provided,
-the estimated standard deviation must be used to obtain
-the confidence interval for the parameter of interest.</p>
+For general estimates in group sequential and inverse normal designs, final inference uses the
+first stopping look or the final planned look, whichever comes first. At an interim look where
+the trial continues, final inference is unavailable. Confidence limits after look one use the
+sequential normal model on the boundary scale. For Fisher combination tests with general
+estimates, a final confidence interval is available only when stopping at the first look.</p>
 <p>For the inverse normal combination test design with more than two
 stages, a warning informs that the validity of the confidence interval is theoretically shown only if
 no sample size change was performed.</p>

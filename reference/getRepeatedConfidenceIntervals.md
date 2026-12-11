@@ -116,7 +116,9 @@ sequential design. It can be calculated at each stage of the trial and
 can thus be used as a monitoring tool.
 
 The repeated confidence intervals are provided up to the specified
-stage.
+stage. For general estimates, the dataset must use the input form
+required by the design as described in
+[`getAnalysisResults`](https://docs.rpact.org/reference/getAnalysisResults.md).
 
 ## See also
 

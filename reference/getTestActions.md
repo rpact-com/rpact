@@ -28,7 +28,8 @@ vector of length `kMax` containing the test actions of each stage.
 ## Details
 
 Returns the test actions of the specified design and stage results at
-the specified stage.
+the specified stage. A single-look group sequential design with
+stage-wise general estimates uses the supplied look's p-value.
 
 ## See also
 

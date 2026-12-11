@@ -1,6 +1,6 @@
 # Read Dataset
 
-Reads a data file and returns it as dataset object.
+Reads a data file and returns it as a dataset object.
 
 ## Usage
 
@@ -98,11 +98,14 @@ this result object:
 
 ## Details
 
-`readDataset` is a wrapper function that uses
+`readDataset` uses
 [`read.table`](https://rdrr.io/r/utils/read.table.html) to read the CSV
-file into a data frame, transfers it from long to wide format with
-[`reshape`](https://rdrr.io/r/stats/reshape.html) and puts the data to
-[`getDataset()`](https://docs.rpact.org/reference/getDataset.md).
+file into a data frame. Recognized general-estimates columns are passed
+directly to
+[`getDataset()`](https://docs.rpact.org/reference/getDataset.md) to
+preserve the stage-wise or cumulative input form. Other datasets are
+converted from long to wide format with
+[`reshape`](https://rdrr.io/r/stats/reshape.html) before construction.
 
 ## See also
 

@@ -247,6 +247,17 @@ overall p-values and test statistics, conditional rejection probability
 overall p-values, and final stage p-values, median unbiased effect
 estimates, and final confidence intervals.
 
+For a
+[`DatasetGeneral`](https://docs.rpact.org/reference/DatasetGeneral.md)
+with multiple looks, group sequential designs require cumulative
+estimates (`cumEst`, `cumSe`, optional `cumDf`). Inverse normal and
+Fisher combination designs require stage-wise estimates (`est`, `se`,
+optional `df`). Fixed designs accept either form. Supplying the wrong
+form for the design raises an error. For stage-wise inputs, the analysis
+reports statistics for each observed stage and the applicable
+combination test statistics and inference. Overall estimates, standard
+errors, degrees of freedom, and their tests require cumulative input.
+
 For designs with more than two treatments arms (multi-arm designs) or
 enrichment designs a closed combination test is performed. That is,
 additionally the statistics to be used in a closed testing procedure are

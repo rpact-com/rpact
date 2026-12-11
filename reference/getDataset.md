@@ -57,11 +57,14 @@ The different dataset types `DatasetGeneral`, `DatasetMeans`,
 
 - An element of
   [`DatasetGeneral`](https://docs.rpact.org/reference/DatasetGeneral.md)
-  for general estimates is created by  
-  `getDataset(est =, se =, df =)` where `est`, `se`, and optionally `df`
-  are vectors with stage-wise estimates, standard errors, and degrees of
-  freedom. If `df` is omitted, the degrees of freedom are set to `Inf`,
-  corresponding to a normal approximation.
+  for general estimates is created with `est`, `se`, and optional `df`
+  for stage-wise estimates, standard errors, and degrees of freedom, or
+  with `cumEst`, `cumSe`, and optional `cumDf` for the corresponding
+  cumulative values. With multiple looks, use stage-wise inputs for
+  inverse normal and Fisher combination tests and cumulative inputs for
+  group sequential tests. Fixed single-look designs accept either form.
+  Omitting degrees of freedom sets them to `Inf`, which uses a normal
+  reference distribution.
 
 - An element of
   [`DatasetMeans`](https://docs.rpact.org/reference/DatasetMeans.md) for

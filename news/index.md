@@ -350,7 +350,7 @@
 - Fixed Markdown output for Fisher information. Both
   [`print()`](https://rdrr.io/r/base/print.html) and
   [`summary()`](https://rdrr.io/r/base/summary.html) now support
-  Markdown tables by stage and planning situation.
+  Markdown tables by stage and planning situation. \<\<\<\<\<\<\< HEAD
 - Trial comparison plot diagnostics now report the `category` and
   `group` candidates from
   [`getComparisonPlotParameters()`](https://docs.rpact.org/reference/getComparisonPlotParameters.md)
@@ -420,6 +420,18 @@
   ratios. Exact power diagnostics show rounded cumulative sample sizes
   and identify every analysis with an empty cohort. These diagnostics
   retain the public function name in structured error metadata only.
+
+======= \* Fixed two-sided confidence intervals for general estimates.
+For designs with multiple looks, group sequential tests require
+cumulative estimates and standard errors (`cumEst`, `cumSe`, and
+optional `cumDf`), and inverse normal and Fisher combination tests
+require stage-wise inputs (`est`, `se`, and optional `df`). Fixed
+single-look designs accept either form. Omitting degrees of freedom uses
+the normal reference distribution. Overall results and observed
+information rates for general estimates require cumulative input. For
+group sequential and inverse normal designs, final intervals and
+median-unbiased estimates use stage-wise ordering at the stopping look.
+\>\>\>\>\>\>\> faf75117e2f1b92fd3deefdf45bd230be63521d6
 
 ## rpact 5.0.0
 

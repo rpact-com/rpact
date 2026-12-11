@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">rpact</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">5.1.0.9331</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">5.1.0.9332</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -219,6 +219,13 @@ The following generics (R generic functions) are available for this result objec
 conditional rejection probability (CRP), conditional power, Repeated Confidence Intervals (RCIs),
 repeated overall p-values, and final stage p-values, median unbiased effect estimates,
 and final confidence intervals.</p>
+<p>For a <code><a href="DatasetGeneral.html">DatasetGeneral</a></code> with multiple looks, group sequential designs require
+cumulative estimates (<code>cumEst</code>, <code>cumSe</code>, optional <code>cumDf</code>). Inverse normal and Fisher
+combination designs require stage-wise estimates (<code>est</code>, <code>se</code>, optional <code>df</code>).
+Fixed designs accept either form. Supplying the wrong form for the design raises an error.
+For stage-wise inputs, the analysis reports statistics for each observed stage and
+the applicable combination test statistics and inference. Overall estimates,
+standard errors, degrees of freedom, and their tests require cumulative input.</p>
 <p>For designs with more than two treatments arms (multi-arm designs) or enrichment designs
 a closed combination test is performed.
 That is, additionally the statistics to be used in a closed testing procedure are provided.</p>

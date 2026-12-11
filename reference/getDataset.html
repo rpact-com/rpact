@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">rpact</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">5.1.0.9331</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">5.1.0.9332</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -76,9 +76,13 @@ The following generics (R generic functions) are available for this result objec
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
     <p>The different dataset types <code>DatasetGeneral</code>, <code>DatasetMeans</code>, <code>DatasetRates</code>, or
-<code>DatasetSurvival</code> can be created as follows:</p><ul><li><p>An element of <code><a href="DatasetGeneral.html">DatasetGeneral</a></code> for general estimates is created by <br><code>getDataset(est =, se =, df =)</code> where <code>est</code>, <code>se</code>, and optionally <code>df</code>
-are vectors with stage-wise estimates, standard errors, and degrees of freedom. If <code>df</code>
-is omitted, the degrees of freedom are set to <code>Inf</code>, corresponding to a normal approximation.</p></li>
+<code>DatasetSurvival</code> can be created as follows:</p><ul><li><p>An element of <code><a href="DatasetGeneral.html">DatasetGeneral</a></code> for general estimates is created with
+<code>est</code>, <code>se</code>, and optional <code>df</code> for stage-wise estimates, standard errors, and
+degrees of freedom, or with <code>cumEst</code>, <code>cumSe</code>, and optional <code>cumDf</code> for the
+corresponding cumulative values. With multiple looks, use stage-wise inputs for inverse normal
+and Fisher combination tests and cumulative inputs for group sequential tests.
+Fixed single-look designs accept either form.
+Omitting degrees of freedom sets them to <code>Inf</code>, which uses a normal reference distribution.</p></li>
 <li><p>An element of <code><a href="DatasetMeans.html">DatasetMeans</a></code> for one sample is created by <br><code>getDataset(sampleSizes =, means =, stDevs =)</code> where <br><code>sampleSizes</code>, <code>means</code>, <code>stDevs</code> are vectors with stage-wise sample sizes,
 means and standard deviations of length given by the number of available stages.</p></li>
 <li><p>An element of <code><a href="DatasetMeans.html">DatasetMeans</a></code> for two samples is created by <br><code>getDataset(sampleSizes1 =, sampleSizes2 =, means1 =, means2 =, </code> <br><code>stDevs1 =, stDevs2 =)</code> where

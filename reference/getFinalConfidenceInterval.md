@@ -117,18 +117,21 @@ Returns a [`list`](https://rdrr.io/r/base/list.html) containing
 
 - `finalConfidenceInterval`,
 
-- `medianUnbiasedGeneral`, and
-
-- `finalConfidenceIntervalGeneral`.
+- `medianUnbiasedGeneral` and `finalConfidenceIntervalGeneral` for
+  endpoints that also return inference on the standardized scale.
 
 ## Details
 
 Depending on `design` and `dataInput` the final confidence interval and
 median unbiased estimate that is based on the stage-wise ordering of the
-sample space will be calculated and returned. Additionally, a
-non-standardized ("general") version is provided, the estimated standard
-deviation must be used to obtain the confidence interval for the
-parameter of interest.
+sample space will be calculated and returned. For general estimates in
+group sequential and inverse normal designs, final inference uses the
+first stopping look or the final planned look, whichever comes first. At
+an interim look where the trial continues, final inference is
+unavailable. Confidence limits after look one use the sequential normal
+model on the boundary scale. For Fisher combination tests with general
+estimates, a final confidence interval is available only when stopping
+at the first look.
 
 For the inverse normal combination test design with more than two
 stages, a warning informs that the validity of the confidence interval

@@ -21,6 +21,11 @@ summary(object, ..., type = 1, digits = NA_integer_)
   Ensures that all arguments (starting from the "...") are to be named
   and that a warning will be displayed if unknown arguments are passed.
 
+- type:
+
+  The summary format. The default `1` builds the dataset summary. Other
+  values use the inherited parameter-set summary.
+
 - digits:
 
   Defines how many digits are to be used for numeric values. Must be a
@@ -41,7 +46,9 @@ this result object:
 
 ## Details
 
-Summarizes the parameters and results of a dataset.
+Summarizes the parameters and results of a dataset. For general
+estimates, the summary identifies whether the supplied estimates,
+standard errors, and degrees of freedom are stage-wise or cumulative.
 
 ## Summary options
 

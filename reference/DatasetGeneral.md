@@ -1,22 +1,25 @@
 # Dataset of General Estimates
 
-Class for a dataset of general estimates with optional degrees of
-freedom and standard errors.
+Class for stage-wise or cumulative general estimates with standard
+errors and optional degrees of freedom.
 
 ## Details
 
-This object cannot be created directly; use
-[`getDataset`](https://docs.rpact.org/reference/getDataset.md) with
-`est`, `se`, and optionally `df` to create a dataset of general
-estimates. If `df` is omitted, it is internally set to `Inf` for every
-stage, corresponding to a normal approximation.
+Use [`getDataset`](https://docs.rpact.org/reference/getDataset.md) with
+`est`, `se`, and optional `df` to provide independent stage-wise
+estimates for an inverse normal or Fisher combination test. Use
+`cumEst`, `cumSe`, and optional `cumDf` to provide cumulative estimates
+at successive looks for a group sequential test. Fixed single-look
+designs accept either form. Positive fractional degrees of freedom are
+supported. The default of `Inf` uses a normal reference distribution at
+every look.
 
 The estimates are endpoint-independent. Test statistics and information
 are calculated directly from estimates, standard errors, and degrees of
-freedom. Stage-wise test statistics are calculated as
-`(estimate - thetaH0) / se`. Cumulative estimates use inverse-variance
-weighting, with cumulative standard errors and Satterthwaite degrees of
-freedom calculated on the same scale.
+freedom. Test statistics are calculated as
+`(estimate - thetaH0) / standardError`, using the stage-wise or
+cumulative inputs as supplied. Cumulative results are only available
+when the dataset supplies cumulative estimates.
 
 ## Fields
 
@@ -27,13 +30,30 @@ freedom calculated on the same scale.
 
 - `estimates`:
 
-  Stage-wise estimates.
+  The supplied stage-wise or cumulative estimates.
 
 - `degreesOfFreedom`:
 
-  Stage-wise degrees of freedom. If omitted on input, these are set to
+  The corresponding degrees of freedom. If omitted, these are set to
   `Inf`.
 
 - `standardErrors`:
 
-  Stage-wise standard errors.
+  The supplied stage-wise or cumulative standard errors.
+
+## `.initByDataFrame(dataFrame)`
+
+Reads one complete stage-wise or cumulative set of inputs and records
+its form. Validates the standard errors and degrees of freedom and
+defaults omitted degrees of freedom to `Inf`.
+
+## `.getDataFrameColumnCaption(parameterName, niceColumnNamesEnabled)`
+
+Uses `cumEst`, `cumSe`, and `cumDf` as machine-readable column names for
+cumulative input. Other columns and display captions use the inherited
+method.
+
+## `.toString(startWithUpperCase)`
+
+Returns the dataset label, identifying cumulative input when present and
+capitalizing the initial letter when requested.
