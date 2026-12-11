@@ -523,9 +523,14 @@ getSimulationMeans <- function(
     pooledGroups <- .usesHeterogeneousPooledMeans(simulationResults)
     if (pooledGroups && !.isTrialDesignInverseNormal(design) &&
             (reassessment || !.isTrialDesignInverseNormalOrGroupSequential(design))) {
-        stopConflictingArguments("With unequal stDev, pooled simulation requires an inverse normal design or fixed cohorts in a fixed or group sequential design.",
-            functionName = "getSimulationMeans", parameter = "varianceMethod", value = varianceMethod,
-            relatedParameter = c("design", "stDev"), relatedValue = list(design = .getClassName(design), stDev = stDev),
+        stopConflictingArguments(
+            "With unequal stDev, pooled simulation requires an inverse normal design ",
+            "or fixed cohorts in a fixed or group sequential design.",
+            functionName = "getSimulationMeans", 
+            parameter = "varianceMethod", 
+            value = varianceMethod,
+            relatedParameter = c("design", "stDev"), 
+            relatedValue = list(design = .getClassName(design), stDev = stDev),
             constraint = "inverse normal design, or fixed cohorts in a fixed or group sequential design",
             context = list(reassessment = reassessment), diagnosticId = "simulation.means_pooled_design")
     }
@@ -594,10 +599,16 @@ getSimulationMeans <- function(
 
     useWelch <- .usesWelchMeansSimulation(simulationResults)
     if (identical(varianceMethod, "welch") && !useWelch) {
-        stopConflictingArguments("Welch simulation requires a fixed, group sequential or inverse normal design with supported allocation and reassessment.",
-            functionName = "getSimulationMeans", parameter = "varianceMethod", value = varianceMethod,
-            relatedParameter = "design", relatedValue = .getClassName(design),
-            constraint = "inverse normal design, fixed design or group sequential design with fixed cohorts and constant allocation",
+        stopConflictingArguments(
+            "Welch simulation requires a fixed, group sequential or ",
+            "inverse normal design with supported allocation and reassessment.",
+            functionName = "getSimulationMeans", 
+            parameter = "varianceMethod", 
+            value = varianceMethod,
+            relatedParameter = "design", 
+            relatedValue = .getClassName(design),
+            constraint = paste0("inverse normal design, fixed design or group sequential ",
+                "design with fixed cohorts and constant allocation"),
             context = list(reassessment = reassessment, allocationRatioPlanned = allocationRatioPlanned),
             diagnosticId = "simulation.means_welch_design")
     }
@@ -647,7 +658,8 @@ getSimulationMeans <- function(
 
     if (design$kMax > 1) {
         if (length(alternative) == 1) {
-            simulationResults$earlyStop <- sum(cppResult$futilityPerStage) + sum(cppResult$rejectPerStage[1:(design$kMax - 1)])
+            simulationResults$earlyStop <- sum(cppResult$futilityPerStage) + 
+                sum(cppResult$rejectPerStage[1:(design$kMax - 1)])
         } else {
             if (design$kMax > 2) {
                 rejectPerStageColSum <- colSums(cppResult$rejectPerStage[1:(design$kMax - 1), ])
@@ -699,24 +711,38 @@ getSimulationMeans <- function(
 .assertMeansTSimulationFutilitySupported <- function(designPlan, functionName, adaptive = FALSE) {
     design <- designPlan$.design
     if (!.isTrialDesignInverseNormalOrGroupSequential(design)) {
-        stopConflictingArguments("Unknown-variance simulation with effect-scale futility requires a group sequential or inverse normal design.",
-            functionName = functionName, parameter = "design", value = .getClassName(design),
-            relatedParameter = "normalApproximation", relatedValue = FALSE,
-            constraint = "group sequential or inverse normal design", diagnosticId = "futility.simulation_means_t_design")
+        stopConflictingArguments(
+            "Unknown-variance simulation with effect-scale futility requires a group sequential or inverse normal design.",
+            functionName = functionName, 
+            parameter = "design", 
+            value = .getClassName(design),
+            relatedParameter = "normalApproximation", 
+            relatedValue = FALSE,
+            constraint = "group sequential or inverse normal design", 
+            diagnosticId = "futility.simulation_means_t_design")
     }
     customFunction <- designPlan$isUserDefinedParameter("calcSubjectsFunction")
     if (!adaptive && (!is.na(designPlan$conditionalPower) || customFunction)) {
-        stopConflictingArguments("Unknown-variance simulation with effect-scale futility requires fixed plannedSubjects.",
+        stopConflictingArguments(
+            "Unknown-variance simulation with effect-scale futility requires fixed plannedSubjects.",
             functionName = functionName, parameter = c("conditionalPower", "calcSubjectsFunction"),
-            value = list(conditionalPower = designPlan$conditionalPower, customFunction = customFunction),
-            relatedParameter = "plannedSubjects", relatedValue = designPlan$plannedSubjects,
-            constraint = "fixed stage sizes without reassessment", diagnosticId = "futility.simulation_means_t_fixed_sizes")
+            value = list(conditionalPower = designPlan$conditionalPower, 
+                customFunction = customFunction),
+            relatedParameter = "plannedSubjects", 
+            relatedValue = designPlan$plannedSubjects,
+            constraint = "fixed stage sizes without reassessment", 
+            diagnosticId = "futility.simulation_means_t_fixed_sizes")
     }
     if (designPlan$groups == 2L && length(designPlan$allocationRatioPlanned) != 1L && !.isTrialDesignInverseNormal(design)) {
-        stopConflictingArguments("Group sequential two-group t simulation with effect-scale futility requires a fixed allocation ratio.",
-            functionName = functionName, parameter = "allocationRatioPlanned", value = designPlan$allocationRatioPlanned,
-            relatedParameter = "normalApproximation", relatedValue = FALSE,
-            constraint = "one fixed allocation ratio", diagnosticId = "futility.simulation_means_t_fixed_allocation")
+        stopConflictingArguments(
+            "Group sequential two-group t simulation with effect-scale futility requires a fixed allocation ratio.",
+            functionName = functionName, 
+            parameter = "allocationRatioPlanned", 
+            value = designPlan$allocationRatioPlanned,
+            relatedParameter = "normalApproximation", 
+            relatedValue = FALSE,
+            constraint = "one fixed allocation ratio", 
+            diagnosticId = "futility.simulation_means_t_fixed_allocation")
     }
     if (designPlan$groups == 2L && isTRUE(designPlan$meanRatio) && identical(design$futilityBoundsScale, "treatmentEffect")) {
         active <- is.na(design$futilityStops) | design$futilityStops
@@ -744,7 +770,9 @@ getSimulationMeans <- function(
             functionName = functionName, parameter = "plannedSubjects", value = designPlan$plannedSubjects,
             relatedParameter = "groups", relatedValue = designPlan$groups,
             constraint = "stage size exceeds the number of groups with at least one subject per group",
-            context = list(stages = which(invalid), stageSizes = increments, allocationRatioPlanned = designPlan$allocationRatioPlanned),
+            context = list(stages = which(invalid), 
+                stageSizes = increments, 
+                allocationRatioPlanned = designPlan$allocationRatioPlanned),
             diagnosticId = "futility.simulation_means_t_stage_sizes")
     }
 }
