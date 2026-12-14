@@ -1,7 +1,7 @@
 Package: rpact
 Title: Confirmatory Adaptive Clinical Trial Design and Analysis
-Version: 5.1.0.9332
-Date: 2026-12-11
+Version: 5.1.0.9333
+Date: 2026-12-14
 Authors@R: c(
 	person(
 		given = "Gernot",

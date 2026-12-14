@@ -18,12 +18,15 @@ A list with \code{status}, \code{constructor}, \code{scenarioVectors},
 registered rules have status \code{"unsupported"}.
 }
 \description{
-Describes which arguments a planning or simulation function can use to calculate multiple
-scenarios in a single call.
+Identifies scenario and structural vector arguments for registered trial design,
+planning, and simulation constructors.
 }
 \details{
 Scenario vectors describe alternative planning situations. Structural vectors
 describe settings such as group standard deviations or accrual intervals.
+For trial designs, structural vectors describe the analyses within one design,
+for example through information rates or stage-specific stopping rules.
+The registered trial design constructors have no scenario vector arguments.
 Simulation scenario containers describe scenarios using matrices, lists, or
 structured survival objects. They are reported separately from atomic vectors.
 The registered planning functions are batched along one scenario argument
@@ -31,5 +34,6 @@ per call. The normal constructor validation applies to the actual values.
 }
 \examples{
 getScenarioVectorArguments(getSampleSizeMeans())
+getScenarioVectorArguments(getDesignGroupSequential(kMax = 2))
 
 }
