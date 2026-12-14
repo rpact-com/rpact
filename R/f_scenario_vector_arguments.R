@@ -18,6 +18,15 @@
 ## |
 
 .scenarioVectorRegistry <- local({
+    sequentialDesign <- list(
+        scenario = character(),
+        structural = c("informationRates", "futilityBounds", "userAlphaSpending", "userBetaSpending",
+            "efficacyStops", "futilityStops"),
+        other = c("...", "kMax", "alpha", "beta", "sided", "typeOfDesign", "deltaWT", "deltaPT1",
+            "deltaPT0", "optimizationCriterion", "gammaA", "typeBetaSpending", "gammaB", "bindingFutility",
+            "futilityBoundsScale", "directionUpper", "betaAdjustment", "constantBoundsHP",
+            "twoSidedPower", "tolerance", "power")
+    )
     means <- list(
         scenario = "alternative",
         structural = "stDev",
@@ -56,6 +65,20 @@
     subjectSettings <- c("conditionalPower", "calcSubjectsFunction")
     enrichment <- c("stratifiedAnalysis", "selectPopulationsFunction")
     list(
+        getDesignCharacteristics = list(scenario = character(), structural = character(), other = c("design", "...")),
+        getDesignConditionalDunnett = list(scenario = character(), structural = character(),
+            other = c("alpha", "informationAtInterim", "...", "secondStageConditioning", "directionUpper")),
+        getDesignFisher = list(scenario = character(),
+            structural = c("userAlphaSpending", "alpha0Vec", "informationRates"),
+            other = c("...", "kMax", "alpha", "method", "alpha0Scale", "sided", "bindingFutility",
+                "directionUpper", "tolerance", "iterations", "seed")),
+        getDesignFixed = list(scenario = character(), structural = character(),
+            other = c("alpha", "...", "beta", "sided", "directionUpper", "twoSidedPower", "power")),
+        getDesignGroupSequential = utils::modifyList(sequentialDesign,
+            list(structural = c(sequentialDesign$structural, "delayedInformation"))),
+        getDesignInverseNormal = utils::modifyList(sequentialDesign,
+            list(other = c(sequentialDesign$other, "treatmentEffectConversion"))),
+        getDesignSet = list(scenario = character(), structural = character(), other = "..."),
         getSampleSizeMeans = means,
         getPowerMeans = utils::modifyList(means, list(other = c(means$other, "maxNumberOfSubjects"))),
         getSimulationMeans = list(scenario = "alternative", structural = c("stDev", "stDevH1", subjects),
@@ -122,8 +145,8 @@
 #' Identify Scenario Vector Arguments
 #'
 #' @description
-#' Describes which arguments a planning or simulation function can use to calculate multiple
-#' scenarios in a single call.
+#' Identifies scenario and structural vector arguments for registered trial design,
+#' planning, and simulation constructors.
 #'
 #' @param object A `ParameterSet` object.
 #' @param overrides Named list of constructor inputs to consider in place of
@@ -136,6 +159,9 @@
 #' @details
 #' Scenario vectors describe alternative planning situations. Structural vectors
 #' describe settings such as group standard deviations or accrual intervals.
+#' For trial designs, structural vectors describe the analyses within one design,
+#' for example through information rates or stage-specific stopping rules.
+#' The registered trial design constructors have no scenario vector arguments.
 #' Simulation scenario containers describe scenarios using matrices, lists, or
 #' structured survival objects. They are reported separately from atomic vectors.
 #' The registered planning functions are batched along one scenario argument
@@ -143,6 +169,7 @@
 #'
 #' @examples
 #' getScenarioVectorArguments(getSampleSizeMeans())
+#' getScenarioVectorArguments(getDesignGroupSequential(kMax = 2))
 #'
 #' @export
 #'
@@ -161,12 +188,15 @@ getScenarioVectorArguments <- function(object, overrides = list()) {
             constraint = "a named list with unique non-empty names", diagnosticId = "comparison.scenario_overrides_invalid"
         )
     }
-    if (!inherits(object, "SimulationResults") && !.getClassName(object) %in% c(
+    constructor <- NULL
+    if (inherits(object, c("SimulationResults", "TrialDesign")) || .getClassName(object) %in% c(
             "TrialDesignPlanMeans", "TrialDesignPlanRates", "TrialDesignPlanSurvival", "TrialDesignPlanCountData")) {
+        constructor <- .getGeneratorFunctionName(object)
+    }
+    if (is.null(constructor) || !constructor %in% names(.scenarioVectorRegistry)) {
         return(list(status = "unsupported", constructor = NULL, scenarioVectors = character(),
             structuralVectors = character(), scenarioContainers = character(), maxSimultaneousVectors = 0L))
     }
-    constructor <- .getGeneratorFunctionName(object)
     generator <- get(constructor, envir = asNamespace("rpact"), inherits = FALSE)
     parameters <- .getComparisonPlanParameters(generator, constructor)
     unknown <- setdiff(names(overrides), parameters)
