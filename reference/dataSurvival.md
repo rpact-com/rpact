@@ -3,7 +3,7 @@
 A dataset containing the log-rank statistics, events, and allocation
 ratios of one group. Use `getDataset(dataSurvival)` to create a dataset
 object that can b e processed by
-[`getAnalysisResults()`](https://docs.rpact.org/reference/getAnalysisResults.md).
+[`getAnalysisResults()`](https://docs.rpact.org/v5.0.0/reference/getAnalysisResults.md).
 
 ## Usage
 

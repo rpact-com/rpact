@@ -1,14 +1,14 @@
 # Summary of a Trial Comparison
 
 A snapshot of comparison profiles and display settings, created by
-[`summary.TrialComparison()`](https://docs.rpact.org/reference/summary.TrialComparison.md)
-or [`compare()`](https://docs.rpact.org/reference/compare.md).
+[`summary.TrialComparison()`](https://docs.rpact.org/v5.0.0/reference/summary.TrialComparison.md)
+or [`compare()`](https://docs.rpact.org/v5.0.0/reference/compare.md).
 
 ## Details
 
 Inherits from `SummaryFactory` and `ParameterSet`. Each resolved summary
 input is classified centrally as a default or user-defined parameter.
-[`getObjectRCode()`](https://docs.rpact.org/reference/getObjectRCode.md)
+[`getObjectRCode()`](https://docs.rpact.org/v5.0.0/reference/getObjectRCode.md)
 includes only user-defined inputs unless
 `includeDefaultParameters = TRUE`. Settings resolved from R options or
 environment variables are retained when they differ from package
@@ -135,5 +135,5 @@ are snapshots. Recompute the summary after changing objects.
 
 ## See also
 
-[`getComparison()`](https://docs.rpact.org/reference/getComparison.md),
-[`compare()`](https://docs.rpact.org/reference/compare.md)
+[`getComparison()`](https://docs.rpact.org/v5.0.0/reference/getComparison.md),
+[`compare()`](https://docs.rpact.org/v5.0.0/reference/compare.md)

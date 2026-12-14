@@ -115,7 +115,7 @@ getSampleSizeCounts(
   there is no default. A single value defines the end of accrual; if a
   vector is specified, its first value must be `0`. If `followUpTime` is
   specified, `accrualTime` can have at most two elements. Required for
-  [`getSimulationCounts()`](https://docs.rpact.org/reference/getSimulationCounts.md).
+  [`getSimulationCounts()`](https://docs.rpact.org/v5.0.0/reference/getSimulationCounts.md).
 
 - accrualIntensity:
 
@@ -146,27 +146,27 @@ getSampleSizeCounts(
 ## Value
 
 Returns a
-[`TrialDesignPlan`](https://docs.rpact.org/reference/TrialDesignPlan.md)
+[`TrialDesignPlan`](https://docs.rpact.org/v5.0.0/reference/TrialDesignPlan.md)
 object. The following generics (R generic functions) are available for
 this result object:
 
-- [`names()`](https://docs.rpact.org/reference/names.FieldSet.md) to
-  obtain the field names,
+- [`names()`](https://docs.rpact.org/v5.0.0/reference/names.FieldSet.md)
+  to obtain the field names,
 
-- [`print()`](https://docs.rpact.org/reference/print.FieldSet.md) to
-  print the object,
+- [`print()`](https://docs.rpact.org/v5.0.0/reference/print.FieldSet.md)
+  to print the object,
 
-- [`summary()`](https://docs.rpact.org/reference/summary.TrialDesignSet.md)
+- [`summary()`](https://docs.rpact.org/v5.0.0/reference/summary.TrialDesignSet.md)
   to display a summary of the object,
 
-- [`plot()`](https://docs.rpact.org/reference/plot.TrialDesignPlan.md)
+- [`plot()`](https://docs.rpact.org/v5.0.0/reference/plot.TrialDesignPlan.md)
   to plot the object,
 
-- [`as.data.frame()`](https://docs.rpact.org/reference/as.data.frame.TrialDesignPlan.md)
+- [`as.data.frame()`](https://docs.rpact.org/v5.0.0/reference/as.data.frame.TrialDesignPlan.md)
   to coerce the object to a
   [`data.frame`](https://rdrr.io/r/base/data.frame.html),
 
-- [`as.matrix()`](https://docs.rpact.org/reference/as.matrix.FieldSet.md)
+- [`as.matrix()`](https://docs.rpact.org/v5.0.0/reference/as.matrix.FieldSet.md)
   to coerce the object to a
   [`matrix`](https://rdrr.io/r/base/matrix.html).
 
@@ -179,42 +179,10 @@ size calculation is performed either for a fixed exposure time or a
 variable exposure time with fixed follow-up. For the variable exposure
 time case, at given maximum sample size the necessary follow-up time is
 calculated. The planned calendar time of interim stages is calculated if
-an accrual time is defined. On either effect-based futility scale, a
-single mean rate (`lambda`) can be combined with multiple rate ratios
-(`theta`). The treatment and control rates are derived separately for
-each scenario using its planned allocation ratio. With fixed exposure
-and one-sided, non-binding effect-scale futility, each scenario uses the
-smallest whole allocation block count attaining the target power. For
-example, a 3:1 ratio allows total sizes 4, 8, 12, and so on. The
-allocation must be fixed. With two to ten analyses, nonmonotone power is
-supported. If any scenario requires this search, `targetPowerIntervals`
-reports all continuous intervals attaining target power in each
-scenario, including intervals containing no whole block. With more
-analyses, the directed interim limits must be at or below the
-standardized drift under the alternative. Each column of
-`futilityBoundsZValueScale` gives the directed interim boundaries at the
-selected sample size for that scenario.
-
-With two to ten analyses, variable exposure can be specified by a
-uniform accrual duration and a fixed follow-up after accrual ends. For
-each rate scenario, `targetPowerBlockIntervals` gives every consecutive
-run of whole allocation blocks attaining target power, with the
-corresponding total sample sizes. An infinite upper endpoint denotes an
-open-ended run. Alternatively, specify a constant or piecewise constant
-`accrualIntensity` and `accrualTime`, leaving `followUpTime` and
-`maxNumberOfSubjects` unspecified. For each rate scenario the plan finds
-the earliest final analysis at or after the end of recruitment that
-attains the target power with admissible futility bounds. The final row
-of `calendarTime` is its time from recruitment start; `followUpTime` is
-the additional time after recruitment, possibly zero. The field
-`studyDuration` is the expected duration allowing for early stopping.
-With a prespecified total sample size and uniform accrual duration, omit
-accrual intensity and follow-up time to solve for follow-up. The final
-allocation block is truncated at the specified total. Recruitment is
-equally spaced within each group over the accrual period. Additionally,
-an allocation ratio = `n1 / n2` can be specified where `n1` and `n2` are
-the number of subjects in the two treatment groups. A null hypothesis
-value `thetaH0` can also be specified.
+an accrual time is defined. Additionally, an allocation ratio =
+`n1 / n2` can be specified where `n1` and `n2` are the number of
+subjects in the two treatment groups. A null hypothesis value `thetaH0`
+can also be specified.
 
 ## How to get help for generic functions
 
@@ -226,14 +194,14 @@ of a generic and to identify the object specific name of it, e.g., use
 `methods("plot")` to get all the methods for the `plot` generic. There
 you can find, e.g., `plot.AnalysisResults` and obtain the specific help
 documentation linked above by typing
-[`?plot.AnalysisResults`](https://docs.rpact.org/reference/plot.AnalysisResults.md).
+[`?plot.AnalysisResults`](https://docs.rpact.org/v5.0.0/reference/plot.AnalysisResults.md).
 
 ## See also
 
 Other sample size functions:
-[`getSampleSizeMeans()`](https://docs.rpact.org/reference/getSampleSizeMeans.md),
-[`getSampleSizeRates()`](https://docs.rpact.org/reference/getSampleSizeRates.md),
-[`getSampleSizeSurvival()`](https://docs.rpact.org/reference/getSampleSizeSurvival.md)
+[`getSampleSizeMeans()`](https://docs.rpact.org/v5.0.0/reference/getSampleSizeMeans.md),
+[`getSampleSizeRates()`](https://docs.rpact.org/v5.0.0/reference/getSampleSizeRates.md),
+[`getSampleSizeSurvival()`](https://docs.rpact.org/v5.0.0/reference/getSampleSizeSurvival.md)
 
 ## Examples
 

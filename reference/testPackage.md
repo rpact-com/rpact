@@ -104,9 +104,9 @@ testPackage(
   test report. This can include information such as `company`,
   `container name`, `host name`, etc. Default is an empty list. For more
   information, see
-  [`writeKeyValueFile`](https://docs.rpact.org/reference/writeKeyValueFile.md)
+  [`writeKeyValueFile`](https://docs.rpact.org/v5.0.0/reference/writeKeyValueFile.md)
   and
-  [`readKeyValueFile`](https://docs.rpact.org/reference/readKeyValueFile.md).
+  [`readKeyValueFile`](https://docs.rpact.org/v5.0.0/reference/readKeyValueFile.md).
 
 - metaDataFile:
 
@@ -115,9 +115,9 @@ testPackage(
   `metaData` list is supplied. Supplied metadata is saved as
   `meta_data.txt` in the test target directory. For more information,
   see
-  [`writeKeyValueFile`](https://docs.rpact.org/reference/writeKeyValueFile.md)
+  [`writeKeyValueFile`](https://docs.rpact.org/v5.0.0/reference/writeKeyValueFile.md)
   and
-  [`readKeyValueFile`](https://docs.rpact.org/reference/readKeyValueFile.md).
+  [`readKeyValueFile`](https://docs.rpact.org/v5.0.0/reference/readKeyValueFile.md).
 
 - workers:
 
@@ -134,7 +134,7 @@ testPackage(
 ## Value
 
 Invisibly returns an
-[`InstallationQualificationResult`](https://docs.rpact.org/reference/InstallationQualificationResult.md))
+[`InstallationQualificationResult`](https://docs.rpact.org/v5.0.0/reference/InstallationQualificationResult.md))
 object.
 
 ## Details

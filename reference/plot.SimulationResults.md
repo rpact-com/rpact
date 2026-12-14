@@ -29,7 +29,7 @@ plot(
 - x:
 
   The simulation results, obtained from  
-  [`getSimulationSurvival()`](https://docs.rpact.org/reference/getSimulationSurvival.md).
+  [`getSimulationSurvival()`](https://docs.rpact.org/v5.0.0/reference/getSimulationSurvival.md).
 
 - y:
 
@@ -172,7 +172,7 @@ plot(
 - plotSettings:
 
   An object of class `PlotSettings` created by
-  [`getPlotSettings()`](https://docs.rpact.org/reference/getPlotSettings.md).
+  [`getPlotSettings()`](https://docs.rpact.org/v5.0.0/reference/getPlotSettings.md).
 
 ## Value
 

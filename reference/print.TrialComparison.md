@@ -34,13 +34,13 @@ print(
 - digits:
 
   Display rounding only, as in
-  [`getComparisonParameterDescriptions()`](https://docs.rpact.org/reference/getComparisonParameterDescriptions.md).
+  [`getComparisonParameterDescriptions()`](https://docs.rpact.org/v5.0.0/reference/getComparisonParameterDescriptions.md).
 
 - maxTypes, maxMetrics:
 
   Maximum numbers of object types and selected metrics to display. These
   limits do not affect
-  [`as.data.frame.TrialComparison()`](https://docs.rpact.org/reference/as.data.frame.TrialComparison.md).
+  [`as.data.frame.TrialComparison()`](https://docs.rpact.org/v5.0.0/reference/as.data.frame.TrialComparison.md).
 
 ## Value
 

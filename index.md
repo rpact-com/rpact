@@ -96,10 +96,6 @@ the development version of `rpact` from
 pak::pak("rpact-com/rpact")
 ```
 
-## Cheatsheet
-
-[![](https://www.rpact.org/figures/rpact-cheatsheet.png)](https://cheatsheets.rpact.org/pdf/rpact-cheatsheet.pdf)
-
 ## Documentation
 
 Package information and tutorials are available at
@@ -145,11 +141,11 @@ getSampleSizeMeans(
     summary()
 ```
 
-#### Sample size calculation for a continuous endpoint
+*Sample size calculation for a continuous endpoint*
 
 Fixed sample analysis, two-sided significance level 5%, power 80%. The
 results were calculated for a two-sample t-test, H0: mu(1) - mu(2) = 0,
-H1: effect = 5, Pooled t-test, standard deviation = 12.
+H1: effect = 5, standard deviation = 12.
 
 | Stage                             | Fixed  |
 |-----------------------------------|--------|
@@ -210,12 +206,12 @@ getDesignGroupSequential(
     summary()
 ```
 
-#### Sample size calculation for a continuous endpoint
+*Sample size calculation for a continuous endpoint*
 
 Sequential analysis with a maximum of two looks (group sequential
 design), one-sided overall significance level 2.5%, power 80%. The
 results were calculated for a two-sample t-test, H0: mu(1) - mu(2) = 0,
-H1: effect = 5, Pooled t-test, standard deviation = 12.
+H1: effect = 5, standard deviation = 12.
 
 | Stage                                             | 1      | 2      |
 |---------------------------------------------------|--------|--------|
@@ -304,7 +300,7 @@ regulatory requirements.
 
 The validation documentation also contains the personal access data
 required to run the full test suite for installation qualification with
-[`testPackage()`](https://docs.rpact.org/reference/testPackage.md).
+[`testPackage()`](https://docs.rpact.org/v5.0.0/reference/testPackage.md).
 
 > [Contact RPACT](https://www.rpact.com/contact/) to learn more.
 

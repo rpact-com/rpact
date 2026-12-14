@@ -17,8 +17,7 @@ getPowerMeans(
   stDev = 1,
   directionUpper = NA,
   maxNumberOfSubjects = NA_real_,
-  allocationRatioPlanned = NA_real_,
-  varianceMethod = "auto"
+  allocationRatioPlanned = NA_real_
 )
 ```
 
@@ -120,41 +119,30 @@ getPowerMeans(
   be assessed. Note that internally `allocationRatioPlanned` is treated
   as a vector of length `kMax`, not a scalar.
 
-- varianceMethod:
-
-  Variance method for two-sample t plans. The default `"auto"` preserves
-  the existing design-specific choice. Use `"welch"` for separate group
-  variance estimates, including when planned standard deviations are
-  equal, or `"pooled"` to pool the observed variances. Unequal planned
-  standard deviations are supported in one-sided power calculations for
-  fixed and two- to ten-stage inverse normal designs, in inverse normal
-  simulations with fixed or adaptive cohorts, and in fixed or group
-  sequential simulations with fixed cohorts.
-
 ## Value
 
 Returns a
-[`TrialDesignPlan`](https://docs.rpact.org/reference/TrialDesignPlan.md)
+[`TrialDesignPlan`](https://docs.rpact.org/v5.0.0/reference/TrialDesignPlan.md)
 object. The following generics (R generic functions) are available for
 this result object:
 
-- [`names()`](https://docs.rpact.org/reference/names.FieldSet.md) to
-  obtain the field names,
+- [`names()`](https://docs.rpact.org/v5.0.0/reference/names.FieldSet.md)
+  to obtain the field names,
 
-- [`print()`](https://docs.rpact.org/reference/print.FieldSet.md) to
-  print the object,
+- [`print()`](https://docs.rpact.org/v5.0.0/reference/print.FieldSet.md)
+  to print the object,
 
-- [`summary()`](https://docs.rpact.org/reference/summary.TrialDesignSet.md)
+- [`summary()`](https://docs.rpact.org/v5.0.0/reference/summary.TrialDesignSet.md)
   to display a summary of the object,
 
-- [`plot()`](https://docs.rpact.org/reference/plot.TrialDesignPlan.md)
+- [`plot()`](https://docs.rpact.org/v5.0.0/reference/plot.TrialDesignPlan.md)
   to plot the object,
 
-- [`as.data.frame()`](https://docs.rpact.org/reference/as.data.frame.TrialDesignPlan.md)
+- [`as.data.frame()`](https://docs.rpact.org/v5.0.0/reference/as.data.frame.TrialDesignPlan.md)
   to coerce the object to a
   [`data.frame`](https://rdrr.io/r/base/data.frame.html),
 
-- [`as.matrix()`](https://docs.rpact.org/reference/as.matrix.FieldSet.md)
+- [`as.matrix()`](https://docs.rpact.org/v5.0.0/reference/as.matrix.FieldSet.md)
   to coerce the object to a
   [`matrix`](https://rdrr.io/r/base/matrix.html).
 
@@ -171,31 +159,6 @@ the specified sample size, critical bounds and stopping for futility
 bounds are provided at the effect scale (mean, mean difference, or mean
 ratio, respectively)
 
-With one-sided, non-binding futility, a design can supply interim
-boundaries on the `treatmentEffect` or `effectEstimate` scale. With
-unknown variance this supports one-sample means and two-sample mean
-differences or mean ratios with a fixed positive allocation ratio. For
-mean ratios, planned standard deviations are relative to the control
-mean. Unequal planned standard deviations use Welch-Satterthwaite
-degrees of freedom by default. For mean ratios, the control variance
-contribution is weighted by the squared null ratio for both the final
-power drift and the t transformation of the boundaries. At each look,
-`treatmentEffect` uses the directed effect standardized by planned
-Fisher information and, with unknown variance, its Student t to Z
-transformation. Inverse normal designs use the cumulative sample size by
-default. With `treatmentEffectConversion = "stagewise"`, each
-contributing stage uses its own sample size and degrees of freedom
-before inverse normal combination. The null-centered `effectEstimate`
-uses the Wald transformation for either variance assumption. All
-alternatives share the boundaries at the specified sample size. The
-design can be reused. With explicit `"pooled"` and unequal planned
-standard deviations, one-sided fixed and two- to ten-stage inverse
-normal plans integrate the distribution of the pooled t statistic at
-fixed cohort sizes. Treatment-effect bounds use the expected pooled
-variance. Effect-estimate bounds use the group-specific contrast
-variance. Under the null, the rejection probability can differ from the
-nominal alpha.
-
 ## How to get help for generic functions
 
 Click on the link of a generic in the list above to go directly to the
@@ -206,14 +169,14 @@ of a generic and to identify the object specific name of it, e.g., use
 `methods("plot")` to get all the methods for the `plot` generic. There
 you can find, e.g., `plot.AnalysisResults` and obtain the specific help
 documentation linked above by typing
-[`?plot.AnalysisResults`](https://docs.rpact.org/reference/plot.AnalysisResults.md).
+[`?plot.AnalysisResults`](https://docs.rpact.org/v5.0.0/reference/plot.AnalysisResults.md).
 
 ## See also
 
 Other power functions:
-[`getPowerCounts()`](https://docs.rpact.org/reference/getPowerCounts.md),
-[`getPowerRates()`](https://docs.rpact.org/reference/getPowerRates.md),
-[`getPowerSurvival()`](https://docs.rpact.org/reference/getPowerSurvival.md)
+[`getPowerCounts()`](https://docs.rpact.org/v5.0.0/reference/getPowerCounts.md),
+[`getPowerRates()`](https://docs.rpact.org/v5.0.0/reference/getPowerRates.md),
+[`getPowerSurvival()`](https://docs.rpact.org/v5.0.0/reference/getPowerSurvival.md)
 
 ## Examples
 

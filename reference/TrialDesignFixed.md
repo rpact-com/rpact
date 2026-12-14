@@ -5,7 +5,7 @@ Trial design for fixed (single-stage) trials.
 ## Details
 
 This object should not be created directly; use
-[`getDesignFixed()`](https://docs.rpact.org/reference/getDesignFixed.md)
+[`getDesignFixed()`](https://docs.rpact.org/v5.0.0/reference/getDesignFixed.md)
 with suitable arguments to create a fixed design.
 
 ## Fields
@@ -42,5 +42,5 @@ with suitable arguments to create a fixed design.
 
 ## See also
 
-[`getDesignFixed()`](https://docs.rpact.org/reference/getDesignFixed.md)
+[`getDesignFixed()`](https://docs.rpact.org/v5.0.0/reference/getDesignFixed.md)
 for creating a fixed design.

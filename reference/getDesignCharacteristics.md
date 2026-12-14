@@ -22,27 +22,27 @@ getDesignCharacteristics(design = NULL, ...)
 ## Value
 
 Returns a
-[`TrialDesignCharacteristics`](https://docs.rpact.org/reference/TrialDesignCharacteristics.md)
+[`TrialDesignCharacteristics`](https://docs.rpact.org/v5.0.0/reference/TrialDesignCharacteristics.md)
 object. The following generics (R generic functions) are available for
 this result object:
 
-- [`names()`](https://docs.rpact.org/reference/names.FieldSet.md) to
-  obtain the field names,
+- [`names()`](https://docs.rpact.org/v5.0.0/reference/names.FieldSet.md)
+  to obtain the field names,
 
-- [`print()`](https://docs.rpact.org/reference/print.FieldSet.md) to
-  print the object,
+- [`print()`](https://docs.rpact.org/v5.0.0/reference/print.FieldSet.md)
+  to print the object,
 
-- [`summary()`](https://docs.rpact.org/reference/summary.ParameterSet.md)
+- [`summary()`](https://docs.rpact.org/v5.0.0/reference/summary.ParameterSet.md)
   to display a summary of the object,
 
-- [`plot()`](https://docs.rpact.org/reference/plot.ParameterSet.md) to
-  plot the object,
+- [`plot()`](https://docs.rpact.org/v5.0.0/reference/plot.ParameterSet.md)
+  to plot the object,
 
-- [`as.data.frame()`](https://docs.rpact.org/reference/as.data.frame.TrialDesignCharacteristics.md)
+- [`as.data.frame()`](https://docs.rpact.org/v5.0.0/reference/as.data.frame.TrialDesignCharacteristics.md)
   to coerce the object to a
   [`data.frame`](https://rdrr.io/r/base/data.frame.html),
 
-- [`as.matrix()`](https://docs.rpact.org/reference/as.matrix.FieldSet.md)
+- [`as.matrix()`](https://docs.rpact.org/v5.0.0/reference/as.matrix.FieldSet.md)
   to coerce the object to a
   [`matrix`](https://rdrr.io/r/base/matrix.html).
 
@@ -67,7 +67,7 @@ of a generic and to identify the object specific name of it, e.g., use
 `methods("plot")` to get all the methods for the `plot` generic. There
 you can find, e.g., `plot.AnalysisResults` and obtain the specific help
 documentation linked above by typing
-[`?plot.AnalysisResults`](https://docs.rpact.org/reference/plot.AnalysisResults.md).
+[`?plot.AnalysisResults`](https://docs.rpact.org/v5.0.0/reference/plot.AnalysisResults.md).
 
 ## References
 
@@ -88,13 +88,13 @@ run these functions.
 ## See also
 
 Other design functions:
-[`getDesignConditionalDunnett()`](https://docs.rpact.org/reference/getDesignConditionalDunnett.md),
-[`getDesignFisher()`](https://docs.rpact.org/reference/getDesignFisher.md),
-[`getDesignFixed()`](https://docs.rpact.org/reference/getDesignFixed.md),
-[`getDesignGroupSequential()`](https://docs.rpact.org/reference/getDesignGroupSequential.md),
-[`getDesignInverseNormal()`](https://docs.rpact.org/reference/getDesignInverseNormal.md),
-[`getGroupSequentialProbabilities()`](https://docs.rpact.org/reference/getGroupSequentialProbabilities.md),
-[`getPowerAndAverageSampleNumber()`](https://docs.rpact.org/reference/getPowerAndAverageSampleNumber.md)
+[`getDesignConditionalDunnett()`](https://docs.rpact.org/v5.0.0/reference/getDesignConditionalDunnett.md),
+[`getDesignFisher()`](https://docs.rpact.org/v5.0.0/reference/getDesignFisher.md),
+[`getDesignFixed()`](https://docs.rpact.org/v5.0.0/reference/getDesignFixed.md),
+[`getDesignGroupSequential()`](https://docs.rpact.org/v5.0.0/reference/getDesignGroupSequential.md),
+[`getDesignInverseNormal()`](https://docs.rpact.org/v5.0.0/reference/getDesignInverseNormal.md),
+[`getGroupSequentialProbabilities()`](https://docs.rpact.org/v5.0.0/reference/getGroupSequentialProbabilities.md),
+[`getPowerAndAverageSampleNumber()`](https://docs.rpact.org/v5.0.0/reference/getPowerAndAverageSampleNumber.md)
 
 ## Examples
 

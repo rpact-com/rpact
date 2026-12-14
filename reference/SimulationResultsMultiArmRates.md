@@ -5,7 +5,7 @@ A class for simulation results rates in multi-arm designs.
 ## Details
 
 Use
-[`getSimulationMultiArmRates()`](https://docs.rpact.org/reference/getSimulationMultiArmRates.md)
+[`getSimulationMultiArmRates()`](https://docs.rpact.org/v5.0.0/reference/getSimulationMultiArmRates.md)
 to create an object of this type.
 
 ## Fields
@@ -49,12 +49,6 @@ to create an object of this type.
   one-sided testing. Default is `TRUE` which means that larger values of
   the test statistics yield smaller p-values. Is a single logical value.
 
-- `doseLevels`:
-
-  Dose levels supplied for the dose-response relationship, one per
-  active arm. Numeric vector, or NULL when a user-defined effect matrix
-  is used.
-
 - `earlyStop`:
 
   The probability to stopping the trial either for efficacy or futility.
@@ -79,14 +73,6 @@ to create an object of this type.
 - `expectedNumberOfSubjects`:
 
   The expected number of subjects under specified alternative.
-
-- `futilityBoundsZValueScale`:
-
-  Directed Z boundaries for closed intersection tests in a
-  fixed-stage-size multi-arm rate simulation. Rows are interim analyses.
-  A treatment-effect limit has one shared column. An effect-estimate
-  limit has one column per scenario in the order of `piMaxVector`. NULL
-  for bounds determined in the design.
 
 - `futilityPerStage`:
 
@@ -119,27 +105,10 @@ to create an object of this type.
   The number of simulation iterations. Is a single numeric value
   representing a whole number.
 
-- `maxNumberOfSubjectsPerStage`:
+- `maxNumberOfSubjects`:
 
-  Determines the maximum number of subjects per stage for data-driven
-  sample size recalculation. For two treatment arms, is the number of
-  subjects for both treatment arms. For multi-arm designs, is the
-  minimum number of subjects per selected active arm. Is a numeric
-  vector of length `kMax` containing whole numbers.
-
-- `minNumberOfSubjectsPerStage`:
-
-  Determines the minimum number of subjects per stage for data-driven
-  sample size recalculation. For two treatment arms, is the number of
-  subjects for both treatment arms. For multi-arm designs, is the
-  minimum number of subjects per selected active arm. Is a numeric
-  vector of length `kMax` containing whole numbers.
-
-- `numberOfActiveArms`:
-
-  Deprecated alias of numberOfSelectedArms. Numeric matrix with stage
-  rows and scenario columns, giving the mean number of selected active
-  arms at each analysis.
+  The maximum number of subjects for power calculations. Is a numeric
+  vector.
 
 - `numberOfSelectedArms`:
 
@@ -158,10 +127,11 @@ to create an object of this type.
   conditional power was calculated. Is a single numeric value between 0
   and 1.
 
-- `piTreatmentsH1`:
+- `piH1`:
 
-  The assumed active-arm probability for conditional power and sample
-  size reassessment. NA uses the observed active-arm rate.
+  The assumed probability in the active treatment arm(s) under which the
+  sample size recalculation is performed. Is a single numeric value
+  between 0 and 1.
 
 - `piMaxVector`:
 

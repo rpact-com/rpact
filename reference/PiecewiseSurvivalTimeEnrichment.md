@@ -7,7 +7,7 @@ effects specified for disjoint population subsets.
 ## Details
 
 Create objects with
-[`getPiecewiseSurvivalTimeEnrichment()`](https://docs.rpact.org/reference/getPiecewiseSurvivalTimeEnrichment.md).
+[`getPiecewiseSurvivalTimeEnrichment()`](https://docs.rpact.org/v5.0.0/reference/getPiecewiseSurvivalTimeEnrichment.md).
 The class inherits from `PiecewiseSurvivalTimeMultiGroup` and
 `TimeDefinition`. Rows of `lambdaControls` and `medianControls`
 correspond to disjoint population subsets. The dimensions of
@@ -65,5 +65,5 @@ hazard ratios are retained alongside the supplied medians.
 
 ## See also
 
-[`getPiecewiseSurvivalTimeEnrichment()`](https://docs.rpact.org/reference/getPiecewiseSurvivalTimeEnrichment.md),
-[PiecewiseSurvivalTimeMultiArm](https://docs.rpact.org/reference/PiecewiseSurvivalTimeMultiArm.md)
+[`getPiecewiseSurvivalTimeEnrichment()`](https://docs.rpact.org/v5.0.0/reference/getPiecewiseSurvivalTimeEnrichment.md),
+[PiecewiseSurvivalTimeMultiArm](https://docs.rpact.org/v5.0.0/reference/PiecewiseSurvivalTimeMultiArm.md)

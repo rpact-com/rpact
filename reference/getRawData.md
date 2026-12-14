@@ -13,17 +13,18 @@ getRawData(x, aggregate = FALSE)
 - x:
 
   A survival
-  [`SimulationResults`](https://docs.rpact.org/reference/SimulationResults.md)
+  [`SimulationResults`](https://docs.rpact.org/v5.0.0/reference/SimulationResults.md)
   object created by
-  [`getSimulationSurvival()`](https://docs.rpact.org/reference/getSimulationSurvival.md),
-  [`getSimulationMultiArmSurvival()`](https://docs.rpact.org/reference/getSimulationMultiArmSurvival.md),
+  [`getSimulationSurvival()`](https://docs.rpact.org/v5.0.0/reference/getSimulationSurvival.md),
+  [`getSimulationMultiArmSurvival()`](https://docs.rpact.org/v5.0.0/reference/getSimulationMultiArmSurvival.md),
   or
-  [`getSimulationEnrichmentSurvival()`](https://docs.rpact.org/reference/getSimulationEnrichmentSurvival.md).
+  [`getSimulationEnrichmentSurvival()`](https://docs.rpact.org/v5.0.0/reference/getSimulationEnrichmentSurvival.md).
 
 - aggregate:
 
   Logical. If `TRUE` the raw data will be aggregated similar to the
-  result of [`getData()`](https://docs.rpact.org/reference/getData.md),
+  result of
+  [`getData()`](https://docs.rpact.org/v5.0.0/reference/getData.md),
   default is `FALSE`.
 
 ## Value
@@ -68,7 +69,7 @@ columns:
         }
 
     where `analysisTime` is available from the corresponding row of
-    [`getData()`](https://docs.rpact.org/reference/getData.md).
+    [`getData()`](https://docs.rpact.org/v5.0.0/reference/getData.md).
 
 9.  `event`: `TRUE` if an event occurred; `FALSE` otherwise.
 

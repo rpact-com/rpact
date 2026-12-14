@@ -15,11 +15,11 @@ system to the default value `"PROGRESS"`.
 
 ## See also
 
-- [`getLogLevel()`](https://docs.rpact.org/reference/getLogLevel.md) for
-  getting the current log level,
+- [`getLogLevel()`](https://docs.rpact.org/v5.0.0/reference/getLogLevel.md)
+  for getting the current log level,
 
-- [`setLogLevel()`](https://docs.rpact.org/reference/setLogLevel.md) for
-  setting the log level.
+- [`setLogLevel()`](https://docs.rpact.org/v5.0.0/reference/setLogLevel.md)
+  for setting the log level.
 
 ## Examples
 

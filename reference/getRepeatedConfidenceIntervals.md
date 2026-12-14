@@ -27,9 +27,9 @@ getRepeatedConfidenceIntervals(
   The summary data used for calculating the test results. This is an
   element of `DatasetGeneral`, `DatasetMeans`, `DatasetRates`, or
   `DatasetSurvival` and should be created with the function
-  [`getDataset()`](https://docs.rpact.org/reference/getDataset.md). For
-  more information see
-  [`getDataset()`](https://docs.rpact.org/reference/getDataset.md).
+  [`getDataset()`](https://docs.rpact.org/v5.0.0/reference/getDataset.md).
+  For more information see
+  [`getDataset()`](https://docs.rpact.org/v5.0.0/reference/getDataset.md).
 
 - ...:
 
@@ -116,23 +116,21 @@ sequential design. It can be calculated at each stage of the trial and
 can thus be used as a monitoring tool.
 
 The repeated confidence intervals are provided up to the specified
-stage. For general estimates, the dataset must use the input form
-required by the design as described in
-[`getAnalysisResults`](https://docs.rpact.org/reference/getAnalysisResults.md).
+stage.
 
 ## See also
 
 Other analysis functions:
-[`getAnalysisResults()`](https://docs.rpact.org/reference/getAnalysisResults.md),
-[`getClosedCombinationTestResults()`](https://docs.rpact.org/reference/getClosedCombinationTestResults.md),
-[`getClosedConditionalDunnettTestResults()`](https://docs.rpact.org/reference/getClosedConditionalDunnettTestResults.md),
-[`getConditionalPower()`](https://docs.rpact.org/reference/getConditionalPower.md),
-[`getConditionalRejectionProbabilities()`](https://docs.rpact.org/reference/getConditionalRejectionProbabilities.md),
-[`getFinalConfidenceInterval()`](https://docs.rpact.org/reference/getFinalConfidenceInterval.md),
-[`getFinalPValue()`](https://docs.rpact.org/reference/getFinalPValue.md),
-[`getRepeatedPValues()`](https://docs.rpact.org/reference/getRepeatedPValues.md),
-[`getStageResults()`](https://docs.rpact.org/reference/getStageResults.md),
-[`getTestActions()`](https://docs.rpact.org/reference/getTestActions.md)
+[`getAnalysisResults()`](https://docs.rpact.org/v5.0.0/reference/getAnalysisResults.md),
+[`getClosedCombinationTestResults()`](https://docs.rpact.org/v5.0.0/reference/getClosedCombinationTestResults.md),
+[`getClosedConditionalDunnettTestResults()`](https://docs.rpact.org/v5.0.0/reference/getClosedConditionalDunnettTestResults.md),
+[`getConditionalPower()`](https://docs.rpact.org/v5.0.0/reference/getConditionalPower.md),
+[`getConditionalRejectionProbabilities()`](https://docs.rpact.org/v5.0.0/reference/getConditionalRejectionProbabilities.md),
+[`getFinalConfidenceInterval()`](https://docs.rpact.org/v5.0.0/reference/getFinalConfidenceInterval.md),
+[`getFinalPValue()`](https://docs.rpact.org/v5.0.0/reference/getFinalPValue.md),
+[`getRepeatedPValues()`](https://docs.rpact.org/v5.0.0/reference/getRepeatedPValues.md),
+[`getStageResults()`](https://docs.rpact.org/v5.0.0/reference/getStageResults.md),
+[`getTestActions()`](https://docs.rpact.org/v5.0.0/reference/getTestActions.md)
 
 ## Examples
 

@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">rpact</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">5.1.0.9332</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">5.0.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -15,7 +15,7 @@
     </button>
 
     <div id="navbar" class="collapse navbar-collapse ms-3">
-      <ul class="navbar-nav me-auto"><li class="active nav-item"><a class="nav-link" href="../reference/index.html">Reference</a></li>
+      <ul class="navbar-nav me-auto"><li class="nav-item dropdown"><button class="nav-link dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">Versions</button><ul class="dropdown-menu"><li><a class="dropdown-item active" aria-current="true" href="/reference/SimulationResultsEnrichmentMeans.html">Latest (v5.0.0)</a></li><li><a class="dropdown-item" href="/main/reference/SimulationResultsEnrichmentMeans.html">main</a></li><li><a class="dropdown-item" href="/v5.0.0/reference/SimulationResultsEnrichmentMeans.html">v5.0.0</a></li><li><a class="dropdown-item" href="/v4.4.0/reference/SimulationResultsEnrichmentMeans.html">v4.4.0</a></li><li><a class="dropdown-item" href="/v4.3.0/reference/SimulationResultsEnrichmentMeans.html">v4.3.0</a></li></ul></li><li class="active nav-item"><a class="nav-link" href="../reference/index.html">Reference</a></li>
 <li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><a class="dropdown-item" href="../articles/rpact_getting_started.html">Getting started with rpact</a></li>
@@ -70,10 +70,6 @@ to create an object of this type.</p>
 <dd><p>The calculated conditional power, under the assumption of observed or assumed effect sizes. Is a numeric matrix.</p></dd>
 
 
-<dt><code>cumulativeEventsPerStage</code></dt>
-<dd><p>Reserved field. NULL for enrichment simulations with a means endpoint.</p></dd>
-
-
 <dt><code>earlyStop</code></dt>
 <dd><p>The probability to stopping the trial either for efficacy or futility. Is a numeric vector.</p></dd>
 
@@ -94,10 +90,6 @@ to create an object of this type.</p>
 <dd><p>The expected number of subjects under specified alternative.</p></dd>
 
 
-<dt><code>futilityBoundsZValueScale</code></dt>
-<dd><p>Operative interim Z boundaries in the direction of rejection, calculated from planned Fisher information. A matrix with one row per interim analysis and one column shared by all alternatives in a power calculation or simulation. In a sample size plan, each column corresponds to the sample size (means) or event count (survival) determined for that alternative, in input order. NULL for bounds determined in the design.</p></dd>
-
-
 <dt><code>futilityPerStage</code></dt>
 <dd><p>The per-stage probabilities of stopping the trial for futility. Is a numeric matrix.</p></dd>
 
@@ -116,10 +108,6 @@ to create an object of this type.</p>
 
 <dt><code>maxNumberOfIterations</code></dt>
 <dd><p>The number of simulation iterations. Is a single numeric value representing a  whole number.</p></dd>
-
-
-<dt><code>maxNumberOfSubjects</code></dt>
-<dd><p>Reserved field. Enrichment means simulations use <code>plannedSubjects</code> for the cumulative planned sample sizes. This field is NULL.</p></dd>
 
 
 <dt><code>maxNumberOfSubjectsPerStage</code></dt>

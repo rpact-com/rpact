@@ -6,14 +6,14 @@ Basic class for trial designs.
 
 `TrialDesign` is the basic class for
 
-- [`TrialDesignFisher`](https://docs.rpact.org/reference/TrialDesignFisher.md),
+- [`TrialDesignFisher`](https://docs.rpact.org/v5.0.0/reference/TrialDesignFisher.md),
 
-- [`TrialDesignGroupSequential`](https://docs.rpact.org/reference/TrialDesignGroupSequential.md),
+- [`TrialDesignGroupSequential`](https://docs.rpact.org/v5.0.0/reference/TrialDesignGroupSequential.md),
 
-- [`TrialDesignInverseNormal`](https://docs.rpact.org/reference/TrialDesignInverseNormal.md),
+- [`TrialDesignInverseNormal`](https://docs.rpact.org/v5.0.0/reference/TrialDesignInverseNormal.md),
   and
 
-- [`TrialDesignConditionalDunnett`](https://docs.rpact.org/reference/TrialDesignConditionalDunnett.md).
+- [`TrialDesignConditionalDunnett`](https://docs.rpact.org/v5.0.0/reference/TrialDesignConditionalDunnett.md).
 
 ## Fields
 

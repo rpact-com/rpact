@@ -15,7 +15,7 @@ getFutilityBounds()."><meta property="og:image" content="https://docs.rpact.org/
 
     <a class="navbar-brand me-2" href="../index.html">rpact</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">5.1.0.9332</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">5.0.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -23,7 +23,7 @@ getFutilityBounds()."><meta property="og:image" content="https://docs.rpact.org/
     </button>
 
     <div id="navbar" class="collapse navbar-collapse ms-3">
-      <ul class="navbar-nav me-auto"><li class="active nav-item"><a class="nav-link" href="../reference/index.html">Reference</a></li>
+      <ul class="navbar-nav me-auto"><li class="nav-item dropdown"><button class="nav-link dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">Versions</button><ul class="dropdown-menu"><li><a class="dropdown-item active" aria-current="true" href="/reference/getFisherInformation.html">Latest (v5.0.0)</a></li><li><a class="dropdown-item" href="/main/reference/getFisherInformation.html">main</a></li><li><a class="dropdown-item" href="/v5.0.0/reference/getFisherInformation.html">v5.0.0</a></li><li><a class="dropdown-item" href="/v4.4.0/">v4.4.0</a></li><li><a class="dropdown-item" href="/v4.3.0/">v4.3.0</a></li></ul></li><li class="active nav-item"><a class="nav-link" href="../reference/index.html">Reference</a></li>
 <li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><a class="dropdown-item" href="../articles/rpact_getting_started.html">Getting started with rpact</a></li>
@@ -153,11 +153,7 @@ planned allocation ratio.</p></dd>
 <dd><p>Information is based on the cumulative number of events at
 the requested analysis and the planned allocation ratio. For multi-arm
 designs, the available events are apportioned to the relevant treatment
-comparisons using the planning assumptions. In fixed-event inverse normal multi-arm
-simulations with plan-dependent futility, each column is the information used for the
-common intersection-test boundary in one scenario. The event share uses the last
-active arm and control with all arms present. The stage increments are combined
-using the inverse normal design weights.</p></dd>
+comparisons using the planning assumptions.</p></dd>
 
 <dt>Count data</dt>
 <dd><p>Information is based on the negative binomial model and
@@ -205,15 +201,6 @@ group sizes and null-restricted rates directly. For Count Data, the design and
 stages are reused without recalculating Fisher information, while the exact
 negative-binomial inversion evaluates its variance at each candidate rate
 ratio from the design-specific sample-size and exposure assumptions.</p>
-<p>For a means simulation with normal approximation and group sequential or
-inverse normal testing, cumulative information describes the planned combined
-Z statistic. Its square root is the weighted sum of the stage-specific square
-roots of information, using the normalized weights of the simulation test.</p>
-<p>For group sequential rates simulations, information uses the cumulative
-per-arm sample sizes after stage-specific allocation and rounding. For
-inverse normal rates simulations, it uses the normalized combination weights
-and the information from each planned stage. Survival simulations likewise use
-planned event counts and allocation, with normalized stage weights for inverse normal tests.</p>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>

@@ -9,7 +9,7 @@ and expected sample size for testing means in a multi-arm treatment groups testi
 
     <a class="navbar-brand me-2" href="../index.html">rpact</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">5.1.0.9332</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">5.0.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -17,7 +17,7 @@ and expected sample size for testing means in a multi-arm treatment groups testi
     </button>
 
     <div id="navbar" class="collapse navbar-collapse ms-3">
-      <ul class="navbar-nav me-auto"><li class="active nav-item"><a class="nav-link" href="../reference/index.html">Reference</a></li>
+      <ul class="navbar-nav me-auto"><li class="nav-item dropdown"><button class="nav-link dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">Versions</button><ul class="dropdown-menu"><li><a class="dropdown-item active" aria-current="true" href="/reference/getSimulationMultiArmMeans.html">Latest (v5.0.0)</a></li><li><a class="dropdown-item" href="/main/reference/getSimulationMultiArmMeans.html">main</a></li><li><a class="dropdown-item" href="/v5.0.0/reference/getSimulationMultiArmMeans.html">v5.0.0</a></li><li><a class="dropdown-item" href="/v4.4.0/reference/getSimulationMultiArmMeans.html">v4.4.0</a></li><li><a class="dropdown-item" href="/v4.3.0/reference/getSimulationMultiArmMeans.html">v4.3.0</a></li></ul></li><li class="active nav-item"><a class="nav-link" href="../reference/index.html">Reference</a></li>
 <li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><a class="dropdown-item" href="../articles/rpact_getting_started.html">Getting started with rpact</a></li>
@@ -327,14 +327,6 @@ and expected sample size at given number of subjects, parameter configuration, a
 selection rule in the multi-arm situation.
 An allocation ratio can be specified referring to the ratio of number of subjects in the active
 treatment groups as compared to the control group.</p>
-<p>For inverse normal designs with fixed stage sizes, a futility bound on the treatment-effect
-or directed effect-estimate scale is calibrated for one active arm versus the common control.
-The closed test compares every intersection statistic to the resulting stage-specific Z bound
-in <code>futilityBoundsZValueScale</code>. Arm selection uses <code>typeOfSelection</code> and <code>threshold</code>.
-With sample size reassessment, the common Z boundary uses the realized cohort sizes of one
-active arm and the shared control and the original inverse normal weights. At each reached
-interim, <code>getData(simulation)$futilityBoundZValue</code> reports the applied boundary for each arm.
-It is NA at disabled or final analyses.</p>
 <p>The definition of <code>thetaH1</code> and/or <code>stDevH1</code> makes only sense if <code>kMax</code> &gt; 1
 and if <code>conditionalPower</code>, <code>minNumberOfSubjectsPerStage</code>, and
 <code>maxNumberOfSubjectsPerStage</code> (or <code>calcSubjectsFunction</code>) are defined.</p>

@@ -8,12 +8,10 @@ constructs an object of class `TrialDesignFixed` with `kMax = 1`.
 ``` r
 getDesignFixed(
   alpha = NA_real_,
-  ...,
   beta = NA_real_,
   sided = 1L,
   directionUpper = NA,
-  twoSidedPower = NA,
-  power = NA_real_
+  twoSidedPower = NA
 )
 ```
 
@@ -24,16 +22,11 @@ getDesignFixed(
   The significance level alpha, default is `0.025`. Must be a positive
   numeric of length 1.
 
-- ...:
-
-  Ensures that all arguments (starting from the "...") are to be named
-  and that a warning will be displayed if unknown arguments are passed.
-
 - beta:
 
   Type II error rate, necessary for providing sample size calculations
   (e.g.,
-  [`getSampleSizeMeans()`](https://docs.rpact.org/reference/getSampleSizeMeans.md)),
+  [`getSampleSizeMeans()`](https://docs.rpact.org/v5.0.0/reference/getSampleSizeMeans.md)),
   beta spending function designs, or optimum designs, default is `0.20`.
   Must be a positive numeric of length 1.
 
@@ -60,44 +53,30 @@ getDesignFixed(
   probability is equal to 0 or the power should be directed to one
   part.#'
 
-- power:
-
-  Nominal target power, an alternative to `beta`, defined as `1 - beta`.
-  Must be a single numeric value strictly between 0 and 1. If both are
-  supplied, `abs(beta + power - 1) <= 1e-12` is required and the
-  supplied `beta` is retained. The usual restrictions on `beta` and its
-  relationship to `alpha` still apply. The default `NA_real_` leaves the
-  existing `beta` default or derivation from user-defined beta spending
-  unchanged. This scalar input does not replace the returned
-  `design$power`: that field can contain cumulative rejection
-  probabilities by stage, whose final value need not equal the nominal
-  target, particularly for two-sided designs when only one rejection
-  tail is counted.
-
 ## Value
 
 Returns a
-[`TrialDesign`](https://docs.rpact.org/reference/TrialDesign.md) object.
-The following generics (R generic functions) are available for this
-result object:
+[`TrialDesign`](https://docs.rpact.org/v5.0.0/reference/TrialDesign.md)
+object. The following generics (R generic functions) are available for
+this result object:
 
-- [`names()`](https://docs.rpact.org/reference/names.FieldSet.md) to
-  obtain the field names,
+- [`names()`](https://docs.rpact.org/v5.0.0/reference/names.FieldSet.md)
+  to obtain the field names,
 
-- [`print()`](https://docs.rpact.org/reference/print.FieldSet.md) to
-  print the object,
+- [`print()`](https://docs.rpact.org/v5.0.0/reference/print.FieldSet.md)
+  to print the object,
 
-- [`summary()`](https://docs.rpact.org/reference/summary.ParameterSet.md)
+- [`summary()`](https://docs.rpact.org/v5.0.0/reference/summary.ParameterSet.md)
   to display a summary of the object,
 
-- [`plot()`](https://docs.rpact.org/reference/plot.TrialDesign.md) to
-  plot the object,
+- [`plot()`](https://docs.rpact.org/v5.0.0/reference/plot.TrialDesign.md)
+  to plot the object,
 
-- [`as.data.frame()`](https://docs.rpact.org/reference/as.data.frame.TrialDesign.md)
+- [`as.data.frame()`](https://docs.rpact.org/v5.0.0/reference/as.data.frame.TrialDesign.md)
   to coerce the object to a
   [`data.frame`](https://rdrr.io/r/base/data.frame.html),
 
-- [`as.matrix()`](https://docs.rpact.org/reference/as.matrix.FieldSet.md)
+- [`as.matrix()`](https://docs.rpact.org/v5.0.0/reference/as.matrix.FieldSet.md)
   to coerce the object to a
   [`matrix`](https://rdrr.io/r/base/matrix.html).
 
@@ -111,13 +90,13 @@ desired type II error `beta` (or equivalently power = 1 - beta).
 ## See also
 
 Other design functions:
-[`getDesignCharacteristics()`](https://docs.rpact.org/reference/getDesignCharacteristics.md),
-[`getDesignConditionalDunnett()`](https://docs.rpact.org/reference/getDesignConditionalDunnett.md),
-[`getDesignFisher()`](https://docs.rpact.org/reference/getDesignFisher.md),
-[`getDesignGroupSequential()`](https://docs.rpact.org/reference/getDesignGroupSequential.md),
-[`getDesignInverseNormal()`](https://docs.rpact.org/reference/getDesignInverseNormal.md),
-[`getGroupSequentialProbabilities()`](https://docs.rpact.org/reference/getGroupSequentialProbabilities.md),
-[`getPowerAndAverageSampleNumber()`](https://docs.rpact.org/reference/getPowerAndAverageSampleNumber.md)
+[`getDesignCharacteristics()`](https://docs.rpact.org/v5.0.0/reference/getDesignCharacteristics.md),
+[`getDesignConditionalDunnett()`](https://docs.rpact.org/v5.0.0/reference/getDesignConditionalDunnett.md),
+[`getDesignFisher()`](https://docs.rpact.org/v5.0.0/reference/getDesignFisher.md),
+[`getDesignGroupSequential()`](https://docs.rpact.org/v5.0.0/reference/getDesignGroupSequential.md),
+[`getDesignInverseNormal()`](https://docs.rpact.org/v5.0.0/reference/getDesignInverseNormal.md),
+[`getGroupSequentialProbabilities()`](https://docs.rpact.org/v5.0.0/reference/getGroupSequentialProbabilities.md),
+[`getPowerAndAverageSampleNumber()`](https://docs.rpact.org/v5.0.0/reference/getPowerAndAverageSampleNumber.md)
 
 ## Examples
 
@@ -154,35 +133,5 @@ design2
 #> Output:
 #>   Critical values          : 1.645 
 #>   Stage levels (one-sided) : 0.0500 
-#> 
-
-# Equivalent specifications of nominal target power
-getDesignFixed(power = 0.9)
-#> Design parameters and output of fixed sample size design:
-#> 
-#> User defined parameters:
-#>   Type II error rate       : 0.1000 
-#> 
-#> Default parameters:
-#>   Significance level       : 0.0250 
-#>   Test                     : one-sided 
-#> 
-#> Output:
-#>   Critical values          : 1.960 
-#>   Stage levels (one-sided) : 0.0250 
-#> 
-getDesignFixed(beta = 0.1, power = 0.9)
-#> Design parameters and output of fixed sample size design:
-#> 
-#> User defined parameters:
-#>   Type II error rate       : 0.1000 
-#> 
-#> Default parameters:
-#>   Significance level       : 0.0250 
-#>   Test                     : one-sided 
-#> 
-#> Output:
-#>   Critical values          : 1.960 
-#>   Stage levels (one-sided) : 0.0250 
 #> 
 ```

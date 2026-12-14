@@ -5,17 +5,17 @@ A class for simulation results means.
 ## Details
 
 Use
-[`getSimulationMeans()`](https://docs.rpact.org/reference/getSimulationMeans.md)
+[`getSimulationMeans()`](https://docs.rpact.org/v5.0.0/reference/getSimulationMeans.md)
 to create an object of this type.
 
 `SimulationResultsMeans` is the basic class for
 
 - `SimulationResultsMeans`,
 
-- [`SimulationResultsMultiArmMeans`](https://docs.rpact.org/reference/SimulationResultsMultiArmMeans.md),
+- [`SimulationResultsMultiArmMeans`](https://docs.rpact.org/v5.0.0/reference/SimulationResultsMultiArmMeans.md),
   and
 
-- [`SimulationResultsEnrichmentMeans`](https://docs.rpact.org/reference/SimulationResultsEnrichmentMeans.md).
+- [`SimulationResultsEnrichmentMeans`](https://docs.rpact.org/v5.0.0/reference/SimulationResultsEnrichmentMeans.md).
 
 ## Fields
 
@@ -72,16 +72,6 @@ to create an object of this type.
   The per-stage probabilities of stopping the trial for futility. Is a
   numeric matrix.
 
-- `futilityBoundsZValueScale`:
-
-  Operative interim Z boundaries in the direction of rejection,
-  calculated from planned Fisher information. A matrix with one row per
-  interim analysis and one column shared by all alternatives in a power
-  calculation or simulation. In a sample size plan, each column
-  corresponds to the sample size (means) or event count (survival)
-  determined for that alternative, in input order. NULL for bounds
-  determined in the design.
-
 - `futilityStop`:
 
   In simulation results data set: indicates whether trial is stopped for
@@ -121,17 +111,6 @@ to create an object of this type.
   subjects for both treatment arms. For multi-arm designs, is the
   minimum number of subjects per selected active arm. Is a numeric
   vector of length `kMax` containing whole numbers.
-
-- `varianceMethod`:
-
-  Requested variance method for two-sample t plans. The default `"auto"`
-  retains the design-specific choice. Explicit `"welch"` uses separate
-  group variances even with equal planned standard deviations. Explicit
-  `"pooled"` supports unequal planned standard deviations in one-sided
-  fixed and two- to ten-stage inverse normal power plans. It also
-  supports unequal standard deviations in inverse normal simulations
-  with fixed or adaptive cohorts and in fixed or group sequential
-  simulations with fixed cohorts. Is a single character value.
 
 - `normalApproximation`:
 

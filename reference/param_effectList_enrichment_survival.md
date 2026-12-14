@@ -12,7 +12,7 @@ Parameter Description: Effect List for Enrichment Survival
   simulation, specify `subGroups`, `prevalences`, and
   `piecewiseSurvivalTime`, where the latter is a
   `PiecewiseSurvivalTimeEnrichment` object created by
-  [`getPiecewiseSurvivalTimeEnrichment()`](https://docs.rpact.org/reference/getPiecewiseSurvivalTimeEnrichment.md).
+  [`getPiecewiseSurvivalTimeEnrichment()`](https://docs.rpact.org/v5.0.0/reference/getPiecewiseSurvivalTimeEnrichment.md).
   Its subgroup names and the order of `subGroups` must agree. In this
   case, do not also specify `piControls`, `piTreatments`, or
   `hazardRatios`.

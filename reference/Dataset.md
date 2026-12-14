@@ -6,16 +6,16 @@ Basic class for datasets.
 
 `Dataset` is the basic class for
 
-- [`DatasetGeneral`](https://docs.rpact.org/reference/DatasetGeneral.md),
+- [`DatasetGeneral`](https://docs.rpact.org/v5.0.0/reference/DatasetGeneral.md),
 
-- [`DatasetMeans`](https://docs.rpact.org/reference/DatasetMeans.md),
+- [`DatasetMeans`](https://docs.rpact.org/v5.0.0/reference/DatasetMeans.md),
 
-- [`DatasetRates`](https://docs.rpact.org/reference/DatasetRates.md),
+- [`DatasetRates`](https://docs.rpact.org/v5.0.0/reference/DatasetRates.md),
 
-- [`DatasetSurvival`](https://docs.rpact.org/reference/DatasetSurvival.md),
+- [`DatasetSurvival`](https://docs.rpact.org/v5.0.0/reference/DatasetSurvival.md),
   and
 
-- [`DatasetEnrichmentSurvival`](https://docs.rpact.org/reference/DatasetSurvival.md).
+- [`DatasetEnrichmentSurvival`](https://docs.rpact.org/v5.0.0/reference/DatasetSurvival.md).
 
 This basic class contains the fields `stages` and `groups` and several
 commonly used functions.

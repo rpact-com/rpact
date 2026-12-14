@@ -18,8 +18,9 @@ recruitment and piecewise exponentially distributed survival times.
 Multi-arm and population enrichment simulation and analysis methods are
 available for means, rates, and survival endpoints. General estimates
 and standard errors can also be analyzed through
-[`getDataset()`](https://docs.rpact.org/reference/getDataset.md) and
-[`getAnalysisResults()`](https://docs.rpact.org/reference/getAnalysisResults.md).
+[`getDataset()`](https://docs.rpact.org/v5.0.0/reference/getDataset.md)
+and
+[`getAnalysisResults()`](https://docs.rpact.org/v5.0.0/reference/getAnalysisResults.md).
 
 Classical group sequential designs specify rules for interim and final
 analyses. Alpha-spending approaches allow boundary recalculation for
@@ -36,9 +37,9 @@ intervals where supported by the selected design and endpoint. In
 particular, final confidence intervals and median unbiased estimates are
 not available for Fisher combination tests or multi-arm and enrichment
 analyses. See
-[`getAnalysisResults()`](https://docs.rpact.org/reference/getAnalysisResults.md)
+[`getAnalysisResults()`](https://docs.rpact.org/v5.0.0/reference/getAnalysisResults.md)
 for further conditions and limitations.
-[`getFutilityBounds()`](https://docs.rpact.org/reference/getFutilityBounds.md)
+[`getFutilityBounds()`](https://docs.rpact.org/v5.0.0/reference/getFutilityBounds.md)
 converts futility boundaries between different scales, including
 conditional and predictive power scales.
 
@@ -52,8 +53,8 @@ software development, validation, technical support, consulting, and
 training. Formal validation documentation is available to customers and
 supporting members. It includes credentials for the full installation
 qualification test suite run by
-[`testPackage()`](https://docs.rpact.org/reference/testPackage.md). For
-services, see [www.rpact.com](https://www.rpact.com). Browser-based
+[`testPackage()`](https://docs.rpact.org/v5.0.0/reference/testPackage.md).
+For services, see [www.rpact.com](https://www.rpact.com). Browser-based
 tools are available at [demo.rpact.cloud](https://demo.rpact.cloud)
 (RPACT Cloud) and [connect.rpact.app](https://connect.rpact.app) (RPACT
 Connect).

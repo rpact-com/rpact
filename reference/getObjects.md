@@ -36,14 +36,15 @@ comparison.
 The returned list contains references to the original R6 objects.
 Changing a contained object affects subsequent comparisons. Replacing or
 removing entries in the returned list does not change the comparison's
-membership; use [`add()`](https://docs.rpact.org/reference/add.md) and
-[`delete()`](https://docs.rpact.org/reference/delete.md) to modify the
-collection.
+membership; use
+[`add()`](https://docs.rpact.org/v5.0.0/reference/add.md) and
+[`delete()`](https://docs.rpact.org/v5.0.0/reference/delete.md) to
+modify the collection.
 
 ## See also
 
-[`getComparison()`](https://docs.rpact.org/reference/getComparison.md),
-[`compare()`](https://docs.rpact.org/reference/compare.md)
+[`getComparison()`](https://docs.rpact.org/v5.0.0/reference/getComparison.md),
+[`compare()`](https://docs.rpact.org/v5.0.0/reference/compare.md)
 
 ## Examples
 

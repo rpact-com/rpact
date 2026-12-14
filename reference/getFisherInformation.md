@@ -4,7 +4,7 @@ Calculates cumulative or stage-wise Fisher information at planned
 analyses for a design plan or simulation results object for means,
 rates, survival, or count data endpoints. This is particularly useful
 for calculating the `information` argument of
-[`getFutilityBounds()`](https://docs.rpact.org/reference/getFutilityBounds.md).
+[`getFutilityBounds()`](https://docs.rpact.org/v5.0.0/reference/getFutilityBounds.md).
 
 ## Usage
 
@@ -22,18 +22,18 @@ getFisherInformation(
 
   A trial design plan or simulation results object as returned by
   functions such as
-  [`getSampleSizeMeans()`](https://docs.rpact.org/reference/getSampleSizeMeans.md),
-  [`getPowerMeans()`](https://docs.rpact.org/reference/getPowerMeans.md),
-  [`getSampleSizeRates()`](https://docs.rpact.org/reference/getSampleSizeRates.md),
-  [`getPowerRates()`](https://docs.rpact.org/reference/getPowerRates.md),
-  [`getSampleSizeSurvival()`](https://docs.rpact.org/reference/getSampleSizeSurvival.md),
-  [`getPowerSurvival()`](https://docs.rpact.org/reference/getPowerSurvival.md),
-  [`getSampleSizeCounts()`](https://docs.rpact.org/reference/getSampleSizeCounts.md),
-  [`getPowerCounts()`](https://docs.rpact.org/reference/getPowerCounts.md),
-  [`getSimulationMeans()`](https://docs.rpact.org/reference/getSimulationMeans.md),
-  [`getSimulationRates()`](https://docs.rpact.org/reference/getSimulationRates.md),
-  [`getSimulationSurvival()`](https://docs.rpact.org/reference/getSimulationSurvival.md),
-  [`getSimulationCounts()`](https://docs.rpact.org/reference/getSimulationCounts.md),
+  [`getSampleSizeMeans()`](https://docs.rpact.org/v5.0.0/reference/getSampleSizeMeans.md),
+  [`getPowerMeans()`](https://docs.rpact.org/v5.0.0/reference/getPowerMeans.md),
+  [`getSampleSizeRates()`](https://docs.rpact.org/v5.0.0/reference/getSampleSizeRates.md),
+  [`getPowerRates()`](https://docs.rpact.org/v5.0.0/reference/getPowerRates.md),
+  [`getSampleSizeSurvival()`](https://docs.rpact.org/v5.0.0/reference/getSampleSizeSurvival.md),
+  [`getPowerSurvival()`](https://docs.rpact.org/v5.0.0/reference/getPowerSurvival.md),
+  [`getSampleSizeCounts()`](https://docs.rpact.org/v5.0.0/reference/getSampleSizeCounts.md),
+  [`getPowerCounts()`](https://docs.rpact.org/v5.0.0/reference/getPowerCounts.md),
+  [`getSimulationMeans()`](https://docs.rpact.org/v5.0.0/reference/getSimulationMeans.md),
+  [`getSimulationRates()`](https://docs.rpact.org/v5.0.0/reference/getSimulationRates.md),
+  [`getSimulationSurvival()`](https://docs.rpact.org/v5.0.0/reference/getSimulationSurvival.md),
+  [`getSimulationCounts()`](https://docs.rpact.org/v5.0.0/reference/getSimulationCounts.md),
   or the corresponding multi-arm simulation functions.
 
 - stage:
@@ -57,7 +57,7 @@ A `FisherInformation` R6 object. Its public fields are `information`
 corresponding alternatives, event probabilities, hazard ratios, or
 count-data rates where available. The originating design plan is stored
 privately for subsequent pipe-based conversion with
-[`getFutilityBounds()`](https://docs.rpact.org/reference/getFutilityBounds.md).
+[`getFutilityBounds()`](https://docs.rpact.org/v5.0.0/reference/getFutilityBounds.md).
 
 Use [`as.numeric()`](https://rdrr.io/r/base/numeric.html) to extract a
 plain numeric vector,
@@ -123,12 +123,7 @@ definition.
   Information is based on the cumulative number of events at the
   requested analysis and the planned allocation ratio. For multi-arm
   designs, the available events are apportioned to the relevant
-  treatment comparisons using the planning assumptions. In fixed-event
-  inverse normal multi-arm simulations with plan-dependent futility,
-  each column is the information used for the common intersection-test
-  boundary in one scenario. The event share uses the last active arm and
-  control with all arms present. The stage increments are combined using
-  the inverse normal design weights.
+  treatment comparisons using the planning assumptions.
 
 - Count data:
 
@@ -143,7 +138,7 @@ definition.
 For a conversion involving `"effectEstimate"`, pass the cumulative
 information returned for the relevant analysis as `information[1]`. For
 conditional- or predictive-power conversions in a two-stage setting,
-[`getFutilityBounds()`](https://docs.rpact.org/reference/getFutilityBounds.md)
+[`getFutilityBounds()`](https://docs.rpact.org/v5.0.0/reference/getFutilityBounds.md)
 interprets `information[1]` as the cumulative information at the first
 analysis and `information[2]` as the additional information after that
 analysis. It can therefore be populated directly with:
@@ -165,9 +160,9 @@ For an effect-estimate conversion at analysis `j`, use:
     )
 
 The `type` field in every result enables
-[`getFutilityBounds()`](https://docs.rpact.org/reference/getFutilityBounds.md)
+[`getFutilityBounds()`](https://docs.rpact.org/v5.0.0/reference/getFutilityBounds.md)
 to detect incompatible use. The complete result can also be piped into
-[`getFutilityBounds()`](https://docs.rpact.org/reference/getFutilityBounds.md).
+[`getFutilityBounds()`](https://docs.rpact.org/v5.0.0/reference/getFutilityBounds.md).
 In that case, its `stage` and `situations` fields are used to convert
 every applicable futility bound separately. With the default cumulative
 type, an omitted target scale means conversion to the effect-estimate
@@ -179,7 +174,7 @@ scale:
         getFutilityBounds()
 
 Alternatively, pipe `designPlan` directly into
-[`getFutilityBounds()`](https://docs.rpact.org/reference/getFutilityBounds.md);
+[`getFutilityBounds()`](https://docs.rpact.org/v5.0.0/reference/getFutilityBounds.md);
 the latter then calls this function internally with the information type
 required by the requested target scale. Cumulative information can also
 be piped into a conversion to the design-specific treatment-effect
@@ -199,22 +194,9 @@ information, while the exact negative-binomial inversion evaluates its
 variance at each candidate rate ratio from the design-specific
 sample-size and exposure assumptions.
 
-For a means simulation with normal approximation and group sequential or
-inverse normal testing, cumulative information describes the planned
-combined Z statistic. Its square root is the weighted sum of the
-stage-specific square roots of information, using the normalized weights
-of the simulation test.
-
-For group sequential rates simulations, information uses the cumulative
-per-arm sample sizes after stage-specific allocation and rounding. For
-inverse normal rates simulations, it uses the normalized combination
-weights and the information from each planned stage. Survival
-simulations likewise use planned event counts and allocation, with
-normalized stage weights for inverse normal tests.
-
 ## See also
 
-[`getFutilityBounds()`](https://docs.rpact.org/reference/getFutilityBounds.md)
+[`getFutilityBounds()`](https://docs.rpact.org/v5.0.0/reference/getFutilityBounds.md)
 for converting futility bounds using the calculated information.
 
 ## Examples

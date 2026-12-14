@@ -9,7 +9,7 @@ testing means in one or two samples at given maximum sample size."><meta propert
 
     <a class="navbar-brand me-2" href="../index.html">rpact</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">5.1.0.9332</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">5.0.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -17,7 +17,7 @@ testing means in one or two samples at given maximum sample size."><meta propert
     </button>
 
     <div id="navbar" class="collapse navbar-collapse ms-3">
-      <ul class="navbar-nav me-auto"><li class="active nav-item"><a class="nav-link" href="../reference/index.html">Reference</a></li>
+      <ul class="navbar-nav me-auto"><li class="nav-item dropdown"><button class="nav-link dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">Versions</button><ul class="dropdown-menu"><li><a class="dropdown-item active" aria-current="true" href="/reference/getPowerMeans.html">Latest (v5.0.0)</a></li><li><a class="dropdown-item" href="/main/reference/getPowerMeans.html">main</a></li><li><a class="dropdown-item" href="/v5.0.0/reference/getPowerMeans.html">v5.0.0</a></li><li><a class="dropdown-item" href="/v4.4.0/reference/getPowerMeans.html">v4.4.0</a></li><li><a class="dropdown-item" href="/v4.3.0/reference/getPowerMeans.html">v4.3.0</a></li></ul></li><li class="active nav-item"><a class="nav-link" href="../reference/index.html">Reference</a></li>
 <li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><a class="dropdown-item" href="../articles/rpact_getting_started.html">Getting started with rpact</a></li>
@@ -56,8 +56,7 @@ testing means in one or two samples at given maximum sample size.</p>
 <span>  stDev <span class="op">=</span> <span class="fl">1</span>,</span>
 <span>  directionUpper <span class="op">=</span> <span class="cn">NA</span>,</span>
 <span>  maxNumberOfSubjects <span class="op">=</span> <span class="cn">NA_real_</span>,</span>
-<span>  allocationRatioPlanned <span class="op">=</span> <span class="cn">NA_real_</span>,</span>
-<span>  varianceMethod <span class="op">=</span> <span class="st">"auto"</span></span>
+<span>  allocationRatioPlanned <span class="op">=</span> <span class="cn">NA_real_</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -144,15 +143,6 @@ It can be a vector of length <code>kMax</code>, too, for multi-arm and enrichmen
 In these cases, a change of allocating subjects to treatment groups over the stages can be assessed.
 Note that internally <code>allocationRatioPlanned</code> is treated as a vector of length <code>kMax</code>, not a scalar.</p></dd>
 
-
-<dt id="arg-variancemethod">varianceMethod<a class="anchor" aria-label="anchor" href="#arg-variancemethod"></a></dt>
-<dd><p>Variance method for two-sample t plans. The default <code>"auto"</code>
-preserves the existing design-specific choice. Use <code>"welch"</code> for separate group
-variance estimates, including when planned standard deviations are equal, or
-<code>"pooled"</code> to pool the observed variances. Unequal planned standard deviations are supported
-in one-sided power calculations for fixed and two- to ten-stage inverse normal designs,
-in inverse normal simulations with fixed or adaptive cohorts, and in fixed or group sequential simulations with fixed cohorts.</p></dd>
-
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
@@ -176,26 +166,6 @@ or <code>thetaH0 != 1</code> for testing the ratio of two means can be specified
 For the specified sample size, critical bounds and stopping for futility
 bounds are provided at the effect scale (mean, mean difference, or
 mean ratio, respectively)</p>
-<p>With one-sided, non-binding futility, a design can supply interim boundaries
-on the <code>treatmentEffect</code> or <code>effectEstimate</code> scale. With unknown
-variance this supports one-sample means and two-sample mean differences or
-mean ratios with a fixed positive allocation ratio. For mean ratios, planned
-standard deviations are relative to the control mean. Unequal planned standard
-deviations use Welch-Satterthwaite degrees of freedom by default. For mean ratios, the
-control variance contribution is weighted by the squared null ratio for both
-the final power drift and the t transformation of the boundaries.
-At each look, <code>treatmentEffect</code> uses the directed effect standardized
-by planned Fisher information and, with unknown variance, its Student t to Z
-transformation. Inverse normal designs use the cumulative sample size by default.
-With <code>treatmentEffectConversion = "stagewise"</code>, each contributing stage uses
-its own sample size and degrees of freedom before inverse normal combination.
-The null-centered <code>effectEstimate</code> uses the Wald
-transformation for either variance assumption. All alternatives share the
-boundaries at the specified sample size. The design can be reused.
-With explicit <code>"pooled"</code> and unequal planned standard deviations, one-sided fixed and two- to ten-stage
-inverse normal plans integrate the distribution of the pooled t statistic at fixed cohort sizes.
-Treatment-effect bounds use the expected pooled variance. Effect-estimate bounds use the group-specific
-contrast variance. Under the null, the rejection probability can differ from the nominal alpha.</p>
     </div>
     <div class="section level2">
     <h2 id="how-to-get-help-for-generic-functions">How to get help for generic functions<a class="anchor" aria-label="anchor" href="#how-to-get-help-for-generic-functions"></a></h2>

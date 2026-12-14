@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">rpact</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">5.1.0.9332</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">5.0.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -15,7 +15,7 @@
     </button>
 
     <div id="navbar" class="collapse navbar-collapse ms-3">
-      <ul class="navbar-nav me-auto"><li class="active nav-item"><a class="nav-link" href="../reference/index.html">Reference</a></li>
+      <ul class="navbar-nav me-auto"><li class="nav-item dropdown"><button class="nav-link dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">Versions</button><ul class="dropdown-menu"><li><a class="dropdown-item active" aria-current="true" href="/reference/getStageResults.html">Latest (v5.0.0)</a></li><li><a class="dropdown-item" href="/main/reference/getStageResults.html">main</a></li><li><a class="dropdown-item" href="/v5.0.0/reference/getStageResults.html">v5.0.0</a></li><li><a class="dropdown-item" href="/v4.4.0/reference/getStageResults.html">v4.4.0</a></li><li><a class="dropdown-item" href="/v4.3.0/reference/getStageResults.html">v4.3.0</a></li></ul></li><li class="active nav-item"><a class="nav-link" href="../reference/index.html">Reference</a></li>
 <li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><a class="dropdown-item" href="../articles/rpact_getting_started.html">Getting started with rpact</a></li>
@@ -47,8 +47,7 @@
 <span>  <span class="va">dataInput</span>,</span>
 <span>  <span class="va">...</span>,</span>
 <span>  stage <span class="op">=</span> <span class="cn">NA_integer_</span>,</span>
-<span>  directionUpper <span class="op">=</span> <span class="cn">NA</span>,</span>
-<span>  scenario <span class="op">=</span> <span class="cn">NULL</span></span>
+<span>  directionUpper <span class="op">=</span> <span class="cn">NA</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -57,9 +56,7 @@
 
 
 <dl><dt id="arg-design">design<a class="anchor" aria-label="anchor" href="#arg-design"></a></dt>
-<dd><p>A trial design or a compatible single-hypothesis means, rates or survival
-power or sample size plan. A plan supplies its null hypothesis, test settings
-and the interim Z boundaries calculated for the selected scenario.</p></dd>
+<dd><p>The trial design.</p></dd>
 
 
 <dt id="arg-datainput">dataInput<a class="anchor" aria-label="anchor" href="#arg-datainput"></a></dt>
@@ -136,10 +133,6 @@ The default is <code>TRUE</code> for means, rates, and count data, and <code>FAL
 In sample size calculations, the direction is derived from the specified alternative;
 a specified <code>directionUpper</code> must agree with it.</p></dd>
 
-
-<dt id="arg-scenario">scenario<a class="anchor" aria-label="anchor" href="#arg-scenario"></a></dt>
-<dd><p>One-based plan scenario index. Required when interim Z boundaries or test directions differ between scenarios.</p></dd>
-
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
@@ -152,10 +145,7 @@ a specified <code>directionUpper</code> must agree with it.</p></dd>
 </ul></div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
-    <p>Calculates and returns the stage results of the specified design and data input at the specified stage.
-For general estimates, use the input form required by the design as described in
-<code><a href="getAnalysisResults.html">getAnalysisResults</a></code>.
-Overall results for general estimates are available only with cumulative input.</p>
+    <p>Calculates and returns the stage results of the specified design and data input at the specified stage.</p>
     </div>
     <div class="section level2">
     <h2 id="how-to-get-help-for-generic-functions">How to get help for generic functions<a class="anchor" aria-label="anchor" href="#how-to-get-help-for-generic-functions"></a></h2>

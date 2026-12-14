@@ -96,9 +96,9 @@ vector will be returned.
 
 Can be used, e.g., to convert pi, median, or lambda values into pi,
 median, lambda, or hazard ratio values, e.g, for usage in
-[`getSampleSizeSurvival()`](https://docs.rpact.org/reference/getSampleSizeSurvival.md)
+[`getSampleSizeSurvival()`](https://docs.rpact.org/v5.0.0/reference/getSampleSizeSurvival.md)
 or
-[`getPowerSurvival()`](https://docs.rpact.org/reference/getPowerSurvival.md).
+[`getPowerSurvival()`](https://docs.rpact.org/v5.0.0/reference/getPowerSurvival.md).
 
 For the Weibull distribution, the hazard ratio is
 `(lambda1 / lambda2)^kappa = (median2 / median1)^kappa`, where `lambda`

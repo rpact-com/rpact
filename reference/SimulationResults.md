@@ -6,26 +6,26 @@ A class for simulation results.
 
 `SimulationResults` is the basic class for
 
-- [`SimulationResultsMeans`](https://docs.rpact.org/reference/SimulationResultsMeans.md),
+- [`SimulationResultsMeans`](https://docs.rpact.org/v5.0.0/reference/SimulationResultsMeans.md),
 
-- [`SimulationResultsRates`](https://docs.rpact.org/reference/SimulationResultsRates.md),
+- [`SimulationResultsRates`](https://docs.rpact.org/v5.0.0/reference/SimulationResultsRates.md),
 
-- [`SimulationResultsSurvival`](https://docs.rpact.org/reference/SimulationResultsSurvival.md),
+- [`SimulationResultsSurvival`](https://docs.rpact.org/v5.0.0/reference/SimulationResultsSurvival.md),
 
-- [`SimulationResultsCountData`](https://docs.rpact.org/reference/SimulationResultsCountData.md),
+- [`SimulationResultsCountData`](https://docs.rpact.org/v5.0.0/reference/SimulationResultsCountData.md),
 
-- [`SimulationResultsMultiArmMeans`](https://docs.rpact.org/reference/SimulationResultsMultiArmMeans.md),
+- [`SimulationResultsMultiArmMeans`](https://docs.rpact.org/v5.0.0/reference/SimulationResultsMultiArmMeans.md),
 
-- [`SimulationResultsMultiArmRates`](https://docs.rpact.org/reference/SimulationResultsMultiArmRates.md),
+- [`SimulationResultsMultiArmRates`](https://docs.rpact.org/v5.0.0/reference/SimulationResultsMultiArmRates.md),
 
-- [`SimulationResultsMultiArmSurvival`](https://docs.rpact.org/reference/SimulationResultsMultiArmSurvival.md),
+- [`SimulationResultsMultiArmSurvival`](https://docs.rpact.org/v5.0.0/reference/SimulationResultsMultiArmSurvival.md),
 
-- [`SimulationResultsEnrichmentMeans`](https://docs.rpact.org/reference/SimulationResultsEnrichmentMeans.md),
+- [`SimulationResultsEnrichmentMeans`](https://docs.rpact.org/v5.0.0/reference/SimulationResultsEnrichmentMeans.md),
 
-- [`SimulationResultsEnrichmentRates`](https://docs.rpact.org/reference/SimulationResultsEnrichmentRates.md),
+- [`SimulationResultsEnrichmentRates`](https://docs.rpact.org/v5.0.0/reference/SimulationResultsEnrichmentRates.md),
   and
 
-- [`SimulationResultsEnrichmentSurvival`](https://docs.rpact.org/reference/SimulationResultsEnrichmentSurvival.md).
+- [`SimulationResultsEnrichmentSurvival`](https://docs.rpact.org/v5.0.0/reference/SimulationResultsEnrichmentSurvival.md).
 
 ## Fields
 

@@ -2,10 +2,10 @@
 
 Base class for survival simulation results. Obtain specialized instances
 with
-[`getSimulationSurvival()`](https://docs.rpact.org/reference/getSimulationSurvival.md),
-[`getSimulationMultiArmSurvival()`](https://docs.rpact.org/reference/getSimulationMultiArmSurvival.md),
+[`getSimulationSurvival()`](https://docs.rpact.org/v5.0.0/reference/getSimulationSurvival.md),
+[`getSimulationMultiArmSurvival()`](https://docs.rpact.org/v5.0.0/reference/getSimulationMultiArmSurvival.md),
 or
-[`getSimulationEnrichmentSurvival()`](https://docs.rpact.org/reference/getSimulationEnrichmentSurvival.md).
+[`getSimulationEnrichmentSurvival()`](https://docs.rpact.org/v5.0.0/reference/getSimulationEnrichmentSurvival.md).
 
 ## Details
 
@@ -190,6 +190,6 @@ stage. Test-statistic-based simulations leave these fields unavailable.
 
 ## See also
 
-[SimulationResultsSurvival](https://docs.rpact.org/reference/SimulationResultsSurvival.md),
-[SimulationResultsMultiArmSurvival](https://docs.rpact.org/reference/SimulationResultsMultiArmSurvival.md),
-[SimulationResultsEnrichmentSurvival](https://docs.rpact.org/reference/SimulationResultsEnrichmentSurvival.md)
+[SimulationResultsSurvival](https://docs.rpact.org/v5.0.0/reference/SimulationResultsSurvival.md),
+[SimulationResultsMultiArmSurvival](https://docs.rpact.org/v5.0.0/reference/SimulationResultsMultiArmSurvival.md),
+[SimulationResultsEnrichmentSurvival](https://docs.rpact.org/v5.0.0/reference/SimulationResultsEnrichmentSurvival.md)

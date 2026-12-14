@@ -6,7 +6,7 @@ A basic class for multi-hypotheses analysis results.
 
 `AnalysisResultsMultiHypotheses` is the basic class for
 
-- [`AnalysisResultsMultiArm`](https://docs.rpact.org/reference/AnalysisResultsMultiArm.md)
+- [`AnalysisResultsMultiArm`](https://docs.rpact.org/v5.0.0/reference/AnalysisResultsMultiArm.md)
   and
 
-- [`AnalysisResultsEnrichment`](https://docs.rpact.org/reference/AnalysisResultsEnrichment.md).
+- [`AnalysisResultsEnrichment`](https://docs.rpact.org/v5.0.0/reference/AnalysisResultsEnrichment.md).

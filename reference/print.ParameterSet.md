@@ -14,7 +14,8 @@ print(x, ..., markdown = NA)
 
 - x:
 
-  The [`ParameterSet`](https://docs.rpact.org/reference/ParameterSet.md)
+  The
+  [`ParameterSet`](https://docs.rpact.org/v5.0.0/reference/ParameterSet.md)
   object to print.
 
 - ...:

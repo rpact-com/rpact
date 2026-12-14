@@ -24,9 +24,9 @@ getAvailablePlotTypes(
 
   The object for which the plot types shall be identified, e.g. produced
   by
-  [`getDesignGroupSequential()`](https://docs.rpact.org/reference/getDesignGroupSequential.md)
+  [`getDesignGroupSequential()`](https://docs.rpact.org/v5.0.0/reference/getDesignGroupSequential.md)
   or
-  [`getSampleSizeMeans()`](https://docs.rpact.org/reference/getSampleSizeMeans.md).
+  [`getSampleSizeMeans()`](https://docs.rpact.org/v5.0.0/reference/getSampleSizeMeans.md).
 
 - output:
 

@@ -1,7 +1,7 @@
 # Render a Trial Comparison Table in knitr
 
 Renders data frames prepared by
-[`as.data.frame.TrialComparison()`](https://docs.rpact.org/reference/as.data.frame.TrialComparison.md)
+[`as.data.frame.TrialComparison()`](https://docs.rpact.org/v5.0.0/reference/as.data.frame.TrialComparison.md)
 with `output = "auto"`, `"html"`, or `"pdf"`. HTML tables scroll
 horizontally. LaTeX tables use longtable and split wide results into
 column blocks, repeating the identifier columns in each block.
@@ -18,7 +18,7 @@ knit_print(x, ...)
 - x:
 
   A `TrialComparisonTable` returned by
-  [`as.data.frame.TrialComparison()`](https://docs.rpact.org/reference/as.data.frame.TrialComparison.md).
+  [`as.data.frame.TrialComparison()`](https://docs.rpact.org/v5.0.0/reference/as.data.frame.TrialComparison.md).
 
 - ...:
 

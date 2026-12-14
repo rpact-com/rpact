@@ -51,13 +51,13 @@ getSimulationMultiArmRates(
   design is used. In this case, Type I error rate `alpha`, Type II error
   rate `beta`, `twoSidedPower`, and `sided` can be directly entered as
   argument where necessary. Must be created with
-  [`getDesignInverseNormal()`](https://docs.rpact.org/reference/getDesignInverseNormal.md),
-  [`getDesignFisher()`](https://docs.rpact.org/reference/getDesignFisher.md),
-  [`getDesignConditionalDunnett()`](https://docs.rpact.org/reference/getDesignConditionalDunnett.md),
+  [`getDesignInverseNormal()`](https://docs.rpact.org/v5.0.0/reference/getDesignInverseNormal.md),
+  [`getDesignFisher()`](https://docs.rpact.org/v5.0.0/reference/getDesignFisher.md),
+  [`getDesignConditionalDunnett()`](https://docs.rpact.org/v5.0.0/reference/getDesignConditionalDunnett.md),
   or
-  [`getDesignFixed()`](https://docs.rpact.org/reference/getDesignFixed.md);
+  [`getDesignFixed()`](https://docs.rpact.org/v5.0.0/reference/getDesignFixed.md);
   designs created with
-  [`getDesignGroupSequential()`](https://docs.rpact.org/reference/getDesignGroupSequential.md)
+  [`getDesignGroupSequential()`](https://docs.rpact.org/v5.0.0/reference/getDesignGroupSequential.md)
   are not supported.
 
 - ...:
@@ -92,7 +92,7 @@ getSimulationMultiArmRates(
 
   Range of assumed probabilities for the treatment group with highest
   response for `"linear"` and `"sigmoidEmax"` model, default is
-  `seq(0.2, 0.5, 0.1)`.
+  `seq(0, 1, 0.2)`.
 
 - piControl:
 
@@ -314,27 +314,27 @@ getSimulationMultiArmRates(
 ## Value
 
 Returns a
-[`SimulationResults`](https://docs.rpact.org/reference/SimulationResults.md)
+[`SimulationResults`](https://docs.rpact.org/v5.0.0/reference/SimulationResults.md)
 object. The following generics (R generic functions) are available for
 this object:
 
-- [`names()`](https://docs.rpact.org/reference/names.FieldSet.md) to
-  obtain the field names,
+- [`names()`](https://docs.rpact.org/v5.0.0/reference/names.FieldSet.md)
+  to obtain the field names,
 
-- [`print()`](https://docs.rpact.org/reference/print.FieldSet.md) to
-  print the object,
+- [`print()`](https://docs.rpact.org/v5.0.0/reference/print.FieldSet.md)
+  to print the object,
 
-- [`summary()`](https://docs.rpact.org/reference/summary.ParameterSet.md)
+- [`summary()`](https://docs.rpact.org/v5.0.0/reference/summary.ParameterSet.md)
   to display a summary of the object,
 
-- [`plot()`](https://docs.rpact.org/reference/plot.SimulationResults.md)
+- [`plot()`](https://docs.rpact.org/v5.0.0/reference/plot.SimulationResults.md)
   to plot the object,
 
-- [`as.data.frame()`](https://docs.rpact.org/reference/as.data.frame.ParameterSet.md)
+- [`as.data.frame()`](https://docs.rpact.org/v5.0.0/reference/as.data.frame.ParameterSet.md)
   to coerce the object to a
   [`data.frame`](https://rdrr.io/r/base/data.frame.html),
 
-- [`as.matrix()`](https://docs.rpact.org/reference/as.matrix.FieldSet.md)
+- [`as.matrix()`](https://docs.rpact.org/v5.0.0/reference/as.matrix.FieldSet.md)
   to coerce the object to a
   [`matrix`](https://rdrr.io/r/base/matrix.html).
 
@@ -346,21 +346,6 @@ given number of subjects, parameter configuration, and treatment arm
 selection rule in the multi-arm situation. An allocation ratio can be
 specified referring to the ratio of number of subjects in the active
 treatment groups as compared to the control group.
-
-For inverse normal designs, a treatment-effect limit is a rate
-difference relative to the common control. Its Z boundary combines
-stagewise Farrington–Manning scores evaluated at the specified
-difference. An effect-estimate limit is null-centered and uses Wald
-information at the scenario rate in `piMaxVector` (the last arm for a
-user-defined effect matrix). Each intersection test uses the same
-boundary within a given stage and scenario. With fixed stage sizes, the
-result stores these limits in `futilityBoundsZValueScale`, with one row
-per interim analysis and one common column or one column per scenario in
-input order. With sample size reassessment, the common intersection
-boundary uses the realized cohort sizes of one retained arm and the
-shared control on each simulation path.
-`getData(simulation)$futilityBoundZValue` reports it at reached interim
-analyses and is NA at disabled or final analyses.
 
 The definition of `piTreatmentsH1` and/or `piControlH1` makes only sense
 if `kMax` \> 1 and if `conditionalPower`, `minNumberOfSubjectsPerStage`,
@@ -477,7 +462,7 @@ of a generic and to identify the object specific name of it, e.g., use
 `methods("plot")` to get all the methods for the `plot` generic. There
 you can find, e.g., `plot.AnalysisResults` and obtain the specific help
 documentation linked above by typing
-[`?plot.AnalysisResults`](https://docs.rpact.org/reference/plot.AnalysisResults.md).
+[`?plot.AnalysisResults`](https://docs.rpact.org/v5.0.0/reference/plot.AnalysisResults.md).
 
 ## Examples
 

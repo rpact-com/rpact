@@ -1,7 +1,7 @@
 # Names of a Trial Design Set Object
 
 Function to get the names of a
-[`TrialDesignSet`](https://docs.rpact.org/reference/TrialDesignSet.md)
+[`TrialDesignSet`](https://docs.rpact.org/v5.0.0/reference/TrialDesignSet.md)
 object.
 
 ## Usage
@@ -16,14 +16,14 @@ names(x)
 - x:
 
   A
-  [`TrialDesignSet`](https://docs.rpact.org/reference/TrialDesignSet.md)
+  [`TrialDesignSet`](https://docs.rpact.org/v5.0.0/reference/TrialDesignSet.md)
   object.
 
 ## Value
 
 Returns a [`character`](https://rdrr.io/r/base/character.html) vector
 containing the names of the
-[`AnalysisResults`](https://docs.rpact.org/reference/AnalysisResults.md)
+[`AnalysisResults`](https://docs.rpact.org/v5.0.0/reference/AnalysisResults.md)
 object.
 
 ## Details

@@ -14,7 +14,7 @@ length(x)
 - x:
 
   A
-  [`TrialDesignSet`](https://docs.rpact.org/reference/TrialDesignSet.md)
+  [`TrialDesignSet`](https://docs.rpact.org/v5.0.0/reference/TrialDesignSet.md)
   object.
 
 ## Value

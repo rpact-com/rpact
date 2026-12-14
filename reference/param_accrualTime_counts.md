@@ -10,4 +10,4 @@ Parameter Description: accrualTime for Counts
   there is no default. A single value defines the end of accrual; if a
   vector is specified, its first value must be `0`. If `followUpTime` is
   specified, `accrualTime` can have at most two elements. Required for
-  [`getSimulationCounts()`](https://docs.rpact.org/reference/getSimulationCounts.md).
+  [`getSimulationCounts()`](https://docs.rpact.org/v5.0.0/reference/getSimulationCounts.md).

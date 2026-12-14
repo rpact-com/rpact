@@ -73,14 +73,14 @@ getSimulationEnrichmentSurvival(
   design is used. In this case, Type I error rate `alpha`, Type II error
   rate `beta`, `twoSidedPower`, and `sided` can be directly entered as
   argument where necessary. Must be created with
-  [`getDesignInverseNormal()`](https://docs.rpact.org/reference/getDesignInverseNormal.md),
-  [`getDesignFisher()`](https://docs.rpact.org/reference/getDesignFisher.md),
+  [`getDesignInverseNormal()`](https://docs.rpact.org/v5.0.0/reference/getDesignInverseNormal.md),
+  [`getDesignFisher()`](https://docs.rpact.org/v5.0.0/reference/getDesignFisher.md),
   or
-  [`getDesignFixed()`](https://docs.rpact.org/reference/getDesignFixed.md);
+  [`getDesignFixed()`](https://docs.rpact.org/v5.0.0/reference/getDesignFixed.md);
   designs created with
-  [`getDesignGroupSequential()`](https://docs.rpact.org/reference/getDesignGroupSequential.md)
+  [`getDesignGroupSequential()`](https://docs.rpact.org/v5.0.0/reference/getDesignGroupSequential.md)
   or
-  [`getDesignConditionalDunnett()`](https://docs.rpact.org/reference/getDesignConditionalDunnett.md)
+  [`getDesignConditionalDunnett()`](https://docs.rpact.org/v5.0.0/reference/getDesignConditionalDunnett.md)
   are not supported.
 
 - ...:
@@ -135,7 +135,7 @@ getSimulationEnrichmentSurvival(
   simulation, specify `subGroups`, `prevalences`, and
   `piecewiseSurvivalTime`, where the latter is a
   `PiecewiseSurvivalTimeEnrichment` object created by
-  [`getPiecewiseSurvivalTimeEnrichment()`](https://docs.rpact.org/reference/getPiecewiseSurvivalTimeEnrichment.md).
+  [`getPiecewiseSurvivalTimeEnrichment()`](https://docs.rpact.org/v5.0.0/reference/getPiecewiseSurvivalTimeEnrichment.md).
   Its subgroup names and the order of `subGroups` must agree. In this
   case, do not also specify `piControls`, `piTreatments`, or
   `hazardRatios`.
@@ -165,13 +165,13 @@ getSimulationEnrichmentSurvival(
 
   The assumed accrual time intervals for the study, default is
   `c(0, 12)` (for details see
-  [`getAccrualTime()`](https://docs.rpact.org/reference/getAccrualTime.md)).
+  [`getAccrualTime()`](https://docs.rpact.org/v5.0.0/reference/getAccrualTime.md)).
 
 - accrualIntensity:
 
   A numeric vector of accrual intensities, default is the relative
   intensity `0.1` (for details see
-  [`getAccrualTime()`](https://docs.rpact.org/reference/getAccrualTime.md)).
+  [`getAccrualTime()`](https://docs.rpact.org/v5.0.0/reference/getAccrualTime.md)).
 
 - accrualIntensityType:
 
@@ -344,8 +344,8 @@ getSimulationEnrichmentSurvival(
   The maximum number of patient-level datasets to retain for each
   scenario and stopping stage. The default is `0`, which retains no
   patient-level data. Use
-  [`getRawData()`](https://docs.rpact.org/reference/getRawData.md) to
-  retrieve retained datasets.
+  [`getRawData()`](https://docs.rpact.org/v5.0.0/reference/getRawData.md)
+  to retrieve retained datasets.
 
 - seed:
 
@@ -379,27 +379,27 @@ getSimulationEnrichmentSurvival(
 ## Value
 
 Returns a
-[`SimulationResults`](https://docs.rpact.org/reference/SimulationResults.md)
+[`SimulationResults`](https://docs.rpact.org/v5.0.0/reference/SimulationResults.md)
 object. The following generics (R generic functions) are available for
 this object:
 
-- [`names()`](https://docs.rpact.org/reference/names.FieldSet.md) to
-  obtain the field names,
+- [`names()`](https://docs.rpact.org/v5.0.0/reference/names.FieldSet.md)
+  to obtain the field names,
 
-- [`print()`](https://docs.rpact.org/reference/print.FieldSet.md) to
-  print the object,
+- [`print()`](https://docs.rpact.org/v5.0.0/reference/print.FieldSet.md)
+  to print the object,
 
-- [`summary()`](https://docs.rpact.org/reference/summary.ParameterSet.md)
+- [`summary()`](https://docs.rpact.org/v5.0.0/reference/summary.ParameterSet.md)
   to display a summary of the object,
 
-- [`plot()`](https://docs.rpact.org/reference/plot.SimulationResults.md)
+- [`plot()`](https://docs.rpact.org/v5.0.0/reference/plot.SimulationResults.md)
   to plot the object,
 
-- [`as.data.frame()`](https://docs.rpact.org/reference/as.data.frame.ParameterSet.md)
+- [`as.data.frame()`](https://docs.rpact.org/v5.0.0/reference/as.data.frame.ParameterSet.md)
   to coerce the object to a
   [`data.frame`](https://rdrr.io/r/base/data.frame.html),
 
-- [`as.matrix()`](https://docs.rpact.org/reference/as.matrix.FieldSet.md)
+- [`as.matrix()`](https://docs.rpact.org/v5.0.0/reference/as.matrix.FieldSet.md)
   to coerce the object to a
   [`matrix`](https://rdrr.io/r/base/matrix.html).
 
@@ -423,24 +423,6 @@ a population selection, each subsequent patient-wise analysis targets
 the planned increase in events among the selected subgroups. Events
 already observed in those subgroups at the preceding analysis count
 toward the target.
-
-For inverse normal designs with fixed event targets, effect-scale
-futility limits use the planned full-population event increments and
-treatment allocation. A treatment-effect limit is a hazard ratio: the
-conversion uses the directed log of the ratio of that limit to
-`thetaH0`. An effect-estimate limit is already on the directed,
-null-centered log scale. Each interim Z boundary is shared across
-scenarios and populations, including after selection. With adaptive
-event targets, each path uses the stage event increments summed over the
-disjoint retained subsets. Patient-wise simulations count observed
-events and test-statistic-based simulations use modeled increments. The
-original inverse normal weights combine stage information. Read the
-common Z boundary in `getData(simulation)$futilityBoundZValue` at
-reached interim analyses. Disabled and final analyses report NA. A
-custom `calcEventsFunction` can reassess events without specifying
-conditional power. It returns the next cumulative event target in
-patient-wise simulations and the next event increment in
-test-statistic-based simulations.
 
 For all simulation types, `populationEventsPerStage` reports stage-wise
 event increments for populations still selected for analysis. Dropped
@@ -487,10 +469,10 @@ and `result$dropoutObservationTime2`. In multi-arm trials, the first
 field refers to the active treatment arms and the second to shared
 control. In enrichment trials, both fields contain population-specific
 results for their respective treatment arms. See
-[SimulationResultsSurvival](https://docs.rpact.org/reference/SimulationResultsSurvival.md),
-[SimulationResultsMultiArmSurvival](https://docs.rpact.org/reference/SimulationResultsMultiArmSurvival.md),
+[SimulationResultsSurvival](https://docs.rpact.org/v5.0.0/reference/SimulationResultsSurvival.md),
+[SimulationResultsMultiArmSurvival](https://docs.rpact.org/v5.0.0/reference/SimulationResultsMultiArmSurvival.md),
 and
-[SimulationResultsEnrichmentSurvival](https://docs.rpact.org/reference/SimulationResultsEnrichmentSurvival.md)
+[SimulationResultsEnrichmentSurvival](https://docs.rpact.org/v5.0.0/reference/SimulationResultsEnrichmentSurvival.md)
 for the result fields and their dimensions.
 
 These averages can differ from the trial-level `analysisTime`, because
@@ -630,7 +612,7 @@ of a generic and to identify the object specific name of it, e.g., use
 `methods("plot")` to get all the methods for the `plot` generic. There
 you can find, e.g., `plot.AnalysisResults` and obtain the specific help
 documentation linked above by typing
-[`?plot.AnalysisResults`](https://docs.rpact.org/reference/plot.AnalysisResults.md).
+[`?plot.AnalysisResults`](https://docs.rpact.org/v5.0.0/reference/plot.AnalysisResults.md).
 
 ## Examples
 

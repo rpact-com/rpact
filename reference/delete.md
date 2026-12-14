@@ -34,8 +34,8 @@ The modified comparison for `TrialComparison`.
 
 ## See also
 
-[`getComparison()`](https://docs.rpact.org/reference/getComparison.md),
-[`add()`](https://docs.rpact.org/reference/add.md)
+[`getComparison()`](https://docs.rpact.org/v5.0.0/reference/getComparison.md),
+[`add()`](https://docs.rpact.org/v5.0.0/reference/add.md)
 
 ## Examples
 
@@ -47,7 +47,7 @@ comparison <- getComparison(
 comparison |> delete("fixed")
 #> Design comparison
 #> 
-#> 1 objects; 2 comparison rows; 20 columns.
+#> 1 objects; 2 comparison rows; 19 columns.
 #> 
 #> Object types:
 #>     Group sequential design : 1

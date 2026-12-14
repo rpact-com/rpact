@@ -54,13 +54,13 @@ is obtained analogously (cf., Wassmer and Brannath, 2025).
 ## See also
 
 Other design functions:
-[`getDesignCharacteristics()`](https://docs.rpact.org/reference/getDesignCharacteristics.md),
-[`getDesignConditionalDunnett()`](https://docs.rpact.org/reference/getDesignConditionalDunnett.md),
-[`getDesignFisher()`](https://docs.rpact.org/reference/getDesignFisher.md),
-[`getDesignFixed()`](https://docs.rpact.org/reference/getDesignFixed.md),
-[`getDesignGroupSequential()`](https://docs.rpact.org/reference/getDesignGroupSequential.md),
-[`getDesignInverseNormal()`](https://docs.rpact.org/reference/getDesignInverseNormal.md),
-[`getPowerAndAverageSampleNumber()`](https://docs.rpact.org/reference/getPowerAndAverageSampleNumber.md)
+[`getDesignCharacteristics()`](https://docs.rpact.org/v5.0.0/reference/getDesignCharacteristics.md),
+[`getDesignConditionalDunnett()`](https://docs.rpact.org/v5.0.0/reference/getDesignConditionalDunnett.md),
+[`getDesignFisher()`](https://docs.rpact.org/v5.0.0/reference/getDesignFisher.md),
+[`getDesignFixed()`](https://docs.rpact.org/v5.0.0/reference/getDesignFixed.md),
+[`getDesignGroupSequential()`](https://docs.rpact.org/v5.0.0/reference/getDesignGroupSequential.md),
+[`getDesignInverseNormal()`](https://docs.rpact.org/v5.0.0/reference/getDesignInverseNormal.md),
+[`getPowerAndAverageSampleNumber()`](https://docs.rpact.org/v5.0.0/reference/getPowerAndAverageSampleNumber.md)
 
 ## Examples
 

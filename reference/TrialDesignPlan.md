@@ -6,9 +6,9 @@ Basic class for trial design plans.
 
 `TrialDesignPlan` is the basic class for
 
-- [`TrialDesignPlanMeans`](https://docs.rpact.org/reference/TrialDesignPlanMeans.md),
+- [`TrialDesignPlanMeans`](https://docs.rpact.org/v5.0.0/reference/TrialDesignPlanMeans.md),
 
-- [`TrialDesignPlanRates`](https://docs.rpact.org/reference/TrialDesignPlanRates.md),
+- [`TrialDesignPlanRates`](https://docs.rpact.org/v5.0.0/reference/TrialDesignPlanRates.md),
   and
 
-- [`TrialDesignPlanSurvival`](https://docs.rpact.org/reference/TrialDesignPlanSurvival.md).
+- [`TrialDesignPlanSurvival`](https://docs.rpact.org/v5.0.0/reference/TrialDesignPlanSurvival.md).

@@ -13,7 +13,7 @@ getFinalPValue(stageResults, ...)
 - stageResults:
 
   The results at given stage, obtained from
-  [`getStageResults()`](https://docs.rpact.org/reference/getStageResults.md).
+  [`getStageResults()`](https://docs.rpact.org/v5.0.0/reference/getStageResults.md).
 
 - ...:
 
@@ -37,16 +37,16 @@ available for `kMax = 2` only.
 ## See also
 
 Other analysis functions:
-[`getAnalysisResults()`](https://docs.rpact.org/reference/getAnalysisResults.md),
-[`getClosedCombinationTestResults()`](https://docs.rpact.org/reference/getClosedCombinationTestResults.md),
-[`getClosedConditionalDunnettTestResults()`](https://docs.rpact.org/reference/getClosedConditionalDunnettTestResults.md),
-[`getConditionalPower()`](https://docs.rpact.org/reference/getConditionalPower.md),
-[`getConditionalRejectionProbabilities()`](https://docs.rpact.org/reference/getConditionalRejectionProbabilities.md),
-[`getFinalConfidenceInterval()`](https://docs.rpact.org/reference/getFinalConfidenceInterval.md),
-[`getRepeatedConfidenceIntervals()`](https://docs.rpact.org/reference/getRepeatedConfidenceIntervals.md),
-[`getRepeatedPValues()`](https://docs.rpact.org/reference/getRepeatedPValues.md),
-[`getStageResults()`](https://docs.rpact.org/reference/getStageResults.md),
-[`getTestActions()`](https://docs.rpact.org/reference/getTestActions.md)
+[`getAnalysisResults()`](https://docs.rpact.org/v5.0.0/reference/getAnalysisResults.md),
+[`getClosedCombinationTestResults()`](https://docs.rpact.org/v5.0.0/reference/getClosedCombinationTestResults.md),
+[`getClosedConditionalDunnettTestResults()`](https://docs.rpact.org/v5.0.0/reference/getClosedConditionalDunnettTestResults.md),
+[`getConditionalPower()`](https://docs.rpact.org/v5.0.0/reference/getConditionalPower.md),
+[`getConditionalRejectionProbabilities()`](https://docs.rpact.org/v5.0.0/reference/getConditionalRejectionProbabilities.md),
+[`getFinalConfidenceInterval()`](https://docs.rpact.org/v5.0.0/reference/getFinalConfidenceInterval.md),
+[`getRepeatedConfidenceIntervals()`](https://docs.rpact.org/v5.0.0/reference/getRepeatedConfidenceIntervals.md),
+[`getRepeatedPValues()`](https://docs.rpact.org/v5.0.0/reference/getRepeatedPValues.md),
+[`getStageResults()`](https://docs.rpact.org/v5.0.0/reference/getStageResults.md),
+[`getTestActions()`](https://docs.rpact.org/v5.0.0/reference/getTestActions.md)
 
 ## Examples
 

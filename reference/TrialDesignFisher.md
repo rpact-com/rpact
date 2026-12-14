@@ -5,7 +5,7 @@ Trial design for Fisher's combination test.
 ## Details
 
 This object should not be created directly; use
-[`getDesignFisher`](https://docs.rpact.org/reference/getDesignFisher.md)
+[`getDesignFisher`](https://docs.rpact.org/v5.0.0/reference/getDesignFisher.md)
 with suitable arguments to create a Fisher combination test design.
 
 ## Fields
@@ -111,5 +111,5 @@ with suitable arguments to create a Fisher combination test design.
 
 ## See also
 
-[`getDesignFisher`](https://docs.rpact.org/reference/getDesignFisher.md)
+[`getDesignFisher`](https://docs.rpact.org/v5.0.0/reference/getDesignFisher.md)
 for creating a Fisher combination test design.

@@ -15,7 +15,7 @@ without quotes; defined variables and expressions are evaluated normally."><meta
 
     <a class="navbar-brand me-2" href="../index.html">rpact</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">5.1.0.9332</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">5.0.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -23,7 +23,7 @@ without quotes; defined variables and expressions are evaluated normally."><meta
     </button>
 
     <div id="navbar" class="collapse navbar-collapse ms-3">
-      <ul class="navbar-nav me-auto"><li class="active nav-item"><a class="nav-link" href="../reference/index.html">Reference</a></li>
+      <ul class="navbar-nav me-auto"><li class="nav-item dropdown"><button class="nav-link dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">Versions</button><ul class="dropdown-menu"><li><a class="dropdown-item active" aria-current="true" href="/reference/getComparisonPlotParameters.html">Latest (v5.0.0)</a></li><li><a class="dropdown-item" href="/main/reference/getComparisonPlotParameters.html">main</a></li><li><a class="dropdown-item" href="/v5.0.0/reference/getComparisonPlotParameters.html">v5.0.0</a></li><li><a class="dropdown-item" href="/v4.4.0/">v4.4.0</a></li><li><a class="dropdown-item" href="/v4.3.0/">v4.3.0</a></li></ul></li><li class="active nav-item"><a class="nav-link" href="../reference/index.html">Reference</a></li>
 <li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><a class="dropdown-item" href="../articles/rpact_getting_started.html">Getting started with rpact</a></li>
@@ -128,11 +128,7 @@ contains diagnostic metadata used by <code><a href="plot.TrialComparison.html">p
 one point at a distinct finite numeric x value are connected across objects
 when only that input varies and the object scope is shared. Automatic object
 categories are omitted in this case and <code>connectAcrossObjects</code> is TRUE.
-Explicit categories or groups retain their separate curves.
-With an explicitly selected x axis, other inputs may also vary, provided
-each object contributes one distinct finite x value and the object scope
-(object type, endpoint and calculation target) is shared. These lines connect
-planning situations rather than representing variation of only one input.</p>
+Explicit categories or groups retain their separate curves.</p>
 <p>Axis-selection messages use a short problem statement, separate candidate
 lists with names and captions, and one example using eligible axes. Text wraps
 to the console width (up to 100 characters). Candidate lists show at most five

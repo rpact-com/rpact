@@ -20,10 +20,10 @@ system.
 
 ## See also
 
-- [`setLogLevel()`](https://docs.rpact.org/reference/setLogLevel.md) for
-  setting the log level,
+- [`setLogLevel()`](https://docs.rpact.org/v5.0.0/reference/setLogLevel.md)
+  for setting the log level,
 
-- [`resetLogLevel()`](https://docs.rpact.org/reference/resetLogLevel.md)
+- [`resetLogLevel()`](https://docs.rpact.org/v5.0.0/reference/resetLogLevel.md)
   for resetting the log level to default.
 
 ## Examples

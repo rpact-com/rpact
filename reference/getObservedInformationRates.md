@@ -51,16 +51,15 @@ Returns a list that summarizes the observed information rates.
 
 ## Details
 
-General estimates require cumulative input. Information at each look is
-the inverse square of the supplied cumulative standard error. For means
-and rates the maximum information is the maximum number of subjects or
-the relative proportion if `informationEpsilon` \< 1; for survival data
-it is the maximum number of events or the relative proportion if
-`informationEpsilon` \< 1.
+For general estimates, information is calculated as the cumulative
+inverse squared standard error. For means and rates the maximum
+information is the maximum number of subjects or the relative proportion
+if `informationEpsilon` \< 1; for survival data it is the maximum number
+of events or the relative proportion if `informationEpsilon` \< 1.
 
 ## See also
 
-- [`getAnalysisResults()`](https://docs.rpact.org/reference/getAnalysisResults.md)
+- [`getAnalysisResults()`](https://docs.rpact.org/v5.0.0/reference/getAnalysisResults.md)
   for using `getObservedInformationRates()` implicit,
 
 - [www.rpact.org/vignettes/planning/rpact_boundary_update_example](https://www.rpact.org/vignettes/planning/rpact_boundary_update_example/)

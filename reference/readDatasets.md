@@ -73,23 +73,23 @@ readDatasets(
 ## Value
 
 Returns a [`list`](https://rdrr.io/r/base/list.html) of
-[`Dataset`](https://docs.rpact.org/reference/Dataset.md) objects.
+[`Dataset`](https://docs.rpact.org/v5.0.0/reference/Dataset.md) objects.
 
 ## Details
 
 Reads a file that was written by
-[`writeDatasets()`](https://docs.rpact.org/reference/writeDatasets.md)
+[`writeDatasets()`](https://docs.rpact.org/v5.0.0/reference/writeDatasets.md)
 before.
 
 ## See also
 
-- [`readDataset()`](https://docs.rpact.org/reference/readDataset.md) for
-  reading a single dataset,
+- [`readDataset()`](https://docs.rpact.org/v5.0.0/reference/readDataset.md)
+  for reading a single dataset,
 
-- [`writeDatasets()`](https://docs.rpact.org/reference/writeDatasets.md)
+- [`writeDatasets()`](https://docs.rpact.org/v5.0.0/reference/writeDatasets.md)
   for writing multiple datasets,
 
-- [`writeDataset()`](https://docs.rpact.org/reference/writeDataset.md)
+- [`writeDataset()`](https://docs.rpact.org/v5.0.0/reference/writeDataset.md)
   for writing a single dataset.
 
 ## Examples

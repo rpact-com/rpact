@@ -11,7 +11,7 @@ power, Wald effect estimate, and design-specific treatment effect."><meta proper
 
     <a class="navbar-brand me-2" href="../index.html">rpact</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">5.1.0.9332</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">5.0.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -19,7 +19,7 @@ power, Wald effect estimate, and design-specific treatment effect."><meta proper
     </button>
 
     <div id="navbar" class="collapse navbar-collapse ms-3">
-      <ul class="navbar-nav me-auto"><li class="active nav-item"><a class="nav-link" href="../reference/index.html">Reference</a></li>
+      <ul class="navbar-nav me-auto"><li class="nav-item dropdown"><button class="nav-link dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">Versions</button><ul class="dropdown-menu"><li><a class="dropdown-item active" aria-current="true" href="/reference/getFutilityBounds.html">Latest (v5.0.0)</a></li><li><a class="dropdown-item" href="/main/reference/getFutilityBounds.html">main</a></li><li><a class="dropdown-item" href="/v5.0.0/reference/getFutilityBounds.html">v5.0.0</a></li><li><a class="dropdown-item" href="/v4.4.0/reference/getFutilityBounds.html">v4.4.0</a></li><li><a class="dropdown-item" href="/v4.3.0/reference/getFutilityBounds.html">v4.3.0</a></li></ul></li><li class="active nav-item"><a class="nav-link" href="../reference/index.html">Reference</a></li>
 <li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><a class="dropdown-item" href="../articles/rpact_getting_started.html">Getting started with rpact</a></li>
@@ -60,8 +60,7 @@ power, Wald effect estimate, and design-specific treatment effect.</p>
 <span>  theta <span class="op">=</span> <span class="cn">NA_real_</span>,</span>
 <span>  information <span class="op">=</span> <span class="cn">NA_real_</span>,</span>
 <span>  stage <span class="op">=</span> <span class="cn">NA_integer_</span>,</span>
-<span>  naAllowed <span class="op">=</span> <span class="cn">FALSE</span>,</span>
-<span>  treatmentEffectConversion <span class="op">=</span> <span class="cn">NULL</span></span>
+<span>  naAllowed <span class="op">=</span> <span class="cn">FALSE</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -103,17 +102,9 @@ be converted. Must be one of <code>"zValue"</code>, <code>"pValue"</code>,
 <code>targetScale</code> is <code>"reverseCondPower"</code> or if the conversion
 involves conditional or predictive power in a group sequential or Fisher
 design; these conversions require a supported one-sided two-stage design.
-Conversion from or to <code>"treatmentEffect"</code> requires a trial design plan or a
-supported one-sided simulation with endpoint-specific planning parameters.
-Group sequential and inverse normal simulations are supported for survival, rates,
-and means with normal approximation. For means with unknown variance, group sequential and inverse normal
-simulations support fixed sample sizes for one-sample, pooled two-sample and Welch tests
-with fixed allocation. Inverse normal means simulations also support prespecified cohort-specific
-allocation ratios. Adaptive inverse normal means, rates and survival simulations report the applied Z limits
-by iteration and analysis in <code>getData(simulation)$futilityBoundZValue</code>.
-For conversion from <code>"effectEstimate"</code> to
-<code>"zValue"</code>, a means or survival sample size plan, a rates sample size plan with normal approximation, a supported simulation, or a means, rates, or survival power plan supplies cumulative Fisher information at
-the requested interim stages when information is omitted.</p></dd>
+Conversion from or to <code>"treatmentEffect"</code> requires a trial design plan,
+rather than only its contained trial design, because endpoint-specific
+planning parameters are needed.</p></dd>
 
 
 <dt id="arg-directionupper">directionUpper<a class="anchor" aria-label="anchor" href="#arg-directionupper"></a></dt>
@@ -149,18 +140,11 @@ See Details.</p></dd>
 numeric <code>sourceValue</code> when converting from or to the
 <code>"treatmentEffect"</code> scale. It is inferred automatically from piped
 <code>FutilityBounds</code> or <code>FisherInformation</code> objects. If omitted
-otherwise, all interim stages are used. This argument also selects interim
-stages for <code>"effectEstimate"</code> to <code>"zValue"</code> conversion using a supported means, rates, or survival sample size plan, simulation, or power plan.</p></dd>
+otherwise, all interim stages are used.</p></dd>
 
 
 <dt id="arg-naallowed">naAllowed<a class="anchor" aria-label="anchor" href="#arg-naallowed"></a></dt>
 <dd><p>Logical. Indicates if <code>NA</code> <code>sourceValue</code> are permitted. Default is <code>FALSE</code>.</p></dd>
-
-
-<dt id="arg-treatmenteffectconversion">treatmentEffectConversion<a class="anchor" aria-label="anchor" href="#arg-treatmenteffectconversion"></a></dt>
-<dd><p>Optional override of the inverse normal design setting for
-unknown-variance means. See <code><a href="getDesignInverseNormal.html">getDesignInverseNormal</a></code> for the cumulative
-(default) and stagewise transformations. An override applies only to this conversion.</p></dd>
 
 </dl></div>
     <div class="section level2">
@@ -296,9 +280,7 @@ standardized bounds before conversion to the requested target scale.
 For two-group rates the output explicitly identifies the design-specific
 Farrington–Manning inversion. The distinct <code>"effectEstimate"</code> scale
 continues to report the null-centered Wald transformation based on cumulative
-Fisher information under the planning assumptions. For fixed-event inverse normal
-multi-arm survival simulations, both input scales use the planned information of the
-last active arm and control within each scenario.</p>
+Fisher information under the planning assumptions.</p>
 <p>The conversion is performed separately for every planning situation and for
 every supplied interim analysis. Information for the final analysis is used
 where a conversion requires future information, but no final-stage futility

@@ -97,18 +97,18 @@ writeDatasets(
 ## Details
 
 The format of the CSV file is optimized for usage of
-[`readDatasets()`](https://docs.rpact.org/reference/readDatasets.md).
+[`readDatasets()`](https://docs.rpact.org/v5.0.0/reference/readDatasets.md).
 
 ## See also
 
-- [`writeDataset()`](https://docs.rpact.org/reference/writeDataset.md)
+- [`writeDataset()`](https://docs.rpact.org/v5.0.0/reference/writeDataset.md)
   for writing a single dataset,
 
-- [`readDatasets()`](https://docs.rpact.org/reference/readDatasets.md)
+- [`readDatasets()`](https://docs.rpact.org/v5.0.0/reference/readDatasets.md)
   for reading multiple datasets,
 
-- [`readDataset()`](https://docs.rpact.org/reference/readDataset.md) for
-  reading a single dataset.
+- [`readDataset()`](https://docs.rpact.org/v5.0.0/reference/readDataset.md)
+  for reading a single dataset.
 
 ## Examples
 

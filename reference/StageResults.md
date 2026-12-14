@@ -6,26 +6,26 @@ Basic class for stage results.
 
 `StageResults` is the basic class for
 
-- [`StageResultsMeans`](https://docs.rpact.org/reference/StageResultsMeans.md),
+- [`StageResultsMeans`](https://docs.rpact.org/v5.0.0/reference/StageResultsMeans.md),
 
-- [`StageResultsGeneral`](https://docs.rpact.org/reference/StageResultsGeneral.md),
+- [`StageResultsGeneral`](https://docs.rpact.org/v5.0.0/reference/StageResultsGeneral.md),
 
-- [`StageResultsRates`](https://docs.rpact.org/reference/StageResultsRates.md),
+- [`StageResultsRates`](https://docs.rpact.org/v5.0.0/reference/StageResultsRates.md),
 
-- [`StageResultsSurvival`](https://docs.rpact.org/reference/StageResultsSurvival.md),
+- [`StageResultsSurvival`](https://docs.rpact.org/v5.0.0/reference/StageResultsSurvival.md),
 
-- [`StageResultsMultiArmMeans`](https://docs.rpact.org/reference/StageResultsMultiArmMeans.md),
+- [`StageResultsMultiArmMeans`](https://docs.rpact.org/v5.0.0/reference/StageResultsMultiArmMeans.md),
 
-- [`StageResultsMultiArmRates`](https://docs.rpact.org/reference/StageResultsMultiArmRates.md),
+- [`StageResultsMultiArmRates`](https://docs.rpact.org/v5.0.0/reference/StageResultsMultiArmRates.md),
 
-- [`StageResultsMultiArmSurvival`](https://docs.rpact.org/reference/StageResultsMultiArmSurvival.md),
+- [`StageResultsMultiArmSurvival`](https://docs.rpact.org/v5.0.0/reference/StageResultsMultiArmSurvival.md),
 
-- [`StageResultsEnrichmentMeans`](https://docs.rpact.org/reference/StageResultsEnrichmentMeans.md),
+- [`StageResultsEnrichmentMeans`](https://docs.rpact.org/v5.0.0/reference/StageResultsEnrichmentMeans.md),
 
-- [`StageResultsEnrichmentRates`](https://docs.rpact.org/reference/StageResultsEnrichmentRates.md),
+- [`StageResultsEnrichmentRates`](https://docs.rpact.org/v5.0.0/reference/StageResultsEnrichmentRates.md),
   and
 
-- [`StageResultsEnrichmentSurvival`](https://docs.rpact.org/reference/StageResultsEnrichmentSurvival.md).
+- [`StageResultsEnrichmentSurvival`](https://docs.rpact.org/v5.0.0/reference/StageResultsEnrichmentSurvival.md).
 
 ## Fields
 

@@ -5,7 +5,7 @@ A class for simulation results survival in enrichment designs.
 ## Details
 
 Use
-[`getSimulationEnrichmentSurvival()`](https://docs.rpact.org/reference/getSimulationEnrichmentSurvival.md)
+[`getSimulationEnrichmentSurvival()`](https://docs.rpact.org/v5.0.0/reference/getSimulationEnrichmentSurvival.md)
 to create an object of this type.
 
 ## Fields
@@ -179,16 +179,6 @@ to create an object of this type.
 - `expectedNumberOfSubjects`:
 
   The expected number of subjects under specified alternative.
-
-- `futilityBoundsZValueScale`:
-
-  Operative interim Z boundaries in the direction of rejection,
-  calculated from planned Fisher information. A matrix with one row per
-  interim analysis and one column shared by all alternatives in a power
-  calculation or simulation. In a sample size plan, each column
-  corresponds to the sample size (means) or event count (survival)
-  determined for that alternative, in input order. NULL for bounds
-  determined in the design.
 
 - `futilityPerStage`:
 

@@ -128,7 +128,7 @@ getSimulationSurvival(
   alternative hazard rates to be considered; with
   `piecewiseSurvivalTime`, it contains one hazard rate per time
   interval.
-  [`getEventProbabilities()`](https://docs.rpact.org/reference/getEventProbabilities.md)
+  [`getEventProbabilities()`](https://docs.rpact.org/v5.0.0/reference/getEventProbabilities.md)
   uses only the first value of a non-piecewise vector.
 
 - lambda2:
@@ -155,7 +155,7 @@ getSimulationSurvival(
   hazard rates in both treatment groups are defined, the hazard ratio
   needs not to be specified as it is calculated, there is no default.
   Must be a positive numeric value or vector;
-  [`getEventProbabilities()`](https://docs.rpact.org/reference/getEventProbabilities.md)
+  [`getEventProbabilities()`](https://docs.rpact.org/v5.0.0/reference/getEventProbabilities.md)
   accepts a single value only.
 
 - kappa:
@@ -180,7 +180,7 @@ getSimulationSurvival(
   definition of the exponential survival time cumulative distribution
   function  
   (for details see
-  [`getPiecewiseSurvivalTime()`](https://docs.rpact.org/reference/getPiecewiseSurvivalTime.md)).
+  [`getPiecewiseSurvivalTime()`](https://docs.rpact.org/v5.0.0/reference/getPiecewiseSurvivalTime.md)).
 
 - allocation1:
 
@@ -201,13 +201,13 @@ getSimulationSurvival(
 
   The assumed accrual time intervals for the study, default is
   `c(0, 12)` (for details see
-  [`getAccrualTime()`](https://docs.rpact.org/reference/getAccrualTime.md)).
+  [`getAccrualTime()`](https://docs.rpact.org/v5.0.0/reference/getAccrualTime.md)).
 
 - accrualIntensity:
 
   A numeric vector of accrual intensities, default is the relative
   intensity `0.1` (for details see
-  [`getAccrualTime()`](https://docs.rpact.org/reference/getAccrualTime.md)).
+  [`getAccrualTime()`](https://docs.rpact.org/v5.0.0/reference/getAccrualTime.md)).
 
 - accrualIntensityType:
 
@@ -291,7 +291,8 @@ getSimulationSurvival(
 
   The number of raw datasets per stage that shall be extracted and saved
   as [`data.frame`](https://rdrr.io/r/base/data.frame.html), default is
-  `0`. [`getRawData()`](https://docs.rpact.org/reference/getRawData.md)
+  `0`.
+  [`getRawData()`](https://docs.rpact.org/v5.0.0/reference/getRawData.md)
   can be used to get the extracted raw data from the object.
 
 - longTimeSimulationAllowed:
@@ -320,27 +321,27 @@ getSimulationSurvival(
 ## Value
 
 Returns a
-[`SimulationResults`](https://docs.rpact.org/reference/SimulationResults.md)
+[`SimulationResults`](https://docs.rpact.org/v5.0.0/reference/SimulationResults.md)
 object. The following generics (R generic functions) are available for
 this object:
 
-- [`names()`](https://docs.rpact.org/reference/names.FieldSet.md) to
-  obtain the field names,
+- [`names()`](https://docs.rpact.org/v5.0.0/reference/names.FieldSet.md)
+  to obtain the field names,
 
-- [`print()`](https://docs.rpact.org/reference/print.FieldSet.md) to
-  print the object,
+- [`print()`](https://docs.rpact.org/v5.0.0/reference/print.FieldSet.md)
+  to print the object,
 
-- [`summary()`](https://docs.rpact.org/reference/summary.ParameterSet.md)
+- [`summary()`](https://docs.rpact.org/v5.0.0/reference/summary.ParameterSet.md)
   to display a summary of the object,
 
-- [`plot()`](https://docs.rpact.org/reference/plot.SimulationResults.md)
+- [`plot()`](https://docs.rpact.org/v5.0.0/reference/plot.SimulationResults.md)
   to plot the object,
 
-- [`as.data.frame()`](https://docs.rpact.org/reference/as.data.frame.ParameterSet.md)
+- [`as.data.frame()`](https://docs.rpact.org/v5.0.0/reference/as.data.frame.ParameterSet.md)
   to coerce the object to a
   [`data.frame`](https://rdrr.io/r/base/data.frame.html),
 
-- [`as.matrix()`](https://docs.rpact.org/reference/as.matrix.FieldSet.md)
+- [`as.matrix()`](https://docs.rpact.org/v5.0.0/reference/as.matrix.FieldSet.md)
   to coerce the object to a
   [`matrix`](https://rdrr.io/r/base/matrix.html).
 
@@ -366,19 +367,6 @@ with 200 subjects randomized to intervention and 100 to control.
 intervention subjects are enrolled prior to enrollment of any control
 subjects.)
 
-For one-sided designs with manual, non-binding futility,
-[`getFutilityBounds()`](https://docs.rpact.org/reference/getFutilityBounds.md)
-converts a positive hazard ratio (`"treatmentEffect"`) or a
-null-centered log hazard ratio in the direction of rejection
-(`"effectEstimate"`) to Z boundaries using the planned interim events,
-allocation and test weights. For fixed event targets, all alternatives
-share one column of `futilityBoundsZValueScale`. With event reassessment
-in an inverse normal design, each reached interim uses the observed
-event increments on that path and the original combination weights. The
-directed boundary is available in
-`getData(simulation)$futilityBoundZValue` (NA at disabled and final
-analyses).
-
 `conditionalPower`  
 The definition of `thetaH1` makes only sense if `kMax` \> 1 and if
 `conditionalPower`, `minNumberOfEventsPerStage`, and
@@ -388,17 +376,13 @@ Note that `numberOfSubjects`, `numberOfSubjects1`, and
 `numberOfSubjects2` in the output are the expected number of subjects.
 
 `calcEventsFunction`  
-The function returns the cumulative event target for the next analysis.
-In an inverse normal design, a user-defined function is called from
-stage 2 onward even when `conditionalPower` is omitted. It then receives
-`conditionalPower = NA`. The minimum and maximum event increments are
-independently optional for a user-defined function in this design. Each
-target must be finite and exceed the number of events already observed.
-The function can use `stage`, `conditionalPower`, `thetaH0`,
-`plannedEvents`, `eventsOverStages`, `minNumberOfEventsPerStage`,
-`maxNumberOfEventsPerStage`, `allocationRatioPlanned`,
-`conditionalCriticalValue`, The function has to contain the three-dots
-argument '...' (see examples).
+This function returns the number of events at given conditional power
+and conditional critical value for specified testing situation. The
+function might depend on variables `stage`, `conditionalPower`,
+`thetaH0`, `plannedEvents`, `singleEventsPerStage`,
+`minNumberOfEventsPerStage`, `maxNumberOfEventsPerStage`,
+`allocationRatioPlanned`, `conditionalCriticalValue`, The function has
+to contain the three-dots argument '...' (see examples).
 
 The corresponding `dropoutObservationTime1` and
 `dropoutObservationTime2` fields retain the mean stage analysis time
@@ -409,10 +393,10 @@ and `result$dropoutObservationTime2`. In multi-arm trials, the first
 field refers to the active treatment arms and the second to shared
 control. In enrichment trials, both fields contain population-specific
 results for their respective treatment arms. See
-[SimulationResultsSurvival](https://docs.rpact.org/reference/SimulationResultsSurvival.md),
-[SimulationResultsMultiArmSurvival](https://docs.rpact.org/reference/SimulationResultsMultiArmSurvival.md),
+[SimulationResultsSurvival](https://docs.rpact.org/v5.0.0/reference/SimulationResultsSurvival.md),
+[SimulationResultsMultiArmSurvival](https://docs.rpact.org/v5.0.0/reference/SimulationResultsMultiArmSurvival.md),
 and
-[SimulationResultsEnrichmentSurvival](https://docs.rpact.org/reference/SimulationResultsEnrichmentSurvival.md)
+[SimulationResultsEnrichmentSurvival](https://docs.rpact.org/v5.0.0/reference/SimulationResultsEnrichmentSurvival.md)
 for the result fields and their dimensions.
 
 These averages can differ from the trial-level `analysisTime`, because
@@ -495,8 +479,8 @@ Example 2:
 `simulationResults$setShowStatistics(FALSE)`  
 `simulationResults`  
 
-[`getData()`](https://docs.rpact.org/reference/getData.md) can be used
-to get the aggregated simulated data from the object as
+[`getData()`](https://docs.rpact.org/v5.0.0/reference/getData.md) can be
+used to get the aggregated simulated data from the object as
 [`data.frame`](https://rdrr.io/r/base/data.frame.html). The data frame
 contains the following columns:
 
@@ -552,8 +536,8 @@ contains the following columns:
 
 ## Raw Data
 
-[`getRawData()`](https://docs.rpact.org/reference/getRawData.md) can be
-used to get the simulated raw data from the object as
+[`getRawData()`](https://docs.rpact.org/v5.0.0/reference/getRawData.md)
+can be used to get the simulated raw data from the object as
 [`data.frame`](https://rdrr.io/r/base/data.frame.html). Note that
 `getSimulationSurvival()` must called before with
 `maxNumberOfRawDatasetsPerStage` \> 0.
@@ -569,7 +553,8 @@ that many full patient-level datasets *per stage*** (i.e., per
 interim/final look). Each saved dataset corresponds to one simulated
 iteration and contains all subject-wise records accrued up to the stage
 at which that iteration stopped. You can later retrieve these datasets
-with [`getRawData()`](https://docs.rpact.org/reference/getRawData.md).
+with
+[`getRawData()`](https://docs.rpact.org/v5.0.0/reference/getRawData.md).
 
 **Why "max" and not `numberOfRawDatasetsPerStage`?**
 
@@ -612,7 +597,7 @@ of a generic and to identify the object specific name of it, e.g., use
 `methods("plot")` to get all the methods for the `plot` generic. There
 you can find, e.g., `plot.AnalysisResults` and obtain the specific help
 documentation linked above by typing
-[`?plot.AnalysisResults`](https://docs.rpact.org/reference/plot.AnalysisResults.md).
+[`?plot.AnalysisResults`](https://docs.rpact.org/v5.0.0/reference/plot.AnalysisResults.md).
 
 ## Examples
 

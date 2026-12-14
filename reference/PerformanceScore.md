@@ -7,5 +7,5 @@ result.
 ## Details
 
 Use
-[getPerformanceScore](https://docs.rpact.org/reference/getPerformanceScore.md)
+[getPerformanceScore](https://docs.rpact.org/v5.0.0/reference/getPerformanceScore.md)
 to calculate the performance score.

@@ -16,8 +16,7 @@ getAnalysisResults(
   allocationRatioPlanned = 1,
   stage = NA_integer_,
   maxInformation = NULL,
-  informationEpsilon = NULL,
-  scenario = NULL
+  informationEpsilon = NULL
 )
 ```
 
@@ -25,19 +24,16 @@ getAnalysisResults(
 
 - design:
 
-  A trial design or a compatible single-hypothesis means, rates or
-  survival power or sample size plan. A plan supplies its null
-  hypothesis, test settings and the interim Z boundaries calculated for
-  the selected scenario.
+  The trial design.
 
 - dataInput:
 
   The summary data used for calculating the test results. This is an
   element of `DatasetGeneral`, `DatasetMeans`, `DatasetRates`, or
   `DatasetSurvival` and should be created with the function
-  [`getDataset()`](https://docs.rpact.org/reference/getDataset.md). For
-  more information see
-  [`getDataset()`](https://docs.rpact.org/reference/getDataset.md).
+  [`getDataset()`](https://docs.rpact.org/v5.0.0/reference/getDataset.md).
+  For more information see
+  [`getDataset()`](https://docs.rpact.org/v5.0.0/reference/getDataset.md).
 
 - ...:
 
@@ -206,35 +202,30 @@ getAnalysisResults(
   \> 0 and \< 1 can be specified to define a relative information
   epsilon.
 
-- scenario:
-
-  One-based plan scenario index. Required when interim Z boundaries or
-  test directions differ between scenarios.
-
 ## Value
 
 Returns an
-[`AnalysisResults`](https://docs.rpact.org/reference/AnalysisResults.md)
+[`AnalysisResults`](https://docs.rpact.org/v5.0.0/reference/AnalysisResults.md)
 object. The following generics (R generic functions) are available for
 this result object:
 
-- [`names`](https://docs.rpact.org/reference/names.AnalysisResults.md)
+- [`names`](https://docs.rpact.org/v5.0.0/reference/names.AnalysisResults.md)
   to obtain the field names,
 
-- [`print()`](https://docs.rpact.org/reference/print.ParameterSet.md) to
-  print the object,
+- [`print()`](https://docs.rpact.org/v5.0.0/reference/print.ParameterSet.md)
+  to print the object,
 
-- [`summary()`](https://docs.rpact.org/reference/summary.AnalysisResults.md)
+- [`summary()`](https://docs.rpact.org/v5.0.0/reference/summary.AnalysisResults.md)
   to display a summary of the object,
 
-- [`plot()`](https://docs.rpact.org/reference/plot.AnalysisResults.md)
+- [`plot()`](https://docs.rpact.org/v5.0.0/reference/plot.AnalysisResults.md)
   to plot the object,
 
-- [`as.data.frame()`](https://docs.rpact.org/reference/as.data.frame.AnalysisResults.md)
+- [`as.data.frame()`](https://docs.rpact.org/v5.0.0/reference/as.data.frame.AnalysisResults.md)
   to coerce the object to a
   [`data.frame`](https://rdrr.io/r/base/data.frame.html),
 
-- [`as.matrix()`](https://docs.rpact.org/reference/as.matrix.FieldSet.md)
+- [`as.matrix()`](https://docs.rpact.org/v5.0.0/reference/as.matrix.FieldSet.md)
   to coerce the object to a
   [`matrix`](https://rdrr.io/r/base/matrix.html).
 
@@ -246,17 +237,6 @@ overall p-values and test statistics, conditional rejection probability
 (CRP), conditional power, Repeated Confidence Intervals (RCIs), repeated
 overall p-values, and final stage p-values, median unbiased effect
 estimates, and final confidence intervals.
-
-For a
-[`DatasetGeneral`](https://docs.rpact.org/reference/DatasetGeneral.md)
-with multiple looks, group sequential designs require cumulative
-estimates (`cumEst`, `cumSe`, optional `cumDf`). Inverse normal and
-Fisher combination designs require stage-wise estimates (`est`, `se`,
-optional `df`). Fixed designs accept either form. Supplying the wrong
-form for the design raises an error. For stage-wise inputs, the analysis
-reports statistics for each observed stage and the applicable
-combination test statistics and inference. Overall estimates, standard
-errors, degrees of freedom, and their tests require cumulative input.
 
 For designs with more than two treatments arms (multi-arm designs) or
 enrichment designs a closed combination test is performed. That is,
@@ -318,23 +298,23 @@ of a generic and to identify the object specific name of it, e.g., use
 `methods("plot")` to get all the methods for the `plot` generic. There
 you can find, e.g., `plot.AnalysisResults` and obtain the specific help
 documentation linked above by typing
-[`?plot.AnalysisResults`](https://docs.rpact.org/reference/plot.AnalysisResults.md).
+[`?plot.AnalysisResults`](https://docs.rpact.org/v5.0.0/reference/plot.AnalysisResults.md).
 
 ## See also
 
-[`getObservedInformationRates()`](https://docs.rpact.org/reference/getObservedInformationRates.md)
+[`getObservedInformationRates()`](https://docs.rpact.org/v5.0.0/reference/getObservedInformationRates.md)
 
 Other analysis functions:
-[`getClosedCombinationTestResults()`](https://docs.rpact.org/reference/getClosedCombinationTestResults.md),
-[`getClosedConditionalDunnettTestResults()`](https://docs.rpact.org/reference/getClosedConditionalDunnettTestResults.md),
-[`getConditionalPower()`](https://docs.rpact.org/reference/getConditionalPower.md),
-[`getConditionalRejectionProbabilities()`](https://docs.rpact.org/reference/getConditionalRejectionProbabilities.md),
-[`getFinalConfidenceInterval()`](https://docs.rpact.org/reference/getFinalConfidenceInterval.md),
-[`getFinalPValue()`](https://docs.rpact.org/reference/getFinalPValue.md),
-[`getRepeatedConfidenceIntervals()`](https://docs.rpact.org/reference/getRepeatedConfidenceIntervals.md),
-[`getRepeatedPValues()`](https://docs.rpact.org/reference/getRepeatedPValues.md),
-[`getStageResults()`](https://docs.rpact.org/reference/getStageResults.md),
-[`getTestActions()`](https://docs.rpact.org/reference/getTestActions.md)
+[`getClosedCombinationTestResults()`](https://docs.rpact.org/v5.0.0/reference/getClosedCombinationTestResults.md),
+[`getClosedConditionalDunnettTestResults()`](https://docs.rpact.org/v5.0.0/reference/getClosedConditionalDunnettTestResults.md),
+[`getConditionalPower()`](https://docs.rpact.org/v5.0.0/reference/getConditionalPower.md),
+[`getConditionalRejectionProbabilities()`](https://docs.rpact.org/v5.0.0/reference/getConditionalRejectionProbabilities.md),
+[`getFinalConfidenceInterval()`](https://docs.rpact.org/v5.0.0/reference/getFinalConfidenceInterval.md),
+[`getFinalPValue()`](https://docs.rpact.org/v5.0.0/reference/getFinalPValue.md),
+[`getRepeatedConfidenceIntervals()`](https://docs.rpact.org/v5.0.0/reference/getRepeatedConfidenceIntervals.md),
+[`getRepeatedPValues()`](https://docs.rpact.org/v5.0.0/reference/getRepeatedPValues.md),
+[`getStageResults()`](https://docs.rpact.org/v5.0.0/reference/getStageResults.md),
+[`getTestActions()`](https://docs.rpact.org/v5.0.0/reference/getTestActions.md)
 
 ## Examples
 

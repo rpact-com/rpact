@@ -126,7 +126,7 @@ getSampleSizeSurvival(
   alternative hazard rates to be considered; with
   `piecewiseSurvivalTime`, it contains one hazard rate per time
   interval.
-  [`getEventProbabilities()`](https://docs.rpact.org/reference/getEventProbabilities.md)
+  [`getEventProbabilities()`](https://docs.rpact.org/v5.0.0/reference/getEventProbabilities.md)
   uses only the first value of a non-piecewise vector.
 
 - lambda2:
@@ -169,7 +169,7 @@ getSampleSizeSurvival(
   hazard rates in both treatment groups are defined, the hazard ratio
   needs not to be specified as it is calculated, there is no default.
   Must be a positive numeric value or vector;
-  [`getEventProbabilities()`](https://docs.rpact.org/reference/getEventProbabilities.md)
+  [`getEventProbabilities()`](https://docs.rpact.org/v5.0.0/reference/getEventProbabilities.md)
   accepts a single value only.
 
 - piecewiseSurvivalTime:
@@ -178,7 +178,7 @@ getSampleSizeSurvival(
   definition of the exponential survival time cumulative distribution
   function  
   (for details see
-  [`getPiecewiseSurvivalTime()`](https://docs.rpact.org/reference/getPiecewiseSurvivalTime.md)).
+  [`getPiecewiseSurvivalTime()`](https://docs.rpact.org/v5.0.0/reference/getPiecewiseSurvivalTime.md)).
 
 - allocationRatioPlanned:
 
@@ -196,13 +196,13 @@ getSampleSizeSurvival(
 
   The assumed accrual time intervals for the study, default is
   `c(0, 12)` (for details see
-  [`getAccrualTime()`](https://docs.rpact.org/reference/getAccrualTime.md)).
+  [`getAccrualTime()`](https://docs.rpact.org/v5.0.0/reference/getAccrualTime.md)).
 
 - accrualIntensity:
 
   A numeric vector of accrual intensities, default is the relative
   intensity `0.1` (for details see
-  [`getAccrualTime()`](https://docs.rpact.org/reference/getAccrualTime.md)).
+  [`getAccrualTime()`](https://docs.rpact.org/v5.0.0/reference/getAccrualTime.md)).
 
 - accrualIntensityType:
 
@@ -240,27 +240,27 @@ getSampleSizeSurvival(
 ## Value
 
 Returns a
-[`TrialDesignPlan`](https://docs.rpact.org/reference/TrialDesignPlan.md)
+[`TrialDesignPlan`](https://docs.rpact.org/v5.0.0/reference/TrialDesignPlan.md)
 object. The following generics (R generic functions) are available for
 this result object:
 
-- [`names()`](https://docs.rpact.org/reference/names.FieldSet.md) to
-  obtain the field names,
+- [`names()`](https://docs.rpact.org/v5.0.0/reference/names.FieldSet.md)
+  to obtain the field names,
 
-- [`print()`](https://docs.rpact.org/reference/print.FieldSet.md) to
-  print the object,
+- [`print()`](https://docs.rpact.org/v5.0.0/reference/print.FieldSet.md)
+  to print the object,
 
-- [`summary()`](https://docs.rpact.org/reference/summary.TrialDesignSet.md)
+- [`summary()`](https://docs.rpact.org/v5.0.0/reference/summary.TrialDesignSet.md)
   to display a summary of the object,
 
-- [`plot()`](https://docs.rpact.org/reference/plot.TrialDesignPlan.md)
+- [`plot()`](https://docs.rpact.org/v5.0.0/reference/plot.TrialDesignPlan.md)
   to plot the object,
 
-- [`as.data.frame()`](https://docs.rpact.org/reference/as.data.frame.TrialDesignPlan.md)
+- [`as.data.frame()`](https://docs.rpact.org/v5.0.0/reference/as.data.frame.TrialDesignPlan.md)
   to coerce the object to a
   [`data.frame`](https://rdrr.io/r/base/data.frame.html),
 
-- [`as.matrix()`](https://docs.rpact.org/reference/as.matrix.FieldSet.md)
+- [`as.matrix()`](https://docs.rpact.org/v5.0.0/reference/as.matrix.FieldSet.md)
   to coerce the object to a
   [`matrix`](https://rdrr.io/r/base/matrix.html).
 
@@ -268,21 +268,12 @@ this result object:
 
 At given design the function calculates the number of events and an
 estimate for the necessary number of subjects for testing the hazard
-ratio in a survival design. With one-sided, non-binding futility on the
-`treatmentEffect` or `effectEstimate` scale, the required number of
-events is solved separately for each alternative hazard ratio. With two
-to ten analyses a nonmonotone rule returns the smallest admissible
-continuous event count per hazard ratio and all intervals attaining
-target power in `targetPowerIntervals`. A fixed enrollment limits the
-attainable events after dropout. With more than ten analyses the rule
-must be monotone. A fixed positive allocation ratio is required. Each
-column of `futilityBoundsZValueScale` contains the interim Z limits at
-the event counts for that alternative. It also calculates the time when
-the required events are expected under the given assumptions
-(exponentially, piecewise exponentially, or Weibull distributed survival
-times and constant or non-constant piecewise accrual). Additionally, an
-allocation ratio = `n1 / n2` can be specified where `n1` and `n2` are
-the number of subjects in the two treatment groups.
+ratio in a survival design. It also calculates the time when the
+required events are expected under the given assumptions (exponentially,
+piecewise exponentially, or Weibull distributed survival times and
+constant or non-constant piecewise accrual). Additionally, an allocation
+ratio = `n1 / n2` can be specified where `n1` and `n2` are the number of
+subjects in the two treatment groups.
 
 Optional argument `accountForObservationTimes`: if
 `accountForObservationTimes = TRUE`, the number of subjects is
@@ -354,14 +345,14 @@ of a generic and to identify the object specific name of it, e.g., use
 `methods("plot")` to get all the methods for the `plot` generic. There
 you can find, e.g., `plot.AnalysisResults` and obtain the specific help
 documentation linked above by typing
-[`?plot.AnalysisResults`](https://docs.rpact.org/reference/plot.AnalysisResults.md).
+[`?plot.AnalysisResults`](https://docs.rpact.org/v5.0.0/reference/plot.AnalysisResults.md).
 
 ## See also
 
 Other sample size functions:
-[`getSampleSizeCounts()`](https://docs.rpact.org/reference/getSampleSizeCounts.md),
-[`getSampleSizeMeans()`](https://docs.rpact.org/reference/getSampleSizeMeans.md),
-[`getSampleSizeRates()`](https://docs.rpact.org/reference/getSampleSizeRates.md)
+[`getSampleSizeCounts()`](https://docs.rpact.org/v5.0.0/reference/getSampleSizeCounts.md),
+[`getSampleSizeMeans()`](https://docs.rpact.org/v5.0.0/reference/getSampleSizeMeans.md),
+[`getSampleSizeRates()`](https://docs.rpact.org/v5.0.0/reference/getSampleSizeRates.md)
 
 ## Examples
 

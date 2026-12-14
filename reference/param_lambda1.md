@@ -13,5 +13,5 @@ Parameter Description: Lambda (1)
   alternative hazard rates to be considered; with
   `piecewiseSurvivalTime`, it contains one hazard rate per time
   interval.
-  [`getEventProbabilities()`](https://docs.rpact.org/reference/getEventProbabilities.md)
+  [`getEventProbabilities()`](https://docs.rpact.org/v5.0.0/reference/getEventProbabilities.md)
   uses only the first value of a non-piecewise vector.

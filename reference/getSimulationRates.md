@@ -210,27 +210,27 @@ getSimulationRates(
 ## Value
 
 Returns a
-[`SimulationResults`](https://docs.rpact.org/reference/SimulationResults.md)
+[`SimulationResults`](https://docs.rpact.org/v5.0.0/reference/SimulationResults.md)
 object. The following generics (R generic functions) are available for
 this object:
 
-- [`names()`](https://docs.rpact.org/reference/names.FieldSet.md) to
-  obtain the field names,
+- [`names()`](https://docs.rpact.org/v5.0.0/reference/names.FieldSet.md)
+  to obtain the field names,
 
-- [`print()`](https://docs.rpact.org/reference/print.FieldSet.md) to
-  print the object,
+- [`print()`](https://docs.rpact.org/v5.0.0/reference/print.FieldSet.md)
+  to print the object,
 
-- [`summary()`](https://docs.rpact.org/reference/summary.ParameterSet.md)
+- [`summary()`](https://docs.rpact.org/v5.0.0/reference/summary.ParameterSet.md)
   to display a summary of the object,
 
-- [`plot()`](https://docs.rpact.org/reference/plot.SimulationResults.md)
+- [`plot()`](https://docs.rpact.org/v5.0.0/reference/plot.SimulationResults.md)
   to plot the object,
 
-- [`as.data.frame()`](https://docs.rpact.org/reference/as.data.frame.ParameterSet.md)
+- [`as.data.frame()`](https://docs.rpact.org/v5.0.0/reference/as.data.frame.ParameterSet.md)
   to coerce the object to a
   [`data.frame`](https://rdrr.io/r/base/data.frame.html),
 
-- [`as.matrix()`](https://docs.rpact.org/reference/as.matrix.FieldSet.md)
+- [`as.matrix()`](https://docs.rpact.org/v5.0.0/reference/as.matrix.FieldSet.md)
   to coerce the object to a
   [`matrix`](https://rdrr.io/r/base/matrix.html).
 
@@ -241,20 +241,6 @@ probabilities, conditional power, and expected sample size at given
 number of subjects and parameter configuration. Additionally, an
 allocation ratio = n1/n2 can be specified where n1 and n2 are the number
 of subjects in the two treatment groups.
-
-For one-sided designs with manual, non-binding futility,
-[`getFutilityBounds()`](https://docs.rpact.org/reference/getFutilityBounds.md)
-converts treatment effects and null-centered Wald effect estimates
-before simulation. A rate, rate difference, or risk ratio gives one
-common column in `futilityBoundsZValueScale`. Two-group Wald limits give
-one column per alternative in the order of `pi1`. Conversion uses the
-planned group sizes and the test weights. With sample size reassessment
-in an inverse normal design, both scales use the realized group sizes on
-each path and the original combination weights. Read
-`getData(simulation)$futilityBoundZValue` for the directed Z limit at
-each reached interim. Disabled and final analyses have no applied limit
-(NA). With exact tests, the planned score- or Wald-based Z limits are
-applied to the Z statistics obtained from the exact p-values.
 
 The definition of `pi1H1` and/or `pi2H1` makes only sense if `kMax` \> 1
 and if `conditionalPower`, `minNumberOfSubjectsPerStage`, and
@@ -289,8 +275,8 @@ Example 2:
 `simulationResults$setShowStatistics(FALSE)`  
 `simulationResults`  
 
-[`getData()`](https://docs.rpact.org/reference/getData.md) can be used
-to get the aggregated simulated data from the object as
+[`getData()`](https://docs.rpact.org/v5.0.0/reference/getData.md) can be
+used to get the aggregated simulated data from the object as
 [`data.frame`](https://rdrr.io/r/base/data.frame.html). The data frame
 contains the following columns:
 
@@ -351,7 +337,7 @@ of a generic and to identify the object specific name of it, e.g., use
 `methods("plot")` to get all the methods for the `plot` generic. There
 you can find, e.g., `plot.AnalysisResults` and obtain the specific help
 documentation linked above by typing
-[`?plot.AnalysisResults`](https://docs.rpact.org/reference/plot.AnalysisResults.md).
+[`?plot.AnalysisResults`](https://docs.rpact.org/v5.0.0/reference/plot.AnalysisResults.md).
 
 ## Examples
 

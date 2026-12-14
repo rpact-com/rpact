@@ -40,13 +40,13 @@ getEventProbabilities(
 
   The assumed accrual time intervals for the study, default is
   `c(0, 12)` (for details see
-  [`getAccrualTime()`](https://docs.rpact.org/reference/getAccrualTime.md)).
+  [`getAccrualTime()`](https://docs.rpact.org/v5.0.0/reference/getAccrualTime.md)).
 
 - accrualIntensity:
 
   A numeric vector of accrual intensities, default is the relative
   intensity `0.1` (for details see
-  [`getAccrualTime()`](https://docs.rpact.org/reference/getAccrualTime.md)).
+  [`getAccrualTime()`](https://docs.rpact.org/v5.0.0/reference/getAccrualTime.md)).
 
 - accrualIntensityType:
 
@@ -77,7 +77,7 @@ getEventProbabilities(
   definition of the exponential survival time cumulative distribution
   function  
   (for details see
-  [`getPiecewiseSurvivalTime()`](https://docs.rpact.org/reference/getPiecewiseSurvivalTime.md)).
+  [`getPiecewiseSurvivalTime()`](https://docs.rpact.org/v5.0.0/reference/getPiecewiseSurvivalTime.md)).
 
 - lambda2:
 
@@ -139,27 +139,27 @@ getEventProbabilities(
 ## Value
 
 Returns a
-[`EventProbabilities`](https://docs.rpact.org/reference/EventProbabilities.md)
+[`EventProbabilities`](https://docs.rpact.org/v5.0.0/reference/EventProbabilities.md)
 object. The following generics (R generic functions) are available for
 this result object:
 
-- [`names()`](https://docs.rpact.org/reference/names.FieldSet.md) to
-  obtain the field names,
+- [`names()`](https://docs.rpact.org/v5.0.0/reference/names.FieldSet.md)
+  to obtain the field names,
 
-- [`print()`](https://docs.rpact.org/reference/print.FieldSet.md) to
-  print the object,
+- [`print()`](https://docs.rpact.org/v5.0.0/reference/print.FieldSet.md)
+  to print the object,
 
-- [`summary()`](https://docs.rpact.org/reference/summary.ParameterSet.md)
+- [`summary()`](https://docs.rpact.org/v5.0.0/reference/summary.ParameterSet.md)
   to display a summary of the object,
 
-- [`plot()`](https://docs.rpact.org/reference/plot.EventProbabilities.md)
+- [`plot()`](https://docs.rpact.org/v5.0.0/reference/plot.EventProbabilities.md)
   to plot the object,
 
-- [`as.data.frame()`](https://docs.rpact.org/reference/as.data.frame.ParameterSet.md)
+- [`as.data.frame()`](https://docs.rpact.org/v5.0.0/reference/as.data.frame.ParameterSet.md)
   to coerce the object to a
   [`data.frame`](https://rdrr.io/r/base/data.frame.html),
 
-- [`as.matrix()`](https://docs.rpact.org/reference/as.matrix.FieldSet.md)
+- [`as.matrix()`](https://docs.rpact.org/v5.0.0/reference/as.matrix.FieldSet.md)
   to coerce the object to a
   [`matrix`](https://rdrr.io/r/base/matrix.html).
 
@@ -167,7 +167,7 @@ this result object:
 
 The function computes the overall event probabilities in a two treatment
 groups design. For details of the parameters see
-[`getSampleSizeSurvival()`](https://docs.rpact.org/reference/getSampleSizeSurvival.md).
+[`getSampleSizeSurvival()`](https://docs.rpact.org/v5.0.0/reference/getSampleSizeSurvival.md).
 
 ## How to get help for generic functions
 
@@ -179,7 +179,7 @@ of a generic and to identify the object specific name of it, e.g., use
 `methods("plot")` to get all the methods for the `plot` generic. There
 you can find, e.g., `plot.AnalysisResults` and obtain the specific help
 documentation linked above by typing
-[`?plot.AnalysisResults`](https://docs.rpact.org/reference/plot.AnalysisResults.md).
+[`?plot.AnalysisResults`](https://docs.rpact.org/v5.0.0/reference/plot.AnalysisResults.md).
 
 ## Examples
 

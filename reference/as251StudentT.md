@@ -66,4 +66,4 @@ falls in a rectangle in n-space with error less than eps.
 
 This function calculates the `bdp` value from `sigma`, determines the
 right `inf` value and calls
-[`mvstud`](https://docs.rpact.org/reference/mvstud.md).
+[`mvstud`](https://docs.rpact.org/v5.0.0/reference/mvstud.md).

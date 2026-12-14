@@ -29,16 +29,16 @@ plot(
 - x:
 
   The trial design plan, obtained from  
-  [`getSampleSizeMeans()`](https://docs.rpact.org/reference/getSampleSizeMeans.md),  
-  [`getSampleSizeRates()`](https://docs.rpact.org/reference/getSampleSizeRates.md),  
-  [`getSampleSizeSurvival()`](https://docs.rpact.org/reference/getSampleSizeSurvival.md),  
-  [`getSampleSizeCounts()`](https://docs.rpact.org/reference/getSampleSizeCounts.md),  
-  [`getPowerMeans()`](https://docs.rpact.org/reference/getPowerMeans.md),  
-  [`getPowerRates()`](https://docs.rpact.org/reference/getPowerRates.md)
+  [`getSampleSizeMeans()`](https://docs.rpact.org/v5.0.0/reference/getSampleSizeMeans.md),  
+  [`getSampleSizeRates()`](https://docs.rpact.org/v5.0.0/reference/getSampleSizeRates.md),  
+  [`getSampleSizeSurvival()`](https://docs.rpact.org/v5.0.0/reference/getSampleSizeSurvival.md),  
+  [`getSampleSizeCounts()`](https://docs.rpact.org/v5.0.0/reference/getSampleSizeCounts.md),  
+  [`getPowerMeans()`](https://docs.rpact.org/v5.0.0/reference/getPowerMeans.md),  
+  [`getPowerRates()`](https://docs.rpact.org/v5.0.0/reference/getPowerRates.md)
   or  
-  [`getPowerSurvival()`](https://docs.rpact.org/reference/getPowerSurvival.md)
+  [`getPowerSurvival()`](https://docs.rpact.org/v5.0.0/reference/getPowerSurvival.md)
   or  
-  [`getPowerCounts()`](https://docs.rpact.org/reference/getPowerCounts.md).
+  [`getPowerCounts()`](https://docs.rpact.org/v5.0.0/reference/getPowerCounts.md).
 
 - y:
 
@@ -173,7 +173,7 @@ plot(
 - plotSettings:
 
   An object of class `PlotSettings` created by
-  [`getPlotSettings()`](https://docs.rpact.org/reference/getPlotSettings.md).
+  [`getPlotSettings()`](https://docs.rpact.org/v5.0.0/reference/getPlotSettings.md).
 
 ## Value
 

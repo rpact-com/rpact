@@ -1,7 +1,7 @@
 # Compare and Summarize Trial Planning Objects
 
 Combines two operands with
-[`getComparison()`](https://docs.rpact.org/reference/getComparison.md)
+[`getComparison()`](https://docs.rpact.org/v5.0.0/reference/getComparison.md)
 and returns the summary of the resulting comparison. Repeated use
 extends the summarized comparison.
 
@@ -27,7 +27,7 @@ A visible `TrialComparisonSummary`, as returned by
 
 Summary operands contribute their underlying `object`. For
 `ParameterSet` operands, the supported classes are those accepted by
-[`getComparison()`](https://docs.rpact.org/reference/getComparison.md):
+[`getComparison()`](https://docs.rpact.org/v5.0.0/reference/getComparison.md):
 designs, design characteristics, sample size or power plans,
 simulations, and power/ASN results, event probabilities, recruitment
 results, conditional power, performance scores, Fisher information, and
@@ -35,19 +35,19 @@ optimal conditional-error characteristics. Existing comparisons
 contribute their contained objects in order, retaining names and
 references. The operands' collection membership is not modified. The
 validation and unique-name rules of
-[`getComparison()`](https://docs.rpact.org/reference/getComparison.md)
+[`getComparison()`](https://docs.rpact.org/v5.0.0/reference/getComparison.md)
 apply.
 
 The result can be assigned, extended with another `%vs%`, or passed
 directly to
-[`plot.TrialComparison()`](https://docs.rpact.org/reference/plot.TrialComparison.md).
+[`plot.TrialComparison()`](https://docs.rpact.org/v5.0.0/reference/plot.TrialComparison.md).
 Chained operations do not print intermediate summaries. Plot axes must
 still be specified when their selection is ambiguous.
 
 ## See also
 
-[`getComparison()`](https://docs.rpact.org/reference/getComparison.md),
-[`compare()`](https://docs.rpact.org/reference/compare.md)
+[`getComparison()`](https://docs.rpact.org/v5.0.0/reference/getComparison.md),
+[`compare()`](https://docs.rpact.org/v5.0.0/reference/compare.md)
 
 ## Examples
 
@@ -61,7 +61,7 @@ comparison
 #> Comparison of 3 sample size means calculations.
 #> Result numbers follow the comparison input order.
 #> The comparison identifies 6 differing parameters and
-#> 16 shared parameters or profiles.
+#> 15 shared parameters or profiles.
 #> Shared (examples): Object type, Endpoint, Calculation target, Normal
 #>     approximation, Mean ratio, Treatment groups, ... (all shared captions:
 #>     showAll = TRUE)
@@ -106,7 +106,7 @@ comp2
 #> Comparison of 3 sample size means calculations.
 #> Result numbers follow the comparison input order.
 #> The comparison identifies 5 differing parameters and
-#> 17 shared parameters or profiles.
+#> 16 shared parameters or profiles.
 #> Shared (examples): Object type, Endpoint, Calculation target, Standard
 #>     deviation, Normal approximation, Mean ratio, ... (all shared captions:
 #>     showAll = TRUE)
@@ -145,7 +145,7 @@ comp2
 comp2 |> getComparison()
 #> Sample size calculation comparison
 #> 
-#> 3 objects; 3 comparison rows; 25 columns.
+#> 3 objects; 3 comparison rows; 24 columns.
 #> 
 #> Object types:
 #>     Sample size means : 3

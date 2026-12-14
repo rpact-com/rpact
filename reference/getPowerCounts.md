@@ -122,7 +122,7 @@ getPowerCounts(
   there is no default. A single value defines the end of accrual; if a
   vector is specified, its first value must be `0`. If `followUpTime` is
   specified, `accrualTime` can have at most two elements. Required for
-  [`getSimulationCounts()`](https://docs.rpact.org/reference/getSimulationCounts.md).
+  [`getSimulationCounts()`](https://docs.rpact.org/v5.0.0/reference/getSimulationCounts.md).
 
 - accrualIntensity:
 
@@ -152,27 +152,27 @@ getPowerCounts(
 ## Value
 
 Returns a
-[`TrialDesignPlan`](https://docs.rpact.org/reference/TrialDesignPlan.md)
+[`TrialDesignPlan`](https://docs.rpact.org/v5.0.0/reference/TrialDesignPlan.md)
 object. The following generics (R generic functions) are available for
 this result object:
 
-- [`names()`](https://docs.rpact.org/reference/names.FieldSet.md) to
-  obtain the field names,
+- [`names()`](https://docs.rpact.org/v5.0.0/reference/names.FieldSet.md)
+  to obtain the field names,
 
-- [`print()`](https://docs.rpact.org/reference/print.FieldSet.md) to
-  print the object,
+- [`print()`](https://docs.rpact.org/v5.0.0/reference/print.FieldSet.md)
+  to print the object,
 
-- [`summary()`](https://docs.rpact.org/reference/summary.TrialDesignSet.md)
+- [`summary()`](https://docs.rpact.org/v5.0.0/reference/summary.TrialDesignSet.md)
   to display a summary of the object,
 
-- [`plot()`](https://docs.rpact.org/reference/plot.TrialDesignPlan.md)
+- [`plot()`](https://docs.rpact.org/v5.0.0/reference/plot.TrialDesignPlan.md)
   to plot the object,
 
-- [`as.data.frame()`](https://docs.rpact.org/reference/as.data.frame.TrialDesignPlan.md)
+- [`as.data.frame()`](https://docs.rpact.org/v5.0.0/reference/as.data.frame.TrialDesignPlan.md)
   to coerce the object to a
   [`data.frame`](https://rdrr.io/r/base/data.frame.html),
 
-- [`as.matrix()`](https://docs.rpact.org/reference/as.matrix.FieldSet.md)
+- [`as.matrix()`](https://docs.rpact.org/v5.0.0/reference/as.matrix.FieldSet.md)
   to coerce the object to a
   [`matrix`](https://rdrr.io/r/base/matrix.html).
 
@@ -181,33 +181,13 @@ this result object:
 At given design the function calculates the power, stopping
 probabilities, and expected sample size for testing the ratio of two
 mean rates of negative binomial distributed event numbers in two samples
-at given maximum sample size and effect. On either effect-based futility
-scale, a single mean rate (`lambda`) can be combined with multiple rate
-ratios (`theta`). The treatment and control rates are derived separately
-for each scenario using its planned allocation ratio. With fixed
-exposure, the total sample size may be specified directly or derived
-from `accrualTime` and `accrualIntensity`. When recruitment ends within
-an allocation block, the reported group sizes count the recruited
-subjects. Fixed-exposure power and futility conversion use the derived
-total and the planned allocation ratio. With fixed or variable exposure,
-a treatment-effect futility limit is a rate ratio standardized at the
-boundary rate. An effect-estimate limit is a directed, null-centered log
-rate ratio standardized with each alternative's planned Fisher
-information. The resulting interim Z boundaries are stored in
-`futilityBoundsZValueScale`. With variable exposure, each group's final
-information uses individual observation times through the end of
-follow-up. Interim information is the corresponding design information
-fraction of that final information. On either effect scale, follow-up
-can be specified after the last interval of a piecewise recruitment
-schedule. With variable exposure and a prespecified whole-number total,
-an incomplete final allocation block uses the usual within-block order.
-Recruitment is equally spaced within each group. The power calculation
-is performed either for a fixed exposure time or a variable exposure
-time with fixed follow-up where the information over the stages is
-calculated according to the specified information rate in the design.
-Additionally, an allocation ratio = `n1 / n2` can be specified where
-`n1` and `n2` are the number of subjects in the two treatment groups. A
-null hypothesis value `thetaH0` can also be specified.
+at given maximum sample size and effect. The power calculation is
+performed either for a fixed exposure time or a variable exposure time
+with fixed follow-up where the information over the stages is calculated
+according to the specified information rate in the design. Additionally,
+an allocation ratio = `n1 / n2` can be specified where `n1` and `n2` are
+the number of subjects in the two treatment groups. A null hypothesis
+value `thetaH0` can also be specified.
 
 ## How to get help for generic functions
 
@@ -219,14 +199,14 @@ of a generic and to identify the object specific name of it, e.g., use
 `methods("plot")` to get all the methods for the `plot` generic. There
 you can find, e.g., `plot.AnalysisResults` and obtain the specific help
 documentation linked above by typing
-[`?plot.AnalysisResults`](https://docs.rpact.org/reference/plot.AnalysisResults.md).
+[`?plot.AnalysisResults`](https://docs.rpact.org/v5.0.0/reference/plot.AnalysisResults.md).
 
 ## See also
 
 Other power functions:
-[`getPowerMeans()`](https://docs.rpact.org/reference/getPowerMeans.md),
-[`getPowerRates()`](https://docs.rpact.org/reference/getPowerRates.md),
-[`getPowerSurvival()`](https://docs.rpact.org/reference/getPowerSurvival.md)
+[`getPowerMeans()`](https://docs.rpact.org/v5.0.0/reference/getPowerMeans.md),
+[`getPowerRates()`](https://docs.rpact.org/v5.0.0/reference/getPowerRates.md),
+[`getPowerSurvival()`](https://docs.rpact.org/v5.0.0/reference/getPowerSurvival.md)
 
 ## Examples
 

@@ -5,7 +5,7 @@ Class for enrichment analysis results based on a inverse normal design.
 ## Details
 
 This object cannot be created directly; use
-[`getAnalysisResults`](https://docs.rpact.org/reference/getAnalysisResults.md)
+[`getAnalysisResults`](https://docs.rpact.org/v5.0.0/reference/getAnalysisResults.md)
 with suitable arguments to create the enrichment analysis results of an
 inverse normal design.
 

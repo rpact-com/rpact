@@ -43,14 +43,14 @@ getSimulationEnrichmentMeans(
   design is used. In this case, Type I error rate `alpha`, Type II error
   rate `beta`, `twoSidedPower`, and `sided` can be directly entered as
   argument where necessary. Must be created with
-  [`getDesignInverseNormal()`](https://docs.rpact.org/reference/getDesignInverseNormal.md),
-  [`getDesignFisher()`](https://docs.rpact.org/reference/getDesignFisher.md),
+  [`getDesignInverseNormal()`](https://docs.rpact.org/v5.0.0/reference/getDesignInverseNormal.md),
+  [`getDesignFisher()`](https://docs.rpact.org/v5.0.0/reference/getDesignFisher.md),
   or
-  [`getDesignFixed()`](https://docs.rpact.org/reference/getDesignFixed.md);
+  [`getDesignFixed()`](https://docs.rpact.org/v5.0.0/reference/getDesignFixed.md);
   designs created with
-  [`getDesignGroupSequential()`](https://docs.rpact.org/reference/getDesignGroupSequential.md)
+  [`getDesignGroupSequential()`](https://docs.rpact.org/v5.0.0/reference/getDesignGroupSequential.md)
   or
-  [`getDesignConditionalDunnett()`](https://docs.rpact.org/reference/getDesignConditionalDunnett.md)
+  [`getDesignConditionalDunnett()`](https://docs.rpact.org/v5.0.0/reference/getDesignConditionalDunnett.md)
   are not supported.
 
 - ...:
@@ -235,27 +235,27 @@ getSimulationEnrichmentMeans(
 ## Value
 
 Returns a
-[`SimulationResults`](https://docs.rpact.org/reference/SimulationResults.md)
+[`SimulationResults`](https://docs.rpact.org/v5.0.0/reference/SimulationResults.md)
 object. The following generics (R generic functions) are available for
 this object:
 
-- [`names()`](https://docs.rpact.org/reference/names.FieldSet.md) to
-  obtain the field names,
+- [`names()`](https://docs.rpact.org/v5.0.0/reference/names.FieldSet.md)
+  to obtain the field names,
 
-- [`print()`](https://docs.rpact.org/reference/print.FieldSet.md) to
-  print the object,
+- [`print()`](https://docs.rpact.org/v5.0.0/reference/print.FieldSet.md)
+  to print the object,
 
-- [`summary()`](https://docs.rpact.org/reference/summary.ParameterSet.md)
+- [`summary()`](https://docs.rpact.org/v5.0.0/reference/summary.ParameterSet.md)
   to display a summary of the object,
 
-- [`plot()`](https://docs.rpact.org/reference/plot.SimulationResults.md)
+- [`plot()`](https://docs.rpact.org/v5.0.0/reference/plot.SimulationResults.md)
   to plot the object,
 
-- [`as.data.frame()`](https://docs.rpact.org/reference/as.data.frame.ParameterSet.md)
+- [`as.data.frame()`](https://docs.rpact.org/v5.0.0/reference/as.data.frame.ParameterSet.md)
   to coerce the object to a
   [`data.frame`](https://rdrr.io/r/base/data.frame.html),
 
-- [`as.matrix()`](https://docs.rpact.org/reference/as.matrix.FieldSet.md)
+- [`as.matrix()`](https://docs.rpact.org/v5.0.0/reference/as.matrix.FieldSet.md)
   to coerce the object to a
   [`matrix`](https://rdrr.io/r/base/matrix.html).
 
@@ -281,19 +281,6 @@ function might depend on the variables `stage`, `selectedPopulations`,
 `conditionalPower`, `conditionalCriticalValue`, `overallEffects`, and
 `stDevH1`. The function has to contain the three-dots argument '...'
 (see examples).
-
-For inverse normal designs with fixed stage sizes, futility bounds on
-the treatment-effect or effect-estimate scale are calibrated to the
-planned full population. The null mean difference is zero. Stage
-information uses the prevalence-weighted within-subgroup variances and
-the planned allocation ratio. The inverse normal weights combine these
-stages. All scenarios and intersection tests use the same interim Z
-boundaries, including after population selection. The result stores them
-in `futilityBoundsZValueScale`. With sample size reassessment, the
-common Z boundary uses the realized total cohort size at each stage and
-the original full-population reference variance and inverse normal
-weights. `getData(simulation)$futilityBoundZValue` reports it at reached
-interim analyses and is NA at disabled or final analyses.
 
 ## Treatment arm and population selection
 
@@ -395,7 +382,7 @@ of a generic and to identify the object specific name of it, e.g., use
 `methods("plot")` to get all the methods for the `plot` generic. There
 you can find, e.g., `plot.AnalysisResults` and obtain the specific help
 documentation linked above by typing
-[`?plot.AnalysisResults`](https://docs.rpact.org/reference/plot.AnalysisResults.md).
+[`?plot.AnalysisResults`](https://docs.rpact.org/v5.0.0/reference/plot.AnalysisResults.md).
 
 ## Examples
 

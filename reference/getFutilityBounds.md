@@ -20,8 +20,7 @@ getFutilityBounds(
   theta = NA_real_,
   information = NA_real_,
   stage = NA_integer_,
-  naAllowed = FALSE,
-  treatmentEffectConversion = NULL
+  naAllowed = FALSE
 )
 ```
 
@@ -32,7 +31,7 @@ getFutilityBounds(
   A numeric vector or matrix representing the futility bounds in the
   source scale. Alternatively, a trial design plan, simulation results,
   or a `FisherInformation` object returned by
-  [`getFisherInformation()`](https://docs.rpact.org/reference/getFisherInformation.md)
+  [`getFisherInformation()`](https://docs.rpact.org/v5.0.0/reference/getFisherInformation.md)
   can be piped in; see Details.
 
 - ...:
@@ -61,21 +60,8 @@ getFutilityBounds(
   conditional or predictive power in a group sequential or Fisher
   design; these conversions require a supported one-sided two-stage
   design. Conversion from or to `"treatmentEffect"` requires a trial
-  design plan or a supported one-sided simulation with endpoint-specific
-  planning parameters. Group sequential and inverse normal simulations
-  are supported for survival, rates, and means with normal
-  approximation. For means with unknown variance, group sequential and
-  inverse normal simulations support fixed sample sizes for one-sample,
-  pooled two-sample and Welch tests with fixed allocation. Inverse
-  normal means simulations also support prespecified cohort-specific
-  allocation ratios. Adaptive inverse normal means, rates and survival
-  simulations report the applied Z limits by iteration and analysis in
-  `getData(simulation)$futilityBoundZValue`. For conversion from
-  `"effectEstimate"` to `"zValue"`, a means or survival sample size
-  plan, a rates sample size plan with normal approximation, a supported
-  simulation, or a means, rates, or survival power plan supplies
-  cumulative Fisher information at the requested interim stages when
-  information is omitted.
+  design plan, rather than only its contained trial design, because
+  endpoint-specific planning parameters are needed.
 
 - directionUpper:
 
@@ -111,22 +97,12 @@ getFutilityBounds(
   `sourceValue` when converting from or to the `"treatmentEffect"`
   scale. It is inferred automatically from piped `FutilityBounds` or
   `FisherInformation` objects. If omitted otherwise, all interim stages
-  are used. This argument also selects interim stages for
-  `"effectEstimate"` to `"zValue"` conversion using a supported means,
-  rates, or survival sample size plan, simulation, or power plan.
+  are used.
 
 - naAllowed:
 
   Logical. Indicates if `NA` `sourceValue` are permitted. Default is
   `FALSE`.
-
-- treatmentEffectConversion:
-
-  Optional override of the inverse normal design setting for
-  unknown-variance means. See
-  [`getDesignInverseNormal`](https://docs.rpact.org/reference/getDesignInverseNormal.md)
-  for the cumulative (default) and stagewise transformations. An
-  override applies only to this conversion.
 
 ## Value
 
@@ -136,7 +112,7 @@ implemented or yields no result. For pipe-based input with multiple
 stages and situations, rows represent interim stages and columns
 represent planning situations. The corresponding labels and calculation
 context are retained as attributes and displayed by
-[`print.FutilityBounds()`](https://docs.rpact.org/reference/print.FutilityBounds.md).
+[`print.FutilityBounds()`](https://docs.rpact.org/v5.0.0/reference/print.FutilityBounds.md).
 
 ## Details
 
@@ -234,7 +210,7 @@ not be confused with the unconditional power of the trial design.
 
 A trial design plan or simulation results object can be supplied
 directly. If the requested conversion needs Fisher information,
-[`getFisherInformation()`](https://docs.rpact.org/reference/getFisherInformation.md)
+[`getFisherInformation()`](https://docs.rpact.org/v5.0.0/reference/getFisherInformation.md)
 is called internally with the required type: `"cumulative"` for an
 effect-estimate conversion and `"stageWise"` for conversions involving
 conditional or predictive power. It is not called for conversion from
@@ -250,7 +226,7 @@ instead of explicitly inserting
 `getFisherInformation(type = "stageWise")` into the pipe.
 
 A complete result of
-[`getFisherInformation()`](https://docs.rpact.org/reference/getFisherInformation.md)
+[`getFisherInformation()`](https://docs.rpact.org/v5.0.0/reference/getFisherInformation.md)
 can be supplied as `sourceValue`, most conveniently with the base R
 pipe. In this form, `getFutilityBounds()` obtains the design, its
 z-value futility bounds, the requested stages, the information type, and
@@ -280,9 +256,7 @@ conversion to the requested target scale. For two-group rates the output
 explicitly identifies the design-specific Farrington–Manning inversion.
 The distinct `"effectEstimate"` scale continues to report the
 null-centered Wald transformation based on cumulative Fisher information
-under the planning assumptions. For fixed-event inverse normal multi-arm
-survival simulations, both input scales use the planned information of
-the last active arm and control within each scenario.
+under the planning assumptions.
 
 The conversion is performed separately for every planning situation and
 for every supplied interim analysis. Information for the final analysis
@@ -394,7 +368,7 @@ A warning is issued if a two-element vector contains an information
 value not needed for the requested conversion. Set the unused element to
 `NA`, or pass a single value when using the same value for both elements
 is intended. A `FisherInformation` object returned by
-[`getFisherInformation()`](https://docs.rpact.org/reference/getFisherInformation.md)
+[`getFisherInformation()`](https://docs.rpact.org/v5.0.0/reference/getFisherInformation.md)
 has a `type` field. `getFutilityBounds()` verifies that it is
 `"cumulative"` for an effect-estimate conversion or `"stageWise"` for a
 conditional- or predictive-power conversion, and stops with an error if
@@ -408,7 +382,7 @@ accepts such an object only when it represents one situation.
 **Obtaining information from a design plan**
 
 Use
-[`getFisherInformation()`](https://docs.rpact.org/reference/getFisherInformation.md)
+[`getFisherInformation()`](https://docs.rpact.org/v5.0.0/reference/getFisherInformation.md)
 to calculate cumulative information from a design plan or simulation
 results object. For an analysis at stage `j`, its result can be passed
 directly as `information[1]` when converting between an effect estimate
@@ -426,11 +400,11 @@ cumulative information at both analyses and use:
 
 ## See also
 
-[`getFisherInformation()`](https://docs.rpact.org/reference/getFisherInformation.md)
+[`getFisherInformation()`](https://docs.rpact.org/v5.0.0/reference/getFisherInformation.md)
 for calculating the value of the `information` argument;
-[`getDesignGroupSequential()`](https://docs.rpact.org/reference/getDesignGroupSequential.md),
-[`getDesignInverseNormal()`](https://docs.rpact.org/reference/getDesignInverseNormal.md),
-[`getDesignFisher()`](https://docs.rpact.org/reference/getDesignFisher.md)
+[`getDesignGroupSequential()`](https://docs.rpact.org/v5.0.0/reference/getDesignGroupSequential.md),
+[`getDesignInverseNormal()`](https://docs.rpact.org/v5.0.0/reference/getDesignInverseNormal.md),
+[`getDesignFisher()`](https://docs.rpact.org/v5.0.0/reference/getDesignFisher.md)
 for direct specification of futility bounds on different scales using
 the argument `futilityBoundsScale`.
 

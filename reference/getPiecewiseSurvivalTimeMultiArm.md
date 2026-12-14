@@ -63,7 +63,7 @@ definition inherits from `ParameterSet` and supports
 [`summary()`](https://rdrr.io/r/base/summary.html),
 [`as.data.frame()`](https://rdrr.io/r/base/as.data.frame.html),
 [`as.matrix()`](https://rdrr.io/r/base/matrix.html), and
-[`getObjectRCode()`](https://docs.rpact.org/reference/getObjectRCode.md).
+[`getObjectRCode()`](https://docs.rpact.org/v5.0.0/reference/getObjectRCode.md).
 Hazard ratios specify the data-generating distribution, rather than
 separate interval-specific analysis estimands. Median inputs
 parameterize each interval's exponential hazard through

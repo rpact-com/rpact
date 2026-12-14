@@ -29,7 +29,7 @@ Weibull event times with nonzero dropout remains in place."><meta property="og:i
 
     <a class="navbar-brand me-2" href="../index.html">rpact</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">5.1.0.9332</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">5.0.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -37,7 +37,7 @@ Weibull event times with nonzero dropout remains in place."><meta property="og:i
     </button>
 
     <div id="navbar" class="collapse navbar-collapse ms-3">
-      <ul class="navbar-nav me-auto"><li class="active nav-item"><a class="nav-link" href="../reference/index.html">Reference</a></li>
+      <ul class="navbar-nav me-auto"><li class="nav-item dropdown"><button class="nav-link dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">Versions</button><ul class="dropdown-menu"><li><a class="dropdown-item active" aria-current="true" href="/reference/getPowerSurvival.html">Latest (v5.0.0)</a></li><li><a class="dropdown-item" href="/main/reference/getPowerSurvival.html">main</a></li><li><a class="dropdown-item" href="/v5.0.0/reference/getPowerSurvival.html">v5.0.0</a></li><li><a class="dropdown-item" href="/v4.4.0/reference/getPowerSurvival.html">v4.4.0</a></li><li><a class="dropdown-item" href="/v4.3.0/reference/getPowerSurvival.html">v4.3.0</a></li></ul></li><li class="active nav-item"><a class="nav-link" href="../reference/index.html">Reference</a></li>
 <li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><a class="dropdown-item" href="../articles/rpact_getting_started.html">Getting started with rpact</a></li>
@@ -283,12 +283,6 @@ assumptions (exponentially, piecewise exponentially, or Weibull distributed surv
 and constant or non-constant piecewise accrual).
 Additionally, an allocation ratio = <code>n1 / n2</code> can be specified where <code>n1</code> and <code>n2</code> are the number
 of subjects in the two treatment groups.</p>
-<p>For one-sided designs with manual, non-binding futility, <code>"treatmentEffect"</code>
-specifies a positive hazard ratio and <code>"effectEstimate"</code> a null-centered
-log hazard ratio in the direction of rejection. The plan converts both scales
-using the cumulative planned events and allocation at each interim analysis.
-All alternative hazard ratios share the resulting column of <code>futilityBoundsZValueScale</code>.
-The same boundary conversion applies to all three power approximations.</p>
 <p>The formula of Kim &amp; Tsiatis (Biometrics, 1990)
 is used to calculate the expected number of events under the alternative
 (see also Lakatos &amp; Lan, Statistics in Medicine, 1992). These formulas are generalized to piecewise survival times and

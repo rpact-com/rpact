@@ -8,4 +8,4 @@ Parameter Description: Accrual Intensity
 
   A numeric vector of accrual intensities, default is the relative
   intensity `0.1` (for details see
-  [`getAccrualTime()`](https://docs.rpact.org/reference/getAccrualTime.md)).
+  [`getAccrualTime()`](https://docs.rpact.org/v5.0.0/reference/getAccrualTime.md)).

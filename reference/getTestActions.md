@@ -13,7 +13,7 @@ getTestActions(stageResults, ...)
 - stageResults:
 
   The results at given stage, obtained from
-  [`getStageResults()`](https://docs.rpact.org/reference/getStageResults.md).
+  [`getStageResults()`](https://docs.rpact.org/v5.0.0/reference/getStageResults.md).
 
 - ...:
 
@@ -28,22 +28,21 @@ vector of length `kMax` containing the test actions of each stage.
 ## Details
 
 Returns the test actions of the specified design and stage results at
-the specified stage. A single-look group sequential design with
-stage-wise general estimates uses the supplied look's p-value.
+the specified stage.
 
 ## See also
 
 Other analysis functions:
-[`getAnalysisResults()`](https://docs.rpact.org/reference/getAnalysisResults.md),
-[`getClosedCombinationTestResults()`](https://docs.rpact.org/reference/getClosedCombinationTestResults.md),
-[`getClosedConditionalDunnettTestResults()`](https://docs.rpact.org/reference/getClosedConditionalDunnettTestResults.md),
-[`getConditionalPower()`](https://docs.rpact.org/reference/getConditionalPower.md),
-[`getConditionalRejectionProbabilities()`](https://docs.rpact.org/reference/getConditionalRejectionProbabilities.md),
-[`getFinalConfidenceInterval()`](https://docs.rpact.org/reference/getFinalConfidenceInterval.md),
-[`getFinalPValue()`](https://docs.rpact.org/reference/getFinalPValue.md),
-[`getRepeatedConfidenceIntervals()`](https://docs.rpact.org/reference/getRepeatedConfidenceIntervals.md),
-[`getRepeatedPValues()`](https://docs.rpact.org/reference/getRepeatedPValues.md),
-[`getStageResults()`](https://docs.rpact.org/reference/getStageResults.md)
+[`getAnalysisResults()`](https://docs.rpact.org/v5.0.0/reference/getAnalysisResults.md),
+[`getClosedCombinationTestResults()`](https://docs.rpact.org/v5.0.0/reference/getClosedCombinationTestResults.md),
+[`getClosedConditionalDunnettTestResults()`](https://docs.rpact.org/v5.0.0/reference/getClosedConditionalDunnettTestResults.md),
+[`getConditionalPower()`](https://docs.rpact.org/v5.0.0/reference/getConditionalPower.md),
+[`getConditionalRejectionProbabilities()`](https://docs.rpact.org/v5.0.0/reference/getConditionalRejectionProbabilities.md),
+[`getFinalConfidenceInterval()`](https://docs.rpact.org/v5.0.0/reference/getFinalConfidenceInterval.md),
+[`getFinalPValue()`](https://docs.rpact.org/v5.0.0/reference/getFinalPValue.md),
+[`getRepeatedConfidenceIntervals()`](https://docs.rpact.org/v5.0.0/reference/getRepeatedConfidenceIntervals.md),
+[`getRepeatedPValues()`](https://docs.rpact.org/v5.0.0/reference/getRepeatedPValues.md),
+[`getStageResults()`](https://docs.rpact.org/v5.0.0/reference/getStageResults.md)
 
 ## Examples
 

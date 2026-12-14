@@ -5,17 +5,17 @@ A class for simulation results survival.
 ## Details
 
 Use
-[`getSimulationSurvival()`](https://docs.rpact.org/reference/getSimulationSurvival.md)
+[`getSimulationSurvival()`](https://docs.rpact.org/v5.0.0/reference/getSimulationSurvival.md)
 to create an object of this type.
 
 `SimulationResultsSurvival` is the basic class for
 
 - `SimulationResultsSurvival`,
 
-- [`SimulationResultsMultiArmSurvival`](https://docs.rpact.org/reference/SimulationResultsMultiArmSurvival.md),
+- [`SimulationResultsMultiArmSurvival`](https://docs.rpact.org/v5.0.0/reference/SimulationResultsMultiArmSurvival.md),
   and
 
-- [`SimulationResultsEnrichmentSurvival`](https://docs.rpact.org/reference/SimulationResultsEnrichmentSurvival.md).
+- [`SimulationResultsEnrichmentSurvival`](https://docs.rpact.org/v5.0.0/reference/SimulationResultsEnrichmentSurvival.md).
 
 ## Fields
 
@@ -177,16 +177,6 @@ to create an object of this type.
 - `expectedNumberOfSubjects`:
 
   The expected number of subjects under specified alternative.
-
-- `futilityBoundsZValueScale`:
-
-  Operative interim Z boundaries in the direction of rejection,
-  calculated from planned Fisher information. A matrix with one row per
-  interim analysis and one column shared by all alternatives in a power
-  calculation or simulation. In a sample size plan, each column
-  corresponds to the sample size (means) or event count (survival)
-  determined for that alternative, in input order. NULL for bounds
-  determined in the design.
 
 - `futilityPerStage`:
 

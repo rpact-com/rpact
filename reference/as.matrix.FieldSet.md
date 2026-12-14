@@ -13,7 +13,8 @@ as.matrix(x, ..., enforceRowNames = TRUE, niceColumnNamesEnabled = TRUE)
 
 - x:
 
-  A [`FieldSet`](https://docs.rpact.org/reference/FieldSet.md) object.
+  A [`FieldSet`](https://docs.rpact.org/v5.0.0/reference/FieldSet.md)
+  object.
 
 - ...:
 

@@ -79,18 +79,18 @@ reference](https://docs.rpact.org).
 
 1.  Create a fixed-sample, group sequential, or adaptive design.
 2.  Compare alternative designs with
-    [`getDesignSet()`](https://docs.rpact.org/reference/getDesignSet.md).
+    [`getDesignSet()`](https://docs.rpact.org/v5.0.0/reference/getDesignSet.md).
 3.  Calculate the required sample size with, for example,
-    [`getSampleSizeMeans()`](https://docs.rpact.org/reference/getSampleSizeMeans.md),
+    [`getSampleSizeMeans()`](https://docs.rpact.org/v5.0.0/reference/getSampleSizeMeans.md),
     or evaluate power for a specified sample size with
-    [`getPowerMeans()`](https://docs.rpact.org/reference/getPowerMeans.md).
+    [`getPowerMeans()`](https://docs.rpact.org/v5.0.0/reference/getPowerMeans.md).
 4.  Assess operating characteristics and adaptation strategies using
     simulation, for example,
-    [`getSimulationMeans()`](https://docs.rpact.org/reference/getSimulationMeans.md).
+    [`getSimulationMeans()`](https://docs.rpact.org/v5.0.0/reference/getSimulationMeans.md).
 5.  Prepare aggregated trial data with
-    [`getDataset()`](https://docs.rpact.org/reference/getDataset.md) and
-    analyze them with
-    [`getAnalysisResults()`](https://docs.rpact.org/reference/getAnalysisResults.md).
+    [`getDataset()`](https://docs.rpact.org/v5.0.0/reference/getDataset.md)
+    and analyze them with
+    [`getAnalysisResults()`](https://docs.rpact.org/v5.0.0/reference/getAnalysisResults.md).
 
 ### Planning example
 
@@ -118,7 +118,7 @@ summary(sampleSize)
 Sequential analysis with a maximum of three looks (group sequential
 design), one-sided overall significance level 2.5%, power 90%. The
 results were calculated for a two-sample t-test, H0: mu(1) - mu(2) = 0,
-H1: effect = 0.5, Pooled t-test, standard deviation = 1.
+H1: effect = 0.5, standard deviation = 1.
 
 | Stage                                             | 1      | 2      | 3      |
 |---------------------------------------------------|--------|--------|--------|
@@ -139,7 +139,7 @@ Legend:
 - *(t)*: treatment effect scale
 
 For a design without interim analyses, use
-[`getDesignFixed()`](https://docs.rpact.org/reference/getDesignFixed.md)
+[`getDesignFixed()`](https://docs.rpact.org/v5.0.0/reference/getDesignFixed.md)
 instead.
 
 ### Analysis example
@@ -192,10 +192,10 @@ If the available summaries are cumulative, use the corresponding
 `cumulative` prefixes, such as `cumulativeSampleSizes1`,
 `cumulativeMeans1`, and `cumulativeStDevs1`. For survival data,
 cumulative event counts and log-rank statistics are commonly used; see
-[`getDataset()`](https://docs.rpact.org/reference/getDataset.md) for the
-required inputs. Analysis results and the availability of confidence
-intervals depend on the chosen design and endpoint; see
-[`getAnalysisResults()`](https://docs.rpact.org/reference/getAnalysisResults.md)
+[`getDataset()`](https://docs.rpact.org/v5.0.0/reference/getDataset.md)
+for the required inputs. Analysis results and the availability of
+confidence intervals depend on the chosen design and endpoint; see
+[`getAnalysisResults()`](https://docs.rpact.org/v5.0.0/reference/getAnalysisResults.md)
 for details.
 
 ### Focus on Usability
@@ -213,7 +213,7 @@ functions have intuitive names:
 - `getSimulation`\[`Means`/`Rates`/`Survival`/`Counts`\]`()`
 - `getSimulationMultiArm`\[`Means`/`Rates`/`Survival`\]`()`
 - `getSimulationEnrichment`\[`Means`/`Rates`/`Survival`\]`()`
-- [`getDesignConditionalDunnett()`](https://docs.rpact.org/reference/getDesignConditionalDunnett.md)
+- [`getDesignConditionalDunnett()`](https://docs.rpact.org/v5.0.0/reference/getDesignConditionalDunnett.md)
   for adaptive two-stage multi-arm designs
 - [`getDataset()`](https://docs.rpact.org/reference/getDataset.html)
 - [`getAnalysisResults()`](https://docs.rpact.org/reference/getAnalysisResults.html)
@@ -263,7 +263,7 @@ regulatory requirements.
 
 The validation documentation also contains the personal access data
 required to run the full test suite for installation qualification with
-[`testPackage()`](https://docs.rpact.org/reference/testPackage.md).
+[`testPackage()`](https://docs.rpact.org/v5.0.0/reference/testPackage.md).
 
 > [Contact RPACT](https://www.rpact.com/contact/) to learn more.
 

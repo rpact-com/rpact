@@ -1,7 +1,7 @@
 # Names of a Simulation Results Object
 
 Function to get the names of a
-[`SimulationResults`](https://docs.rpact.org/reference/SimulationResults.md)
+[`SimulationResults`](https://docs.rpact.org/v5.0.0/reference/SimulationResults.md)
 object.
 
 ## Usage
@@ -16,7 +16,7 @@ names(x)
 - x:
 
   A
-  [`SimulationResults`](https://docs.rpact.org/reference/SimulationResults.md)
+  [`SimulationResults`](https://docs.rpact.org/v5.0.0/reference/SimulationResults.md)
   object created by
   `getSimulationResults[MultiArm/Enrichment][Means/Rates/Survival]`.
 
@@ -24,7 +24,7 @@ names(x)
 
 Returns a [`character`](https://rdrr.io/r/base/character.html) vector
 containing the names of the
-[`AnalysisResults`](https://docs.rpact.org/reference/AnalysisResults.md)
+[`AnalysisResults`](https://docs.rpact.org/v5.0.0/reference/AnalysisResults.md)
 object.
 
 ## Details

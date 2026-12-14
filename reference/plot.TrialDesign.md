@@ -33,10 +33,10 @@ plot(x, y, ..., type = 1L, grid = 1)
 - x:
 
   The trial design, obtained from  
-  [`getDesignGroupSequential()`](https://docs.rpact.org/reference/getDesignGroupSequential.md),  
-  [`getDesignInverseNormal()`](https://docs.rpact.org/reference/getDesignInverseNormal.md)
+  [`getDesignGroupSequential()`](https://docs.rpact.org/v5.0.0/reference/getDesignGroupSequential.md),  
+  [`getDesignInverseNormal()`](https://docs.rpact.org/v5.0.0/reference/getDesignInverseNormal.md)
   or  
-  [`getDesignFisher()`](https://docs.rpact.org/reference/getDesignFisher.md).
+  [`getDesignFisher()`](https://docs.rpact.org/v5.0.0/reference/getDesignFisher.md).
 
 - y:
 
@@ -161,7 +161,7 @@ plot(x, y, ..., type = 1L, grid = 1)
 - plotSettings:
 
   An object of class `PlotSettings` created by
-  [`getPlotSettings()`](https://docs.rpact.org/reference/getPlotSettings.md).
+  [`getPlotSettings()`](https://docs.rpact.org/v5.0.0/reference/getPlotSettings.md).
 
 ## Value
 
@@ -173,22 +173,23 @@ Generic function to plot a trial design.
 
 Generic function to plot a trial design.
 
-Note that [`nMax`](https://docs.rpact.org/reference/param_nMax.md) is
-not an argument that it passed to `ggplot2`. Rather, the underlying
+Note that
+[`nMax`](https://docs.rpact.org/v5.0.0/reference/param_nMax.md) is not
+an argument that it passed to `ggplot2`. Rather, the underlying
 calculations (e.g. power for different theta's or average sample size)
 are based on calls to function
-[`getPowerAndAverageSampleNumber()`](https://docs.rpact.org/reference/getPowerAndAverageSampleNumber.md)
+[`getPowerAndAverageSampleNumber()`](https://docs.rpact.org/v5.0.0/reference/getPowerAndAverageSampleNumber.md)
 which has argument
-[`nMax`](https://docs.rpact.org/reference/param_nMax.md). I.e.,
-[`nMax`](https://docs.rpact.org/reference/param_nMax.md) is not an
-argument to ggplot2 but to
-[`getPowerAndAverageSampleNumber()`](https://docs.rpact.org/reference/getPowerAndAverageSampleNumber.md)
+[`nMax`](https://docs.rpact.org/v5.0.0/reference/param_nMax.md). I.e.,
+[`nMax`](https://docs.rpact.org/v5.0.0/reference/param_nMax.md) is not
+an argument to ggplot2 but to
+[`getPowerAndAverageSampleNumber()`](https://docs.rpact.org/v5.0.0/reference/getPowerAndAverageSampleNumber.md)
 which is called prior to plotting.
 
 ## See also
 
-[`plot()`](https://docs.rpact.org/reference/plot.TrialDesignSet.md) to
-compare different designs or design parameters visual.
+[`plot()`](https://docs.rpact.org/v5.0.0/reference/plot.TrialDesignSet.md)
+to compare different designs or design parameters visual.
 
 ## Examples
 

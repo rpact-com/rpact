@@ -16,8 +16,7 @@ getPowerRates(
   pi2 = NA_real_,
   directionUpper = NA,
   maxNumberOfSubjects = NA_real_,
-  allocationRatioPlanned = NA_real_,
-  normalApproximation = TRUE
+  allocationRatioPlanned = NA_real_
 )
 ```
 
@@ -113,36 +112,30 @@ getPowerRates(
   be assessed. Note that internally `allocationRatioPlanned` is treated
   as a vector of length `kMax`, not a scalar.
 
-- normalApproximation:
-
-  If FALSE, use exact binomial probabilities for a one-sided, one-group
-  group sequential design or an inverse normal design with two to ten
-  stages. Default is TRUE.
-
 ## Value
 
 Returns a
-[`TrialDesignPlan`](https://docs.rpact.org/reference/TrialDesignPlan.md)
+[`TrialDesignPlan`](https://docs.rpact.org/v5.0.0/reference/TrialDesignPlan.md)
 object. The following generics (R generic functions) are available for
 this result object:
 
-- [`names()`](https://docs.rpact.org/reference/names.FieldSet.md) to
-  obtain the field names,
+- [`names()`](https://docs.rpact.org/v5.0.0/reference/names.FieldSet.md)
+  to obtain the field names,
 
-- [`print()`](https://docs.rpact.org/reference/print.FieldSet.md) to
-  print the object,
+- [`print()`](https://docs.rpact.org/v5.0.0/reference/print.FieldSet.md)
+  to print the object,
 
-- [`summary()`](https://docs.rpact.org/reference/summary.TrialDesignSet.md)
+- [`summary()`](https://docs.rpact.org/v5.0.0/reference/summary.TrialDesignSet.md)
   to display a summary of the object,
 
-- [`plot()`](https://docs.rpact.org/reference/plot.TrialDesignPlan.md)
+- [`plot()`](https://docs.rpact.org/v5.0.0/reference/plot.TrialDesignPlan.md)
   to plot the object,
 
-- [`as.data.frame()`](https://docs.rpact.org/reference/as.data.frame.TrialDesignPlan.md)
+- [`as.data.frame()`](https://docs.rpact.org/v5.0.0/reference/as.data.frame.TrialDesignPlan.md)
   to coerce the object to a
   [`data.frame`](https://rdrr.io/r/base/data.frame.html),
 
-- [`as.matrix()`](https://docs.rpact.org/reference/as.matrix.FieldSet.md)
+- [`as.matrix()`](https://docs.rpact.org/v5.0.0/reference/as.matrix.FieldSet.md)
   to coerce the object to a
   [`matrix`](https://rdrr.io/r/base/matrix.html).
 
@@ -161,29 +154,8 @@ risk ratio is specified, the formulas according to Farrington & Manning
 Critical bounds and stopping for futility bounds are provided at the
 effect scale (rate, rate difference, or rate ratio, respectively). For
 the two-sample case, the calculation here is performed at fixed pi2 as
-given as argument in the function. By default the calculation uses the
-normal approximation. For one-sided designs with manual, non-binding
-futility, the plan converts treatment-effect or effect-estimate limits
-to interim Z boundaries. A natural rate, difference, or ratio limit is
-shared across alternatives for fixed control rate and allocation.
-Two-group Wald effect estimates use the Fisher information for each
-alternative. The columns of `futilityBoundsZValueScale` then follow the
-order of `pi1`.
-
-With exact binomial power, cumulative sample sizes are the rounded
-products of maximum sample size and information rates (nearest integer,
-ties to even). Each look must add subjects. The design boundaries are
-retained. The usual effect-scale conversion uses the actual cumulative
-sample sizes; its Z limits are compared with the directed Z score of the
-cumulative one-sided binomial p-value in group sequential designs. In
-inverse normal designs with two to ten stages, each combination test
-combines the exact binomial Z scores of the independent cohorts observed
-so far using the original design information weights, including when
-cumulative sample sizes are rounded. At each interim look, both effect
-scales use information calculated from the actual cohort sizes and the
-same inverse normal weights as the combination test. Equality stops for
-efficacy or futility. The attained null rejection probability can differ
-from nominal alpha because the event counts are discrete.
+given as argument in the function. Note that the power calculation for
+rates is always based on the normal approximation.
 
 ## How to get help for generic functions
 
@@ -195,14 +167,14 @@ of a generic and to identify the object specific name of it, e.g., use
 `methods("plot")` to get all the methods for the `plot` generic. There
 you can find, e.g., `plot.AnalysisResults` and obtain the specific help
 documentation linked above by typing
-[`?plot.AnalysisResults`](https://docs.rpact.org/reference/plot.AnalysisResults.md).
+[`?plot.AnalysisResults`](https://docs.rpact.org/v5.0.0/reference/plot.AnalysisResults.md).
 
 ## See also
 
 Other power functions:
-[`getPowerCounts()`](https://docs.rpact.org/reference/getPowerCounts.md),
-[`getPowerMeans()`](https://docs.rpact.org/reference/getPowerMeans.md),
-[`getPowerSurvival()`](https://docs.rpact.org/reference/getPowerSurvival.md)
+[`getPowerCounts()`](https://docs.rpact.org/v5.0.0/reference/getPowerCounts.md),
+[`getPowerMeans()`](https://docs.rpact.org/v5.0.0/reference/getPowerMeans.md),
+[`getPowerSurvival()`](https://docs.rpact.org/v5.0.0/reference/getPowerSurvival.md)
 
 ## Examples
 

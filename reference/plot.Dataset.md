@@ -25,8 +25,8 @@ plot(
 
 - x:
 
-  The [`Dataset`](https://docs.rpact.org/reference/Dataset.md) object to
-  plot.
+  The [`Dataset`](https://docs.rpact.org/v5.0.0/reference/Dataset.md)
+  object to plot.
 
 - y:
 
@@ -84,7 +84,7 @@ plot(
 - plotSettings:
 
   An object of class `PlotSettings` created by
-  [`getPlotSettings()`](https://docs.rpact.org/reference/getPlotSettings.md).
+  [`getPlotSettings()`](https://docs.rpact.org/v5.0.0/reference/getPlotSettings.md).
 
 - legendPosition:
 

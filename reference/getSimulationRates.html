@@ -9,7 +9,7 @@ testing rates in a one or two treatment groups testing situation."><meta propert
 
     <a class="navbar-brand me-2" href="../index.html">rpact</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">5.1.0.9332</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">5.0.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -17,7 +17,7 @@ testing rates in a one or two treatment groups testing situation."><meta propert
     </button>
 
     <div id="navbar" class="collapse navbar-collapse ms-3">
-      <ul class="navbar-nav me-auto"><li class="active nav-item"><a class="nav-link" href="../reference/index.html">Reference</a></li>
+      <ul class="navbar-nav me-auto"><li class="nav-item dropdown"><button class="nav-link dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">Versions</button><ul class="dropdown-menu"><li><a class="dropdown-item active" aria-current="true" href="/reference/getSimulationRates.html">Latest (v5.0.0)</a></li><li><a class="dropdown-item" href="/main/reference/getSimulationRates.html">main</a></li><li><a class="dropdown-item" href="/v5.0.0/reference/getSimulationRates.html">v5.0.0</a></li><li><a class="dropdown-item" href="/v4.4.0/reference/getSimulationRates.html">v4.4.0</a></li><li><a class="dropdown-item" href="/v4.3.0/reference/getSimulationRates.html">v4.3.0</a></li></ul></li><li class="active nav-item"><a class="nav-link" href="../reference/index.html">Reference</a></li>
 <li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><a class="dropdown-item" href="../articles/rpact_getting_started.html">Getting started with rpact</a></li>
@@ -233,17 +233,6 @@ The following generics (R generic functions) are available for this object:</p><
 sample size at given number of subjects and parameter configuration.
 Additionally, an allocation ratio = n1/n2 can be specified where n1 and n2 are the number
 of subjects in the two treatment groups.</p>
-<p>For one-sided designs with manual, non-binding futility, <code><a href="getFutilityBounds.html">getFutilityBounds()</a></code>
-converts treatment effects and null-centered Wald effect estimates before simulation.
-A rate, rate difference, or risk ratio gives one common column in
-<code>futilityBoundsZValueScale</code>. Two-group Wald limits give one column per
-alternative in the order of <code>pi1</code>. Conversion uses the planned group sizes
-and the test weights. With sample size reassessment in an inverse normal design,
-both scales use the realized group sizes on each path and the original combination
-weights. Read <code>getData(simulation)$futilityBoundZValue</code> for the directed Z limit
-at each reached interim. Disabled and final analyses have no applied limit (NA).
-With exact tests, the planned score- or Wald-based Z limits are applied to
-the Z statistics obtained from the exact p-values.</p>
 <p>The definition of <code>pi1H1</code> and/or <code>pi2H1</code> makes only sense if <code>kMax</code> &gt; 1
 and if <code>conditionalPower</code>, <code>minNumberOfSubjectsPerStage</code>, and
 <code>maxNumberOfSubjectsPerStage</code> (or <code>calcSubjectsFunction</code>) are defined.</p>

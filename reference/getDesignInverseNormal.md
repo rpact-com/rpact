@@ -29,14 +29,12 @@ getDesignInverseNormal(
   gammaB = NA_real_,
   bindingFutility = NA,
   futilityBoundsScale = c("zValue", "pValue", "reverseCondPower", "condPowerAtObserved",
-    "predictivePower", "treatmentEffect", "effectEstimate"),
+    "predictivePower"),
   directionUpper = NA,
   betaAdjustment = NA,
   constantBoundsHP = 3,
   twoSidedPower = NA,
-  tolerance = 1e-08,
-  power = NA_real_,
-  treatmentEffectConversion = c("cumulative", "stagewise")
+  tolerance = 1e-08
 )
 ```
 
@@ -63,7 +61,7 @@ getDesignInverseNormal(
 
   Type II error rate, necessary for providing sample size calculations
   (e.g.,
-  [`getSampleSizeMeans()`](https://docs.rpact.org/reference/getSampleSizeMeans.md)),
+  [`getSampleSizeMeans()`](https://docs.rpact.org/v5.0.0/reference/getSampleSizeMeans.md)),
   beta spending function designs, or optimum designs, default is `0.20`.
   Must be a positive numeric of length 1.
 
@@ -84,10 +82,7 @@ getDesignInverseNormal(
 - futilityBounds:
 
   The futility bounds, defined on the scale defined by
-  `futilityBoundsScale`. (numeric vector of length `kMax - 1`). The
-  returned design retains the supplied scale and values. Use
-  `design$futilityBoundsZValue` for the operative Z boundaries.
-  Automatically generated boundaries use the Z scale.
+  `futilityBoundsScale`. (numeric vector of length `kMax - 1`).
 
 - typeOfDesign:
 
@@ -173,25 +168,7 @@ getDesignInverseNormal(
 
   Character. The scale of the futility bounds. Must be one of
   `"zValue"`, `"pValue"`, `"reverseCondPower"`, `"condPowerAtObserved"`,
-  `"predictivePower"`, `"treatmentEffect"`, or `"effectEstimate"`. The
-  last two scales require manual, non-binding futility in a one-sided
-  design. Their Z boundaries are calculated by
-  [`getPowerMeans()`](https://docs.rpact.org/reference/getPowerMeans.md),
-  [`getSampleSizeMeans()`](https://docs.rpact.org/reference/getSampleSizeMeans.md),
-  [`getSampleSizeRates()`](https://docs.rpact.org/reference/getSampleSizeRates.md),
-  and
-  [`getSampleSizeSurvival()`](https://docs.rpact.org/reference/getSampleSizeSurvival.md)
-  (all three sample size functions support nonmonotone rules with two to
-  ten analyses; positive directed limits are supported in one-sample,
-  pooled two-sample and Welch t plans with two to ten analyses, and
-  rates require normal approximation),
-  [`getPowerRates()`](https://docs.rpact.org/reference/getPowerRates.md),
-  [`getPowerSurvival()`](https://docs.rpact.org/reference/getPowerSurvival.md),
-  [`getSimulationMeans()`](https://docs.rpact.org/reference/getSimulationMeans.md),
-  [`getSimulationRates()`](https://docs.rpact.org/reference/getSimulationRates.md),
-  or
-  [`getSimulationSurvival()`](https://docs.rpact.org/reference/getSimulationSurvival.md)
-  using the plan assumptions. Default is `"zValue"`.
+  or `"predictivePower"`. Default is `"zValue"`.
 
 - directionUpper:
 
@@ -228,55 +205,30 @@ getDesignInverseNormal(
 
   The numerical tolerance, default is `1e-08`.
 
-- power:
-
-  Nominal target power, an alternative to `beta`, defined as `1 - beta`.
-  Must be a single numeric value strictly between 0 and 1. If both are
-  supplied, `abs(beta + power - 1) <= 1e-12` is required and the
-  supplied `beta` is retained. The usual restrictions on `beta` and its
-  relationship to `alpha` still apply. The default `NA_real_` leaves the
-  existing `beta` default or derivation from user-defined beta spending
-  unchanged. This scalar input does not replace the returned
-  `design$power`: that field can contain cumulative rejection
-  probabilities by stage, whose final value need not equal the nominal
-  target, particularly for two-sided designs when only one rejection
-  tail is counted.
-
-- treatmentEffectConversion:
-
-  Conversion of futility bounds for means with unknown variance. The
-  default, `"cumulative"`, transforms the treatment effect using the
-  cumulative sample size and degrees of freedom at the analysis. With
-  `"stagewise"`, the same treatment effect at that analysis is
-  standardized separately for each contributing stage, transformed from
-  Student t to Z, and combined with the inverse normal design weights.
-  Null-centered effect estimates use the Wald transformation under
-  either setting.
-
 ## Value
 
 Returns a
-[`TrialDesign`](https://docs.rpact.org/reference/TrialDesign.md) object.
-The following generics (R generic functions) are available for this
-result object:
+[`TrialDesign`](https://docs.rpact.org/v5.0.0/reference/TrialDesign.md)
+object. The following generics (R generic functions) are available for
+this result object:
 
-- [`names()`](https://docs.rpact.org/reference/names.FieldSet.md) to
-  obtain the field names,
+- [`names()`](https://docs.rpact.org/v5.0.0/reference/names.FieldSet.md)
+  to obtain the field names,
 
-- [`print()`](https://docs.rpact.org/reference/print.FieldSet.md) to
-  print the object,
+- [`print()`](https://docs.rpact.org/v5.0.0/reference/print.FieldSet.md)
+  to print the object,
 
-- [`summary()`](https://docs.rpact.org/reference/summary.ParameterSet.md)
+- [`summary()`](https://docs.rpact.org/v5.0.0/reference/summary.ParameterSet.md)
   to display a summary of the object,
 
-- [`plot()`](https://docs.rpact.org/reference/plot.TrialDesign.md) to
-  plot the object,
+- [`plot()`](https://docs.rpact.org/v5.0.0/reference/plot.TrialDesign.md)
+  to plot the object,
 
-- [`as.data.frame()`](https://docs.rpact.org/reference/as.data.frame.TrialDesign.md)
+- [`as.data.frame()`](https://docs.rpact.org/v5.0.0/reference/as.data.frame.TrialDesign.md)
   to coerce the object to a
   [`data.frame`](https://rdrr.io/r/base/data.frame.html),
 
-- [`as.matrix()`](https://docs.rpact.org/reference/as.matrix.FieldSet.md)
+- [`as.matrix()`](https://docs.rpact.org/v5.0.0/reference/as.matrix.FieldSet.md)
   to coerce the object to a
   [`matrix`](https://rdrr.io/r/base/matrix.html).
 
@@ -306,21 +258,21 @@ of a generic and to identify the object specific name of it, e.g., use
 `methods("plot")` to get all the methods for the `plot` generic. There
 you can find, e.g., `plot.AnalysisResults` and obtain the specific help
 documentation linked above by typing
-[`?plot.AnalysisResults`](https://docs.rpact.org/reference/plot.AnalysisResults.md).
+[`?plot.AnalysisResults`](https://docs.rpact.org/v5.0.0/reference/plot.AnalysisResults.md).
 
 ## See also
 
-[`getDesignSet()`](https://docs.rpact.org/reference/getDesignSet.md) for
-creating a set of designs to compare different designs.
+[`getDesignSet()`](https://docs.rpact.org/v5.0.0/reference/getDesignSet.md)
+for creating a set of designs to compare different designs.
 
 Other design functions:
-[`getDesignCharacteristics()`](https://docs.rpact.org/reference/getDesignCharacteristics.md),
-[`getDesignConditionalDunnett()`](https://docs.rpact.org/reference/getDesignConditionalDunnett.md),
-[`getDesignFisher()`](https://docs.rpact.org/reference/getDesignFisher.md),
-[`getDesignFixed()`](https://docs.rpact.org/reference/getDesignFixed.md),
-[`getDesignGroupSequential()`](https://docs.rpact.org/reference/getDesignGroupSequential.md),
-[`getGroupSequentialProbabilities()`](https://docs.rpact.org/reference/getGroupSequentialProbabilities.md),
-[`getPowerAndAverageSampleNumber()`](https://docs.rpact.org/reference/getPowerAndAverageSampleNumber.md)
+[`getDesignCharacteristics()`](https://docs.rpact.org/v5.0.0/reference/getDesignCharacteristics.md),
+[`getDesignConditionalDunnett()`](https://docs.rpact.org/v5.0.0/reference/getDesignConditionalDunnett.md),
+[`getDesignFisher()`](https://docs.rpact.org/v5.0.0/reference/getDesignFisher.md),
+[`getDesignFixed()`](https://docs.rpact.org/v5.0.0/reference/getDesignFixed.md),
+[`getDesignGroupSequential()`](https://docs.rpact.org/v5.0.0/reference/getDesignGroupSequential.md),
+[`getGroupSequentialProbabilities()`](https://docs.rpact.org/v5.0.0/reference/getGroupSequentialProbabilities.md),
+[`getPowerAndAverageSampleNumber()`](https://docs.rpact.org/v5.0.0/reference/getPowerAndAverageSampleNumber.md)
 
 ## Examples
 

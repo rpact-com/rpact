@@ -1,8 +1,8 @@
 # Print Dataset Values
 
 `print` prints its
-[`Dataset`](https://docs.rpact.org/reference/Dataset.md) argument and
-returns it invisibly (via `invisible(x)`).
+[`Dataset`](https://docs.rpact.org/v5.0.0/reference/Dataset.md) argument
+and returns it invisibly (via `invisible(x)`).
 
 ## Usage
 
@@ -20,7 +20,8 @@ print(
 
 - x:
 
-  A [`Dataset`](https://docs.rpact.org/reference/Dataset.md) object.
+  A [`Dataset`](https://docs.rpact.org/v5.0.0/reference/Dataset.md)
+  object.
 
 - ...:
 

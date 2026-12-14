@@ -114,27 +114,27 @@ getDesignFisher(
 ## Value
 
 Returns a
-[`TrialDesign`](https://docs.rpact.org/reference/TrialDesign.md) object.
-The following generics (R generic functions) are available for this
-result object:
+[`TrialDesign`](https://docs.rpact.org/v5.0.0/reference/TrialDesign.md)
+object. The following generics (R generic functions) are available for
+this result object:
 
-- [`names()`](https://docs.rpact.org/reference/names.FieldSet.md) to
-  obtain the field names,
+- [`names()`](https://docs.rpact.org/v5.0.0/reference/names.FieldSet.md)
+  to obtain the field names,
 
-- [`print()`](https://docs.rpact.org/reference/print.FieldSet.md) to
-  print the object,
+- [`print()`](https://docs.rpact.org/v5.0.0/reference/print.FieldSet.md)
+  to print the object,
 
-- [`summary()`](https://docs.rpact.org/reference/summary.ParameterSet.md)
+- [`summary()`](https://docs.rpact.org/v5.0.0/reference/summary.ParameterSet.md)
   to display a summary of the object,
 
-- [`plot()`](https://docs.rpact.org/reference/plot.TrialDesign.md) to
-  plot the object,
+- [`plot()`](https://docs.rpact.org/v5.0.0/reference/plot.TrialDesign.md)
+  to plot the object,
 
-- [`as.data.frame()`](https://docs.rpact.org/reference/as.data.frame.TrialDesign.md)
+- [`as.data.frame()`](https://docs.rpact.org/v5.0.0/reference/as.data.frame.TrialDesign.md)
   to coerce the object to a
   [`data.frame`](https://rdrr.io/r/base/data.frame.html),
 
-- [`as.matrix()`](https://docs.rpact.org/reference/as.matrix.FieldSet.md)
+- [`as.matrix()`](https://docs.rpact.org/v5.0.0/reference/as.matrix.FieldSet.md)
   to coerce the object to a
   [`matrix`](https://rdrr.io/r/base/matrix.html).
 
@@ -155,14 +155,14 @@ of a generic and to identify the object specific name of it, e.g., use
 `methods("plot")` to get all the methods for the `plot` generic. There
 you can find, e.g., `plot.AnalysisResults` and obtain the specific help
 documentation linked above by typing
-[`?plot.AnalysisResults`](https://docs.rpact.org/reference/plot.AnalysisResults.md).
+[`?plot.AnalysisResults`](https://docs.rpact.org/v5.0.0/reference/plot.AnalysisResults.md).
 
 ## See also
 
-[`getComparison()`](https://docs.rpact.org/reference/getComparison.md)
+[`getComparison()`](https://docs.rpact.org/v5.0.0/reference/getComparison.md)
 to compare different design situations.
 
-[`getFutilityBounds()`](https://docs.rpact.org/reference/getFutilityBounds.md)
+[`getFutilityBounds()`](https://docs.rpact.org/v5.0.0/reference/getFutilityBounds.md)
 for the specification of futility bounds on scales other than the
 p-value scale.
 
@@ -170,13 +170,13 @@ p-value scale.
 Specification](https://www.rpact.org/vignettes/planning/rpact_futility_bounds/)
 
 Other design functions:
-[`getDesignCharacteristics()`](https://docs.rpact.org/reference/getDesignCharacteristics.md),
-[`getDesignConditionalDunnett()`](https://docs.rpact.org/reference/getDesignConditionalDunnett.md),
-[`getDesignFixed()`](https://docs.rpact.org/reference/getDesignFixed.md),
-[`getDesignGroupSequential()`](https://docs.rpact.org/reference/getDesignGroupSequential.md),
-[`getDesignInverseNormal()`](https://docs.rpact.org/reference/getDesignInverseNormal.md),
-[`getGroupSequentialProbabilities()`](https://docs.rpact.org/reference/getGroupSequentialProbabilities.md),
-[`getPowerAndAverageSampleNumber()`](https://docs.rpact.org/reference/getPowerAndAverageSampleNumber.md)
+[`getDesignCharacteristics()`](https://docs.rpact.org/v5.0.0/reference/getDesignCharacteristics.md),
+[`getDesignConditionalDunnett()`](https://docs.rpact.org/v5.0.0/reference/getDesignConditionalDunnett.md),
+[`getDesignFixed()`](https://docs.rpact.org/v5.0.0/reference/getDesignFixed.md),
+[`getDesignGroupSequential()`](https://docs.rpact.org/v5.0.0/reference/getDesignGroupSequential.md),
+[`getDesignInverseNormal()`](https://docs.rpact.org/v5.0.0/reference/getDesignInverseNormal.md),
+[`getGroupSequentialProbabilities()`](https://docs.rpact.org/v5.0.0/reference/getGroupSequentialProbabilities.md),
+[`getPowerAndAverageSampleNumber()`](https://docs.rpact.org/v5.0.0/reference/getPowerAndAverageSampleNumber.md)
 
 ## Examples
 

@@ -21,7 +21,8 @@ as.data.frame(
 
 - x:
 
-  A [`StageResults`](https://docs.rpact.org/reference/StageResults.md)
+  A
+  [`StageResults`](https://docs.rpact.org/v5.0.0/reference/StageResults.md)
   object.
 
 - niceColumnNamesEnabled:

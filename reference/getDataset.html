@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">rpact</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">5.1.0.9332</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">5.0.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -15,7 +15,7 @@
     </button>
 
     <div id="navbar" class="collapse navbar-collapse ms-3">
-      <ul class="navbar-nav me-auto"><li class="active nav-item"><a class="nav-link" href="../reference/index.html">Reference</a></li>
+      <ul class="navbar-nav me-auto"><li class="nav-item dropdown"><button class="nav-link dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">Versions</button><ul class="dropdown-menu"><li><a class="dropdown-item active" aria-current="true" href="/reference/getDataset.html">Latest (v5.0.0)</a></li><li><a class="dropdown-item" href="/main/reference/getDataset.html">main</a></li><li><a class="dropdown-item" href="/v5.0.0/reference/getDataset.html">v5.0.0</a></li><li><a class="dropdown-item" href="/v4.4.0/reference/getDataset.html">v4.4.0</a></li><li><a class="dropdown-item" href="/v4.3.0/reference/getDataset.html">v4.3.0</a></li></ul></li><li class="active nav-item"><a class="nav-link" href="../reference/index.html">Reference</a></li>
 <li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><a class="dropdown-item" href="../articles/rpact_getting_started.html">Getting started with rpact</a></li>
@@ -76,13 +76,9 @@ The following generics (R generic functions) are available for this result objec
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
     <p>The different dataset types <code>DatasetGeneral</code>, <code>DatasetMeans</code>, <code>DatasetRates</code>, or
-<code>DatasetSurvival</code> can be created as follows:</p><ul><li><p>An element of <code><a href="DatasetGeneral.html">DatasetGeneral</a></code> for general estimates is created with
-<code>est</code>, <code>se</code>, and optional <code>df</code> for stage-wise estimates, standard errors, and
-degrees of freedom, or with <code>cumEst</code>, <code>cumSe</code>, and optional <code>cumDf</code> for the
-corresponding cumulative values. With multiple looks, use stage-wise inputs for inverse normal
-and Fisher combination tests and cumulative inputs for group sequential tests.
-Fixed single-look designs accept either form.
-Omitting degrees of freedom sets them to <code>Inf</code>, which uses a normal reference distribution.</p></li>
+<code>DatasetSurvival</code> can be created as follows:</p><ul><li><p>An element of <code><a href="DatasetGeneral.html">DatasetGeneral</a></code> for general estimates is created by <br><code>getDataset(est =, se =, df =)</code> where <code>est</code>, <code>se</code>, and optionally <code>df</code>
+are vectors with stage-wise estimates, standard errors, and degrees of freedom. If <code>df</code>
+is omitted, the degrees of freedom are set to <code>Inf</code>, corresponding to a normal approximation.</p></li>
 <li><p>An element of <code><a href="DatasetMeans.html">DatasetMeans</a></code> for one sample is created by <br><code>getDataset(sampleSizes =, means =, stDevs =)</code> where <br><code>sampleSizes</code>, <code>means</code>, <code>stDevs</code> are vectors with stage-wise sample sizes,
 means and standard deviations of length given by the number of available stages.</p></li>
 <li><p>An element of <code><a href="DatasetMeans.html">DatasetMeans</a></code> for two samples is created by <br><code>getDataset(sampleSizes1 =, sampleSizes2 =, means1 =, means2 =, </code> <br><code>stDevs1 =, stDevs2 =)</code> where

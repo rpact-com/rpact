@@ -9,7 +9,7 @@ testing mean rates for negative binomial distributed event numbers in the two tr
 
     <a class="navbar-brand me-2" href="../index.html">rpact</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">5.1.0.9332</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">5.0.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -17,7 +17,7 @@ testing mean rates for negative binomial distributed event numbers in the two tr
     </button>
 
     <div id="navbar" class="collapse navbar-collapse ms-3">
-      <ul class="navbar-nav me-auto"><li class="active nav-item"><a class="nav-link" href="../reference/index.html">Reference</a></li>
+      <ul class="navbar-nav me-auto"><li class="nav-item dropdown"><button class="nav-link dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">Versions</button><ul class="dropdown-menu"><li><a class="dropdown-item active" aria-current="true" href="/reference/getSimulationCounts.html">Latest (v5.0.0)</a></li><li><a class="dropdown-item" href="/main/reference/getSimulationCounts.html">main</a></li><li><a class="dropdown-item" href="/v5.0.0/reference/getSimulationCounts.html">v5.0.0</a></li><li><a class="dropdown-item" href="/v4.4.0/reference/getSimulationCounts.html">v4.4.0</a></li><li><a class="dropdown-item" href="/v4.3.0/reference/getSimulationCounts.html">v4.3.0</a></li></ul></li><li class="active nav-item"><a class="nav-link" href="../reference/index.html">Reference</a></li>
 <li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><a class="dropdown-item" href="../articles/rpact_getting_started.html">Getting started with rpact</a></li>
@@ -204,13 +204,6 @@ The following generics (R generic functions) are available for this object:</p><
     <p>At given design the function simulates the power, stopping probabilities, conditional power, and expected
 sample size at given number of subjects and parameter configuration.
 Additionally, an allocation <code>ratio = n1/n2</code> and a null hypothesis value <code>thetaH0</code> can be specified.</p>
-<p>Effect-scale futility limits use the planned exposure from recruitment to each
-interim calendar time. With <code>fixedExposureTime</code>, individual exposure is
-capped at that duration. With <code>accrualTime</code> and <code>followUpTime</code>, observation
-continues until the final analysis at the end of accrual plus follow-up.
-A treatment-effect limit is a rate ratio;
-an effect-estimate limit is a directed, null-centered log rate ratio. The resulting
-directed Z limits are available in <code>futilityBoundsZValueScale</code>.</p>
     </div>
     <div class="section level2">
     <h2 id="simulation-data">Simulation Data<a class="anchor" aria-label="anchor" href="#simulation-data"></a></h2>

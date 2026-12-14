@@ -6,7 +6,7 @@ A basic class for enrichment analysis results.
 
 `AnalysisResultsEnrichment` is the basic class for
 
-- [`AnalysisResultsEnrichmentFisher`](https://docs.rpact.org/reference/AnalysisResultsEnrichmentFisher.md)
+- [`AnalysisResultsEnrichmentFisher`](https://docs.rpact.org/v5.0.0/reference/AnalysisResultsEnrichmentFisher.md)
   and
 
-- [`AnalysisResultsEnrichmentInverseNormal`](https://docs.rpact.org/reference/AnalysisResultsEnrichmentInverseNormal.md).
+- [`AnalysisResultsEnrichmentInverseNormal`](https://docs.rpact.org/v5.0.0/reference/AnalysisResultsEnrichmentInverseNormal.md).

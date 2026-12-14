@@ -71,7 +71,7 @@ summary(object, ...)
 - harmonizeColumnNames:
 
   If `TRUE` (default), compare the harmonized columns described in
-  [`getComparison()`](https://docs.rpact.org/reference/getComparison.md).
+  [`getComparison()`](https://docs.rpact.org/v5.0.0/reference/getComparison.md).
   If `FALSE`, compare the original parameter names, as in
   `as.data.frame(object, harmonizeColumnNames = FALSE)`.
 
@@ -126,7 +126,7 @@ of dimensioned parameters remain meaningful when their values are equal.
 Uncertain or conflicting dependencies retain additional coordinates
 rather than averaging or selecting an arbitrary value. Both
 parameter-filter options of
-[`as.data.frame.TrialComparison()`](https://docs.rpact.org/reference/as.data.frame.TrialComparison.md)
+[`as.data.frame.TrialComparison()`](https://docs.rpact.org/v5.0.0/reference/as.data.frame.TrialComparison.md)
 use these profiles; unfiltered data-frame rows remain unchanged for
 plotting. This value normalization also applies when column-name
 harmonization is disabled. Plotting a summary retains its selected

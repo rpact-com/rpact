@@ -20,7 +20,8 @@ fetch(x, ..., output = c("named", "labeled", "value", "list"))
 
 - x:
 
-  The [`ParameterSet`](https://docs.rpact.org/reference/ParameterSet.md)
+  The
+  [`ParameterSet`](https://docs.rpact.org/v5.0.0/reference/ParameterSet.md)
   object to fetch from.
 
 - ...:
@@ -49,7 +50,7 @@ fetch(x, ..., output = c("named", "labeled", "value", "list"))
 
 ## See also
 
-[`fetch.TrialComparison()`](https://docs.rpact.org/reference/fetch.TrialComparison.md)
+[`fetch.TrialComparison()`](https://docs.rpact.org/v5.0.0/reference/fetch.TrialComparison.md)
 for selecting contained objects from a comparison.
 
 ## Examples

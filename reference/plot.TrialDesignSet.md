@@ -30,7 +30,7 @@ plot(
 - x:
 
   The trial design set, obtained from
-  [`getDesignSet()`](https://docs.rpact.org/reference/getDesignSet.md).
+  [`getDesignSet()`](https://docs.rpact.org/v5.0.0/reference/getDesignSet.md).
 
 - y:
 
@@ -155,7 +155,7 @@ plot(
 - plotSettings:
 
   An object of class `PlotSettings` created by
-  [`getPlotSettings()`](https://docs.rpact.org/reference/getPlotSettings.md).
+  [`getPlotSettings()`](https://docs.rpact.org/v5.0.0/reference/getPlotSettings.md).
 
 ## Value
 

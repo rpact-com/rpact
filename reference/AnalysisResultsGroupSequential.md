@@ -5,7 +5,7 @@ Class for analysis results results based on a group sequential design.
 ## Details
 
 This object cannot be created directly; use
-[`getAnalysisResults`](https://docs.rpact.org/reference/getAnalysisResults.md)
+[`getAnalysisResults`](https://docs.rpact.org/v5.0.0/reference/getAnalysisResults.md)
 with suitable arguments to create the analysis results of a group
 sequential design.
 

@@ -1,9 +1,9 @@
 # Compare Existing Trial Planning Objects
 
 Creates a comparison of existing designs, design characteristics, sample
-size or power plans, simulation results, power/ASN results, datasets,
-and analysis results without recalculating them. A single comparison
-summary returns its underlying comparison.
+size or power plans, simulation results, and power/ASN results without
+recalculating them. A single comparison summary returns its underlying
+comparison.
 
 [`length()`](https://rdrr.io/r/base/length.html) returns the number of
 objects in the comparison.
@@ -30,12 +30,10 @@ names(x)
   Designs, design characteristics, plans, simulations,
   `PowerAndAverageSampleNumberResult`, `EventProbabilities`,
   `NumberOfSubjects`, `ConditionalPowerResults` (including subclasses),
-  `PerformanceScore`, `FisherInformation`,
-  `TrialDesignOptimalConditionalErrorCharacteristics`,
-  `AnalysisResults`, `StageResults`, `Dataset`, or
-  `ClosedCombinationTestResults` objects, lists thereof,
-  `TrialComparison` objects, or `TrialComparisonSummary` objects.
-  Entries from `...` precede entries from `objects`.
+  `PerformanceScore`, `FisherInformation`, or
+  `TrialDesignOptimalConditionalErrorCharacteristics` objects, lists
+  thereof, `TrialComparison` objects, or `TrialComparisonSummary`
+  objects. Entries from `...` precede entries from `objects`.
 
 - objects:
 
@@ -53,21 +51,21 @@ An R6 `TrialComparison` inheriting from `ParameterSet`. For a single
 reference; otherwise a new collection is created.
 
 Returns a
-[`TrialComparison`](https://docs.rpact.org/reference/TrialComparison.md)
+[`TrialComparison`](https://docs.rpact.org/v5.0.0/reference/TrialComparison.md)
 object. The following generics (R generic functions) are available for
 this result object:
 
-- [`add()`](https://docs.rpact.org/reference/add.md) to obtain the field
-  names,
+- [`add()`](https://docs.rpact.org/v5.0.0/reference/add.md) to obtain
+  the field names,
 
-- [`delete()`](https://docs.rpact.org/reference/delete.md) to obtain the
-  field names,
+- [`delete()`](https://docs.rpact.org/v5.0.0/reference/delete.md) to
+  obtain the field names,
 
-- [`fetch()`](https://docs.rpact.org/reference/fetch.TrialComparison.md)
+- [`fetch()`](https://docs.rpact.org/v5.0.0/reference/fetch.TrialComparison.md)
   to obtain the field names,
 
-- [`compare()`](https://docs.rpact.org/reference/compare.md) to obtain
-  the field names,
+- [`compare()`](https://docs.rpact.org/v5.0.0/reference/compare.md) to
+  obtain the field names,
 
 - [`names()`](https://rdrr.io/r/base/names.html) to obtain the field
   names,
@@ -75,20 +73,20 @@ this result object:
 - [`length()`](https://rdrr.io/r/base/length.html) to obtain the field
   names,
 
-- [`print()`](https://docs.rpact.org/reference/print.TrialComparison.md)
+- [`print()`](https://docs.rpact.org/v5.0.0/reference/print.TrialComparison.md)
   to print the object,
 
-- [`summary()`](https://docs.rpact.org/reference/summary.TrialComparison.md)
+- [`summary()`](https://docs.rpact.org/v5.0.0/reference/summary.TrialComparison.md)
   to display a summary of the object,
 
-- [`plot()`](https://docs.rpact.org/reference/plot.TrialComparison.md)
+- [`plot()`](https://docs.rpact.org/v5.0.0/reference/plot.TrialComparison.md)
   to plot the object,
 
-- [`as.data.frame()`](https://docs.rpact.org/reference/as.data.frame.TrialComparison.md)
+- [`as.data.frame()`](https://docs.rpact.org/v5.0.0/reference/as.data.frame.TrialComparison.md)
   to coerce the object to a
   [`data.frame`](https://rdrr.io/r/base/data.frame.html),
 
-- [`as.matrix()`](https://docs.rpact.org/reference/as.matrix.FieldSet.md)
+- [`as.matrix()`](https://docs.rpact.org/v5.0.0/reference/as.matrix.FieldSet.md)
   to coerce the object to a
   [`matrix`](https://rdrr.io/r/base/matrix.html).
 
@@ -96,14 +94,10 @@ this result object:
 
 The comparison retains references to its objects. Changes to an original
 object are reflected in subsequent comparisons; no comparison data are
-cached. Dataset rows follow
-[`getLongFormat()`](https://docs.rpact.org/reference/getLongFormat.md).
-Stage results retain observed stages and any arm or population
-coordinates. Closed test results identify individual and intersection
-hypotheses by `hypothesisType` and `hypothesis`. `$getObjects()` and
-[`getObjects()`](https://docs.rpact.org/reference/getObjects.md) return
-the named list of references. Replacing entries in that returned list
-does not change the comparison.
+cached. `$getObjects()` and
+[`getObjects()`](https://docs.rpact.org/v5.0.0/reference/getObjects.md)
+return the named list of references. Replacing entries in that returned
+list does not change the comparison.
 [`length()`](https://rdrr.io/r/base/length.html) is the number of
 objects and [`names()`](https://rdrr.io/r/base/names.html) returns their
 supplied names (or `NULL`). Retrieve contained objects using
@@ -111,7 +105,7 @@ supplied names (or `NULL`). Retrieve contained objects using
 members take precedence for `$`; use `[[` to retrieve an object whose
 name coincides with a member such as `add`. Unknown names return NULL.
 The
-[`fetch.TrialComparison()`](https://docs.rpact.org/reference/fetch.TrialComparison.md)
+[`fetch.TrialComparison()`](https://docs.rpact.org/v5.0.0/reference/fetch.TrialComparison.md)
 method provides the same object access through `fetch(comparison, name)`
 or `fetch(comparison, position)`. A single summary can be unwrapped with
 `summaryObject |> getComparison()`, returning exactly
@@ -145,9 +139,9 @@ positions or unknown names raise an error without changing the
 collection. Removing the last object leaves an empty comparison, which
 can be filled again. Names and order of remaining objects are retained;
 positions are renumbered. The S3 generics
-[`add()`](https://docs.rpact.org/reference/add.md) and
-[`delete()`](https://docs.rpact.org/reference/delete.md) delegate to
-these methods and support pipelines such as
+[`add()`](https://docs.rpact.org/v5.0.0/reference/add.md) and
+[`delete()`](https://docs.rpact.org/v5.0.0/reference/delete.md) delegate
+to these methods and support pipelines such as
 `comparison |> add(other) |> delete(1)`. Shallow cloning shares the
 contained objects. `clone(deep = TRUE)` is unsupported.
 
@@ -184,7 +178,7 @@ supplied alternative. Harmonization does not change alternatives or
 stopping rules, combine H0/H0-H1 expectations, or reinterpret simulation
 assumptions used for conditional power. Conflicting non-missing target
 values remain in separate columns. Power/ASN results from
-[`getPowerAndAverageSampleNumber()`](https://docs.rpact.org/reference/getPowerAndAverageSampleNumber.md)
+[`getPowerAndAverageSampleNumber()`](https://docs.rpact.org/v5.0.0/reference/getPowerAndAverageSampleNumber.md)
 retain their generic `theta`, `nMax`, and `averageSampleNumber` scales.
 Individual `theta` scenarios retain their stage coordinates even in full
 exports. The comparison includes `nMax` even when the compact source
@@ -208,11 +202,11 @@ coordinates.
 
 Console and Markdown output are bounded. Limits and display rounding do
 not change the underlying data.
-[`as.data.frame.TrialComparison()`](https://docs.rpact.org/reference/as.data.frame.TrialComparison.md)
+[`as.data.frame.TrialComparison()`](https://docs.rpact.org/v5.0.0/reference/as.data.frame.TrialComparison.md)
 returns the full comparison table.
-[`plot.TrialComparison()`](https://docs.rpact.org/reference/plot.TrialComparison.md)
+[`plot.TrialComparison()`](https://docs.rpact.org/v5.0.0/reference/plot.TrialComparison.md)
 selects axes only when unambiguous.
-[`getObjectRCode()`](https://docs.rpact.org/reference/getObjectRCode.md)
+[`getObjectRCode()`](https://docs.rpact.org/v5.0.0/reference/getObjectRCode.md)
 reconstructs the comparison and its contained objects; executing
 generated simulation code reruns the corresponding simulations.
 
@@ -226,15 +220,15 @@ of a generic and to identify the object specific name of it, e.g., use
 `methods("plot")` to get all the methods for the `plot` generic. There
 you can find, e.g., `plot.AnalysisResults` and obtain the specific help
 documentation linked above by typing
-[`?plot.AnalysisResults`](https://docs.rpact.org/reference/plot.AnalysisResults.md).
+[`?plot.AnalysisResults`](https://docs.rpact.org/v5.0.0/reference/plot.AnalysisResults.md).
 
 ## See also
 
-[`compare()`](https://docs.rpact.org/reference/compare.md),
-[`add()`](https://docs.rpact.org/reference/add.md),
-[`delete()`](https://docs.rpact.org/reference/delete.md),
-[`fetch.TrialComparison()`](https://docs.rpact.org/reference/fetch.TrialComparison.md),
-[`getObjects()`](https://docs.rpact.org/reference/getObjects.md)
+[`compare()`](https://docs.rpact.org/v5.0.0/reference/compare.md),
+[`add()`](https://docs.rpact.org/v5.0.0/reference/add.md),
+[`delete()`](https://docs.rpact.org/v5.0.0/reference/delete.md),
+[`fetch.TrialComparison()`](https://docs.rpact.org/v5.0.0/reference/fetch.TrialComparison.md),
+[`getObjects()`](https://docs.rpact.org/v5.0.0/reference/getObjects.md)
 
 ## Examples
 
@@ -245,7 +239,7 @@ asn <- getPowerAndAverageSampleNumber(getDesignGroupSequential(kMax = 2),
 getComparison(asn, asn)
 #> Power and average sample size (ASN) comparison
 #> 
-#> 2 objects; 8 comparison rows; 28 columns.
+#> 2 objects; 8 comparison rows; 27 columns.
 #> 
 #> Object types:
 #>     Power and average sample size (ASN) : 2
@@ -270,7 +264,7 @@ comparison <- getComparison(list(
 print(comparison)
 #> Design comparison
 #> 
-#> 2 objects; 3 comparison rows; 20 columns.
+#> 2 objects; 3 comparison rows; 19 columns.
 #> 
 #> Object types:
 #>     Fixed sample size design : 1
@@ -294,18 +288,18 @@ head(as.data.frame(comparison))
 #> 1            1      fixed      1         1           TrialDesignFixed Undefined
 #> 2            2 sequential      1         1 TrialDesignGroupSequential Undefined
 #> 3            2 sequential      2         1 TrialDesignGroupSequential Undefined
-#>   calculationTarget kMax typeOfDesign alpha beta futilityBoundsScale
-#> 1            Design    1         <NA> 0.025  0.2                <NA>
-#> 2            Design    2           OF 0.025  0.2              zValue
-#> 3            Design    2           OF 0.025  0.2              zValue
-#>   bindingFutility sided tolerance  alphaSpent criticalValues stageLevels
-#> 1              NA     1        NA          NA       1.959964 0.025000000
-#> 2           FALSE     1     1e-08 0.002582893       2.796510 0.002582893
-#> 3           FALSE     1     1e-08 0.024999990       1.977431 0.023996469
-#>   informationRates futilityBounds
-#> 1               NA             NA
-#> 2              0.5           -Inf
-#> 3              1.0           -Inf
+#>   calculationTarget kMax typeOfDesign alpha beta bindingFutility sided
+#> 1            Design    1         <NA> 0.025  0.2              NA     1
+#> 2            Design    2           OF 0.025  0.2           FALSE     1
+#> 3            Design    2           OF 0.025  0.2           FALSE     1
+#>   tolerance  alphaSpent criticalValues stageLevels informationRates
+#> 1        NA          NA       1.959964 0.025000000               NA
+#> 2     1e-08 0.002582893       2.796510 0.002582893              0.5
+#> 3     1e-08 0.024999990       1.977431 0.023996469              1.0
+#>   futilityBounds
+#> 1             NA
+#> 2           -Inf
+#> 3           -Inf
 withCharacteristics <- getComparison(
     getDesignGroupSequential(kMax = 2),
     getDesignCharacteristics(getDesignGroupSequential(kMax = 3))
@@ -314,7 +308,7 @@ combined <- getComparison(comparison, other = getDesignFixed(alpha = 0.05))
 combined$add(list(getDesignFixed(alpha = 0.01)))
 #> Design comparison
 #> 
-#> 4 objects; 5 comparison rows; 20 columns.
+#> 4 objects; 5 comparison rows; 19 columns.
 #> 
 #> Object types:
 #>     Fixed sample size design : 3
@@ -352,7 +346,7 @@ empty$add(getDesignFixed())
 combined$delete(1)
 #> Design comparison
 #> 
-#> 3 objects; 4 comparison rows; 20 columns.
+#> 3 objects; 4 comparison rows; 19 columns.
 #> 
 #> Object types:
 #>     Fixed sample size design : 2

@@ -117,27 +117,27 @@ getSampleSizeRates(
 ## Value
 
 Returns a
-[`TrialDesignPlan`](https://docs.rpact.org/reference/TrialDesignPlan.md)
+[`TrialDesignPlan`](https://docs.rpact.org/v5.0.0/reference/TrialDesignPlan.md)
 object. The following generics (R generic functions) are available for
 this result object:
 
-- [`names()`](https://docs.rpact.org/reference/names.FieldSet.md) to
-  obtain the field names,
+- [`names()`](https://docs.rpact.org/v5.0.0/reference/names.FieldSet.md)
+  to obtain the field names,
 
-- [`print()`](https://docs.rpact.org/reference/print.FieldSet.md) to
-  print the object,
+- [`print()`](https://docs.rpact.org/v5.0.0/reference/print.FieldSet.md)
+  to print the object,
 
-- [`summary()`](https://docs.rpact.org/reference/summary.TrialDesignSet.md)
+- [`summary()`](https://docs.rpact.org/v5.0.0/reference/summary.TrialDesignSet.md)
   to display a summary of the object,
 
-- [`plot()`](https://docs.rpact.org/reference/plot.TrialDesignPlan.md)
+- [`plot()`](https://docs.rpact.org/v5.0.0/reference/plot.TrialDesignPlan.md)
   to plot the object,
 
-- [`as.data.frame()`](https://docs.rpact.org/reference/as.data.frame.TrialDesignPlan.md)
+- [`as.data.frame()`](https://docs.rpact.org/v5.0.0/reference/as.data.frame.TrialDesignPlan.md)
   to coerce the object to a
   [`data.frame`](https://rdrr.io/r/base/data.frame.html),
 
-- [`as.matrix()`](https://docs.rpact.org/reference/as.matrix.FieldSet.md)
+- [`as.matrix()`](https://docs.rpact.org/v5.0.0/reference/as.matrix.FieldSet.md)
   to coerce the object to a
   [`matrix`](https://rdrr.io/r/base/matrix.html).
 
@@ -154,52 +154,7 @@ Medicine, 1990) is used. Critical bounds and stopping for futility
 bounds are provided at the effect scale (rate, rate difference, or rate
 ratio, respectively) for each sample size calculation separately. For
 the two-sample case, the calculation here is performed at fixed pi2 as
-given as argument in the function. With normal approximation and
-one-sided, non-binding futility on the `treatmentEffect` or
-`effectEstimate` scale, the sample size is solved separately for each
-`pi1`. With two to ten analyses, a nonmonotone rule returns the smallest
-admissible continuous total sample size for each rate and all intervals
-attaining target power in `targetPowerIntervals`. With more than ten
-analyses the rule must be monotone. Two groups require a fixed positive
-allocation ratio. Columns of `futilityBoundsZValueScale` contain the
-interim Z limits at the corresponding sample sizes. For a one-sided,
-one-sample group sequential design or an inverse normal design with two
-to ten stages with non-binding futility on either effect scale,
-`normalApproximation = FALSE` and `conservative = FALSE` search integer
-total sample sizes in ascending order for each alternative. Cumulative
-sizes are `round(N * informationRates)`; each stage must add at least
-one subject. The first admissible size attaining at least `1 - beta`
-under the exact binomial test is returned. Inverse normal designs
-combine the exact p-values of the independent cohorts using the original
-design weights. Set the positive integer option
-`rpact.exactRatesSearchLimit` to change the inclusive search limit
-(default 1000 subjects). If any alternative has no admissible solution
-within this limit, the calculation raises an error. For a fully searched
-finite design range the message reports the supplied futility bounds and
-scale, and the highest attainable power per unsuccessful alternative
-(power at the design maximum for conservative planning). For group
-sequential and two- to ten-stage inverse normal designs,
-`conservative = TRUE` returns `targetPowerIntervals` with the smallest
-total maintaining target power at every larger admissible total for each
-alternative. A positive active directed futility bound gives a finite
-design maximum. Rounded cohorts can leave gaps in the admissible totals.
-With nonpositive or disabled interim limits, the upper endpoint is `Inf`
-and `upperAtDesignLimit` is false. For group sequential designs,
-one-sided Hoeffding bounds use cumulative counts. For inverse normal
-designs they use the independent cohort counts. With multiple interim
-analyses, lower bounds on the rounded cohort sizes certify every larger
-admissible total even if an interior cohort shrinks. Sufficiently large
-local Z scores clear interim futility and their weighted sum exceeds the
-final efficacy boundary. For four or more inverse normal stages,
-Bernoulli concentration bounds can tighten the cohort requirements.
-During the backward search, rounding weighted scores down gives a lower
-bound on power. Candidates not certified by this bound and all reported
-powers use exact binomial probabilities. From a total certifying all
-larger sizes, or the finite design maximum, exact binomial power
-determines the minimum by backward search. The search limit must cover
-the finite design maximum or an admissible certified starting total for
-every alternative. An insufficient limit raises an error even if a
-solution exists.
+given as argument in the function.
 
 ## How to get help for generic functions
 
@@ -211,14 +166,14 @@ of a generic and to identify the object specific name of it, e.g., use
 `methods("plot")` to get all the methods for the `plot` generic. There
 you can find, e.g., `plot.AnalysisResults` and obtain the specific help
 documentation linked above by typing
-[`?plot.AnalysisResults`](https://docs.rpact.org/reference/plot.AnalysisResults.md).
+[`?plot.AnalysisResults`](https://docs.rpact.org/v5.0.0/reference/plot.AnalysisResults.md).
 
 ## See also
 
 Other sample size functions:
-[`getSampleSizeCounts()`](https://docs.rpact.org/reference/getSampleSizeCounts.md),
-[`getSampleSizeMeans()`](https://docs.rpact.org/reference/getSampleSizeMeans.md),
-[`getSampleSizeSurvival()`](https://docs.rpact.org/reference/getSampleSizeSurvival.md)
+[`getSampleSizeCounts()`](https://docs.rpact.org/v5.0.0/reference/getSampleSizeCounts.md),
+[`getSampleSizeMeans()`](https://docs.rpact.org/v5.0.0/reference/getSampleSizeMeans.md),
+[`getSampleSizeSurvival()`](https://docs.rpact.org/v5.0.0/reference/getSampleSizeSurvival.md)
 
 ## Examples
 

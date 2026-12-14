@@ -5,8 +5,8 @@ Class for a dataset of rates.
 ## Details
 
 This object cannot be created directly; better use
-[`getDataset`](https://docs.rpact.org/reference/getDataset.md) with
-suitable arguments to create a dataset of rates.
+[`getDataset`](https://docs.rpact.org/v5.0.0/reference/getDataset.md)
+with suitable arguments to create a dataset of rates.
 
 ## Fields
 

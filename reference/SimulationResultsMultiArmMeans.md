@@ -5,7 +5,7 @@ A class for simulation results means in multi-arm designs.
 ## Details
 
 Use
-[`getSimulationMultiArmMeans()`](https://docs.rpact.org/reference/getSimulationMultiArmMeans.md)
+[`getSimulationMultiArmMeans()`](https://docs.rpact.org/v5.0.0/reference/getSimulationMultiArmMeans.md)
 to create an object of this type.
 
 ## Fields
@@ -43,12 +43,6 @@ to create an object of this type.
   The calculated conditional power, under the assumption of observed or
   assumed effect sizes. Is a numeric matrix.
 
-- `doseLevels`:
-
-  Dose levels supplied for the dose-response relationship, one per
-  active arm. Numeric vector, or NULL when a user-defined effect matrix
-  is used.
-
 - `earlyStop`:
 
   The probability to stopping the trial either for efficacy or futility.
@@ -73,16 +67,6 @@ to create an object of this type.
 - `expectedNumberOfSubjects`:
 
   The expected number of subjects under specified alternative.
-
-- `futilityBoundsZValueScale`:
-
-  Operative interim Z boundaries in the direction of rejection,
-  calculated from planned Fisher information. A matrix with one row per
-  interim analysis and one column shared by all alternatives in a power
-  calculation or simulation. In a sample size plan, each column
-  corresponds to the sample size (means) or event count (survival)
-  determined for that alternative, in input order. NULL for bounds
-  determined in the design.
 
 - `futilityPerStage`:
 
@@ -136,12 +120,6 @@ to create an object of this type.
   The range of effect sizes for the treatment group with highest
   response for `"linear"` and `"sigmoidEmax"` model. Is a numeric
   vector.
-
-- `numberOfActiveArms`:
-
-  Deprecated alias of numberOfSelectedArms. Numeric matrix with stage
-  rows and scenario columns, giving the mean number of selected active
-  arms at each analysis.
 
 - `numberOfSelectedArms`:
 
@@ -216,10 +194,6 @@ to create an object of this type.
 
   The simulated success probabilities per stage where success is defined
   by user. Is a numeric matrix.
-
-- `thetaH0`:
-
-  The difference or assumed effect under H0. Is a single numeric value.
 
 - `thetaH1`:
 

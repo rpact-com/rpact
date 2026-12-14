@@ -1,7 +1,7 @@
 # Dataset Summary
 
 Displays a summary of
-[`Dataset`](https://docs.rpact.org/reference/Dataset.md) object.
+[`Dataset`](https://docs.rpact.org/v5.0.0/reference/Dataset.md) object.
 
 ## Usage
 
@@ -14,17 +14,13 @@ summary(object, ..., type = 1, digits = NA_integer_)
 
 - object:
 
-  A [`Dataset`](https://docs.rpact.org/reference/Dataset.md) object.
+  A [`Dataset`](https://docs.rpact.org/v5.0.0/reference/Dataset.md)
+  object.
 
 - ...:
 
   Ensures that all arguments (starting from the "...") are to be named
   and that a warning will be displayed if unknown arguments are passed.
-
-- type:
-
-  The summary format. The default `1` builds the dataset summary. Other
-  values use the inherited parameter-set summary.
 
 - digits:
 
@@ -34,21 +30,19 @@ summary(object, ..., type = 1, digits = NA_integer_)
 ## Value
 
 Returns a
-[`SummaryFactory`](https://docs.rpact.org/reference/SummaryFactory.md)
+[`SummaryFactory`](https://docs.rpact.org/v5.0.0/reference/SummaryFactory.md)
 object. The following generics (R generic functions) are available for
 this result object:
 
-- [`names()`](https://docs.rpact.org/reference/names.FieldSet.md) to
-  obtain the field names,
+- [`names()`](https://docs.rpact.org/v5.0.0/reference/names.FieldSet.md)
+  to obtain the field names,
 
-- [`print()`](https://docs.rpact.org/reference/print.FieldSet.md) to
-  print the object
+- [`print()`](https://docs.rpact.org/v5.0.0/reference/print.FieldSet.md)
+  to print the object
 
 ## Details
 
-Summarizes the parameters and results of a dataset. For general
-estimates, the summary identifies whether the supplied estimates,
-standard errors, and degrees of freedom are stage-wise or cumulative.
+Summarizes the parameters and results of a dataset.
 
 ## Summary options
 
@@ -90,4 +84,4 @@ of a generic and to identify the object specific name of it, e.g., use
 `methods("plot")` to get all the methods for the `plot` generic. There
 you can find, e.g., `plot.AnalysisResults` and obtain the specific help
 documentation linked above by typing
-[`?plot.AnalysisResults`](https://docs.rpact.org/reference/plot.AnalysisResults.md).
+[`?plot.AnalysisResults`](https://docs.rpact.org/v5.0.0/reference/plot.AnalysisResults.md).

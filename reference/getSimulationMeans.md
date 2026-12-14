@@ -27,8 +27,7 @@ getSimulationMeans(
   maxNumberOfIterations = NA_integer_,
   seed = NA_real_,
   calcSubjectsFunction = NULL,
-  showStatistics = FALSE,
-  varianceMethod = "auto"
+  showStatistics = FALSE
 )
 ```
 
@@ -204,95 +203,40 @@ getSimulationMeans(
   displayed for the `print` command, otherwise the output is suppressed,
   default is `FALSE`.
 
-- varianceMethod:
-
-  Variance method for two-sample t plans. The default `"auto"` preserves
-  the existing design-specific choice. Use `"welch"` for separate group
-  variance estimates, including when planned standard deviations are
-  equal, or `"pooled"` to pool the observed variances. Unequal planned
-  standard deviations are supported in one-sided power calculations for
-  fixed and two- to ten-stage inverse normal designs, in inverse normal
-  simulations with fixed or adaptive cohorts, and in fixed or group
-  sequential simulations with fixed cohorts.
-
 ## Value
 
 Returns a
-[`SimulationResults`](https://docs.rpact.org/reference/SimulationResults.md)
+[`SimulationResults`](https://docs.rpact.org/v5.0.0/reference/SimulationResults.md)
 object. The following generics (R generic functions) are available for
 this object:
 
-- [`names()`](https://docs.rpact.org/reference/names.FieldSet.md) to
-  obtain the field names,
+- [`names()`](https://docs.rpact.org/v5.0.0/reference/names.FieldSet.md)
+  to obtain the field names,
 
-- [`print()`](https://docs.rpact.org/reference/print.FieldSet.md) to
-  print the object,
+- [`print()`](https://docs.rpact.org/v5.0.0/reference/print.FieldSet.md)
+  to print the object,
 
-- [`summary()`](https://docs.rpact.org/reference/summary.ParameterSet.md)
+- [`summary()`](https://docs.rpact.org/v5.0.0/reference/summary.ParameterSet.md)
   to display a summary of the object,
 
-- [`plot()`](https://docs.rpact.org/reference/plot.SimulationResults.md)
+- [`plot()`](https://docs.rpact.org/v5.0.0/reference/plot.SimulationResults.md)
   to plot the object,
 
-- [`as.data.frame()`](https://docs.rpact.org/reference/as.data.frame.ParameterSet.md)
+- [`as.data.frame()`](https://docs.rpact.org/v5.0.0/reference/as.data.frame.ParameterSet.md)
   to coerce the object to a
   [`data.frame`](https://rdrr.io/r/base/data.frame.html),
 
-- [`as.matrix()`](https://docs.rpact.org/reference/as.matrix.FieldSet.md)
+- [`as.matrix()`](https://docs.rpact.org/v5.0.0/reference/as.matrix.FieldSet.md)
   to coerce the object to a
   [`matrix`](https://rdrr.io/r/base/matrix.html).
 
 ## Details
-
-For two-sample t simulations, `varianceMethod = "legacy"` uses the
-noncentral t simulation and effect estimation from rpact \<= 5.0.0 to
-reproduce historical results. With unequal standard deviations, this is
-a distributional approximation. The legacy method does not support
-plan-dependent futility scales.
 
 At given design the function simulates the power, stopping
 probabilities, conditional power, and expected sample size at given
 number of subjects and parameter configuration. Additionally, an
 allocation ratio = n1/n2 can be specified where n1 and n2 are the number
 of subjects in the two treatment groups.
-
-For one-sided designs with manual, non-binding futility and normal
-approximation, limits on the `"treatmentEffect"` or `"effectEstimate"`
-scale are converted using the planned information at each interim for
-fixed cohort sizes. The resulting `futilityBoundsZValueScale` applies to
-every alternative and iteration. With unknown variance, group sequential
-and inverse normal designs support fixed planned sample sizes for
-one-sample means and two-sample mean differences or ratios. Group
-sequential designs require a fixed allocation ratio. Inverse normal
-designs also allow a prespecified ratio for each cohort, including under
-sample size reassessment. For two-sample mean ratios, both scales use
-the variance of the null contrast, weighting the control variance by the
-squared null ratio. By default, unequal planned standard deviations
-select Welch's test, including designs with explicit Z boundaries. Each
-group's mean and residual sum of squares are simulated separately. The
-test uses observed Welch-Satterthwaite degrees of freedom, while the
-treatment-effect limits use the planned standard deviations. Welch
-simulation requires more than one subject per group in each cohort. With
-explicit `"pooled"`, each group is sampled with its own standard
-deviation. The t test pools the observed residual sums of squares on the
-original outcome scale. Treatment-effect limits use the expected pooled
-variance and the pooled degrees of freedom. Wald effect-estimate limits
-use the planned group-specific variances. Group sizes follow the planned
-allocation ratio without rounding. Treatment-effect limits use the
-cumulative planned sample size for the Student t to Z transformation by
-default. Inverse normal designs also support stagewise t to Z conversion
-using the prespecified combination weights. Null-centered effect
-estimates use the Wald transformation. With sample size reassessment in
-an inverse normal design, each reached interim uses the cohort sizes
-chosen on that path and the planned standard deviations. For pooled and
-Welch t-tests of mean ratios, both scales use the null-contrast variance
-at those sizes. Under normal approximation the original design weights
-combine the stage information for both scales. The directed Z boundary
-is determined before generating the new observations. Read
-`getData(simulation)$futilityBoundZValue` for the applied value; it is
-NA at disabled or final analyses. A common `futilityBoundsZValueScale`
-is not applicable. Explicit Z boundaries remain fixed under
-reassessment.
 
 The definition of `thetaH1` makes only sense if `kMax` \> 1 and if
 `conditionalPower`, `minNumberOfSubjectsPerStage`, and
@@ -326,8 +270,8 @@ Example 2:
 `simulationResults$setShowStatistics(FALSE)`  
 `simulationResults`  
 
-[`getData()`](https://docs.rpact.org/reference/getData.md) can be used
-to get the aggregated simulated data from the object as
+[`getData()`](https://docs.rpact.org/v5.0.0/reference/getData.md) can be
+used to get the aggregated simulated data from the object as
 [`data.frame`](https://rdrr.io/r/base/data.frame.html). The data frame
 contains the following columns:
 
@@ -372,7 +316,7 @@ of a generic and to identify the object specific name of it, e.g., use
 `methods("plot")` to get all the methods for the `plot` generic. There
 you can find, e.g., `plot.AnalysisResults` and obtain the specific help
 documentation linked above by typing
-[`?plot.AnalysisResults`](https://docs.rpact.org/reference/plot.AnalysisResults.md).
+[`?plot.AnalysisResults`](https://docs.rpact.org/v5.0.0/reference/plot.AnalysisResults.md).
 
 ## Examples
 

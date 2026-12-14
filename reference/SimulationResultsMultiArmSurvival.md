@@ -5,7 +5,7 @@ A class for simulation results survival in multi-arm designs.
 ## Details
 
 Use
-[`getSimulationMultiArmSurvival()`](https://docs.rpact.org/reference/getSimulationMultiArmSurvival.md)
+[`getSimulationMultiArmSurvival()`](https://docs.rpact.org/v5.0.0/reference/getSimulationMultiArmSurvival.md)
 to create an object of this type.
 
 ## Fields
@@ -179,14 +179,6 @@ to create an object of this type.
 - `expectedNumberOfSubjects`:
 
   The expected number of subjects under specified alternative.
-
-- `futilityBoundsZValueScale`:
-
-  Directed Z boundaries for closed intersection tests in a fixed-event
-  multi-arm survival simulation. Rows are interim analyses and columns
-  are scenarios in input order. Each scenario uses the planned event
-  share of the last active arm and control with all arms present. NULL
-  for bounds determined in the design.
 
 - `futilityPerStage`:
 

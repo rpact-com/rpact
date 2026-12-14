@@ -51,7 +51,7 @@ when an object is named "add"; use `x[["add"]]` to select that object.
 members for other character names. This also preserves existing internal
 field access. These methods provide extraction; replacing collection
 entries is not supported. Use
-[`getComparison()`](https://docs.rpact.org/reference/getComparison.md)
+[`getComparison()`](https://docs.rpact.org/v5.0.0/reference/getComparison.md)
 or `$add()` to build or extend the collection.
 
 ## Examples

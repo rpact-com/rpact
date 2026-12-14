@@ -67,5 +67,5 @@ use `getDesignCharacteristics` with suitable arguments to create it.
 
 ## See also
 
-[`getDesignCharacteristics`](https://docs.rpact.org/reference/getDesignCharacteristics.md)
+[`getDesignCharacteristics`](https://docs.rpact.org/v5.0.0/reference/getDesignCharacteristics.md)
 for getting the design characteristics.

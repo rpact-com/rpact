@@ -103,13 +103,13 @@ a CSV file.
 
 ## See also
 
-- [`writeDatasets()`](https://docs.rpact.org/reference/writeDatasets.md)
+- [`writeDatasets()`](https://docs.rpact.org/v5.0.0/reference/writeDatasets.md)
   for writing multiple datasets,
 
-- [`readDataset()`](https://docs.rpact.org/reference/readDataset.md) for
-  reading a single dataset,
+- [`readDataset()`](https://docs.rpact.org/v5.0.0/reference/readDataset.md)
+  for reading a single dataset,
 
-- [`readDatasets()`](https://docs.rpact.org/reference/readDatasets.md)
+- [`readDatasets()`](https://docs.rpact.org/v5.0.0/reference/readDatasets.md)
   for reading multiple datasets.
 
 ## Examples

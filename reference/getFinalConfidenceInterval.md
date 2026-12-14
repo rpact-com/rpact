@@ -29,9 +29,9 @@ getFinalConfidenceInterval(
   The summary data used for calculating the test results. This is an
   element of `DatasetGeneral`, `DatasetMeans`, `DatasetRates`, or
   `DatasetSurvival` and should be created with the function
-  [`getDataset()`](https://docs.rpact.org/reference/getDataset.md). For
-  more information see
-  [`getDataset()`](https://docs.rpact.org/reference/getDataset.md).
+  [`getDataset()`](https://docs.rpact.org/v5.0.0/reference/getDataset.md).
+  For more information see
+  [`getDataset()`](https://docs.rpact.org/v5.0.0/reference/getDataset.md).
 
 - ...:
 
@@ -117,21 +117,18 @@ Returns a [`list`](https://rdrr.io/r/base/list.html) containing
 
 - `finalConfidenceInterval`,
 
-- `medianUnbiasedGeneral` and `finalConfidenceIntervalGeneral` for
-  endpoints that also return inference on the standardized scale.
+- `medianUnbiasedGeneral`, and
+
+- `finalConfidenceIntervalGeneral`.
 
 ## Details
 
 Depending on `design` and `dataInput` the final confidence interval and
 median unbiased estimate that is based on the stage-wise ordering of the
-sample space will be calculated and returned. For general estimates in
-group sequential and inverse normal designs, final inference uses the
-first stopping look or the final planned look, whichever comes first. At
-an interim look where the trial continues, final inference is
-unavailable. Confidence limits after look one use the sequential normal
-model on the boundary scale. For Fisher combination tests with general
-estimates, a final confidence interval is available only when stopping
-at the first look.
+sample space will be calculated and returned. Additionally, a
+non-standardized ("general") version is provided, the estimated standard
+deviation must be used to obtain the confidence interval for the
+parameter of interest.
 
 For the inverse normal combination test design with more than two
 stages, a warning informs that the validity of the confidence interval
@@ -140,16 +137,16 @@ is theoretically shown only if no sample size change was performed.
 ## See also
 
 Other analysis functions:
-[`getAnalysisResults()`](https://docs.rpact.org/reference/getAnalysisResults.md),
-[`getClosedCombinationTestResults()`](https://docs.rpact.org/reference/getClosedCombinationTestResults.md),
-[`getClosedConditionalDunnettTestResults()`](https://docs.rpact.org/reference/getClosedConditionalDunnettTestResults.md),
-[`getConditionalPower()`](https://docs.rpact.org/reference/getConditionalPower.md),
-[`getConditionalRejectionProbabilities()`](https://docs.rpact.org/reference/getConditionalRejectionProbabilities.md),
-[`getFinalPValue()`](https://docs.rpact.org/reference/getFinalPValue.md),
-[`getRepeatedConfidenceIntervals()`](https://docs.rpact.org/reference/getRepeatedConfidenceIntervals.md),
-[`getRepeatedPValues()`](https://docs.rpact.org/reference/getRepeatedPValues.md),
-[`getStageResults()`](https://docs.rpact.org/reference/getStageResults.md),
-[`getTestActions()`](https://docs.rpact.org/reference/getTestActions.md)
+[`getAnalysisResults()`](https://docs.rpact.org/v5.0.0/reference/getAnalysisResults.md),
+[`getClosedCombinationTestResults()`](https://docs.rpact.org/v5.0.0/reference/getClosedCombinationTestResults.md),
+[`getClosedConditionalDunnettTestResults()`](https://docs.rpact.org/v5.0.0/reference/getClosedConditionalDunnettTestResults.md),
+[`getConditionalPower()`](https://docs.rpact.org/v5.0.0/reference/getConditionalPower.md),
+[`getConditionalRejectionProbabilities()`](https://docs.rpact.org/v5.0.0/reference/getConditionalRejectionProbabilities.md),
+[`getFinalPValue()`](https://docs.rpact.org/v5.0.0/reference/getFinalPValue.md),
+[`getRepeatedConfidenceIntervals()`](https://docs.rpact.org/v5.0.0/reference/getRepeatedConfidenceIntervals.md),
+[`getRepeatedPValues()`](https://docs.rpact.org/v5.0.0/reference/getRepeatedPValues.md),
+[`getStageResults()`](https://docs.rpact.org/v5.0.0/reference/getStageResults.md),
+[`getTestActions()`](https://docs.rpact.org/v5.0.0/reference/getTestActions.md)
 
 ## Examples
 

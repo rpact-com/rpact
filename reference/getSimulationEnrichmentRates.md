@@ -44,14 +44,14 @@ getSimulationEnrichmentRates(
   design is used. In this case, Type I error rate `alpha`, Type II error
   rate `beta`, `twoSidedPower`, and `sided` can be directly entered as
   argument where necessary. Must be created with
-  [`getDesignInverseNormal()`](https://docs.rpact.org/reference/getDesignInverseNormal.md),
-  [`getDesignFisher()`](https://docs.rpact.org/reference/getDesignFisher.md),
+  [`getDesignInverseNormal()`](https://docs.rpact.org/v5.0.0/reference/getDesignInverseNormal.md),
+  [`getDesignFisher()`](https://docs.rpact.org/v5.0.0/reference/getDesignFisher.md),
   or
-  [`getDesignFixed()`](https://docs.rpact.org/reference/getDesignFixed.md);
+  [`getDesignFixed()`](https://docs.rpact.org/v5.0.0/reference/getDesignFixed.md);
   designs created with
-  [`getDesignGroupSequential()`](https://docs.rpact.org/reference/getDesignGroupSequential.md)
+  [`getDesignGroupSequential()`](https://docs.rpact.org/v5.0.0/reference/getDesignGroupSequential.md)
   or
-  [`getDesignConditionalDunnett()`](https://docs.rpact.org/reference/getDesignConditionalDunnett.md)
+  [`getDesignConditionalDunnett()`](https://docs.rpact.org/v5.0.0/reference/getDesignConditionalDunnett.md)
   are not supported.
 
 - ...:
@@ -246,27 +246,27 @@ getSimulationEnrichmentRates(
 ## Value
 
 Returns a
-[`SimulationResults`](https://docs.rpact.org/reference/SimulationResults.md)
+[`SimulationResults`](https://docs.rpact.org/v5.0.0/reference/SimulationResults.md)
 object. The following generics (R generic functions) are available for
 this object:
 
-- [`names()`](https://docs.rpact.org/reference/names.FieldSet.md) to
-  obtain the field names,
+- [`names()`](https://docs.rpact.org/v5.0.0/reference/names.FieldSet.md)
+  to obtain the field names,
 
-- [`print()`](https://docs.rpact.org/reference/print.FieldSet.md) to
-  print the object,
+- [`print()`](https://docs.rpact.org/v5.0.0/reference/print.FieldSet.md)
+  to print the object,
 
-- [`summary()`](https://docs.rpact.org/reference/summary.ParameterSet.md)
+- [`summary()`](https://docs.rpact.org/v5.0.0/reference/summary.ParameterSet.md)
   to display a summary of the object,
 
-- [`plot()`](https://docs.rpact.org/reference/plot.SimulationResults.md)
+- [`plot()`](https://docs.rpact.org/v5.0.0/reference/plot.SimulationResults.md)
   to plot the object,
 
-- [`as.data.frame()`](https://docs.rpact.org/reference/as.data.frame.ParameterSet.md)
+- [`as.data.frame()`](https://docs.rpact.org/v5.0.0/reference/as.data.frame.ParameterSet.md)
   to coerce the object to a
   [`data.frame`](https://rdrr.io/r/base/data.frame.html),
 
-- [`as.matrix()`](https://docs.rpact.org/reference/as.matrix.FieldSet.md)
+- [`as.matrix()`](https://docs.rpact.org/v5.0.0/reference/as.matrix.FieldSet.md)
   to coerce the object to a
   [`matrix`](https://rdrr.io/r/base/matrix.html).
 
@@ -278,17 +278,6 @@ given number of subjects, parameter configuration, and treatment arm
 selection rule in the enrichment situation. An allocation ratio can be
 specified referring to the ratio of number of subjects in the active
 treatment groups as compared to the control group.
-
-For inverse normal designs, effect-scale futility limits use the planned
-marginal rates of the full population, weighted by subset prevalence.
-Treatment-effect limits standardize a rate difference against the
-full-population control rate. Effect-estimate limits use Wald
-information for each treatment scenario. With sample size reassessment,
-each path uses its realized cohort totals and stage allocation ratios
-together with the original full-population rates and inverse normal
-weights. `getData(simulation)$futilityBoundZValue` reports the directed
-boundary for each reached interim analysis and is NA at disabled or
-final analyses.
 
 The definition of `piTreatmentH1` and/or `piControlH1` makes only sense
 if `kMax` \> 1 and if `conditionalPower`, `minNumberOfSubjectsPerStage`,
@@ -405,7 +394,7 @@ of a generic and to identify the object specific name of it, e.g., use
 `methods("plot")` to get all the methods for the `plot` generic. There
 you can find, e.g., `plot.AnalysisResults` and obtain the specific help
 documentation linked above by typing
-[`?plot.AnalysisResults`](https://docs.rpact.org/reference/plot.AnalysisResults.md).
+[`?plot.AnalysisResults`](https://docs.rpact.org/v5.0.0/reference/plot.AnalysisResults.md).
 
 ## Examples
 

@@ -6,31 +6,18 @@ A basic class for analysis results.
 
 `AnalysisResults` is the basic class for
 
-- [`AnalysisResultsFisher`](https://docs.rpact.org/reference/AnalysisResultsFisher.md),
+- [`AnalysisResultsFisher`](https://docs.rpact.org/v5.0.0/reference/AnalysisResultsFisher.md),
 
-- [`AnalysisResultsGroupSequential`](https://docs.rpact.org/reference/AnalysisResultsGroupSequential.md),
+- [`AnalysisResultsGroupSequential`](https://docs.rpact.org/v5.0.0/reference/AnalysisResultsGroupSequential.md),
 
-- [`AnalysisResultsInverseNormal`](https://docs.rpact.org/reference/AnalysisResultsInverseNormal.md),
+- [`AnalysisResultsInverseNormal`](https://docs.rpact.org/v5.0.0/reference/AnalysisResultsInverseNormal.md),
 
-- [`AnalysisResultsMultiArmFisher`](https://docs.rpact.org/reference/AnalysisResultsMultiArmFisher.md),
+- [`AnalysisResultsMultiArmFisher`](https://docs.rpact.org/v5.0.0/reference/AnalysisResultsMultiArmFisher.md),
 
-- [`AnalysisResultsMultiArmInverseNormal`](https://docs.rpact.org/reference/AnalysisResultsMultiArmInverseNormal.md),
+- [`AnalysisResultsMultiArmInverseNormal`](https://docs.rpact.org/v5.0.0/reference/AnalysisResultsMultiArmInverseNormal.md),
 
-- [`AnalysisResultsConditionalDunnett`](https://docs.rpact.org/reference/AnalysisResultsConditionalDunnett.md),
+- [`AnalysisResultsConditionalDunnett`](https://docs.rpact.org/v5.0.0/reference/AnalysisResultsConditionalDunnett.md),
 
-- [`AnalysisResultsEnrichmentFisher`](https://docs.rpact.org/reference/AnalysisResultsEnrichmentFisher.md),
+- [`AnalysisResultsEnrichmentFisher`](https://docs.rpact.org/v5.0.0/reference/AnalysisResultsEnrichmentFisher.md),
 
-- [`AnalysisResultsEnrichmentInverseNormal`](https://docs.rpact.org/reference/AnalysisResultsEnrichmentInverseNormal.md).
-
-## `.getStageResultParametersToShow()`
-
-Selects the stage-result fields for the design and endpoint. For general
-estimates it checks each field's applicability on the stage-result
-object.
-
-## `.show(showType, digits, consoleOutputEnabled)`
-
-Formats the design, inputs, stage statistics, and generated results.
-General-estimates output includes the supplied estimates and standard
-errors. The analysis and stage-result parameter types determine which
-calculated fields apply.
+- [`AnalysisResultsEnrichmentInverseNormal`](https://docs.rpact.org/v5.0.0/reference/AnalysisResultsEnrichmentInverseNormal.md).

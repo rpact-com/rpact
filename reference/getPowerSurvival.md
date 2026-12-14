@@ -126,7 +126,7 @@ getPowerSurvival(
   alternative hazard rates to be considered; with
   `piecewiseSurvivalTime`, it contains one hazard rate per time
   interval.
-  [`getEventProbabilities()`](https://docs.rpact.org/reference/getEventProbabilities.md)
+  [`getEventProbabilities()`](https://docs.rpact.org/v5.0.0/reference/getEventProbabilities.md)
   uses only the first value of a non-piecewise vector.
 
 - lambda2:
@@ -169,7 +169,7 @@ getPowerSurvival(
   hazard rates in both treatment groups are defined, the hazard ratio
   needs not to be specified as it is calculated, there is no default.
   Must be a positive numeric value or vector;
-  [`getEventProbabilities()`](https://docs.rpact.org/reference/getEventProbabilities.md)
+  [`getEventProbabilities()`](https://docs.rpact.org/v5.0.0/reference/getEventProbabilities.md)
   accepts a single value only.
 
 - piecewiseSurvivalTime:
@@ -178,7 +178,7 @@ getPowerSurvival(
   definition of the exponential survival time cumulative distribution
   function  
   (for details see
-  [`getPiecewiseSurvivalTime()`](https://docs.rpact.org/reference/getPiecewiseSurvivalTime.md)).
+  [`getPiecewiseSurvivalTime()`](https://docs.rpact.org/v5.0.0/reference/getPiecewiseSurvivalTime.md)).
 
 - allocationRatioPlanned:
 
@@ -201,13 +201,13 @@ getPowerSurvival(
 
   The assumed accrual time intervals for the study, default is
   `c(0, 12)` (for details see
-  [`getAccrualTime()`](https://docs.rpact.org/reference/getAccrualTime.md)).
+  [`getAccrualTime()`](https://docs.rpact.org/v5.0.0/reference/getAccrualTime.md)).
 
 - accrualIntensity:
 
   A numeric vector of accrual intensities, default is the relative
   intensity `0.1` (for details see
-  [`getAccrualTime()`](https://docs.rpact.org/reference/getAccrualTime.md)).
+  [`getAccrualTime()`](https://docs.rpact.org/v5.0.0/reference/getAccrualTime.md)).
 
 - accrualIntensityType:
 
@@ -246,27 +246,27 @@ getPowerSurvival(
 ## Value
 
 Returns a
-[`TrialDesignPlan`](https://docs.rpact.org/reference/TrialDesignPlan.md)
+[`TrialDesignPlan`](https://docs.rpact.org/v5.0.0/reference/TrialDesignPlan.md)
 object. The following generics (R generic functions) are available for
 this result object:
 
-- [`names()`](https://docs.rpact.org/reference/names.FieldSet.md) to
-  obtain the field names,
+- [`names()`](https://docs.rpact.org/v5.0.0/reference/names.FieldSet.md)
+  to obtain the field names,
 
-- [`print()`](https://docs.rpact.org/reference/print.FieldSet.md) to
-  print the object,
+- [`print()`](https://docs.rpact.org/v5.0.0/reference/print.FieldSet.md)
+  to print the object,
 
-- [`summary()`](https://docs.rpact.org/reference/summary.TrialDesignSet.md)
+- [`summary()`](https://docs.rpact.org/v5.0.0/reference/summary.TrialDesignSet.md)
   to display a summary of the object,
 
-- [`plot()`](https://docs.rpact.org/reference/plot.TrialDesignPlan.md)
+- [`plot()`](https://docs.rpact.org/v5.0.0/reference/plot.TrialDesignPlan.md)
   to plot the object,
 
-- [`as.data.frame()`](https://docs.rpact.org/reference/as.data.frame.TrialDesignPlan.md)
+- [`as.data.frame()`](https://docs.rpact.org/v5.0.0/reference/as.data.frame.TrialDesignPlan.md)
   to coerce the object to a
   [`data.frame`](https://rdrr.io/r/base/data.frame.html),
 
-- [`as.matrix()`](https://docs.rpact.org/reference/as.matrix.FieldSet.md)
+- [`as.matrix()`](https://docs.rpact.org/v5.0.0/reference/as.matrix.FieldSet.md)
   to coerce the object to a
   [`matrix`](https://rdrr.io/r/base/matrix.html).
 
@@ -280,14 +280,6 @@ exponentially, or Weibull distributed survival times and constant or
 non-constant piecewise accrual). Additionally, an allocation ratio =
 `n1 / n2` can be specified where `n1` and `n2` are the number of
 subjects in the two treatment groups.
-
-For one-sided designs with manual, non-binding futility,
-`"treatmentEffect"` specifies a positive hazard ratio and
-`"effectEstimate"` a null-centered log hazard ratio in the direction of
-rejection. The plan converts both scales using the cumulative planned
-events and allocation at each interim analysis. All alternative hazard
-ratios share the resulting column of `futilityBoundsZValueScale`. The
-same boundary conversion applies to all three power approximations.
 
 The formula of Kim & Tsiatis (Biometrics, 1990) is used to calculate the
 expected number of events under the alternative (see also Lakatos & Lan,
@@ -350,14 +342,14 @@ of a generic and to identify the object specific name of it, e.g., use
 `methods("plot")` to get all the methods for the `plot` generic. There
 you can find, e.g., `plot.AnalysisResults` and obtain the specific help
 documentation linked above by typing
-[`?plot.AnalysisResults`](https://docs.rpact.org/reference/plot.AnalysisResults.md).
+[`?plot.AnalysisResults`](https://docs.rpact.org/v5.0.0/reference/plot.AnalysisResults.md).
 
 ## See also
 
 Other power functions:
-[`getPowerCounts()`](https://docs.rpact.org/reference/getPowerCounts.md),
-[`getPowerMeans()`](https://docs.rpact.org/reference/getPowerMeans.md),
-[`getPowerRates()`](https://docs.rpact.org/reference/getPowerRates.md)
+[`getPowerCounts()`](https://docs.rpact.org/v5.0.0/reference/getPowerCounts.md),
+[`getPowerMeans()`](https://docs.rpact.org/v5.0.0/reference/getPowerMeans.md),
+[`getPowerRates()`](https://docs.rpact.org/v5.0.0/reference/getPowerRates.md)
 
 ## Examples
 

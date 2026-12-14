@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">rpact</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">5.1.0.9332</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">5.0.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -15,7 +15,7 @@
     </button>
 
     <div id="navbar" class="collapse navbar-collapse ms-3">
-      <ul class="navbar-nav me-auto"><li class="active nav-item"><a class="nav-link" href="../reference/index.html">Reference</a></li>
+      <ul class="navbar-nav me-auto"><li class="nav-item dropdown"><button class="nav-link dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">Versions</button><ul class="dropdown-menu"><li><a class="dropdown-item active" aria-current="true" href="/reference/getAnalysisResults.html">Latest (v5.0.0)</a></li><li><a class="dropdown-item" href="/main/reference/getAnalysisResults.html">main</a></li><li><a class="dropdown-item" href="/v5.0.0/reference/getAnalysisResults.html">v5.0.0</a></li><li><a class="dropdown-item" href="/v4.4.0/reference/getAnalysisResults.html">v4.4.0</a></li><li><a class="dropdown-item" href="/v4.3.0/reference/getAnalysisResults.html">v4.3.0</a></li></ul></li><li class="active nav-item"><a class="nav-link" href="../reference/index.html">Reference</a></li>
 <li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><a class="dropdown-item" href="../articles/rpact_getting_started.html">Getting started with rpact</a></li>
@@ -52,8 +52,7 @@
 <span>  allocationRatioPlanned <span class="op">=</span> <span class="fl">1</span>,</span>
 <span>  stage <span class="op">=</span> <span class="cn">NA_integer_</span>,</span>
 <span>  maxInformation <span class="op">=</span> <span class="cn">NULL</span>,</span>
-<span>  informationEpsilon <span class="op">=</span> <span class="cn">NULL</span>,</span>
-<span>  scenario <span class="op">=</span> <span class="cn">NULL</span></span>
+<span>  informationEpsilon <span class="op">=</span> <span class="cn">NULL</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -62,9 +61,7 @@
 
 
 <dl><dt id="arg-design">design<a class="anchor" aria-label="anchor" href="#arg-design"></a></dt>
-<dd><p>A trial design or a compatible single-hypothesis means, rates or survival
-power or sample size plan. A plan supplies its null hypothesis, test settings
-and the interim Z boundaries calculated for the selected scenario.</p></dd>
+<dd><p>The trial design.</p></dd>
 
 
 <dt id="arg-datainput">dataInput<a class="anchor" aria-label="anchor" href="#arg-datainput"></a></dt>
@@ -197,10 +194,6 @@ Updates at the final analysis in case the observed information at the final
 analysis is smaller ("under-running") than the planned maximum information <code>maxInformation</code>, default is 0.
 Alternatively, a floating-point number &gt; 0 and &lt; 1 can be specified to define a relative information epsilon.</p></dd>
 
-
-<dt id="arg-scenario">scenario<a class="anchor" aria-label="anchor" href="#arg-scenario"></a></dt>
-<dd><p>One-based plan scenario index. Required when interim Z boundaries or test directions differ between scenarios.</p></dd>
-
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
@@ -219,13 +212,6 @@ The following generics (R generic functions) are available for this result objec
 conditional rejection probability (CRP), conditional power, Repeated Confidence Intervals (RCIs),
 repeated overall p-values, and final stage p-values, median unbiased effect estimates,
 and final confidence intervals.</p>
-<p>For a <code><a href="DatasetGeneral.html">DatasetGeneral</a></code> with multiple looks, group sequential designs require
-cumulative estimates (<code>cumEst</code>, <code>cumSe</code>, optional <code>cumDf</code>). Inverse normal and Fisher
-combination designs require stage-wise estimates (<code>est</code>, <code>se</code>, optional <code>df</code>).
-Fixed designs accept either form. Supplying the wrong form for the design raises an error.
-For stage-wise inputs, the analysis reports statistics for each observed stage and
-the applicable combination test statistics and inference. Overall estimates,
-standard errors, degrees of freedom, and their tests require cumulative input.</p>
 <p>For designs with more than two treatments arms (multi-arm designs) or enrichment designs
 a closed combination test is performed.
 That is, additionally the statistics to be used in a closed testing procedure are provided.</p>

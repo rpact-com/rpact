@@ -18,9 +18,9 @@ effects.
 
 Once this function is called, the startup messages will remain disabled
 until explicitly re-enabled using the
-[`enableStartupMessages()`](https://docs.rpact.org/reference/enableStartupMessages.md)
+[`enableStartupMessages()`](https://docs.rpact.org/v5.0.0/reference/enableStartupMessages.md)
 function. The current state is saved using the
-[`saveOptions()`](https://docs.rpact.org/reference/saveOptions.md)
+[`saveOptions()`](https://docs.rpact.org/v5.0.0/reference/saveOptions.md)
 function.
 
 ## Examples

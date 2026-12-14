@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">rpact</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">5.1.0.9332</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">5.0.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -15,7 +15,7 @@
     </button>
 
     <div id="navbar" class="collapse navbar-collapse ms-3">
-      <ul class="navbar-nav me-auto"><li class="active nav-item"><a class="nav-link" href="../reference/index.html">Reference</a></li>
+      <ul class="navbar-nav me-auto"><li class="nav-item dropdown"><button class="nav-link dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">Versions</button><ul class="dropdown-menu"><li><a class="dropdown-item active" aria-current="true" href="/reference/SimulationResultsMeans.html">Latest (v5.0.0)</a></li><li><a class="dropdown-item" href="/main/reference/SimulationResultsMeans.html">main</a></li><li><a class="dropdown-item" href="/v5.0.0/reference/SimulationResultsMeans.html">v5.0.0</a></li><li><a class="dropdown-item" href="/v4.4.0/reference/SimulationResultsMeans.html">v4.4.0</a></li><li><a class="dropdown-item" href="/v4.3.0/reference/SimulationResultsMeans.html">v4.3.0</a></li></ul></li><li class="active nav-item"><a class="nav-link" href="../reference/index.html">Reference</a></li>
 <li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><a class="dropdown-item" href="../articles/rpact_getting_started.html">Getting started with rpact</a></li>
@@ -92,10 +92,6 @@
 <dd><p>The per-stage probabilities of stopping the trial for futility. Is a numeric matrix.</p></dd>
 
 
-<dt><code>futilityBoundsZValueScale</code></dt>
-<dd><p>Operative interim Z boundaries in the direction of rejection, calculated from planned Fisher information. A matrix with one row per interim analysis and one column shared by all alternatives in a power calculation or simulation. In a sample size plan, each column corresponds to the sample size (means) or event count (survival) determined for that alternative, in input order. NULL for bounds determined in the design.</p></dd>
-
-
 <dt><code>futilityStop</code></dt>
 <dd><p>In simulation results data set: indicates whether trial is stopped for futility or not.</p></dd>
 
@@ -122,10 +118,6 @@
 
 <dt><code>minNumberOfSubjectsPerStage</code></dt>
 <dd><p>Determines the minimum number of subjects per stage for data-driven sample size recalculation. For two treatment arms, is the number of subjects for both treatment arms. For multi-arm designs, is the minimum number of subjects per selected active arm. Is a numeric vector of length <code>kMax</code> containing whole numbers.</p></dd>
-
-
-<dt><code>varianceMethod</code></dt>
-<dd><p>Requested variance method for two-sample t plans. The default <code>"auto"</code> retains the design-specific choice. Explicit <code>"welch"</code> uses separate group variances even with equal planned standard deviations. Explicit <code>"pooled"</code> supports unequal planned standard deviations in one-sided fixed and two- to ten-stage inverse normal power plans. It also supports unequal standard deviations in inverse normal simulations with fixed or adaptive cohorts and in fixed or group sequential simulations with fixed cohorts. Is a single character value.</p></dd>
 
 
 <dt><code>normalApproximation</code></dt>

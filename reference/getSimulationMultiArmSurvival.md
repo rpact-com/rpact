@@ -82,13 +82,13 @@ getSimulationMultiArmSurvival(
   design is used. In this case, Type I error rate `alpha`, Type II error
   rate `beta`, `twoSidedPower`, and `sided` can be directly entered as
   argument where necessary. Must be created with
-  [`getDesignInverseNormal()`](https://docs.rpact.org/reference/getDesignInverseNormal.md),
-  [`getDesignFisher()`](https://docs.rpact.org/reference/getDesignFisher.md),
-  [`getDesignConditionalDunnett()`](https://docs.rpact.org/reference/getDesignConditionalDunnett.md),
+  [`getDesignInverseNormal()`](https://docs.rpact.org/v5.0.0/reference/getDesignInverseNormal.md),
+  [`getDesignFisher()`](https://docs.rpact.org/v5.0.0/reference/getDesignFisher.md),
+  [`getDesignConditionalDunnett()`](https://docs.rpact.org/v5.0.0/reference/getDesignConditionalDunnett.md),
   or
-  [`getDesignFixed()`](https://docs.rpact.org/reference/getDesignFixed.md);
+  [`getDesignFixed()`](https://docs.rpact.org/v5.0.0/reference/getDesignFixed.md);
   designs created with
-  [`getDesignGroupSequential()`](https://docs.rpact.org/reference/getDesignGroupSequential.md)
+  [`getDesignGroupSequential()`](https://docs.rpact.org/v5.0.0/reference/getDesignGroupSequential.md)
   are not supported.
 
 - ...:
@@ -150,7 +150,7 @@ getSimulationMultiArmSurvival(
 - piecewiseSurvivalTime:
 
   A `PiecewiseSurvivalTimeMultiArm` object created by
-  [`getPiecewiseSurvivalTimeMultiArm()`](https://docs.rpact.org/reference/getPiecewiseSurvivalTimeMultiArm.md).
+  [`getPiecewiseSurvivalTimeMultiArm()`](https://docs.rpact.org/v5.0.0/reference/getPiecewiseSurvivalTimeMultiArm.md).
   It specifies common interval start times, the control hazard in every
   interval, and an active-arm-by-interval hazard-ratio matrix for every
   situation. It can only be used for patient-wise simulation with
@@ -220,13 +220,13 @@ getSimulationMultiArmSurvival(
 
   The assumed accrual time intervals for the study, default is
   `c(0, 12)` (for details see
-  [`getAccrualTime()`](https://docs.rpact.org/reference/getAccrualTime.md)).
+  [`getAccrualTime()`](https://docs.rpact.org/v5.0.0/reference/getAccrualTime.md)).
 
 - accrualIntensity:
 
   A numeric vector of accrual intensities, default is the relative
   intensity `0.1` (for details see
-  [`getAccrualTime()`](https://docs.rpact.org/reference/getAccrualTime.md)).
+  [`getAccrualTime()`](https://docs.rpact.org/v5.0.0/reference/getAccrualTime.md)).
 
 - accrualIntensityType:
 
@@ -400,8 +400,8 @@ getSimulationMultiArmSurvival(
   The maximum number of patient-level datasets to retain for each
   scenario and stopping stage. The default is `0`, which retains no
   patient-level data. Use
-  [`getRawData()`](https://docs.rpact.org/reference/getRawData.md) to
-  retrieve retained datasets.
+  [`getRawData()`](https://docs.rpact.org/v5.0.0/reference/getRawData.md)
+  to retrieve retained datasets.
 
 - seed:
 
@@ -435,27 +435,27 @@ getSimulationMultiArmSurvival(
 ## Value
 
 Returns a
-[`SimulationResults`](https://docs.rpact.org/reference/SimulationResults.md)
+[`SimulationResults`](https://docs.rpact.org/v5.0.0/reference/SimulationResults.md)
 object. The following generics (R generic functions) are available for
 this object:
 
-- [`names()`](https://docs.rpact.org/reference/names.FieldSet.md) to
-  obtain the field names,
+- [`names()`](https://docs.rpact.org/v5.0.0/reference/names.FieldSet.md)
+  to obtain the field names,
 
-- [`print()`](https://docs.rpact.org/reference/print.FieldSet.md) to
-  print the object,
+- [`print()`](https://docs.rpact.org/v5.0.0/reference/print.FieldSet.md)
+  to print the object,
 
-- [`summary()`](https://docs.rpact.org/reference/summary.ParameterSet.md)
+- [`summary()`](https://docs.rpact.org/v5.0.0/reference/summary.ParameterSet.md)
   to display a summary of the object,
 
-- [`plot()`](https://docs.rpact.org/reference/plot.SimulationResults.md)
+- [`plot()`](https://docs.rpact.org/v5.0.0/reference/plot.SimulationResults.md)
   to plot the object,
 
-- [`as.data.frame()`](https://docs.rpact.org/reference/as.data.frame.ParameterSet.md)
+- [`as.data.frame()`](https://docs.rpact.org/v5.0.0/reference/as.data.frame.ParameterSet.md)
   to coerce the object to a
   [`data.frame`](https://rdrr.io/r/base/data.frame.html),
 
-- [`as.matrix()`](https://docs.rpact.org/reference/as.matrix.FieldSet.md)
+- [`as.matrix()`](https://docs.rpact.org/v5.0.0/reference/as.matrix.FieldSet.md)
   to coerce the object to a
   [`matrix`](https://rdrr.io/r/base/matrix.html).
 
@@ -485,30 +485,9 @@ by active treatment arm, followed by the shared control arm. Each arm
 uses its own finishing analysis, including active arms discontinued at
 an interim.
 
-For inverse normal designs with fixed event counts, treatment-effect
-bounds are hazard ratios. Effect-estimate bounds are directed,
-null-centered log hazard ratios. The common boundary for all
-intersection tests in a scenario uses the planned event share of the
-last active arm and control with all arms present. The calculation
-combines the information increments with the inverse normal weights. It
-uses initial hazard ratios for piecewise survival scenarios. Boundaries
-remain fixed after arm selection. The result matrix
-`futilityBoundsZValueScale` has one row per interim analysis and one
-column per scenario. With event count reassessment, each reached interim
-uses the highest-index retained arm and the shared control throughout
-the information calculation for that look. Patient-wise simulations use
-their observed event increments. Test-statistic-based simulations use
-the modeled increments for that comparison under the realized event
-targets and selection. `getData(simulation)$futilityBoundZValue` reports
-the common directed Z boundary on each path. Disabled and final analyses
-have no futility boundary. A custom `calcEventsFunction` can be used
-without specifying `conditionalPower`. Return the next event increment
-for test-statistic-based simulations and the next cumulative event
-target for patient-wise simulations.
-
 For piecewise exponential event times, create `piecewiseSurvivalTime`
 with
-[`getPiecewiseSurvivalTimeMultiArm()`](https://docs.rpact.org/reference/getPiecewiseSurvivalTimeMultiArm.md).
+[`getPiecewiseSurvivalTimeMultiArm()`](https://docs.rpact.org/v5.0.0/reference/getPiecewiseSurvivalTimeMultiArm.md).
 Hazard ratios are represented as an active-arm-by-interval-by-situation
 array; equivalently, they can be supplied to the constructor as a named
 list of active-arm-by-interval matrices. The situation dimension changes
@@ -538,10 +517,10 @@ and `result$dropoutObservationTime2`. In multi-arm trials, the first
 field refers to the active treatment arms and the second to shared
 control. In enrichment trials, both fields contain population-specific
 results for their respective treatment arms. See
-[SimulationResultsSurvival](https://docs.rpact.org/reference/SimulationResultsSurvival.md),
-[SimulationResultsMultiArmSurvival](https://docs.rpact.org/reference/SimulationResultsMultiArmSurvival.md),
+[SimulationResultsSurvival](https://docs.rpact.org/v5.0.0/reference/SimulationResultsSurvival.md),
+[SimulationResultsMultiArmSurvival](https://docs.rpact.org/v5.0.0/reference/SimulationResultsMultiArmSurvival.md),
 and
-[SimulationResultsEnrichmentSurvival](https://docs.rpact.org/reference/SimulationResultsEnrichmentSurvival.md)
+[SimulationResultsEnrichmentSurvival](https://docs.rpact.org/v5.0.0/reference/SimulationResultsEnrichmentSurvival.md)
 for the result fields and their dimensions.
 
 These averages can differ from the trial-level `analysisTime`, because
@@ -681,7 +660,7 @@ of a generic and to identify the object specific name of it, e.g., use
 `methods("plot")` to get all the methods for the `plot` generic. There
 you can find, e.g., `plot.AnalysisResults` and obtain the specific help
 documentation linked above by typing
-[`?plot.AnalysisResults`](https://docs.rpact.org/reference/plot.AnalysisResults.md).
+[`?plot.AnalysisResults`](https://docs.rpact.org/v5.0.0/reference/plot.AnalysisResults.md).
 
 ## Examples
 

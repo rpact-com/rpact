@@ -6,7 +6,7 @@ simulations, with a common control hazard for all active treatment arms.
 ## Details
 
 Create objects with
-[`getPiecewiseSurvivalTimeMultiArm()`](https://docs.rpact.org/reference/getPiecewiseSurvivalTimeMultiArm.md).
+[`getPiecewiseSurvivalTimeMultiArm()`](https://docs.rpact.org/v5.0.0/reference/getPiecewiseSurvivalTimeMultiArm.md).
 The class inherits from `PiecewiseSurvivalTimeMultiGroup` and
 `TimeDefinition`. Rows of `lambdaControls` repeat the common control
 hazards for each active arm. The dimensions of `hazardRatio` and
@@ -70,5 +70,5 @@ retained alongside the supplied medians.
 
 ## See also
 
-[`getPiecewiseSurvivalTimeMultiArm()`](https://docs.rpact.org/reference/getPiecewiseSurvivalTimeMultiArm.md),
-[PiecewiseSurvivalTimeEnrichment](https://docs.rpact.org/reference/PiecewiseSurvivalTimeEnrichment.md)
+[`getPiecewiseSurvivalTimeMultiArm()`](https://docs.rpact.org/v5.0.0/reference/getPiecewiseSurvivalTimeMultiArm.md),
+[PiecewiseSurvivalTimeEnrichment](https://docs.rpact.org/v5.0.0/reference/PiecewiseSurvivalTimeEnrichment.md)

@@ -18,8 +18,7 @@ plot(
   group = NULL,
   main = NULL,
   xlab = NA_character_,
-  ylab = NA_character_,
-  intermediateValues = NA
+  ylab = NA_character_
 )
 
 # S3 method for class 'TrialComparisonSummary'
@@ -31,8 +30,7 @@ plot(
   showSummary = FALSE,
   category = NULL,
   group = NULL,
-  data = NULL,
-  intermediateValues = NA
+  data = NULL
 )
 ```
 
@@ -86,13 +84,6 @@ plot(
   right-positioned axis. A secondary y axis retains its automatic
   caption.
 
-- intermediateValues:
-
-  Whether to recalculate 29 intermediate points for a comparison of two
-  values of a continuous input. `NA` (default) does so when the plans
-  and curve coordinates match. `FALSE` uses only the original points.
-  `TRUE` raises an error if recalculation is unavailable.
-
 - showSummary:
 
   If TRUE, also print the summary before creating its plot.
@@ -106,7 +97,8 @@ descriptions and a concrete example.
 
 `xAxis`, `yAxis`, `category`, and `group` accept technical column names,
 captions from the parameter dictionary, and object-specific captions as
-in [`fetch()`](https://docs.rpact.org/reference/fetch.ParameterSet.md).
+in
+[`fetch()`](https://docs.rpact.org/v5.0.0/reference/fetch.ParameterSet.md).
 For example, `"Alternative"` and `"Alternatives"` both select
 `alternative`. Names may also be unquoted, including inside `c(...)`.
 Defined variables and other expressions are evaluated in the calling
@@ -130,5 +122,7 @@ plot(comparison,
 )
 
 plot(comparison, xAxis = alternative, yAxis = numberOfSubjects, group = stDev)
+#> `geom_line()`: Each group consists of only one observation.
+#> ℹ Do you need to adjust the group aesthetic?
 
 ```

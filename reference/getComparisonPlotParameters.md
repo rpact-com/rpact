@@ -4,7 +4,7 @@ Proposes axes and an object category without creating a plot. Selection
 problems are returned as text so applications can display them before
 plotting. The four column selectors accept technical names, dictionary
 captions, and object-specific captions, as in
-[`fetch()`](https://docs.rpact.org/reference/fetch.ParameterSet.md).
+[`fetch()`](https://docs.rpact.org/v5.0.0/reference/fetch.ParameterSet.md).
 Unbound names may be supplied without quotes; defined variables and
 expressions are evaluated normally.
 
@@ -65,7 +65,7 @@ getComparisonPlotParameters(
   value for all y parameters, a vector in their order, or a named vector
   assigning individual parameters. Unspecified named entries remain
   automatic. The same argument is accepted by
-  [`plot.TrialComparison()`](https://docs.rpact.org/reference/plot.TrialComparison.md).
+  [`plot.TrialComparison()`](https://docs.rpact.org/v5.0.0/reference/plot.TrialComparison.md).
 
 ## Value
 
@@ -79,7 +79,7 @@ panel limits. Unresolved selections are NULL. `message` is NULL on
 success, otherwise summarizes selection problems. `candidates` lists
 eligible columns for each selection; `issues` contains diagnostic
 metadata used by
-[`plot.TrialComparison()`](https://docs.rpact.org/reference/plot.TrialComparison.md).
+[`plot.TrialComparison()`](https://docs.rpact.org/v5.0.0/reference/plot.TrialComparison.md).
 
 ## Details
 
@@ -88,11 +88,7 @@ contributes one point at a distinct finite numeric x value are connected
 across objects when only that input varies and the object scope is
 shared. Automatic object categories are omitted in this case and
 `connectAcrossObjects` is TRUE. Explicit categories or groups retain
-their separate curves. With an explicitly selected x axis, other inputs
-may also vary, provided each object contributes one distinct finite x
-value and the object scope (object type, endpoint and calculation
-target) is shared. These lines connect planning situations rather than
-representing variation of only one input.
+their separate curves.
 
 Axis-selection messages use a short problem statement, separate
 candidate lists with names and captions, and one example using eligible

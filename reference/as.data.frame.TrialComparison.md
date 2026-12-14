@@ -3,9 +3,6 @@
 Converts a trial comparison to a data frame, optionally prepared for
 reporting.
 
-Converts a comparison summary to a data frame of its underlying
-comparison.
-
 ## Usage
 
 ``` r
@@ -23,19 +20,15 @@ as.data.frame(
   removeVariableParameters = FALSE,
   digits = NA_integer_,
   ceilingEnabled = FALSE,
-  output = "data.frame",
-  strict = FALSE
+  output = "data.frame"
 )
-
-# S3 method for class 'TrialComparisonSummary'
-as.data.frame(x, row.names = NULL, optional = FALSE, ...)
 ```
 
 ## Arguments
 
 - x:
 
-  A `TrialComparison` or `TrialComparisonSummary`.
+  A `TrialComparison`.
 
 - row.names:
 
@@ -48,8 +41,7 @@ as.data.frame(x, row.names = NULL, optional = FALSE, ...)
 
 - ...:
 
-  For a `TrialComparisonSummary`, arguments passed to
-  `as.data.frame.TrialComparison()`. Otherwise currently unused.
+  Further arguments. Currently unused.
 
 - niceColumnNamesEnabled:
 
@@ -111,12 +103,6 @@ as.data.frame(x, row.names = NULL, optional = FALSE, ...)
   LaTeX during knitting. `"pdf"` produces LaTeX tables for a PDF
   document, not a PDF file.
 
-- strict:
-
-  If `TRUE`, incompatible column types or unresolved component
-  dimensions raise an error. The default `FALSE` warns and retains the
-  complete conflicting values as character, without truncation.
-
 ## Value
 
 A data.frame, unrounded and with all columns by default. Reporting modes
@@ -124,21 +110,6 @@ additionally inherit from `TrialComparisonTable` for automatic knitr
 output.
 
 ## Details
-
-Comparison summaries, including results of `%vs%` chains, are converted
-through `getComparison(x)`. Summary display limits do not restrict the
-returned data. Numeric vectors retain their values and types. Additional
-component domains use `component` and `componentIndex` coordinates;
-arrays additionally use `componentDimension1`, `componentDimension2`,
-and further dimension indices. Independent components occupy separate
-rows rather than a Cartesian product. Related interval vectors share the
-`accrual` or `survival` component domain; a terminal interval boundary
-without an associated rate has an `NA` rate. Observed dataset columns
-share the `observedData` domain and retain row indices. Other row values
-are repeated across these components; select the appropriate component
-before aggregating or plotting to avoid counting repeated results.
-Transposed output remains a presentation format and may contain
-character data.
 
 With `harmonizeColumnNames = TRUE`, fixed-plan sample size columns are
 harmonized when the comparison includes interim analyses: `nFixed`,
@@ -148,11 +119,11 @@ and `numberOfSubjects2`. Fixed survival events use
 Available sample-size H1 expectations use `expectedNumberOfSubjects` and
 `expectedNumberOfEvents`, referring to each scenario's supplied
 alternative. See
-[`getComparison()`](https://docs.rpact.org/reference/getComparison.md)
+[`getComparison()`](https://docs.rpact.org/v5.0.0/reference/getComparison.md)
 for the class-specific rules and reference values.
 
 Shared profiles use the same exact comparison as
-[`summary.TrialComparison()`](https://docs.rpact.org/reference/summary.TrialComparison.md),
+[`summary.TrialComparison()`](https://docs.rpact.org/v5.0.0/reference/summary.TrialComparison.md),
 applied to the selected harmonized or original columns. The summary's
 `harmonizeColumnNames` argument can be set independently of this
 data-frame option. Filtering precedes rounding, readable labels and

@@ -1,7 +1,7 @@
 # Number Of Subjects Plotting
 
 Plots an object that inherits from class
-[`NumberOfSubjects`](https://docs.rpact.org/reference/NumberOfSubjects.md).
+[`NumberOfSubjects`](https://docs.rpact.org/v5.0.0/reference/NumberOfSubjects.md).
 
 ## Usage
 
@@ -30,12 +30,12 @@ plot(
 - x:
 
   The object that inherits from
-  [`NumberOfSubjects`](https://docs.rpact.org/reference/NumberOfSubjects.md).
+  [`NumberOfSubjects`](https://docs.rpact.org/v5.0.0/reference/NumberOfSubjects.md).
 
 - y:
 
   An optional object that inherits from
-  [`EventProbabilities`](https://docs.rpact.org/reference/EventProbabilities.md).
+  [`EventProbabilities`](https://docs.rpact.org/v5.0.0/reference/EventProbabilities.md).
 
 - ...:
 
@@ -125,7 +125,7 @@ plot(
 - plotSettings:
 
   An object of class `PlotSettings` created by
-  [`getPlotSettings()`](https://docs.rpact.org/reference/getPlotSettings.md).
+  [`getPlotSettings()`](https://docs.rpact.org/v5.0.0/reference/getPlotSettings.md).
 
 ## Value
 

@@ -96,10 +96,6 @@ the development version of `rpact` from
 pak::pak("rpact-com/rpact")
 ```
 
-## Cheatsheet
-
-[![](https://www.rpact.org/figures/rpact-cheatsheet.png)](https://cheatsheets.rpact.org/pdf/rpact-cheatsheet.pdf)
-
 ## Documentation
 
 Package information and tutorials are available at
@@ -145,11 +141,11 @@ getSampleSizeMeans(
     summary()
 ```
 
-#### Sample size calculation for a continuous endpoint
+*Sample size calculation for a continuous endpoint*
 
 Fixed sample analysis, two-sided significance level 5%, power 80%. The
 results were calculated for a two-sample t-test, H0: mu(1) - mu(2) = 0,
-H1: effect = 5, Pooled t-test, standard deviation = 12.
+H1: effect = 5, standard deviation = 12.
 
 | Stage                             | Fixed  |
 |-----------------------------------|--------|
@@ -210,12 +206,12 @@ getDesignGroupSequential(
     summary()
 ```
 
-#### Sample size calculation for a continuous endpoint
+*Sample size calculation for a continuous endpoint*
 
 Sequential analysis with a maximum of two looks (group sequential
 design), one-sided overall significance level 2.5%, power 80%. The
 results were calculated for a two-sample t-test, H0: mu(1) - mu(2) = 0,
-H1: effect = 5, Pooled t-test, standard deviation = 12.
+H1: effect = 5, standard deviation = 12.
 
 | Stage                                             | 1      | 2      |
 |---------------------------------------------------|--------|--------|
@@ -337,28 +333,27 @@ For more information, visit [www.rpact.com](https://www.rpact.com).
 
 - [`TrialComparison`](https://docs.rpact.org/reference/TrialComparison.md)
   : Trial Comparison
-- [`add()`](https://docs.rpact.org/reference/add.md) : Add Objects to a
-  Collection
+- [`add()`](https://docs.rpact.org/reference/add.md) : Add
+  Objects to a Collection
 - [`as.data.frame(`*`<PiecewiseSurvivalTimeMultiGroup>`*`)`](https://docs.rpact.org/reference/as.data.frame.PiecewiseSurvivalTimeMultiGroup.md)
   : Coerce a Multi-Group Piecewise Survival Specification to a Data
   Frame
 - [`as.data.frame(`*`<TrialComparison>`*`)`](https://docs.rpact.org/reference/as.data.frame.TrialComparison.md)
-  [`as.data.frame(`*`<TrialComparisonSummary>`*`)`](https://docs.rpact.org/reference/as.data.frame.TrialComparison.md)
   : Trial Comparison Data Frame
-- [`as251Normal()`](https://docs.rpact.org/reference/as251Normal.md) :
-  Algorithm AS 251: Normal Distribution
+- [`as251Normal()`](https://docs.rpact.org/reference/as251Normal.md)
+  : Algorithm AS 251: Normal Distribution
 - [`as251StudentT()`](https://docs.rpact.org/reference/as251StudentT.md)
   : Algorithm AS 251: Student T Distribution
-- [`compare()`](https://docs.rpact.org/reference/compare.md) : Start or
-  Extend a Trial Comparison
-- [`delete()`](https://docs.rpact.org/reference/delete.md) : Delete an
-  Object from a Collection
+- [`compare()`](https://docs.rpact.org/reference/compare.md) :
+  Start or Extend a Trial Comparison
+- [`delete()`](https://docs.rpact.org/reference/delete.md) :
+  Delete an Object from a Collection
 - [`` `[[`( ``*`<TrialComparison>`*`)`](https://docs.rpact.org/reference/extract.TrialComparison.md)
   [`` `$`( ``*`<TrialComparison>`*`)`](https://docs.rpact.org/reference/extract.TrialComparison.md)
   : Access Objects in a Trial Comparison
 - [`obtain()`](https://docs.rpact.org/reference/fetch.ParameterSet.md)
-  [`fetch()`](https://docs.rpact.org/reference/fetch.ParameterSet.md) :
-  Extract a single parameter
+  [`fetch()`](https://docs.rpact.org/reference/fetch.ParameterSet.md)
+  : Extract a single parameter
 - [`fetch(`*`<TrialComparison>`*`)`](https://docs.rpact.org/reference/fetch.TrialComparison.md)
   : Fetch Objects from a Trial Comparison
 - [`getAccrualTime()`](https://docs.rpact.org/reference/getAccrualTime.md)
@@ -390,8 +385,8 @@ For more information, visit [www.rpact.com](https://www.rpact.com).
   [`getData.SimulationResults()`](https://docs.rpact.org/reference/getData.md)
   : Get Simulation Data
 - [`getDataset()`](https://docs.rpact.org/reference/getDataset.md)
-  [`getDataSet()`](https://docs.rpact.org/reference/getDataset.md) : Get
-  Dataset
+  [`getDataSet()`](https://docs.rpact.org/reference/getDataset.md)
+  : Get Dataset
 - [`getDesignCharacteristics()`](https://docs.rpact.org/reference/getDesignCharacteristics.md)
   : Get Design Characteristics
 - [`getDesignConditionalDunnett()`](https://docs.rpact.org/reference/getDesignConditionalDunnett.md)
@@ -404,8 +399,8 @@ For more information, visit [www.rpact.com](https://www.rpact.com).
   : Get Design Group Sequential
 - [`getDesignInverseNormal()`](https://docs.rpact.org/reference/getDesignInverseNormal.md)
   : Get Design Inverse Normal
-- [`getDesignSet()`](https://docs.rpact.org/reference/getDesignSet.md) :
-  Get Design Set
+- [`getDesignSet()`](https://docs.rpact.org/reference/getDesignSet.md)
+  : Get Design Set
 - [`getEventProbabilities()`](https://docs.rpact.org/reference/getEventProbabilities.md)
   : Get Event Probabilities
 - [`getFinalConfidenceInterval()`](https://docs.rpact.org/reference/getFinalConfidenceInterval.md)
@@ -423,8 +418,8 @@ For more information, visit [www.rpact.com](https://www.rpact.com).
 - [`rcmd()`](https://docs.rpact.org/reference/getObjectRCode.md)
   [`getObjectRCode()`](https://docs.rpact.org/reference/getObjectRCode.md)
   : Get Object R Code
-- [`getObjects()`](https://docs.rpact.org/reference/getObjects.md) : Get
-  Objects from a Collection
+- [`getObjects()`](https://docs.rpact.org/reference/getObjects.md)
+  : Get Objects from a Collection
 - [`getObservedInformationRates()`](https://docs.rpact.org/reference/getObservedInformationRates.md)
   : Get Observed Information Rates
 - [`getOutputFormat()`](https://docs.rpact.org/reference/getOutputFormat.md)
@@ -449,8 +444,8 @@ For more information, visit [www.rpact.com](https://www.rpact.com).
   : Get Power Rates
 - [`getPowerSurvival()`](https://docs.rpact.org/reference/getPowerSurvival.md)
   : Get Power Survival
-- [`getRawData()`](https://docs.rpact.org/reference/getRawData.md) : Get
-  Simulation Raw Data for Survival
+- [`getRawData()`](https://docs.rpact.org/reference/getRawData.md)
+  : Get Simulation Raw Data for Survival
 - [`getRepeatedConfidenceIntervals()`](https://docs.rpact.org/reference/getRepeatedConfidenceIntervals.md)
   : Get Repeated Confidence Intervals
 - [`getRepeatedPValues()`](https://docs.rpact.org/reference/getRepeatedPValues.md)
@@ -463,8 +458,6 @@ For more information, visit [www.rpact.com](https://www.rpact.com).
   : Get Sample Size Rates
 - [`getSampleSizeSurvival()`](https://docs.rpact.org/reference/getSampleSizeSurvival.md)
   : Get Sample Size Survival
-- [`getScenarioVectorArguments()`](https://docs.rpact.org/reference/getScenarioVectorArguments.md)
-  : Identify Scenario Vector Arguments
 - [`getSimulationCounts()`](https://docs.rpact.org/reference/getSimulationCounts.md)
   : Get Simulation Counts
 - [`getSimulationEnrichmentMeans()`](https://docs.rpact.org/reference/getSimulationEnrichmentMeans.md)
@@ -493,10 +486,10 @@ For more information, visit [www.rpact.com](https://www.rpact.com).
   : Print Summary Factory in Markdown Code Chunks
 - [`knit_print(`*`<TrialComparisonTable>`*`)`](https://docs.rpact.org/reference/knit_print.TrialComparisonTable.md)
   : Render a Trial Comparison Table in knitr
-- [`mvnprd()`](https://docs.rpact.org/reference/mvnprd.md) : Original
-  Algorithm AS 251: Normal Distribution
-- [`mvstud()`](https://docs.rpact.org/reference/mvstud.md) : Original
-  Algorithm AS 251: Student T Distribution
+- [`mvnprd()`](https://docs.rpact.org/reference/mvnprd.md) :
+  Original Algorithm AS 251: Normal Distribution
+- [`mvstud()`](https://docs.rpact.org/reference/mvstud.md) :
+  Original Algorithm AS 251: Student T Distribution
 - [`plot(`*`<AnalysisResults>`*`)`](https://docs.rpact.org/reference/plot.AnalysisResults.md)
   : Analysis Results Plotting
 - [`plot(`*`<Dataset>`*`)`](https://docs.rpact.org/reference/plot.Dataset.md)
@@ -533,10 +526,10 @@ For more information, visit [www.rpact.com](https://www.rpact.com).
   : Trial Design Characteristics Printing
 - [`print(`*`<TrialDesignSummaries>`*`)`](https://docs.rpact.org/reference/print.TrialDesignSummaries.md)
   : Print Trial Design Summaries
-- [`readDataset()`](https://docs.rpact.org/reference/readDataset.md) :
-  Read Dataset
-- [`readDatasets()`](https://docs.rpact.org/reference/readDatasets.md) :
-  Read Multiple Datasets
+- [`readDataset()`](https://docs.rpact.org/reference/readDataset.md)
+  : Read Dataset
+- [`readDatasets()`](https://docs.rpact.org/reference/readDatasets.md)
+  : Read Multiple Datasets
 - [`rpact-package`](https://docs.rpact.org/reference/rpact.md)
   [`rpact`](https://docs.rpact.org/reference/rpact.md) : rpact -
   Confirmatory Adaptive Clinical Trial Design and Analysis
@@ -547,8 +540,8 @@ For more information, visit [www.rpact.com](https://www.rpact.com).
 - [`summary(`*`<TrialComparison>`*`)`](https://docs.rpact.org/reference/summary.TrialComparison.md)
   [`summary(`*`<TrialComparisonSummary>`*`)`](https://docs.rpact.org/reference/summary.TrialComparison.md)
   : Summarize Differences Between Trial Planning Objects
-- [`testPackage()`](https://docs.rpact.org/reference/testPackage.md) :
-  Test and Validate the rpact Package Installation
+- [`testPackage()`](https://docs.rpact.org/reference/testPackage.md)
+  : Test and Validate the rpact Package Installation
 - [`getPiecewiseExponentialDistribution()`](https://docs.rpact.org/reference/utilitiesForPiecewiseExponentialDistribution.md)
   [`ppwexp()`](https://docs.rpact.org/reference/utilitiesForPiecewiseExponentialDistribution.md)
   [`getPiecewiseExponentialQuantile()`](https://docs.rpact.org/reference/utilitiesForPiecewiseExponentialDistribution.md)
@@ -556,10 +549,10 @@ For more information, visit [www.rpact.com](https://www.rpact.com).
   [`getPiecewiseExponentialRandomNumbers()`](https://docs.rpact.org/reference/utilitiesForPiecewiseExponentialDistribution.md)
   [`rpwexp()`](https://docs.rpact.org/reference/utilitiesForPiecewiseExponentialDistribution.md)
   : The Piecewise Exponential Distribution
-- [`` `%vs%` ``](https://docs.rpact.org/reference/versus.md) : Compare
-  and Summarize Trial Planning Objects
-- [`writeDataset()`](https://docs.rpact.org/reference/writeDataset.md) :
-  Write Dataset
+- [`` `%vs%` ``](https://docs.rpact.org/reference/versus.md) :
+  Compare and Summarize Trial Planning Objects
+- [`writeDataset()`](https://docs.rpact.org/reference/writeDataset.md)
+  : Write Dataset
 - [`writeDatasets()`](https://docs.rpact.org/reference/writeDatasets.md)
   : Write Multiple Datasets
 

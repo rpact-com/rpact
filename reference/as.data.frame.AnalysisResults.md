@@ -1,7 +1,7 @@
 # Coerce AnalysisResults to a Data Frame
 
 Returns the
-[`AnalysisResults`](https://docs.rpact.org/reference/AnalysisResults.md)
+[`AnalysisResults`](https://docs.rpact.org/v5.0.0/reference/AnalysisResults.md)
 object as data frame.
 
 ## Usage
@@ -22,9 +22,9 @@ as.data.frame(
 - x:
 
   An
-  [`AnalysisResults`](https://docs.rpact.org/reference/AnalysisResults.md)
+  [`AnalysisResults`](https://docs.rpact.org/v5.0.0/reference/AnalysisResults.md)
   object created by
-  [`getAnalysisResults()`](https://docs.rpact.org/reference/getAnalysisResults.md).
+  [`getAnalysisResults()`](https://docs.rpact.org/v5.0.0/reference/getAnalysisResults.md).
 
 - ...:
 

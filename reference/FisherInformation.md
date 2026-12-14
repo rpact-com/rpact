@@ -1,7 +1,7 @@
 # Fisher Information
 
 An R6 result class containing Fisher information calculated by
-[`getFisherInformation()`](https://docs.rpact.org/reference/getFisherInformation.md)
+[`getFisherInformation()`](https://docs.rpact.org/v5.0.0/reference/getFisherInformation.md)
 together with its analysis stages, information type, and planning
 situations.
 
@@ -38,7 +38,7 @@ dim(x)
 rownames.FisherInformation(x)
 
 # S3 method for class 'FisherInformation'
-print(x, ..., markdown = NA)
+print(x, ...)
 
 # S3 method for class 'FisherInformation'
 x[i, j, ..., drop = TRUE]
@@ -62,21 +62,16 @@ x[i, j, ..., drop = TRUE]
 
   Ignored.
 
-- markdown:
-
-  Whether to return Markdown output. The default uses the rpact Markdown
-  output setting.
-
 ## Details
 
 Objects of this class cannot be created directly. Use
-[`getFisherInformation()`](https://docs.rpact.org/reference/getFisherInformation.md)
+[`getFisherInformation()`](https://docs.rpact.org/v5.0.0/reference/getFisherInformation.md)
 instead.
 
 The public fields `information`, `type`, `stage`, and `situations`
 describe the calculated values. The originating design plan is retained
 privately so that the complete object can be piped into
-[`getFutilityBounds()`](https://docs.rpact.org/reference/getFutilityBounds.md)
+[`getFutilityBounds()`](https://docs.rpact.org/v5.0.0/reference/getFutilityBounds.md)
 without exposing or duplicating that potentially large object in the
 printed result.
 
@@ -94,9 +89,6 @@ a long-format data frame;
 values for finiteness, infiniteness, NaN, and NA, respectively, and
 [`length()`](https://rdrr.io/r/base/length.html) to obtain the number of
 information values.
-
-Use `print(x, markdown = TRUE)` or `print(summary(x), markdown = TRUE)`
-to obtain Markdown tables.
 
 ## Fields
 
