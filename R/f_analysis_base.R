@@ -162,6 +162,17 @@ NULL
 #' errors specify future information increments; the calculation retains the design's
 #' information rates and weights. The assumed effect \code{thetaH1} defaults to the
 #' current cumulative estimate. \code{nPlanned} alone is ignored for general estimates.
+#' For an inverse normal general-estimates analysis, supply \code{plannedSe}: one
+#' positive finite standard error for each independent future stage. These values
+#' need not decrease. Supply either \code{plannedSe} or \code{plannedCumSe}, matching
+#' the design. The optional \code{thetaH1} defaults to the inverse-variance weighted
+#' mean of the observed stage estimates through the analyzed stage. This default
+#' is shown under Default parameters and labelled as inverse-variance pooled;
+#' an explicit \code{thetaH1} overrides it. This pooling supplies only the assumed
+#' effect for conditional power; the observed tests remain stage-wise and overall
+#' observed results remain inapplicable. Future stage statistics use normal shifts
+#' with information \code{1 / plannedSe^2}; supplied degrees of freedom continue
+#' to determine the observed stage p-values.
 #' Conditional rejection probabilities require no future standard-error plan.
 #'
 #' For designs with more than two treatments arms (multi-arm designs) or enrichment designs

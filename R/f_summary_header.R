@@ -547,7 +547,7 @@ NULL
 #' Describes the design, test, and hypotheses for an analysis summary. For
 #' general estimates, identifies the reference distributions used through
 #' the analyzed look from the supplied degrees of freedom and reports the
-#' effect assumption when a cumulative-standard-error plan is supplied.
+#' effect assumption when a cumulative or stage-wise standard-error plan is supplied.
 #'
 #' @param design The trial design.
 #' @param analysisResults The analysis result object.
@@ -739,7 +739,7 @@ NULL
 #'
 #' @description
 #' Adds applicable assumed effects and variability to a summary header when a
-#' sample-size or cumulative-standard-error plan has been supplied.
+#' sample-size, cumulative-standard-error, or stage-wise-standard-error plan has been supplied.
 #'
 #' @param header Existing summary header.
 #' @param analysisResults The analysis result with established parameter types.
@@ -774,6 +774,7 @@ NULL
     }
 
     if (!analysisResults$isUserDefinedParameter("plannedCumSe") &&
+            !analysisResults$isUserDefinedParameter("plannedSe") &&
             (length(analysisResults$nPlanned) == 0 || all(is.na(analysisResults$nPlanned)))) {
         return(header)
     }
@@ -804,6 +805,14 @@ NULL
             "The conditional power simulation with planned sample size and ",
             analysisResults$iterations, " iterations is based on"
         ), sep = ". ")
+    } else if (analysisResults$isUserDefinedParameter("plannedSe")) {
+        if (analysisResults$isDefaultParameter("thetaH1")) {
+            paramCaption1 <- "inverse-variance pooled effect"
+        }
+        header <- .concatenateSummaryText(header,
+            "The conditional power calculation with planned stage-wise standard errors is based on",
+            sep = ". "
+        )
     } else if (analysisResults$isUserDefinedParameter("plannedCumSe")) {
         header <- .concatenateSummaryText(header,
             "The conditional power calculation with planned cumulative standard errors is based on",

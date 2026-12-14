@@ -1437,10 +1437,12 @@ AnalysisResultsGroupSequential <- R6::R6Class("AnalysisResultsGroupSequential",
 #' @template field_thetaH0
 #' @template field_pi1
 #' @template field_pi2
+#' @template field_plannedSe
 #' @template field_nPlanned
 #' @template field_allocationRatioPlanned
 #' @template field_thetaH1
 #' @template field_assumedStDev
+#' @template field_stdErrorEstimate
 #' @template field_equalVariances
 #' @template field_testActions
 #' @template field_conditionalRejectionProbabilities
@@ -1456,7 +1458,18 @@ AnalysisResultsGroupSequential <- R6::R6Class("AnalysisResultsGroupSequential",
 #'
 #' @details
 #' This object cannot be created directly; use \code{\link{getAnalysisResults}}
-#' with suitable arguments to create the analysis results of a inverse normal design.
+#' with suitable arguments to create the analysis results of an inverse normal design.
+#' For general estimates, \code{plannedSe} supplies the expected standard error of
+#' each independent future stage estimate. The result stores these values by stage,
+#' with NA entries for observed stages. The optional \code{thetaH1} defaults to the
+#' inverse-variance pooled estimate through the analyzed stage and appears under
+#' Default parameters. An explicit effect overrides this default. The pooled effect
+#' is an assumption for conditional power; it does not define cumulative observed results.
+#'
+#' @section `initialize(..., plannedSe)`:
+#' Initializes inherited analysis fields and stores the optional stage-wise plan.
+#' The plan is initially inapplicable; the analysis calculation establishes its
+#' applicability after validating the design and the future stage standard errors.
 #'
 #' @include class_core_parameter_set.R
 #' @include class_core_plot_settings.R
@@ -1469,7 +1482,15 @@ AnalysisResultsGroupSequential <- R6::R6Class("AnalysisResultsGroupSequential",
 #' @importFrom methods new
 #'
 AnalysisResultsInverseNormal <- R6::R6Class("AnalysisResultsInverseNormal",
-    inherit = AnalysisResultsBase
+    inherit = AnalysisResultsBase,
+    public = list(
+        plannedSe = NULL,
+        initialize = function(..., plannedSe = NULL) {
+            self$plannedSe <- plannedSe
+            super$initialize(...)
+            self$.setParameterType("plannedSe", C_PARAM_NOT_APPLICABLE)
+        }
+    )
 )
 
 #'

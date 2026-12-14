@@ -1055,7 +1055,7 @@ NULL
         thetaH1 <- -thetaH1
     }
 
-    conditionalPower <- .getConditionalPowerGroupSequential(
+    conditionalPower <- .getConditionalPowerInverseNormalOrGroupSequential(
         stageResults = stageResults,
         stage = stage,
         informationPlanned = nPlanned[(stage + 1):kMax],
@@ -1074,11 +1074,13 @@ NULL
 
 #'
 #' @title
-#' Integrate Group Sequential Conditional Power
+#' Integrate Inverse Normal or Group Sequential Conditional Power
 #'
 #' @description
 #' Shifts the future decision boundaries by the observed statistic and the
-#' assumed drift, then integrates the shared group sequential probability model.
+#' assumed drift, then integrates the shared probability model. Inverse normal
+#' tests use the weighted stage-wise normal-equivalent statistics; group sequential
+#' tests use the cumulative normal-equivalent statistic.
 #'
 #' @param stageResults Observed stage results and design weights.
 #' @param stage The last observed look.
@@ -1089,32 +1091,35 @@ NULL
 #'
 #' @noRd
 #'
-.getConditionalPowerGroupSequential <- function(stageResults, stage, informationPlanned, thetaH1) {
+.getConditionalPowerInverseNormalOrGroupSequential <- function(stageResults, stage, informationPlanned, thetaH1) {
     design <- stageResults$.design
     kMax <- design$kMax
     conditionalPower <- rep(NA_real_, kMax)
     weights <- stageResults$weightsInverseNormal
     informationRates <- design$informationRates
-    criticalValuesGroupSequential <- .getCriticalValues(design)
+    criticalValues <- .getCriticalValues(design)
+    if (.isTrialDesignInverseNormal(design)) {
+        observedContribution <- c(weights[1:stage] %*% .getOneMinusQNorm(stageResults$pValues[1:stage]))
+    } else {
+        observedContribution <- .getOneMinusQNorm(stageResults$overallPValues[stage]) *
+            sqrt(sum(weights[1:stage]^2))
+    }
 
-    # shifted decision region for use in getGroupSeqProbs
-    # Group Sequential Method
-    shiftedDecisionRegionUpper <- criticalValuesGroupSequential[(stage + 1):kMax] *
+    # Shifted decision region for the shared probability integration.
+    shiftedDecisionRegionUpper <- criticalValues[(stage + 1):kMax] *
         sqrt(sum(weights[1:stage]^2) + cumsum(weights[(stage + 1):kMax]^2)) /
         sqrt(cumsum(weights[(stage + 1):kMax]^2)) -
-        .getOneMinusQNorm(stageResults$overallPValues[stage]) *
-            sqrt(sum(weights[1:stage]^2)) /
+        observedContribution /
             sqrt(cumsum(weights[(stage + 1):kMax]^2)) -
         thetaH1 *
             cumsum(sqrt(informationPlanned) * weights[(stage + 1):kMax]) /
             sqrt(cumsum(weights[(stage + 1):kMax]^2))
 
     if (design$sided == 2) {
-        shiftedDecisionRegionLower <- -criticalValuesGroupSequential[(stage + 1):kMax] *
+        shiftedDecisionRegionLower <- -criticalValues[(stage + 1):kMax] *
             sqrt(sum(weights[1:stage]^2) + cumsum(weights[(stage + 1):kMax]^2)) /
             sqrt(cumsum(weights[(stage + 1):kMax]^2)) -
-            .getOneMinusQNorm(stageResults$overallPValues[stage]) *
-                sqrt(sum(weights[1:stage]^2)) /
+            observedContribution /
                 sqrt(cumsum(weights[(stage + 1):kMax]^2)) -
             thetaH1 *
                 cumsum(sqrt(informationPlanned) * weights[(stage + 1):kMax]) /
@@ -1127,8 +1132,7 @@ NULL
         shiftedFutilityBounds <- .getFutilityBounds(design, (stage + 1):(kMax - 1)) *
             sqrt(sum(weights[1:stage]^2) + cumsum(weights[(stage + 1):(kMax - 1)]^2)) /
             sqrt(cumsum(weights[(stage + 1):(kMax - 1)]^2)) -
-            .getOneMinusQNorm(stageResults$overallPValues[stage]) *
-                sqrt(sum(weights[1:stage]^2)) /
+            observedContribution /
                 sqrt(cumsum(weights[(stage + 1):(kMax - 1)]^2)) -
             thetaH1 *
                 cumsum(sqrt(informationPlanned[seq_len(kMax - stage - 1)]) * weights[(stage + 1):(kMax - 1)]) /
@@ -1169,7 +1173,22 @@ NULL
 }
 
 #'
-#' Calculation of conditional power based on inverse normal method
+#' @title
+#' Calculate Conditional Power for Means with an Inverse Normal Design
+#'
+#' @description
+#' Converts future sample sizes and the assumed standardized effect to the
+#' shared inverse normal conditional-power calculation.
+#'
+#' @param ... Optional arguments checked for supported names.
+#' @param stageResults Observed means stage results.
+#' @param stage The last observed look.
+#' @param allocationRatioPlanned Planned allocation ratio for two groups.
+#' @param nPlanned Sample sizes for future stages.
+#' @param thetaH1 Assumed effect, defaulting to the observed effect.
+#' @param assumedStDev Assumed standard deviation, defaulting to the observed value.
+#'
+#' @return A list containing planned sample sizes and conditional power by look.
 #'
 #' @noRd
 #'
@@ -1197,8 +1216,6 @@ NULL
 
     kMax <- design$kMax
     conditionalPower <- rep(NA_real_, kMax)
-    weights <- stageResults$weightsInverseNormal
-    informationRates <- design$informationRates
 
     nPlanned <- c(rep(NA_real_, stage), nPlanned)
 
@@ -1217,8 +1234,6 @@ NULL
         ))
     }
 
-    criticalValuesInverseNormal <- .getCriticalValues(design)
-
     if (stageResults$isTwoSampleDataset()) {
         .assertIsSingleNumber(allocationRatioPlanned, "allocationRatioPlanned")
         .assertIsInOpenInterval(allocationRatioPlanned, "allocationRatioPlanned",
@@ -1232,66 +1247,12 @@ NULL
         thetaH1 <- -thetaH1
     }
 
-    # shifted decision region for use in getGroupSeqProbs
-    # Inverse Normal Method
-    shiftedDecisionRegionUpper <- criticalValuesInverseNormal[(stage + 1):kMax] *
-        sqrt(sum(weights[1:stage]^2) + cumsum(weights[(stage + 1):kMax]^2)) /
-        sqrt(cumsum(weights[(stage + 1):kMax]^2)) -
-        c(weights[1:stage] %*% .getOneMinusQNorm(stageResults$pValues[1:stage])) /
-            sqrt(cumsum(weights[(stage + 1):kMax]^2)) -
-        thetaH1 *
-            cumsum(sqrt(nPlanned[(stage + 1):kMax]) * weights[(stage + 1):kMax]) /
-            sqrt(cumsum(weights[(stage + 1):kMax]^2))
-    if (design$sided == 2) {
-        shiftedDecisionRegionLower <- -criticalValuesInverseNormal[(stage + 1):kMax] *
-            sqrt(sum(weights[1:stage]^2) + cumsum(weights[(stage + 1):kMax]^2)) /
-            sqrt(cumsum(weights[(stage + 1):kMax]^2)) -
-            c(weights[1:stage] %*% .getOneMinusQNorm(stageResults$pValues[1:stage])) /
-                sqrt(cumsum(weights[(stage + 1):kMax]^2)) -
-            thetaH1 *
-                cumsum(sqrt(nPlanned[(stage + 1):kMax]) * weights[(stage + 1):kMax]) /
-                sqrt(cumsum(weights[(stage + 1):kMax]^2))
-    }
-    if (stage == kMax - 1) {
-        shiftedFutilityBounds <- c()
-    } else {
-        shiftedFutilityBounds <- .getFutilityBounds(design, (stage + 1):(kMax - 1)) *
-            sqrt(sum(weights[1:stage]^2) + cumsum(weights[(stage + 1):(kMax - 1)]^2)) /
-            sqrt(cumsum(weights[(stage + 1):(kMax - 1)]^2)) -
-            c(weights[1:stage] %*% .getOneMinusQNorm(stageResults$pValues[1:stage])) /
-                sqrt(cumsum(weights[(stage + 1):(kMax - 1)]^2)) -
-            thetaH1 *
-                cumsum(sqrt(nPlanned[(stage + 1):(kMax - 1)]) * weights[(stage + 1):(kMax - 1)]) /
-                sqrt(cumsum(weights[(stage + 1):(kMax - 1)]^2))
-    }
-
-    # scaled information for use in getGroupSeqProbs
-    scaledInformation <- (informationRates[(stage + 1):kMax] - informationRates[stage]) /
-        (1 - informationRates[stage])
-
-    if (design$sided == 2) {
-        decisionMatrix <- matrix(c(shiftedDecisionRegionLower, shiftedDecisionRegionUpper), nrow = 2, byrow = TRUE)
-    } else {
-        decisionMatrix <- matrix(
-            c(
-                shiftedFutilityBounds,
-                C_FUTILITY_BOUNDS_DEFAULT,
-                shiftedDecisionRegionUpper
-            ),
-            nrow = 2,
-            byrow = TRUE
-        )
-    }
-    probs <- .getGroupSequentialProbabilities(
-        decisionMatrix = decisionMatrix,
-        informationRates = scaledInformation
+    conditionalPower <- .getConditionalPowerInverseNormalOrGroupSequential(
+        stageResults = stageResults,
+        stage = stage,
+        informationPlanned = nPlanned[(stage + 1):kMax],
+        thetaH1 = thetaH1
     )
-
-    if (design$twoSidedPower) {
-        conditionalPower[(stage + 1):kMax] <- cumsum(probs[3, ] - probs[2, ] + probs[1, ])
-    } else {
-        conditionalPower[(stage + 1):kMax] <- cumsum(probs[3, ] - probs[2, ])
-    }
 
     if (stageResults$isTwoSampleDataset()) {
         nPlanned <- (1 + allocationRatioPlanned)^2 / allocationRatioPlanned * nPlanned

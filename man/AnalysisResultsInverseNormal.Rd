@@ -8,7 +8,13 @@ Class for analysis results results based on an inverse normal design.
 }
 \details{
 This object cannot be created directly; use \code{\link{getAnalysisResults}}
-with suitable arguments to create the analysis results of a inverse normal design.
+with suitable arguments to create the analysis results of an inverse normal design.
+For general estimates, \code{plannedSe} supplies the expected standard error of
+each independent future stage estimate. The result stores these values by stage,
+with NA entries for observed stages. The optional \code{thetaH1} defaults to the
+inverse-variance pooled estimate through the analyzed stage and appears under
+Default parameters. An explicit effect overrides this default. The pooled effect
+is an assumption for conditional power; it does not define cumulative observed results.
 }
 \section{Fields}{
 
@@ -23,6 +29,8 @@ with suitable arguments to create the analysis results of a inverse normal desig
 
 \item{\code{pi2}}{The assumed probability in the reference group for two-group designs. Is a single numeric value between 0 and 1.}
 
+\item{\code{plannedSe}}{Expected standard errors for independent future stage estimates in a general-estimates inverse normal analysis, on the supplied effect scale. Entries are ordered by stage; observed stages have NA values. NULL when no plan is supplied. Future values are positive and finite and need not decrease. The inverse squared values specify independent future information for conditional power. Is a numeric vector of length \code{kMax}.}
+
 \item{\code{nPlanned}}{The sample size planned for each of the subsequent stages. Is a numeric vector of length \code{kMax} containing whole numbers.}
 
 \item{\code{allocationRatioPlanned}}{The planned allocation ratio (\code{n1 / n2}) for the groups. For multi-arm designs, it is the allocation ratio relating the active arm(s) to the control. Is a single positive numeric value.}
@@ -30,6 +38,8 @@ with suitable arguments to create the analysis results of a inverse normal desig
 \item{\code{thetaH1}}{The assumed effect under the alternative hypothesis. For survival designs, refers to the hazard ratio. Is a numeric vector.}
 
 \item{\code{assumedStDev}}{The assumed standard deviation(s) for means analysis. Is a numeric vector.}
+
+\item{\code{stdErrorEstimate}}{Estimate of standard error for calculation of final confidence intervals for comparing rates in two treatment groups Is a single character value.}
 
 \item{\code{equalVariances}}{Describes if the variances in two treatment groups are assumed to be the same. Is a single logical value.}
 
@@ -55,5 +65,12 @@ with suitable arguments to create the analysis results of a inverse normal desig
 
 \item{\code{medianUnbiasedEstimates}}{The calculated median unbiased estimates that are based on the stage-wise ordering. Is a numeric vector of length \code{kMax}.}
 }}
+
+\section{\code{initialize(..., plannedSe)}}{
+
+Initializes inherited analysis fields and stores the optional stage-wise plan.
+The plan is initially inapplicable; the analysis calculation establishes its
+applicability after validating the design and the future stage standard errors.
+}
 
 \keyword{internal}
