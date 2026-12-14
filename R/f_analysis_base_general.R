@@ -78,10 +78,9 @@ NULL
 #' @param design The trial design.
 #' @param dataInput The general-estimates dataset.
 #' @param thetaH0 The null effect on the scale of the supplied estimates.
-#' @param directionUpper Whether the alternative is in the upper direction.
+#' @param directionUpper The resolved analysis direction or the tail selected
+#'   by an internal confidence interval calculation.
 #' @param stage The last observed look to include.
-#' @param userFunctionCallEnabled Whether to validate a user-supplied direction.
-#'   Internal confidence interval calculations evaluate each tail explicitly.
 #'
 #' @return A `StageResultsGeneral` object with results for the supplied input
 #'   form through the requested look.
@@ -94,16 +93,9 @@ NULL
         dataInput,
         thetaH0 = C_THETA_H0_GENERAL_DEFAULT,
         directionUpper = NA,
-        stage = NA_integer_,
-        userFunctionCallEnabled = FALSE) {
+        stage = NA_integer_) {
     .assertIsDatasetGeneral(dataInput)
     stage <- .getStageFromOptionalArguments(..., dataInput = dataInput, design = design, stage = stage)
-    if (userFunctionCallEnabled) {
-        directionUpper <- .assertIsValidDirectionUpper(directionUpper, design,
-            objectType = "analysis", userFunctionCallEnabled = TRUE,
-            default = C_DIRECTION_UPPER_DEFAULT
-        )
-    }
     thetaH0 <- .getDefaultThetaH0(dataInput, thetaH0)
 
     estimates <- dataInput$getEstimatesUpTo(stage)

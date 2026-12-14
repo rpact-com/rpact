@@ -612,7 +612,15 @@ getStageResults <- function(
         .assertIsValidDataInput(dataInput = dataInput, design = design, stage = stage)
         on.exit(dataInput$.trim())
 
+        stageOptions <- list(userFunctionCallEnabled = TRUE)
         fun <- if (dataInput$isDatasetGeneral()) {
+            directionUpper <- .assertIsValidDirectionUpper(
+                directionUpper, design,
+                objectType = "analysis",
+                userFunctionCallEnabled = TRUE,
+                default = C_DIRECTION_UPPER_DEFAULT
+            )
+            stageOptions <- list()
             .getStageResultsGeneral
         } else if (dataInput$isDatasetMeans()) {
             .getStageResultsMeans
@@ -623,8 +631,10 @@ getStageResults <- function(
         } else {
             .fireDataInputNotSupportedException(dataInput)
         }
-        result <- do.call(fun, c(list(design = design, dataInput = dataInput, stage = stage,
-            directionUpper = directionUpper, userFunctionCallEnabled = TRUE), analysisOptions))
+        result <- do.call(fun, c(
+            list(design = design, dataInput = dataInput, stage = stage, directionUpper = directionUpper),
+            stageOptions, analysisOptions
+        ))
     }
 
     analysisInputs$stage <- result$stage
