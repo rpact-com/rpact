@@ -2,7 +2,7 @@
 ## |  rpact: Confirmatory Adaptive Clinical Trial Design and Analysis
 ## |  This file is part of the rpact R package.
 ## |
-## |  RPACT — Statistical Tools for Drug Development
+## |  RPACT - Statistical Tools for Drug Development
 ## |
 ## |  Authors: Gernot Wassmer, PhD, and Friedrich Pahlke, PhD
 ## |  SPDX-FileCopyrightText: RPACT GmbH, Germany <info@rpact.com>
@@ -1337,7 +1337,7 @@ NULL
                 diagnosticId = "validation.parameter_outside_validated_range"
             )
         } else if (identical(type, "message")) {
-            message(
+            .rpactMessage(
                 "Note that parameter ", sQuote(parameterName), " (", parameterValue, ") ",
                 spendingFunctionName, "is out of validated bounds ",
                 bracketLowerBound, lowerBound, "; ", upperBound, bracketUpperBound, suffix
@@ -2216,7 +2216,7 @@ NULL
 }
 
 .hasApplicableFutilityBounds <- function(design) {
-    return(.anyFutilityBoundsAreInvalid(design$futilityBounds, design$directionUpper))
+    return(.anyFutilityBoundsAreInvalid(.getFutilityBoundsZValue(design), design$directionUpper))
 }
 
 .isTrialDesignWithValidAlpha0Vec <- function(design) {
@@ -2951,7 +2951,7 @@ NULL
     }
 
     if (showUnusedArgumentsMessage && length(unusedArgs) > 0) {
-        message(
+        .rpactMessage(
             "Note that the following arguments can optionally be used in ",
             .pQuote(funArgName), " (", functionName, "): \n",
             .arrayToString(unusedArgs)
@@ -3107,6 +3107,22 @@ NULL
     )
 }
 
+#'
+#' @title
+#' Check Observed Information Against the Planned Design
+#'
+#' @description
+#' Warns when observed information through the specified look differs from
+#' the planned information rates in a group sequential design. Observed
+#' information is scaled to the design rate at the first look. For general
+#' estimates, it comes from the supplied cumulative standard errors.
+#'
+#' @param design The trial design.
+#' @param dataInput The observed dataset.
+#' @param stage The last observed look included in the comparison.
+#'
+#' @noRd
+#'
 .assertAreSuitableInformationRates <- function(design, dataInput, stage) {
     if (!.isTrialDesignGroupSequential(design) || stage == 1) {
         return(invisible())
@@ -3115,7 +3131,7 @@ NULL
     param <- NA_character_
     paramValues <- NA_real_
     if (dataInput$isDatasetGeneral()) {
-        observedInformations <- cumsum(dataInput$getInformationsUpTo(stage))
+        observedInformations <- dataInput$getInformationsUpTo(stage)
         if (any(abs(design$informationRates[2:stage] -
                 observedInformations[2:stage] / observedInformations[1] * design$informationRates[1]) >
                 C_ACCEPT_DEVIATION_INFORMATIONRATES)) {
@@ -4118,7 +4134,8 @@ NULL
         forbiddenParamNames,
         params,
         ...,
-        requiredParamNames = character()) {
+        requiredParamNames = character(),
+        allowThetaVector = FALSE) {
     theta <- numeric(0)
     for (existingParamName in existingParamNames) {
         existingParamValue <- params[[existingParamName]]
@@ -4162,7 +4179,7 @@ NULL
         }
     }
 
-    if (length(theta) > 1) {
+    if (length(theta) > 1 && !allowThetaVector) {
         existingParamNames <- existingParamNames[existingParamNames != "theta"]
         stopIllegalArgument("'theta' cannot be specified as vector if ",
             sQuote(existingParamNames[1]), " is specified",
@@ -4203,7 +4220,8 @@ NULL
         lambda,
         theta,
         thetaH0,
-        overdispersion) {
+        overdispersion,
+        allowMeanRateScenarios = FALSE) {
     .assertIsSingleInteger(sided, "sided", validateType = FALSE)
     if (sided != 1 && sided != 2) {
         stopIllegalArgument("'sided' (", sided, ") must be defined as 1 or 2",
@@ -4233,7 +4251,8 @@ NULL
         "overdispersion" = overdispersion
     )
 
-    .assertIsValidCountsParameterCombination(c("lambda", "theta"), c("lambda1", "lambda2"), params)
+    .assertIsValidCountsParameterCombination(c("lambda", "theta"), c("lambda1", "lambda2"), params,
+        allowThetaVector = allowMeanRateScenarios)
     .assertIsValidCountsParameterCombination("lambda", c("lambda1", "lambda2"), params, requiredParamNames = "theta")
     .assertIsValidCountsParameterCombination(c("lambda2", "theta"), c("lambda1", "lambda"), params)
     .assertIsValidCountsParameterCombination(c("lambda1", "theta"), c("lambda2", "lambda"), params)
@@ -4337,7 +4356,8 @@ NULL
         accrualIntensity,
         maxNumberOfSubjects,
         accrualIntensityValidationEnabled = TRUE,
-        accrualTimeIsMandatory = FALSE) {
+        accrualTimeIsMandatory = FALSE,
+        allowPiecewiseFollowUp = FALSE) {
     .assertIsSingleLogical(sampleSizeEnabled, "sampleSizeEnabled")
     .assertIsSingleNumber(fixedExposureTime, "fixedExposureTime", naAllowed = TRUE)
     .assertIsInOpenInterval(fixedExposureTime, "fixedExposureTime", lower = 0, upper = NULL, naAllowed = TRUE)
@@ -4410,7 +4430,7 @@ NULL
             value = accrualTime
         )
     }
-    if (!is.na(followUpTime) && length(accrualTime) > 2) {
+    if (!is.na(followUpTime) && length(accrualTime) > 2 && !allowPiecewiseFollowUp) {
         stopIllegalArgument("'accrualTime' (", .arrayToString(accrualTime), ") ",
             "has more than two elements; ",
             "'followUpTime' (", followUpTime, ") can only be specified if ",
@@ -4419,7 +4439,9 @@ NULL
             parameter = "accrualTime",
             value = accrualTime,
             relatedParameter = "followUpTime",
-            relatedValue = followUpTime
+            relatedValue = followUpTime,
+            constraint = "follow-up requires a supported accrual schedule",
+            diagnosticId = "counts.piecewise_follow_up_unsupported"
         )
     }
     if (!is.na(maxNumberOfSubjects) && length(accrualTime) > 2) {
@@ -4508,14 +4530,16 @@ NULL
             relatedValue = accrualIntensity
         )
     }
-    if (!anyNA(accrualIntensity) && (length(accrualIntensity) > 1) &&
+    if (!anyNA(accrualIntensity) && (length(accrualIntensity) > 1 || length(accrualTime) > 2) &&
             length(accrualTime) != length(accrualIntensity) + 1) {
         stopIllegalArgument("'accrualTime' (", .arrayToString(accrualTime), ") and ",
             "'accrualIntensity' (", .arrayToString(accrualIntensity), ") does not match",
             functionName = ".assertAreValidParametersCountData",
             parameter = "accrualTime", value = accrualTime,
             relatedParameter = "accrualIntensity",
-            relatedValue = accrualIntensity
+            relatedValue = accrualIntensity,
+            constraint = "one recruitment intensity per accrual interval",
+            diagnosticId = "counts.accrual_interval_count_mismatch"
         )
     }
     if (accrualIntensityValidationEnabled && anyNA(accrualIntensity) &&

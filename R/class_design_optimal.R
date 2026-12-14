@@ -2,7 +2,7 @@
 ## |  rpact: Confirmatory Adaptive Clinical Trial Design and Analysis
 ## |  This file is part of the rpact R package.
 ## |
-## |  RPACT — Statistical Tools for Drug Development
+## |  RPACT - Statistical Tools for Drug Development
 ## |
 ## |  Authors: Gernot Wassmer, PhD, and Friedrich Pahlke, PhD
 ## |  SPDX-FileCopyrightText: RPACT GmbH, Germany <info@rpact.com>
@@ -415,7 +415,7 @@ TrialDesignOptimalConditionalError <- R6::R6Class(
                         self$weightsLR <- rep(1 / length(thetaLR), length(thetaLR))
                         # For multiple effects, tell the user that equal weights are used.
                         if (length(thetaLR) > 1) {
-                            message(
+                            .rpactMessage(
                                 "At least one entry in weightsLR is NA. Using equal weights for effects in fixed likelihood ratio."
                             )
                         }

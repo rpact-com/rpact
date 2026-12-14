@@ -74,6 +74,8 @@ parameter values that are not rejected using the specified sequential design.
 It can be calculated at each stage of the trial and can thus be used as a monitoring tool.
 
 The repeated confidence intervals are provided up to the specified stage.
+For general estimates, the dataset must use the input form required by the design
+as described in \code{\link{getAnalysisResults}}.
 }
 \examples{
 \dontrun{

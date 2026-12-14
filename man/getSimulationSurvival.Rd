@@ -233,6 +233,15 @@ subject is assigned to the other group. For example, the arguments \code{allocat
 control. (Caveat: Do not use \code{allocation1 = 200}, \code{allocation2 = 100}, \code{maxNumberOfSubjects = 300}
 as this would imply that the 200 intervention subjects are enrolled prior to enrollment of any control subjects.)
 
+For one-sided designs with manual, non-binding futility, \code{getFutilityBounds()}
+converts a positive hazard ratio (\code{"treatmentEffect"}) or a null-centered
+log hazard ratio in the direction of rejection (\code{"effectEstimate"}) to
+Z boundaries using the planned interim events, allocation and test weights.
+For fixed event targets, all alternatives share one column of \code{futilityBoundsZValueScale}.
+With event reassessment in an inverse normal design, each reached interim uses the observed
+event increments on that path and the original combination weights. The directed boundary
+is available in \code{getData(simulation)$futilityBoundZValue} (NA at disabled and final analyses).
+
 \code{conditionalPower}\cr
 The definition of \code{thetaH1} makes only sense if \code{kMax} > 1
 and if \code{conditionalPower}, \code{minNumberOfEventsPerStage}, and
@@ -242,13 +251,16 @@ Note that \code{numberOfSubjects}, \code{numberOfSubjects1}, and \code{numberOfS
 are the expected number of subjects.
 
 \code{calcEventsFunction}\cr
-This function returns the number of events at given conditional power and conditional critical value for specified
-testing situation. The function might depend on variables
+The function returns the cumulative event target for the next analysis. In an inverse normal design,
+a user-defined function is called from stage 2 onward even when \code{conditionalPower} is omitted.
+It then receives \code{conditionalPower = NA}. The minimum and maximum event increments are
+independently optional for a user-defined function in this design. Each target must be finite and
+exceed the number of events already observed. The function can use
 \code{stage},
 \code{conditionalPower},
 \code{thetaH0},
 \code{plannedEvents},
-\code{singleEventsPerStage},
+\code{eventsOverStages},
 \code{minNumberOfEventsPerStage},
 \code{maxNumberOfEventsPerStage},
 \code{allocationRatioPlanned},

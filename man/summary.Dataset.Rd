@@ -12,6 +12,9 @@
 \item{...}{Ensures that all arguments (starting from the "...") are to be named and
 that a warning will be displayed if unknown arguments are passed.}
 
+\item{type}{The summary format. The default \code{1} builds the dataset summary.
+Other values use the inherited parameter-set summary.}
+
 \item{digits}{Defines how many digits are to be used for numeric values. Must be a positive integer of length 1.}
 }
 \value{
@@ -27,6 +30,8 @@ Displays a summary of \code{\link{Dataset}} object.
 }
 \details{
 Summarizes the parameters and results of a dataset.
+For general estimates, the summary identifies whether the supplied estimates,
+standard errors, and degrees of freedom are stage-wise or cumulative.
 }
 \section{Summary options}{
 

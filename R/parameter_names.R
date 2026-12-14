@@ -2,7 +2,7 @@
 ## |  rpact: Confirmatory Adaptive Clinical Trial Design and Analysis
 ## |  This file is part of the rpact R package.
 ## |
-## |  RPACT — Statistical Tools for Drug Development
+## |  RPACT - Statistical Tools for Drug Development
 ## |
 ## |  Authors: Gernot Wassmer, PhD, and Friedrich Pahlke, PhD
 ## |  SPDX-FileCopyrightText: RPACT GmbH, Germany <info@rpact.com>
@@ -58,6 +58,9 @@ C_PARAMETER_NAMES <- createDictionary("C_PARAMETER_NAMES", list(
     betaSpent = "Cumulative beta spending",
     sided = "Test",
     futilityBounds = "Futility bounds (binding)",
+    treatmentEffectConversion = "Treatment effect conversion",
+    futilityBoundsScale = "Futility bounds scale",
+    futilityBoundsZValue = "Futility bounds (Z scale)",
     futilityBoundsNonBinding = "Futility bounds (non-binding)",
     futilityBoundsDelayedInformation = "Lower bounds of continuation (binding)",
     futilityBoundsDelayedInformationNonBinding = "Lower bounds of continuation (non-binding)",
@@ -237,6 +240,9 @@ C_PARAMETER_NAMES <- createDictionary("C_PARAMETER_NAMES", list(
     futilityBoundsEffectScaleDelayedInformation = "Lower bounds of continuation (treatment effect scale)",
     futilityBoundsEffectScaleLower = "Lower futility bounds (treatment effect scale)",
     futilityBoundsEffectScaleUpper = "Upper futility bounds (treatment effect scale)",
+    targetPowerBlockIntervals = "Whole-block sample sizes attaining target power",
+    targetPowerIntervals = "Sample size intervals attaining target power",
+    futilityBoundsZValueScale = "Futility bounds (Z scale)",
     futilityBoundsPValueScale = "Futility bounds (one-sided p-value scale)",
     futilityBoundsPValueScaleDelayedInformation = "Lower bounds of continuation (one-sided p-value scale)",
     analysisTime = "Analysis time",
@@ -273,6 +279,7 @@ C_PARAMETER_NAMES <- createDictionary("C_PARAMETER_NAMES", list(
     separatePValues = "Separate p-values",
     singleStepAdjustedPValues = "Single step adjusted p-values",
     intersectionTest = "Intersection test",
+    varianceMethod = "Variance method",
     varianceOption = "Variance option",
     overallPooledStDevs = "Cumulative (pooled) standard deviations",
     optimumAllocationRatio = "Optimum allocation ratio",
@@ -355,7 +362,9 @@ C_PARAMETER_NAMES <- createDictionary("C_PARAMETER_NAMES", list(
     plannedCalendarTime = "Planned calendar time",
     efficacyStops = "Efficacy stops",
     futilityStops = "Futility stops",
-    stdErrorEstimate = "Standard error estimate"
+    stdErrorEstimate = "Standard error estimate",
+    component = "Component",
+    componentIndex = "Component index"
 ))
 
 C_PARAMETER_NAMES_PLOT_SETTINGS <- createDictionary("C_PARAMETER_NAMES_PLOT_SETTINGS", list(
@@ -415,6 +424,24 @@ C_PARAMETER_NAMES_PLOT_SETTINGS <- createDictionary("C_PARAMETER_NAMES_PLOT_SETT
     return(parameterName)
 }
 
+#'
+#' @title
+#' Resolve a Parameter Caption
+#'
+#' @description
+#' Resolves a display label for a parameter in its object and output context.
+#' Captions for cumulative general estimates identify the supplied values as
+#' cumulative.
+#'
+#' @param parameterName The parameter name, possibly qualified by a related object.
+#' @param obj The object supplying context for the caption.
+#' @param ... Reserved for optional arguments.
+#' @param tableOutputEnabled Whether to use the caption for tabular output.
+#'
+#' @return A character caption, or `NULL` when a caption is unavailable.
+#'
+#' @noRd
+#'
 .getParameterCaption <- function(parameterName, obj = NULL, ..., tableOutputEnabled = FALSE) {
     .assertIsSingleCharacter(parameterName, "parameterName")
 
@@ -437,6 +464,17 @@ C_PARAMETER_NAMES_PLOT_SETTINGS <- createDictionary("C_PARAMETER_NAMES_PLOT_SETT
     }
 
     parameterName <- .getParameterNameTrialDesign(parameterName, obj)
+
+    if (inherits(obj, "DatasetGeneral") && identical(obj$.inputType, "overall")) {
+        captions <- c(
+            estimates = "Cumulative estimates",
+            standardErrors = "Cumulative standard errors",
+            degreesOfFreedom = "Cumulative degrees of freedom"
+        )
+        if (parameterName %in% names(captions)) {
+            return(captions[[parameterName]])
+        }
+    }
 
     if (inherits(obj, "PlotSettings")) {
         return(C_PARAMETER_NAMES_PLOT_SETTINGS[[parameterName]])
@@ -489,6 +527,10 @@ C_PARAMETER_NAMES_PLOT_SETTINGS <- createDictionary("C_PARAMETER_NAMES_PLOT_SETT
         if (length(bindingFutilityValues) > 1) {
             return(paste0("Futility bound", pluralExt))
         }
+    }
+
+    if (identical(parameterName, "targetPowerIntervals") && inherits(obj, "TrialDesignPlanSurvival")) {
+        return("Event count intervals attaining target power")
     }
 
     if (identical(parameterName, "eventsPerStage") &&

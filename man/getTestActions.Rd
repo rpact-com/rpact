@@ -22,6 +22,8 @@ Returns test actions.
 \details{
 Returns the test actions of the specified design and
 stage results at the specified stage.
+A single-look group sequential design with stage-wise general estimates
+uses the supplied look's p-value.
 }
 \examples{
 \dontrun{

@@ -56,12 +56,14 @@ The following generics (R generic functions) are available for this result objec
 }
 }
 \description{
-Reads a data file and returns it as dataset object.
+Reads a data file and returns it as a dataset object.
 }
 \details{
-\code{readDataset} is a wrapper function that uses \code{\link[utils]{read.table}} to read the
-CSV file into a data frame, transfers it from long to wide format with \code{\link[stats]{reshape}}
-and puts the data to \code{\link[=getDataset]{getDataset()}}.
+\code{readDataset} uses \code{\link[utils]{read.table}} to read the CSV file
+into a data frame. Recognized general-estimates columns are passed directly
+to \code{\link[=getDataset]{getDataset()}} to preserve the stage-wise or cumulative input form. Other
+datasets are converted from long to wide format with \code{\link[stats]{reshape}}
+before construction.
 }
 \examples{
 \dontrun{

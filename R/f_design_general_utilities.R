@@ -2,7 +2,7 @@
 ## |  rpact: Confirmatory Adaptive Clinical Trial Design and Analysis
 ## |  This file is part of the rpact R package.
 ## |
-## |  RPACT — Statistical Tools for Drug Development
+## |  RPACT - Statistical Tools for Drug Development
 ## |
 ## |  Authors: Gernot Wassmer, PhD, and Friedrich Pahlke, PhD
 ## |  SPDX-FileCopyrightText: RPACT GmbH, Germany <info@rpact.com>
@@ -150,7 +150,11 @@ NULL
         kMaxLowerBound,
         writeToDesign,
         twoSidedWarningForDefaultValues = TRUE) {
-    parameterValues <- design[[parameterName]]
+    parameterValues <- if (parameterName == "futilityBounds") {
+        .getFutilityBoundsZValue(design)
+    } else {
+        design[[parameterName]]
+    }
 
     if (length(parameterValues) > 1) {
         parameterValues <- .assertIsNumericVector(parameterValues, parameterName, naAllowed = TRUE)
@@ -316,7 +320,7 @@ NULL
     if (.isTrialDesignFisher(design)) {
         futilityBounds <- design$alpha0Vec
     } else {
-        futilityBounds <- design$futilityBounds
+        futilityBounds <- .getFutilityBoundsZValue(design)
     }
 
     if (.isUndefinedArgument(design$informationRates) && .isUndefinedArgument(futilityBounds)) {
@@ -593,7 +597,7 @@ NULL
             return(invisible())
         }
     } else {
-        if (.isDefinedArgument(design$futilityBounds)) {
+        if (.isDefinedArgument(.getFutilityBoundsZValue(design))) {
             return(invisible())
         }
     }
@@ -1307,7 +1311,11 @@ getMedianByPi <- function(
             if (.isTrialDesignFisher(design)) {
                 designParametersToShow <- c(designParametersToShow, ".design$alpha0Vec")
             } else {
-                designParametersToShow <- c(designParametersToShow, ".design$futilityBounds")
+                designParametersToShow <- c(designParametersToShow, ".design$futilityBounds",
+                    ".design$futilityBoundsScale")
+                if (!is.null(design$futilityBoundsZValue) && design$isApplicableParameter("futilityBoundsZValue")) {
+                    designParametersToShow <- c(designParametersToShow, ".design$futilityBoundsZValue")
+                }
             }
             designParametersToShow <- c(designParametersToShow, ".design$alphaSpent")
             designParametersToShow <- c(designParametersToShow, ".design$stageLevels")

@@ -2,7 +2,7 @@
 ## |  rpact: Confirmatory Adaptive Clinical Trial Design and Analysis
 ## |  This file is part of the rpact R package.
 ## |
-## |  RPACT — Statistical Tools for Drug Development
+## |  RPACT - Statistical Tools for Drug Development
 ## |
 ## |  Authors: Gernot Wassmer, PhD, and Friedrich Pahlke, PhD
 ## |  SPDX-FileCopyrightText: RPACT GmbH, Germany <info@rpact.com>
@@ -161,6 +161,7 @@ C_STRATIFIED_ANALYSIS_DEFAULT <- TRUE
 C_PARAM_USER_DEFINED <- "u"
 C_PARAM_DEFAULT_VALUE <- "d"
 C_PARAM_GENERATED <- "g"
+C_PARAM_PLAN_DEPENDENT <- "p"
 C_PARAM_DERIVED <- ">"
 C_PARAM_NOT_APPLICABLE <- "."
 C_PARAM_TYPE_UNKNOWN <- "?"

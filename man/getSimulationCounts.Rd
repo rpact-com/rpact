@@ -129,6 +129,14 @@ testing mean rates for negative binomial distributed event numbers in the two tr
 At given design the function simulates the power, stopping probabilities, conditional power, and expected
 sample size at given number of subjects and parameter configuration.
 Additionally, an allocation \code{ratio = n1/n2} and a null hypothesis value \code{thetaH0} can be specified.
+
+Effect-scale futility limits use the planned exposure from recruitment to each
+interim calendar time. With \code{fixedExposureTime}, individual exposure is
+capped at that duration. With \code{accrualTime} and \code{followUpTime}, observation
+continues until the final analysis at the end of accrual plus follow-up.
+A treatment-effect limit is a rate ratio;
+an effect-estimate limit is a directed, null-centered log rate ratio. The resulting
+directed Z limits are available in \code{futilityBoundsZValueScale}.
 }
 \section{Simulation Data}{
 

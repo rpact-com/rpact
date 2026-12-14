@@ -2,7 +2,7 @@
 ## |  rpact: Confirmatory Adaptive Clinical Trial Design and Analysis
 ## |  This file is part of the rpact R package.
 ## |
-## |  RPACT — Statistical Tools for Drug Development
+## |  RPACT - Statistical Tools for Drug Development
 ## |
 ## |  Authors: Gernot Wassmer, PhD, and Friedrich Pahlke, PhD
 ## |  SPDX-FileCopyrightText: RPACT GmbH, Germany <info@rpact.com>
@@ -68,6 +68,9 @@ C_PARAMETER_ORDER_DESIGN_GS_AND_IN <- c(
     "deltaPT1",
     "deltaPT0",
     "futilityBounds",
+    "futilityBoundsScale",
+    "treatmentEffectConversion",
+    "futilityBoundsZValue",
     "bindingFutility",
     "directionUpper",
     "constantBoundsHP",
@@ -193,6 +196,9 @@ C_PARAMETER_ORDER_DESIGN_PLAN <- c(
     "futilityBoundsEffectScaleDelayedInformation",
     "futilityBoundsEffectScaleLower",
     "futilityBoundsEffectScaleUpper",
+    "futilityBoundsZValueScale",
+    "targetPowerBlockIntervals",
+    "targetPowerIntervals",
     "futilityBoundsPValueScale",
     "futilityBoundsPValueScaleDelayedInformation",
     "conditionalPowerAchieved",

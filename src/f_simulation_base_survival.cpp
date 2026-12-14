@@ -330,6 +330,22 @@ Rcpp::XPtr<calcEventsFunctionSurvivalPtr> getSimulationSurvivalStageEventsXPtrCp
   return(Rcpp::XPtr<calcEventsFunctionSurvivalPtr>(new calcEventsFunctionSurvivalPtr(&getSimulationSurvivalStageEventsCpp)));
 }
 
+// [[Rcpp::export(name = ".getInverseNormalSurvivalInformationCpp", rng = false)]]
+double getInverseNormalSurvivalInformation(NumericVector cumulativeEvents, NumericVector informationRates,
+        double allocationRatio, int stage) {
+    if (stage < 1 || stage > cumulativeEvents.size() || stage > informationRates.size()) {
+        Rcpp::stop("Invalid stage for inverse normal survival information.");
+    }
+    double weightedSum = 0;
+    for (int j = 0; j < stage; ++j) {
+        double events = cumulativeEvents[j] - (j == 0 ? 0 : cumulativeEvents[j - 1]);
+        double weight = informationRates[j] - (j == 0 ? 0 : informationRates[j - 1]);
+        weightedSum += std::sqrt(events * weight);
+    }
+    return allocationRatio / std::pow(1 + allocationRatio, 2) *
+        weightedSum * weightedSum / informationRates[stage - 1];
+}
+
 NumericMatrix getSimulationStepResultsSurvival(
 		int designNumber,
 		int kMax,
@@ -352,9 +368,10 @@ NumericMatrix getSimulationStepResultsSurvival(
 		NumericVector alpha0Vec,
 		int calcEventsFunctionType,
 		Nullable<Function> calcEventsFunctionR,
-		Rcpp::XPtr<calcEventsFunctionSurvivalPtr> calcEventsFunctionCpp) {
+		Rcpp::XPtr<calcEventsFunctionSurvivalPtr> calcEventsFunctionCpp, bool pathBounds) {
 
 	NumericVector eventsOverStages = NumericVector(kMax, 0.0);
+    NumericVector appliedBounds(pathBounds ? kMax : 0, NA_REAL);
 	NumericVector logRankOverStages = NumericVector(kMax, 0.0);
 	NumericVector testStatisticOverStages = NumericVector(kMax, 0.0);
 
@@ -379,17 +396,17 @@ NumericMatrix getSimulationStepResultsSurvival(
 
 	for (int k = 1; k <= kMax; k++) {
 
-		double conditionalCriticalValue = getConditionalCriticalValue(designNumber, k, criticalValues,
-				informationRates, testStatisticOverStages);
+		double conditionalCriticalValue = k == 1 ? NA_REAL : getConditionalCriticalValue(designNumber, k,
+                criticalValues, informationRates, testStatisticOverStages);
 
-		double estimatedTheta = getEstimatedTheta(k, thetaH0, thetaH1, directionUpper,
+		double estimatedTheta = k == 1 ? NA_REAL : getEstimatedTheta(k, thetaH0, thetaH1, directionUpper,
 			eventsOverStages, logRankOverStages, allocationRatioPlanned);
 
 		double stageEvents = plannedEvents[k - 1];
-		if (!R_IsNA(conditionalPower) && k > 1) {
+        bool customInverseNormalTarget = k > 1 && designNumber == 2 && calcEventsFunctionType != 0;
+		if (k > 1 && (!R_IsNA(conditionalPower) || customInverseNormalTarget)) {
 			if (calcEventsFunctionType == 1 && calcEventsFunctionR.isNotNull()) {
-				stageEvents = Rf_asReal(
-					as<Function>(calcEventsFunctionR)(
+				RObject proposed = as<Function>(calcEventsFunctionR)(
 						_["stage"] = k,
 						_["conditionalPower"] = conditionalPower,
 						_["thetaH0"] = thetaH0,
@@ -399,7 +416,11 @@ NumericMatrix getSimulationStepResultsSurvival(
 						_["minNumberOfEventsPerStage"] = minNumberOfEventsPerStage,
 						_["maxNumberOfEventsPerStage"] = maxNumberOfEventsPerStage,
 						_["allocationRatioPlanned"] = allocationRatioPlanned,
-						_["conditionalCriticalValue"] = conditionalCriticalValue));
+						_["conditionalCriticalValue"] = conditionalCriticalValue);
+                if ((pathBounds || customInverseNormalTarget) && (Rf_xlength(proposed) != 1 || !Rf_isNumeric(proposed))) {
+                    Rcpp::stop("The event callback must return one numeric cumulative event target for stage %d.", k);
+                }
+                stageEvents = Rf_asReal(proposed);
 			} else {
 				calcEventsFunctionSurvivalPtr fun = *calcEventsFunctionCpp;
 				stageEvents = fun(k,
@@ -415,7 +436,13 @@ NumericMatrix getSimulationStepResultsSurvival(
 			}
 		}
 
-		double observationTime = findObservationTime(accrualTime,
+        double previousEvents = k == 1 ? 0 : eventsOverStages[k - 2];
+        if ((pathBounds || customInverseNormalTarget) && (!R_FINITE(stageEvents) || stageEvents <= previousEvents)) {
+            Rcpp::stop("Invalid cumulative event target %g at stage %d after %g observed events.",
+                stageEvents, k, previousEvents);
+        }
+
+        double observationTime = findObservationTime(accrualTime,
 				survivalTime, dropoutTime, stageEvents);
 
 		if (R_IsNA(observationTime)) {
@@ -452,7 +479,24 @@ NumericMatrix getSimulationStepResultsSurvival(
 		eventsOverStages[k - 1] = events1 + events2;
 		logRankOverStages[k - 1] = logRank;
 
-		NumericVector testStatistic = getTestStatistics(k, designNumber,
+        double futilityBound = sided == 1 && designNumber != 3 && k < kMax ? futilityBounds[k - 1] : NA_REAL;
+        if (pathBounds) {
+            if (eventsOverStages[k - 1] <= previousEvents) {
+                Rcpp::stop("No new observed events at analysis %d.", k);
+            }
+            if (k < kMax && !R_IsNA(futilityBound)) {
+                double information = getInverseNormalSurvivalInformation(eventsOverStages,
+                    informationRates, allocationRatioPlanned, k);
+                futilityBound *= std::sqrt(information);
+                if (!R_FINITE(futilityBound) || futilityBound > 6 || futilityBound > criticalValues[k - 1] - 0.01) {
+                    Rcpp::stop("Invalid converted futility bound at stage %d after %g observed events: Z bound %g, efficacy bound %g.",
+                        k, eventsOverStages[k - 1], futilityBound, criticalValues[k - 1]);
+                }
+                appliedBounds[k - 1] = futilityBound;
+            }
+        }
+
+        NumericVector testStatistic = getTestStatistics(k, designNumber,
 				informationRates, eventsOverStages, logRankOverStages);
 
 		testStatisticOverStages[k - 1] = testStatistic[0];
@@ -476,7 +520,7 @@ NumericMatrix getSimulationStepResultsSurvival(
 				trialStopEventCounter++;
 			}
 
-			if (sided == 1 && k < kMax && testStatistic[0] <= futilityBounds[k - 1]) {
+			if (sided == 1 && k < kMax && testStatistic[0] <= futilityBound) {
 				futilityStops[k - 1]++;
 				trialStopEventCounter++;
 			}
@@ -511,7 +555,10 @@ NumericMatrix getSimulationStepResultsSurvival(
 		}
 	}
 
-	NumericMatrix result(kMax, 18);
+	NumericMatrix result(kMax, pathBounds ? 19 : 18);
+    if (pathBounds) {
+        result(_, 18) = appliedBounds;
+    }
 	result(_, 0) = analysisTime;
 	result(_, 1) = subjects;
 	result(_, 2) = expectedNumberOfEvents1;
@@ -637,7 +684,7 @@ List getSimulationSurvivalCpp(
 		double kappa,
 		int calcEventsFunctionType,
 		Nullable<Function> calcEventsFunctionR,
-		SEXP calcEventsFunctionCpp) {
+		SEXP calcEventsFunctionCpp, bool pathBounds = false) {
 
 	Rcpp::XPtr<calcEventsFunctionSurvivalPtr> calcEventsFunctionCppXPtr = getSimulationSurvivalStageEventsXPtrCpp();
 	if (calcEventsFunctionType == 0) {
@@ -679,6 +726,7 @@ List getSimulationSurvivalCpp(
     std::fill(dropoutRecords.begin(), dropoutRecords.end(), NA_REAL);
 
 	int simResultsVectorLength = sumVectorLength * maxNumberOfIterations;
+	NumericVector pathZ(pathBounds ? simResultsVectorLength : 0, NA_REAL);
 	IntegerVector iterationNumbers = IntegerVector(simResultsVectorLength, NA_INTEGER);
 	IntegerVector stageNumbers = IntegerVector(simResultsVectorLength, NA_INTEGER);
 	NumericVector pi1Values = NumericVector(simResultsVectorLength, NA_REAL);
@@ -785,7 +833,7 @@ List getSimulationSurvivalCpp(
 				alpha0Vec,
 				calcEventsFunctionType,
 				calcEventsFunctionR,
-				calcEventsFunctionCppXPtr);
+				calcEventsFunctionCppXPtr, pathBounds);
 
             for (int a = 0; a < 2; ++a) {
                 LogicalVector member = treatmentGroup == a + 1;
@@ -821,7 +869,10 @@ List getSimulationSurvivalCpp(
 			// get data
 			for (int k = 0; k < kMax; k++) {
 				if (stepResults(k, 9) > 0) {
-					iterationNumbers[index] = iterationIndex + 1;
+					if (pathBounds) {
+                        pathZ[index] = stepResults(k, 18);
+                    }
+                    iterationNumbers[index] = iterationIndex + 1;
 					stageNumbers[index] = k + 1;
 					pi1Values[index] = pi1;
 					hazardRatios[index] = hazardRatio;
@@ -989,6 +1040,10 @@ List getSimulationSurvivalCpp(
 		Named("trialStop") = trialStop,
 		Named("hazardRatioEstimateLR") = hazardRatioEstimateLR
 	);
+    if (pathBounds) {
+        data["futilityBoundZValue"] = pathZ;
+        data = DataFrame(data);
+    }
 
 	if (maxNumberOfRawDatasetsPerStage > 0) {
 		DataFrame rawData = DataFrame::create(

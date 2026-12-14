@@ -2,7 +2,7 @@
 ## |  rpact: Confirmatory Adaptive Clinical Trial Design and Analysis
 ## |  This file is part of the rpact R package.
 ## |
-## |  RPACT — Statistical Tools for Drug Development
+## |  RPACT - Statistical Tools for Drug Development
 ## |
 ## |  Authors: Gernot Wassmer, PhD, and Friedrich Pahlke, PhD
 ## |  SPDX-FileCopyrightText: RPACT GmbH, Germany <info@rpact.com>
@@ -222,16 +222,39 @@ NULL
             )
         }
     } else {
-        if (.isTrialDesignWithValidFutilityBounds(design)) {
+        plannedZBounds <- .hasPlannedFutilityBounds(designPlan)
+        if (.isPlanDependentFutilityDesign(design) && !plannedZBounds) {
+            summaryFactory$addParameter(design, parameterName = "futilityBounds",
+                parameterCaption = paste0("Futility boundary (", design$futilityBoundsScale, ")"))
+        } else if (plannedZBounds || .isTrialDesignWithValidFutilityBounds(design)) {
             futilityBoundsDigits <- digitSettings$digitsProbabilities - ifelse(
                 digitSettings$digitsProbabilities > 1, 1, 0
             )
+            boundaryField <- "futilityBounds"
+            if (plannedZBounds || (!is.null(design$futilityBoundsZValue) && design$isApplicableParameter("futilityBoundsZValue"))) {
+                summaryFactory$addParameter(design, parameterName = "futilityBounds",
+                    parameterCaption = .getParameterCaption("futilityBounds", design))
+                summaryFactory$addParameter(design, parameterName = "futilityBoundsScale",
+                    parameterCaption = .getParameterCaption("futilityBoundsScale", design))
+                boundaryField <- "futilityBoundsZValue"
+            }
+            if (plannedZBounds) {
+                summaryFactory$addParameter(designPlan, parameterName = "futilityBoundsZValueScale",
+                    parameterCaption = .getParameterCaption("futilityBoundsZValueScale", designPlan),
+                    roundDigits = futilityBoundsDigits
+                )
+                return(invisible(summaryFactory))
+            }
             summaryFactory$addParameter(design,
-                parameterName = "futilityBounds",
-                values = .getDesignBoundaryValuesForSummary(design, "futilityBounds",
+                parameterName = boundaryField,
+                values = .getDesignBoundaryValuesForSummary(design, boundaryField,
                     directionUpperForDisplay, futilityBoundsDigits
                 ),
-                parameterCaption = .getSummaryParameterCaptionFutilityBounds(design),
+                parameterCaption = if (boundaryField == "futilityBoundsZValue") {
+                    .getParameterCaption(boundaryField, design)
+                } else {
+                    .getSummaryParameterCaptionFutilityBounds(design)
+                },
                 roundDigits = futilityBoundsDigits,
                 smoothedZeroFormat = TRUE
             )

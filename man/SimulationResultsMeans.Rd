@@ -39,6 +39,8 @@ Use \code{\link[=getSimulationMeans]{getSimulationMeans()}} to create an object 
 
 \item{\code{futilityPerStage}}{The per-stage probabilities of stopping the trial for futility. Is a numeric matrix.}
 
+\item{\code{futilityBoundsZValueScale}}{Operative interim Z boundaries in the direction of rejection, calculated from planned Fisher information. A matrix with one row per interim analysis and one column shared by all alternatives in a power calculation or simulation. In a sample size plan, each column corresponds to the sample size (means) or event count (survival) determined for that alternative, in input order. NULL for bounds determined in the design.}
+
 \item{\code{futilityStop}}{In simulation results data set: indicates whether trial is stopped for futility or not.}
 
 \item{\code{groups}}{The group numbers. Is a numeric vector.}
@@ -52,6 +54,8 @@ Use \code{\link[=getSimulationMeans]{getSimulationMeans()}} to create an object 
 \item{\code{meanRatio}}{Specifies if the sample size for one-sided testing of H0: \code{mu1/mu2 = thetaH0} has been calculated. Is a single logical value.}
 
 \item{\code{minNumberOfSubjectsPerStage}}{Determines the minimum number of subjects per stage for data-driven sample size recalculation. For two treatment arms, is the number of subjects for both treatment arms. For multi-arm designs, is the minimum number of subjects per selected active arm. Is a numeric vector of length \code{kMax} containing whole numbers.}
+
+\item{\code{varianceMethod}}{Requested variance method for two-sample t plans. The default \code{"auto"} retains the design-specific choice. Explicit \code{"welch"} uses separate group variances even with equal planned standard deviations. Explicit \code{"pooled"} supports unequal planned standard deviations in one-sided fixed and two- to ten-stage inverse normal power plans. It also supports unequal standard deviations in inverse normal simulations with fixed or adaptive cohorts and in fixed or group sequential simulations with fixed cohorts. Is a single character value.}
 
 \item{\code{normalApproximation}}{Describes if a normal approximation was used when calculating p-values. Default for means is \code{FALSE} and \code{TRUE} for rates and hazard ratio. Is a single logical value.}
 

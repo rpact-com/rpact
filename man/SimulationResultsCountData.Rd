@@ -19,6 +19,8 @@ to create an object of this type.
 
 \item{\code{allocationRatioPlanned}}{The planned allocation ratio (\code{n1 / n2}) for the groups. For multi-arm designs, it is the allocation ratio relating the active arm(s) to the control. Is a single positive numeric value.}
 
+\item{\code{calcSubjectsFunction}}{Reserved for sample size recalculation. Count simulations use a fixed recruitment schedule and leave this field NULL.}
+
 \item{\code{conditionalPower}}{The conditional power at each stage of the trial. Is a single numeric value between 0 and 1.}
 
 \item{\code{directionUpper}}{Specifies the direction of the alternative, only applicable for one-sided testing. Default is \code{TRUE} which means that larger values of the test statistics yield smaller p-values. Is a single logical value.}
@@ -27,15 +29,41 @@ to create an object of this type.
 
 \item{\code{expectedNumberOfSubjects}}{The expected number of subjects under specified alternative.}
 
+\item{\code{fixedExposureTime}}{If specified, the fixed time of exposure per subject for count data Is a numeric vector.}
+
+\item{\code{followUpTime}}{The assumed follow-up time for the study. Is a single numeric value.}
+
+\item{\code{futilityBoundsZValueScale}}{Directed interim Z limits calculated at the planned calendar times using individual exposure under the specified recruitment and follow-up schedule. Rows are interim analyses. Treatment-effect limits have one shared column when the control rate is shared. Effect-estimate limits have one column per rate scenario in input order. NULL for bounds determined in the design.}
+
 \item{\code{futilityPerStage}}{The per-stage probabilities of stopping the trial for futility. Is a numeric matrix.}
+
+\item{\code{futilityStop}}{Overall probability of stopping for futility in each rate scenario. NULL for a single analysis.}
 
 \item{\code{groups}}{The group numbers. Is a numeric vector.}
 
 \item{\code{iterations}}{The number of iterations used for simulations. Is a single numeric value representing a  whole number.}
 
+\item{\code{lambda}}{A numeric value or vector that represents the assumed rate of a homogeneous Poisson process in the pooled treatment groups Is a numeric vector.}
+
+\item{\code{lambda1}}{Assumed treatment event rates per unit of exposure in scenario order. Can be NA when rates are specified through the pooled rate and rate ratio.}
+
+\item{\code{lambda2}}{Assumed control event rates per unit of exposure. Can be NA when rates are specified through the pooled rate and rate ratio.}
+
 \item{\code{maxNumberOfIterations}}{The number of simulation iterations. Is a single numeric value representing a  whole number.}
 
+\item{\code{maxNumberOfSubjects}}{Planned total number of subjects across both groups, specified directly or derived from recruitment.}
+
+\item{\code{numberOfSubjects1}}{Planned number of subjects in the treatment group.}
+
+\item{\code{numberOfSubjects2}}{Planned number of subjects in the control group.}
+
+\item{\code{numberOfSubjects}}{Mean cumulative number of subjects among iterations reaching each analysis. Rows are stages and columns are scenarios, with NA for an unreached stage. For a single analysis this is the planned total.}
+
 \item{\code{overallReject}}{The overall rejection probability. Is a numeric vector.}
+
+\item{\code{overdispersion}}{A numeric value that represents the assumed overdispersion of the negative binomial distribution Is a numeric vector.}
+
+\item{\code{plannedCalendarTime}}{Planned calendar times of sequential analyses, measured from the start of recruitment. By default NA for a single analysis.}
 
 \item{\code{rejectPerStage}}{The probability to reject a hypothesis per stage of the trial. Is a numeric matrix.}
 
@@ -44,6 +72,8 @@ to create an object of this type.
 \item{\code{seed}}{The seed used for random number generation. Is a single numeric value.}
 
 \item{\code{thetaH0}}{The difference or assumed effect under H0. Is a single numeric value.}
+
+\item{\code{theta}}{Treatment-to-control event rate ratio for each scenario, supplied directly or derived from the group rates.}
 }}
 
 \keyword{internal}

@@ -2,7 +2,7 @@
 ## |  rpact: Confirmatory Adaptive Clinical Trial Design and Analysis
 ## |  This file is part of the rpact R package.
 ## |
-## |  RPACT — Statistical Tools for Drug Development
+## |  RPACT â€” Statistical Tools for Drug Development
 ## |
 ## |  Authors: Gernot Wassmer, PhD, and Friedrich Pahlke, PhD
 ## |  SPDX-FileCopyrightText: RPACT GmbH, Germany <info@rpact.com>
@@ -187,24 +187,20 @@
     recruit[length(recruit)] <- accrualTime[length(accrualTime)]
 
     allocationFraction <- .getFraction(allocationRatio)
-    allocation1 <- allocationFraction[1]
-    allocation2 <- allocationFraction[2]
-    .warnInCaseOfExtremeAllocationRatios(allocation1, allocation2)
-
-    treatments <- c()
-    while (length(treatments) < maxNumberOfSubjects) {
-        if (allocation1 > allocation2) {
-            treatments <- c(treatments, rep(c(1, 2), allocation2), rep(1, allocation1 - allocation2))
-        } else {
-            treatments <- c(treatments, rep(c(1, 2), allocation1), rep(2, allocation2 - allocation1))
-        }
-    }
-    treatments <- treatments[1:maxNumberOfSubjects]
+    .warnInCaseOfExtremeAllocationRatios(allocationFraction[1L], allocationFraction[2L])
+    treatments <- .getCountTreatmentAssignments(maxNumberOfSubjects, allocationFraction)
 
     return(data.frame(
         treatments = treatments,
         recruit = recruit
     ))
+}
+
+# Within a block alternate treatment and control, then fill the larger arm.
+.getCountTreatmentAssignments <- function(n, allocationFraction) {
+    position <- (seq_len(n) - 1) %% sum(allocationFraction)
+    paired <- position < 2 * min(allocationFraction)
+    return(ifelse(paired, 1 + position %% 2, which.max(allocationFraction)))
 }
 
 #'
@@ -262,7 +258,13 @@
         followUpTime,
         fixedExposureTime,
         recruit1,
-        recruit2) {
+        recruit2,
+        analysisTime = NULL) {
+    if (!is.null(analysisTime)) {
+        information <- .getFisherInformationCountDataAtAnalysisTime(lambda1, lambda2, overdispersion,
+            fixedExposureTime, analysisTime, recruit1, recruit2)
+        return((length(recruit1) + length(recruit2)) / information)
+    }
     if (!is.na(fixedExposureTime)) {
         varianceEstimate <- (1 + allocation) *
             (1 / fixedExposureTime * (1 / lambda2 + 1 / (lambda1 * allocation)) + overdispersion * (1 + 1 / allocation))
@@ -272,14 +274,11 @@
                 functionName = ".getVarianceEstimate"
             )
         }
-        timeUnderObservation1 <-
-            pmax(accrualTime[length(accrualTime)] + followUpTime - recruit1, 0)
-        timeUnderObservation2 <-
-            pmax(accrualTime[length(accrualTime)] + followUpTime - recruit2, 0)
-        sumLambda1 <- sum(timeUnderObservation1 * lambda1 / (1 + overdispersion * timeUnderObservation1 * lambda1))
-        sumLambda2 <- sum(timeUnderObservation2 * lambda2 / (1 + overdispersion * timeUnderObservation2 * lambda2))
-        nTotal <- length(recruit1) + length(recruit2)
-        varianceEstimate <- nTotal * (1 / sumLambda1 + 1 / sumLambda2)
+        information <- .getFisherInformationCountDataAtAnalysisTime(
+            lambda1, lambda2, overdispersion, fixedExposureTime,
+            max(accrualTime) + followUpTime, recruit1, recruit2
+        )
+        varianceEstimate <- (length(recruit1) + length(recruit2)) / information
     }
     return(varianceEstimate)
 }
@@ -471,7 +470,8 @@
         lambda = lambda,
         theta = theta,
         thetaH0 = thetaH0,
-        overdispersion = overdispersion
+        overdispersion = overdispersion,
+        allowMeanRateScenarios = .isPlanDependentFutilityDesign(design)
     )
 
     if (design$sided == 2 && thetaH0 != 1) {
@@ -481,7 +481,7 @@
         )
     }
 
-    if (!is.na(lambda2) && !anyNA(theta)) {
+    if (!anyNA(theta) && (!is.na(lambda2) || !is.na(lambda))) {
         totalCases <- length(theta)
     } else if (!anyNA(lambda1)) {
         totalCases <- length(lambda1)
@@ -499,6 +499,11 @@
     .setValueAndParameterType(designPlan, "accrualTime", accrualTime, NA_real_, notApplicableIfNA = TRUE)
     .setValueAndParameterType(designPlan, "accrualIntensity", accrualIntensity, NA_real_, notApplicableIfNA = TRUE)
     .setValueAndParameterType(designPlan, "followUpTime", followUpTime, NA_real_, notApplicableIfNA = TRUE)
+    if (sampleSizeEnabled && .isPlanDependentFutilityDesign(design) && is.na(fixedExposureTime) &&
+            !is.na(maxNumberOfSubjects)) {
+        .assertIsInClosedInterval(maxNumberOfSubjects, "maxNumberOfSubjects", lower = 2, upper = .Machine$integer.max)
+        .assertIsSingleInteger(maxNumberOfSubjects, "maxNumberOfSubjects", validateType = FALSE)
+    }
     .setValueAndParameterType(
         designPlan,
         "maxNumberOfSubjects",
@@ -543,7 +548,8 @@
         followUpTime = followUpTime,
         accrualTime = accrualTime,
         accrualIntensity = accrualIntensity,
-        maxNumberOfSubjects = maxNumberOfSubjects
+        maxNumberOfSubjects = maxNumberOfSubjects,
+        allowPiecewiseFollowUp = !sampleSizeEnabled && .isPlanDependentFutilityDesign(design)
     )
 
     designPlan$criticalValuesPValueScale <- matrix(design$stageLevels, ncol = 1)
@@ -552,7 +558,7 @@
     }
     designPlan$.setParameterType("criticalValuesPValueScale", C_PARAM_NOT_APPLICABLE)
 
-    if (.hasApplicableFutilityBounds(design)) {
+    if (!.isPlanDependentFutilityDesign(design) && .hasApplicableFutilityBounds(design)) {
         designPlan$futilityBoundsPValueScale <-
             matrix(1 - stats::pnorm(.getFutilityBounds(design)), ncol = 1)
         designPlan$.setParameterType("futilityBoundsPValueScale", C_PARAM_GENERATED)
@@ -592,6 +598,34 @@
 #' The sample size calculation is performed either for a fixed exposure time or a variable exposure time with fixed follow-up.
 #' For the variable exposure time case, at given maximum sample size the necessary follow-up time is calculated.
 #' The planned calendar time of interim stages is calculated if an accrual time is defined.
+#' On either effect-based futility scale, a single mean rate (\code{lambda}) can be combined
+#' with multiple rate ratios (\code{theta}). The treatment and control rates are derived
+#' separately for each scenario using its planned allocation ratio.
+#' With fixed exposure and one-sided, non-binding effect-scale futility, each scenario uses
+#' the smallest whole allocation block count attaining the target power. For example, a
+#' 3:1 ratio allows total sizes 4, 8, 12, and so on. The allocation must be fixed.
+#' With two to ten analyses, nonmonotone power is supported. If any scenario requires
+#' this search, \code{targetPowerIntervals} reports all continuous intervals attaining
+#' target power in each scenario, including intervals containing no whole block.
+#' With more analyses, the directed interim limits must be at or below the
+#' standardized drift under the alternative.
+#' Each column of \code{futilityBoundsZValueScale} gives the directed interim boundaries at
+#' the selected sample size for that scenario.
+#'
+#' With two to ten analyses, variable exposure can be specified by a uniform accrual duration
+#' and a fixed follow-up after accrual ends. For each rate scenario,
+#' \code{targetPowerBlockIntervals} gives every consecutive run of whole allocation
+#' blocks attaining target power, with the corresponding total sample sizes.
+#' An infinite upper endpoint denotes an open-ended run.
+#' Alternatively, specify a constant or piecewise constant \code{accrualIntensity} and \code{accrualTime}, leaving
+#' \code{followUpTime} and \code{maxNumberOfSubjects} unspecified. For each rate scenario the
+#' plan finds the earliest final analysis at or after the end of recruitment that attains the
+#' target power with admissible futility bounds. The final row of \code{calendarTime} is its time
+#' from recruitment start; \code{followUpTime} is the additional time after recruitment, possibly
+#' zero. The field \code{studyDuration} is the expected duration allowing for early stopping.
+#' With a prespecified total sample size and uniform accrual duration, omit accrual intensity
+#' and follow-up time to solve for follow-up. The final allocation block is truncated at the
+#' specified total. Recruitment is equally spaced within each group over the accrual period.
 #' Additionally, an allocation ratio = \code{n1 / n2} can be specified where \code{n1} and \code{n2} are the number
 #' of subjects in the two treatment groups. A null hypothesis value \code{thetaH0} can also be specified.
 #'
@@ -639,7 +673,13 @@ getSampleSizeCounts <- function(
     alpha <- design$alpha
     sided <- design$sided
     beta <- design$beta
-    designCharacteristics <- getDesignCharacteristics(design)
+    planFutility <- isTRUE(design$futilityBoundsScale %in% C_PLAN_DEPENDENT_FUTILITY_SCALES)
+    designCharacteristics <- if (planFutility) {
+        design <- design$clone(deep = TRUE)
+        NULL
+    } else {
+        getDesignCharacteristics(design)
+    }
     shift <- designCharacteristics$shift
 
     designPlan <- .getDesignPlanCountData(
@@ -671,7 +711,11 @@ getSampleSizeCounts <- function(
         accrualTime <- accrualTime[-1]
     }
 
-    if (design$kMax > 1) {
+    if (planFutility) {
+        scenarios <- .getCountSampleSizeFutilityScenarios(designPlan, totalCases)
+        lambda1 <- designPlan$lambda1
+        scenarioControlRates <- rep_len(designPlan$lambda2, totalCases)
+    } else if (design$kMax > 1) {
         designPlan$rejectPerStage <- matrix(designCharacteristics$rejectionProbabilities, ncol = 1)
         designPlan$.setParameterType("rejectPerStage", C_PARAM_GENERATED)
 
@@ -723,57 +767,69 @@ getSampleSizeCounts <- function(
     expectedNumberOfSubjectsH1 <- rep(NA_real_, totalCases)
 
     for (iCase in 1:totalCases) {
-        if (!is.na(fixedExposureTime)) {
-            if (allocationRatioPlanned[iCase] == 0) {
-                designPlan$.setParameterType("allocationRatioPlanned", C_PARAM_GENERATED)
-                # find optimum allocation ratio
-                allocationRatioPlanned[iCase] <-
-                    stats::optimize(
-                        function(x) {
-                            if (!is.na(lambda) && !anyNA(theta)) {
-                                lambda2 <- (1 + x) * lambda / (1 + x * theta[iCase])
-                                lambda1[iCase] <- lambda2 * theta[iCase]
-                            }
-                            varianceEstimate <- 1 /
-                                fixedExposureTime *
-                                (1 / lambda2 + 1 / (lambda1[iCase] * x)) +
-                                overdispersion * (1 + 1 / x)
-                            n2[iCase] <- (qnorm(1 - alpha / sided) + qnorm(1 - beta))^2 *
-                                varianceEstimate /
-                                log(lambda1[iCase] / lambda2 / thetaH0)^2
-                            return(x * n2[iCase] + n2[iCase])
-                        },
-                        interval = c(0, 5),
-                        tol = 1e-05
-                    )$minimum
+        if (planFutility || !is.na(fixedExposureTime)) {
+            if (planFutility) {
+                scenario <- scenarios[[iCase]]
+                lambda2 <- scenarioControlRates[iCase]
+                n1[iCase] <- scenario$n1
+                n2[iCase] <- scenario$n2
+                shift <- scenario$information * log(lambda1[iCase] / lambda2 / thetaH0)^2
+            } else {
+                if (allocationRatioPlanned[iCase] == 0) {
+                    designPlan$.setParameterType("allocationRatioPlanned", C_PARAM_GENERATED)
+                    # find optimum allocation ratio
+                    allocationRatioPlanned[iCase] <-
+                        stats::optimize(
+                            function(x) {
+                                if (!is.na(lambda) && !anyNA(theta)) {
+                                    lambda2 <- (1 + x) * lambda / (1 + x * theta[iCase])
+                                    lambda1[iCase] <- lambda2 * theta[iCase]
+                                }
+                                varianceEstimate <- 1 /
+                                    fixedExposureTime *
+                                    (1 / lambda2 + 1 / (lambda1[iCase] * x)) +
+                                    overdispersion * (1 + 1 / x)
+                                n2[iCase] <- (qnorm(1 - alpha / sided) + qnorm(1 - beta))^2 *
+                                    varianceEstimate /
+                                    log(lambda1[iCase] / lambda2 / thetaH0)^2
+                                return(x * n2[iCase] + n2[iCase])
+                            },
+                            interval = c(0, 5),
+                            tol = 1e-05
+                        )$minimum
+                }
+
+                if (!is.na(lambda) && !anyNA(theta)) {
+                    lambda2 <- (1 + allocationRatioPlanned[iCase]) *
+                        lambda /
+                        (1 + allocationRatioPlanned[iCase] * theta[iCase])
+                    lambda1[iCase] <- lambda2 * theta[iCase]
+                } else if (!is.na(lambda) && !anyNA(lambda1)) {
+                    lambda2 <- ((1 + allocationRatioPlanned[iCase]) * lambda) / (allocationRatioPlanned[iCase] * lambda1[iCase])
+                } else if (!is.na(lambda) && !anyNA(lambda2)) {
+                    lambda1 <- ((1 + allocationRatioPlanned[iCase]) * lambda - lambda2) / allocationRatioPlanned[iCase]
+                }
+
+                # method 2 of Zhu & Lakkis (2013), coincides with Friede & Schmidli (2010)
+                varianceEstimate <- 1 /
+                    fixedExposureTime *
+                    (1 / lambda2 + 1 / (lambda1[iCase] * allocationRatioPlanned[iCase])) +
+                    overdispersion * (1 + 1 / allocationRatioPlanned[iCase])
+                n2[iCase] <- designCharacteristics$inflationFactor *
+                    (qnorm(1 - alpha / sided) + qnorm(1 - beta))^2 *
+                    varianceEstimate /
+                    log(lambda1[iCase] / lambda2 / thetaH0)^2
+
+                n1[iCase] <- allocationRatioPlanned[iCase] * n2[iCase]
+                n2[iCase] <- ceiling(n2[iCase])
+                n1[iCase] <- ceiling(n1[iCase])
             }
 
-            if (!is.na(lambda) && !anyNA(theta)) {
-                lambda2 <- (1 + allocationRatioPlanned[iCase]) *
-                    lambda /
-                    (1 + allocationRatioPlanned[iCase] * theta[iCase])
-                lambda1[iCase] <- lambda2 * theta[iCase]
-            } else if (!is.na(lambda) && !anyNA(lambda1)) {
-                lambda2 <- ((1 + allocationRatioPlanned[iCase]) * lambda) / (allocationRatioPlanned[iCase] * lambda1[iCase])
-            } else if (!is.na(lambda) && !anyNA(lambda2)) {
-                lambda1 <- ((1 + allocationRatioPlanned[iCase]) * lambda - lambda2) / allocationRatioPlanned[iCase]
-            }
-
-            # method 2 of Zhu & Lakkis (2013), coincides with Friede & Schmidli (2010)
-            varianceEstimate <- 1 /
-                fixedExposureTime *
-                (1 / lambda2 + 1 / (lambda1[iCase] * allocationRatioPlanned[iCase])) +
-                overdispersion * (1 + 1 / allocationRatioPlanned[iCase])
-            n2[iCase] <- designCharacteristics$inflationFactor *
-                (qnorm(1 - alpha / sided) + qnorm(1 - beta))^2 *
-                varianceEstimate /
-                log(lambda1[iCase] / lambda2 / thetaH0)^2
-
-            n1[iCase] <- allocationRatioPlanned[iCase] * n2[iCase]
-            n2[iCase] <- ceiling(n2[iCase])
-            n1[iCase] <- ceiling(n1[iCase])
-
-            if (!anyNA(accrualTime)) {
+            if (planFutility && !is.null(scenario$followUp)) {
+                recruit1 <- scenario$recruitment$recruit1
+                recruit2 <- scenario$recruitment$recruit2
+                calendarTime[, iCase] <- scenario$calendarTime
+            } else if (!anyNA(accrualTime)) {
                 recruit1 <- seq(0, accrualTime, length.out = n1[iCase])
                 recruit2 <- seq(0, accrualTime, length.out = n2[iCase])
                 if (kMax > 1) {
@@ -794,7 +850,12 @@ getSampleSizeCounts <- function(
                         )
                     }
                 }
-                calendarTime[kMax, iCase] <- accrualTime + fixedExposureTime
+                duration <- if (is.na(fixedExposureTime)) {
+                    followUpTime
+                } else {
+                    fixedExposureTime
+                }
+                calendarTime[kMax, iCase] <- accrualTime + duration
             }
             studyTime[iCase] <- calendarTime[kMax, iCase]
         } else if (!is.na(maxNumberOfSubjects) || !anyNA(accrualIntensity)) {
@@ -964,10 +1025,15 @@ getSampleSizeCounts <- function(
         if (!anyNA(calendarTime[, iCase])) {
             studyDuration[iCase] <- calendarTime[kMax, iCase]
             if (kMax > 1) {
+                interim <- seq_len(kMax - 1L)
+                stopping <- if (planFutility) {
+                    designPlan$rejectPerStage[interim, iCase] + designPlan$futilityPerStage[, iCase]
+                } else {
+                    designCharacteristics$rejectionProbabilities[interim] + designCharacteristics$futilityProbabilities[interim]
+                }
                 studyDuration[iCase] <- calendarTime[kMax, iCase] -
                     sum(
-                        (designCharacteristics$rejectionProbabilities[1:(kMax - 1)] +
-                            designCharacteristics$futilityProbabilities[1:(kMax - 1)]) *
+                        stopping *
                             (calendarTime[kMax, iCase] - calendarTime[1:(kMax - 1), iCase])
                     )
             }
@@ -979,21 +1045,24 @@ getSampleSizeCounts <- function(
             if (kMax > 1) {
                 expectedNumberOfSubjectsH1[iCase] <- expectedNumberOfSubjectsH1[iCase] -
                     sum(
-                        (designCharacteristics$rejectionProbabilities[1:(kMax - 1)] +
-                            designCharacteristics$futilityProbabilities[1:(kMax - 1)]) *
+                        stopping *
                             (numberOfSubjects[kMax, iCase] - numberOfSubjects[1:(kMax - 1), iCase])
                     )
             }
         }
         informationOverStages[, iCase] <-
-            designCharacteristics$shift / log(lambda1[iCase] / lambda2 / thetaH0)^2 * informationRates
+            shift / log(lambda1[iCase] / lambda2 / thetaH0)^2 * informationRates
     }
     if (length(unique(allocationRatioPlanned)) == 1) {
         allocationRatioPlanned <- allocationRatioPlanned[1]
     }
 
     designPlan$lambda1 <- lambda1
-    designPlan$lambda2 <- lambda2
+    if (planFutility) {
+        lambda2 <- designPlan$lambda2
+    } else {
+        designPlan$lambda2 <- lambda2
+    }
     designPlan$allocationRatioPlanned <- allocationRatioPlanned
 
     .setDirectionUpperDesignPlan(designPlan)
@@ -1051,32 +1120,43 @@ getSampleSizeCounts <- function(
         designPlan$informationOverStages <- informationOverStages
         designPlan$.setParameterType("informationOverStages", C_PARAM_GENERATED)
 
-        designPlan$maxInformation <- designCharacteristics$shift / log(lambda1 / lambda2 / thetaH0)^2
-        designPlan$.setParameterType("maxInformation", C_PARAM_GENERATED)
+        if (planFutility) {
+            designPlan$maxInformation <- informationOverStages[kMax, ]
+            expected <- vapply(scenarios, "[[", numeric(3L), "expectedInformation")
+            designPlan$expectedInformationH0 <- expected[1L, ]
+            designPlan$expectedInformationH01 <- expected[2L, ]
+            designPlan$expectedInformationH1 <- expected[3L, ]
+            for (field in c("maxInformation", "expectedInformationH0", "expectedInformationH01", "expectedInformationH1")) {
+                designPlan$.setParameterType(field, C_PARAM_GENERATED)
+            }
+        } else {
+            designPlan$maxInformation <- designCharacteristics$shift / log(lambda1 / lambda2 / thetaH0)^2
+            designPlan$.setParameterType("maxInformation", C_PARAM_GENERATED)
 
-        designPlan$expectedInformationH0 <- designCharacteristics$averageSampleNumber0 *
-            designCharacteristics$nFixed /
-            log(lambda1 / lambda2 / thetaH0)^2
-        designPlan$.setParameterType(
-            "expectedInformationH0",
-            ifelse(!all(is.na(designPlan$expectedInformationH0)), C_PARAM_GENERATED, C_PARAM_NOT_APPLICABLE)
-        )
+            designPlan$expectedInformationH0 <- designCharacteristics$averageSampleNumber0 *
+                designCharacteristics$nFixed /
+                log(lambda1 / lambda2 / thetaH0)^2
+            designPlan$.setParameterType(
+                "expectedInformationH0",
+                ifelse(!all(is.na(designPlan$expectedInformationH0)), C_PARAM_GENERATED, C_PARAM_NOT_APPLICABLE)
+            )
 
-        designPlan$expectedInformationH01 <- designCharacteristics$averageSampleNumber01 *
-            designCharacteristics$nFixed /
-            log(lambda1 / lambda2 / thetaH0)^2
-        designPlan$.setParameterType(
-            "expectedInformationH01",
-            ifelse(!all(is.na(designPlan$expectedInformationH01)), C_PARAM_GENERATED, C_PARAM_NOT_APPLICABLE)
-        )
+            designPlan$expectedInformationH01 <- designCharacteristics$averageSampleNumber01 *
+                designCharacteristics$nFixed /
+                log(lambda1 / lambda2 / thetaH0)^2
+            designPlan$.setParameterType(
+                "expectedInformationH01",
+                ifelse(!all(is.na(designPlan$expectedInformationH01)), C_PARAM_GENERATED, C_PARAM_NOT_APPLICABLE)
+            )
 
-        designPlan$expectedInformationH1 <- designCharacteristics$averageSampleNumber1 *
-            designCharacteristics$nFixed /
-            log(lambda1 / lambda2 / thetaH0)^2
-        designPlan$.setParameterType(
-            "expectedInformationH1",
-            ifelse(!all(is.na(designPlan$expectedInformationH1)), C_PARAM_GENERATED, C_PARAM_NOT_APPLICABLE)
-        )
+            designPlan$expectedInformationH1 <- designCharacteristics$averageSampleNumber1 *
+                designCharacteristics$nFixed /
+                log(lambda1 / lambda2 / thetaH0)^2
+            designPlan$.setParameterType(
+                "expectedInformationH1",
+                ifelse(!all(is.na(designPlan$expectedInformationH1)), C_PARAM_GENERATED, C_PARAM_NOT_APPLICABLE)
+            )
+        }
 
         designPlan$.setParameterType("nFixed1", C_PARAM_NOT_APPLICABLE)
         designPlan$.setParameterType("nFixed2", C_PARAM_NOT_APPLICABLE)
@@ -1139,6 +1219,23 @@ getSampleSizeCounts <- function(
 #' At given design the function calculates the power, stopping probabilities, and expected sample size
 #' for testing the ratio of two mean rates of negative binomial distributed event numbers in two samples
 #' at given maximum sample size and effect.
+#' On either effect-based futility scale, a single mean rate (\code{lambda}) can be combined
+#' with multiple rate ratios (\code{theta}). The treatment and control rates are derived
+#' separately for each scenario using its planned allocation ratio.
+#' With fixed exposure, the total sample size may be specified directly or derived from
+#' \code{accrualTime} and \code{accrualIntensity}. When recruitment ends within an allocation
+#' block, the reported group sizes count the recruited subjects. Fixed-exposure power and
+#' futility conversion use the derived total and the planned allocation ratio.
+#' With fixed or variable exposure, a treatment-effect futility
+#' limit is a rate ratio standardized at the boundary rate. An effect-estimate limit is
+#' a directed, null-centered log rate ratio standardized with each alternative's planned
+#' Fisher information. The resulting interim Z boundaries are stored in
+#' \code{futilityBoundsZValueScale}. With variable exposure, each group's final information
+#' uses individual observation times through the end of follow-up. Interim information
+#' is the corresponding design information fraction of that final information. On either effect
+#' scale, follow-up can be specified after the last interval of a piecewise recruitment schedule.
+#' With variable exposure and a prespecified whole-number total, an incomplete final allocation
+#' block uses the usual within-block order. Recruitment is equally spaced within each group.
 #' The power calculation is performed either for a fixed exposure time or a variable exposure time with fixed follow-up
 #' where the information over the stages is calculated according to the specified information rate in the design.
 #' Additionally, an allocation ratio = \code{n1 / n2} can be specified where \code{n1} and \code{n2} are the number
@@ -1190,7 +1287,17 @@ getPowerCounts <- function(
     informationRates <- design$informationRates
     alpha <- design$alpha
     sided <- design$sided
-    designCharacteristics <- getDesignCharacteristics(design)
+    planFutility <- isTRUE(design$futilityBoundsScale %in% C_PLAN_DEPENDENT_FUTILITY_SCALES)
+    if (planFutility) {
+        design <- design$clone(deep = TRUE)
+        design$futilityBoundsZValue <- rep(NA_real_, kMax - 1L)
+        design$.setParameterType("futilityBoundsZValue", C_PARAM_PLAN_DEPENDENT)
+    }
+    designCharacteristics <- if (planFutility) {
+        NULL
+    } else {
+        getDesignCharacteristics(design)
+    }
 
     designPlan <- .getDesignPlanCountData(
         design,
@@ -1230,15 +1337,10 @@ getPowerCounts <- function(
     earlyStop <- rep(NA_real_, totalCases)
     overallReject <- rep(NA_real_, totalCases)
 
-    if (!anyNA(accrualIntensity)) {
-        # build up general recruitment times
-        recruitmentTimes <- .generateRecruitmentTimes(
-            allocationRatioPlanned,
-            accrualTime,
-            accrualIntensity
-        )
-        recruit1 <- recruitmentTimes$recruit[recruitmentTimes$treatments == 1]
-        recruit2 <- recruitmentTimes$recruit[recruitmentTimes$treatments == 2]
+    if (!anyNA(accrualIntensity) || (is.na(fixedExposureTime) && maxNumberOfSubjects == floor(maxNumberOfSubjects))) {
+        recruitment <- .getCountDataRecruitmentTimes(designPlan, allocationRatioPlanned, maxNumberOfSubjects)
+        recruit1 <- recruitment$recruit1
+        recruit2 <- recruitment$recruit2
         n1 <- length(recruit1)
         n2 <- length(recruit2)
         nTotal <- n1 + n2
@@ -1252,31 +1354,43 @@ getPowerCounts <- function(
         }
     }
 
-    for (iCase in 1:totalCases) {
-        if (!is.na(lambda) && !anyNA(theta)) {
-            lambda2 <- (1 + allocationRatioPlanned) * lambda / (1 + allocationRatioPlanned * theta[iCase])
-            lambda1[iCase] <- lambda2 * theta[iCase]
+    hasMeanRate <- !is.na(lambda) && !anyNA(theta)
+    if (hasMeanRate) {
+        rates <- .getCountDataPlanningRates(designPlan, totalCases, allocationRatioPlanned)
+        lambda1 <- rates$lambda1
+        designPlan$lambda1 <- lambda1
+        designPlan$lambda2 <- rates$lambda2
+    }
+    if (planFutility) {
+        designPlan$maxNumberOfSubjects <- nTotal
+        .resolvePowerFutility(designPlan, "getPowerCounts")
+    }
+    calculationDesign <- design
+    scenarioBounds <- designPlan$futilityBoundsZValueScale
+    useScenarioBounds <- NCOL(scenarioBounds) > 1L
+    if (useScenarioBounds) {
+        calculationDesign <- design$clone(deep = TRUE)
+    }
+    for (iCase in seq_len(totalCases)) {
+        if (useScenarioBounds) {
+            .setPowerFutilityScenario(calculationDesign, scenarioBounds[, iCase])
+        }
+        if (hasMeanRate) {
+            lambda2 <- rates$lambda2[iCase]
         }
         if (!is.na(fixedExposureTime)) {
-            varianceEstimate <- (1 + allocationRatioPlanned) *
-                (1 /
-                    fixedExposureTime *
-                    (1 / lambda2 + 1 / (lambda1[iCase] * allocationRatioPlanned)) +
-                    overdispersion * (1 + 1 / allocationRatioPlanned))
+            varianceEstimate <- .getVarianceEstimate(lambda1[iCase], lambda2, allocationRatioPlanned,
+                overdispersion, accrualTime, followUpTime, fixedExposureTime, NA_real_, NA_real_)
         } else {
-            timeUnderObservation1 <-
-                pmax(accrualTime[length(accrualTime)] + followUpTime - recruit1, 0)
-            timeUnderObservation2 <-
-                pmax(accrualTime[length(accrualTime)] + followUpTime - recruit2, 0)
-            sumLambda1 <- sum(
-                timeUnderObservation1 * lambda1[iCase] / (1 + overdispersion * timeUnderObservation1 * lambda1[iCase])
+            information <- .getFisherInformationCountDataAtAnalysisTime(
+                lambda1[iCase], lambda2, overdispersion, fixedExposureTime,
+                max(accrualTime) + followUpTime, recruit1, recruit2
             )
-            sumLambda2 <- sum(timeUnderObservation2 * lambda2 / (1 + overdispersion * timeUnderObservation2 * lambda2))
-            varianceEstimate <- nTotal * (1 / sumLambda1 + 1 / sumLambda2)
+            varianceEstimate <- nTotal / information
         }
         oneSidedFactor <- ifelse(sided == 1, 2 * directionUpper - 1, 1)
         powerAndAverageSampleNumber <- getPowerAndAverageSampleNumber(
-            design = design,
+            design = calculationDesign,
             theta = oneSidedFactor * log(lambda1[iCase] / lambda2 / thetaH0) / sqrt(varianceEstimate),
             nMax = nTotal
         )
@@ -1288,7 +1402,9 @@ getPowerCounts <- function(
     }
 
     designPlan$lambda1 <- lambda1
-    designPlan$lambda2 <- lambda2
+    if (!hasMeanRate) {
+        designPlan$lambda2 <- lambda2
+    }
 
     designPlan$maxNumberOfSubjects <- n1 + n2
     designPlan$.setParameterType(

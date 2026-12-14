@@ -1012,7 +1012,7 @@ List getSimulatedStageResultsSurvivalEnrichmentSubjectsBased(
 						Named("maxNumberOfEventsPerStage") = maxNumberOfEventsPerStage
 					);
 
-					newEventsValue = REAL(newEvents)[0];
+					newEventsValue = as<double>(newEvents);
 				} else {
 					newEventsValue = getSimulationSurvivalEnrichmentStageEvents(
 						k + 2, // need 1-based index here!
@@ -1030,7 +1030,7 @@ List getSimulatedStageResultsSurvivalEnrichmentSubjectsBased(
 					);
 				}
 				 
-                if (!R_IsNA(conditionalPower)) {
+                if (!R_IsNA(conditionalPower) || calcEventsFunctionIsUserDefined) {
 					double ceilingNewEventsValue = NA_REAL;
 					if (!R_IsNA(newEventsValue)) {
 						ceilingNewEventsValue = std::ceil(newEventsValue);
@@ -1258,6 +1258,16 @@ List performSimulationEnrichmentSurvivalLoop(
 		}
 	}
 	
+    Environment ns = Environment::namespace_env("rpact");
+    Function getEffects = ns[".getSurvivalIntersectionPathEffects"];
+    Function getPathBounds = ns[".getEnrichmentSurvivalPathBounds"];
+    Function checkPathBounds = ns[".assertSurvivalIntersectionPathBounds"];
+    RObject effects = getEffects(design, thetaH0, directionUpper,
+        !R_IsNA(conditionalPower) || calcEventsFunctionIsUserDefined);
+    bool pathFutility = !effects.isNULL();
+    double allocation = static_cast<double>(allocationFraction[0]) / allocationFraction[1];
+    NumericVector dataFutilityBoundZValue(pathFutility ? len : 0, NA_REAL);
+
 	int index = 0;
 	
 	// Main simulation loop
@@ -1313,6 +1323,11 @@ List performSimulationEnrichmentSurvivalLoop(
                 piecewiseSurvival
 			);
 			
+            NumericVector pathZ;
+            if (pathFutility) {
+                pathZ = getPathBounds(stageResults, effects, design["informationRates"], allocation);
+                stageResults["futilityBoundZValue"] = pathZ;
+            }
 			List closedTest = performClosedCombinationTestForSimulationEnrichment(
 				stageResults,
 				design,
@@ -1321,6 +1336,9 @@ List performSimulationEnrichmentSurvivalLoop(
 				successCriterion
 			);
 			
+            if (pathFutility) {
+                checkPathBounds(pathZ, effects, design, stageResults, closedTest, i + 1, j + 1);
+            }
 			bool rejectAtSomeStage = false;
 			LogicalVector rejectedPopulationsBefore(gMax, false);
 			
@@ -1448,6 +1466,9 @@ List performSimulationEnrichmentSurvivalLoop(
 						dataSuccessStop[index] = successStop[k];
 						if (k < kMax - 1) {
 							dataFutilityStop[index] = futilityStop[k];
+                            if (pathFutility) {
+                                dataFutilityBoundZValue[index] = pathZ[k];
+                            }
 							dataConditionalCriticalValue[index] = conditionalCriticalValue[k];
 							if (index + 1 < len) {
 								dataConditionalPowerAchieved[index + 1] = conditionalPowerPerStage[k];
@@ -1576,7 +1597,10 @@ List performSimulationEnrichmentSurvivalLoop(
 		_["futilityPerStage"] = dataFutilityStop[validRows]
 	);
 	
-	return List::create(
+	if (pathFutility) {
+        filteredData.push_back(dataFutilityBoundZValue[validRows], "futilityBoundZValue");
+    }
+    return List::create(
 		_["simulatedNumberEventsNotAchieved"] = simulatedNumberEventsNotAchieved,
 		_["simulatedAnalysisTime"] = simulatedAnalysisTime,
 		_["simulatedNumberOfSubjects"] = simulatedNumberOfSubjects,

@@ -2,7 +2,7 @@
 ## |  rpact: Confirmatory Adaptive Clinical Trial Design and Analysis
 ## |  This file is part of the rpact R package.
 ## |
-## |  RPACT — Statistical Tools for Drug Development
+## |  RPACT - Statistical Tools for Drug Development
 ## |
 ## |  Authors: Gernot Wassmer, PhD, and Friedrich Pahlke, PhD
 ## |  SPDX-FileCopyrightText: RPACT GmbH, Germany <info@rpact.com>
@@ -416,6 +416,22 @@ NULL
 #'   For enrichment designs, it is the (combined) sample size for the considered subpopulation.
 #' @name param_nPlanned
 #' @keywords internal
+NULL
+
+#'
+#' @title
+#' Variance Method for Two-Sample Means
+#'
+#' @param varianceMethod Variance method for two-sample t plans. The default \code{"auto"}
+#'   preserves the existing design-specific choice. Use \code{"welch"} for separate group
+#'   variance estimates, including when planned standard deviations are equal, or
+#'   \code{"pooled"} to pool the observed variances. Unequal planned standard deviations are supported
+#'   in one-sided power calculations for fixed and two- to ten-stage inverse normal designs,
+#'   in inverse normal simulations with fixed or adaptive cohorts, and in fixed or group sequential simulations with fixed cohorts.
+#'
+#' @name param_varianceMethod
+#' @keywords internal
+#'
 NULL
 
 #' Parameter Description: Allocation Ratio Planned

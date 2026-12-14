@@ -5,16 +5,31 @@
 \alias{add.TrialComparison}
 \title{Add Objects to a Collection}
 \usage{
-add(x, ...)
+add(x, ..., includeMaster = NA, combine = NA, useVectorArguments = TRUE)
 
-\method{add}{TrialComparison}(x, ...)
+\method{add}{TrialComparison}(x, ..., includeMaster = NA, combine = NA, useVectorArguments = TRUE)
 }
 \arguments{
 \item{x}{An object supporting an \code{add()} method, such as a \code{TrialComparison}.}
 
-\item{...}{For \code{TrialComparison}, designs, plans, simulations, lists or
-comparisons to append. The optional named argument \code{objects} is appended
-after the other arguments, with the same rules as \code{\link[=getComparison]{getComparison()}}.}
+\item{...}{For \code{TrialComparison}, designs, plans, datasets, simulation or analysis results,
+lists or comparisons to append. The optional named argument \code{objects} is appended
+after the other arguments, with the same rules as \code{\link[=getComparison]{getComparison()}}.
+When the comparison contains one trial design plan, analysis result, or stage
+result, supply named parameter variations directly or as a named list,
+as described in \code{\link[=compare]{compare()}}.}
+
+\item{includeMaster}{For parameter variations, whether to retain the original
+object as the first entry. The default \code{NA} retains it for one variant
+and omits it for multiple variants.}
+
+\item{combine}{If \code{TRUE}, calculate all combinations of distinct values,
+with the first parameter varying fastest. \code{FALSE} and the default \code{NA}
+pair values by position.}
+
+\item{useVectorArguments}{Whether to batch compatible scenarios in a single
+constructor call. The default \code{TRUE} can return one plan with multiple
+scenarios. Use \code{FALSE} to return a separate plan per scenario.}
 }
 \value{
 The modified comparison for \code{TrialComparison}.
@@ -29,8 +44,9 @@ The \code{TrialComparison} method appends objects to the comparison.
 comparison <- getComparison(fixed = getDesignFixed())
 comparison |> add(sequential = getDesignGroupSequential(kMax = 2))
 comparison |> add(objects = list(other = getDesignFixed(alpha = 0.05)))
+getComparison(getSampleSizeMeans(alternative = 1)) |> add(stDev = c(1, 2, 3))
 
 }
 \seealso{
-\code{\link[=getComparison]{getComparison()}}, \code{\link[=delete]{delete()}}
+\code{\link[=getComparison]{getComparison()}}, \code{\link[=compare]{compare()}}, \code{\link[=delete]{delete()}}
 }
