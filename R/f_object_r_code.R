@@ -499,6 +499,8 @@ rcmd <- function(
 #' \code{\link[=getObjectRCode]{getObjectRCode()}} (short: \code{\link[=rcmd]{rcmd()}}) recreates
 #' the R commands that result in the specified object \code{obj}.
 #' \code{obj} must be an instance of class \code{ParameterSet}.
+#' Stage-aligned planned sample sizes and cumulative standard errors are reconstructed
+#' using their future-look entries, omitting the observed-look NA placeholders.
 #'
 #' @return A \code{\link[base]{character}} value or vector will be returned.
 #'
@@ -1105,7 +1107,7 @@ getObjectRCode <- function(
                     value <- .getArgumentValueRCode(originalValue[1], objName)
                 } else if (objName == "thetaH1" && length(thetaH0) == 1 && !is.na(thetaH0) && value != 1) {
                     value <- .getArgumentValueRCode(originalValue * thetaH0, objName)
-                } else if (objName == "nPlanned") {
+                } else if (objName %in% c("nPlanned", "plannedCumSe")) {
                     if (!all(is.na(originalValue))) {
                         value <- .getArgumentValueRCode(na.omit(originalValue), objName)
                     }

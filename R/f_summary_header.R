@@ -546,7 +546,8 @@ NULL
 #' @description
 #' Describes the design, test, and hypotheses for an analysis summary. For
 #' general estimates, identifies the reference distributions used through
-#' the analyzed look from the supplied degrees of freedom.
+#' the analyzed look from the supplied degrees of freedom and reports the
+#' effect assumption when a cumulative-standard-error plan is supplied.
 #'
 #' @param design The trial design.
 #' @param analysisResults The analysis result object.
@@ -679,7 +680,7 @@ NULL
 
     header <- paste0(header, ".\n", .createSummaryHypothesisText(analysisResults, summaryFactory))
 
-    if (stageResults$isDatasetMeans()) {
+    if (stageResults$isDatasetMeans() || stageResults$isDatasetGeneral()) {
         header <- .getSummaryHeaderEntryAnalysisResults(header, analysisResults,
             paramName1 = "thetaH1",
             paramName2 = ifelse(multiHypothesesEnabled, "assumedStDevs", "assumedStDev"),
@@ -732,6 +733,30 @@ NULL
     return("")
 }
 
+#'
+#' @title
+#' Describe the Assumptions for Analysis Conditional Power
+#'
+#' @description
+#' Adds applicable assumed effects and variability to a summary header when a
+#' sample-size or cumulative-standard-error plan has been supplied.
+#'
+#' @param header Existing summary header.
+#' @param analysisResults The analysis result with established parameter types.
+#' @param ... Additional formatting arguments.
+#' @param paramName1 First assumption parameter name.
+#' @param paramName2 Optional second assumption parameter name.
+#' @param paramCaption1 Caption for the first assumption.
+#' @param paramCaption2 Caption for the second assumption.
+#' @param shortcut1 Short label for the first assumption.
+#' @param shortcut2 Short label for the second assumption.
+#' @param digits1 Rounding precision for the first assumption.
+#' @param digits2 Rounding precision for the second assumption.
+#'
+#' @return The header including applicable conditional-power assumptions.
+#'
+#' @noRd
+#'
 .getSummaryHeaderEntryAnalysisResults <- function(
         header,
         analysisResults,
@@ -748,7 +773,8 @@ NULL
         return(header)
     }
 
-    if (length(analysisResults$nPlanned) == 0 || all(is.na(analysisResults$nPlanned))) {
+    if (!analysisResults$isUserDefinedParameter("plannedCumSe") &&
+            (length(analysisResults$nPlanned) == 0 || all(is.na(analysisResults$nPlanned)))) {
         return(header)
     }
 
@@ -778,6 +804,11 @@ NULL
             "The conditional power simulation with planned sample size and ",
             analysisResults$iterations, " iterations is based on"
         ), sep = ". ")
+    } else if (analysisResults$isUserDefinedParameter("plannedCumSe")) {
+        header <- .concatenateSummaryText(header,
+            "The conditional power calculation with planned cumulative standard errors is based on",
+            sep = ". "
+        )
     } else {
         header <- .concatenateSummaryText(header,
             "The conditional power calculation with planned sample size is based on",

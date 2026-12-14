@@ -150,6 +150,14 @@ Fixed designs accept either form. Supplying the wrong form for the design raises
 For stage-wise inputs, the analysis reports statistics for each observed stage and
 the applicable combination test statistics and inference. Overall estimates,
 standard errors, degrees of freedom, and their tests require cumulative input.
+For a general-estimates group sequential analysis, supply \code{plannedCumSe} through
+\code{...} to calculate conditional power: one expected cumulative standard error per
+remaining look. Values must be positive and finite and decrease strictly from the
+current observed cumulative standard error. Differences of inverse squared standard
+errors specify future information increments; the calculation retains the design's
+information rates and weights. The assumed effect \code{thetaH1} defaults to the
+current cumulative estimate. \code{nPlanned} alone is ignored for general estimates.
+Conditional rejection probabilities require no future standard-error plan.
 
 For designs with more than two treatments arms (multi-arm designs) or enrichment designs
 a closed combination test is performed.

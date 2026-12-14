@@ -1362,10 +1362,12 @@ names.AnalysisResults <- function(x) {
 #' @template field_thetaH0
 #' @template field_pi1
 #' @template field_pi2
+#' @template field_plannedCumSe
 #' @template field_nPlanned
 #' @template field_allocationRatioPlanned
 #' @template field_thetaH1
 #' @template field_assumedStDev
+#' @template field_stdErrorEstimate
 #' @template field_equalVariances
 #' @template field_testActions
 #' @template field_conditionalRejectionProbabilities
@@ -1398,19 +1400,23 @@ names.AnalysisResults <- function(x) {
 AnalysisResultsGroupSequential <- R6::R6Class("AnalysisResultsGroupSequential",
     inherit = AnalysisResultsBase,
     public = list(
+        plannedCumSe = NULL,
         maxInformation = NULL,
         informationEpsilon = NULL,
         initialize = function(
                 design,
                 dataInput,
                 ...,
+                plannedCumSe = NULL,
                 maxInformation = NULL,
                 informationEpsilon = NULL) {
+            self$plannedCumSe <- plannedCumSe
             self$maxInformation <- maxInformation
             self$informationEpsilon <- informationEpsilon
 
             super$initialize(design = design, dataInput = dataInput, ...)
 
+            self$.setParameterType("plannedCumSe", C_PARAM_NOT_APPLICABLE)
             self$.setParameterType("maxInformation", C_PARAM_NOT_APPLICABLE)
             self$.setParameterType("informationEpsilon", C_PARAM_NOT_APPLICABLE)
         }

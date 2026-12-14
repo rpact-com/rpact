@@ -241,7 +241,10 @@ NULL
 #' @param dataInput The general-estimates dataset.
 #' @param directionUpper Whether the alternative is in the upper direction.
 #' @param thetaH0 The null effect on the scale of the supplied estimates.
-#' @param nPlanned Accepted by the analysis dispatcher for other endpoints.
+#' @param nPlanned Accepted for compatibility; sample sizes alone do not specify information.
+#' @param plannedCumSe Expected cumulative standard errors for all remaining looks,
+#'   in chronological order, or `NULL` to omit conditional power.
+#' @param thetaH1 Assumed effect for conditional power, defaulting to the observed estimate.
 #' @param allocationRatioPlanned Accepted by the analysis dispatcher for other endpoints.
 #' @param tolerance The numerical tolerance for inference calculations.
 #'
@@ -256,6 +259,8 @@ NULL
         directionUpper = NA,
         thetaH0 = C_THETA_H0_GENERAL_DEFAULT,
         nPlanned = NA_real_,
+        plannedCumSe = NULL,
+        thetaH1 = NA_real_,
         allocationRatioPlanned = C_ALLOCATION_RATIO_DEFAULT,
         tolerance = C_ANALYSIS_TOLERANCE_DEFAULT) {
     .assertIsDatasetGeneral(dataInput)
@@ -285,6 +290,21 @@ NULL
 
     results$testActions <- getTestActions(stageResults = stageResults)
     results$.setParameterType("testActions", C_PARAM_GENERATED)
+    if (.isConditionalPowerEnabled(nPlanned)) {
+        warnArgumentIgnored("'nPlanned' is ignored for general estimates; use 'plannedCumSe' to specify future information",
+            parameter = "nPlanned", value = nPlanned,
+            diagnosticId = "analysis.general_sample_size_requires_information"
+        )
+    }
+
+    if (design$kMax > 1) {
+        results$conditionalRejectionProbabilities <-
+            getConditionalRejectionProbabilities(stageResults = stageResults)
+        results$.setParameterType("conditionalRejectionProbabilities", C_PARAM_GENERATED)
+    } else {
+        results$.setParameterType("nPlanned", C_PARAM_NOT_APPLICABLE)
+        results$.setParameterType("conditionalRejectionProbabilities", C_PARAM_NOT_APPLICABLE)
+    }
 
     repeatedConfidenceIntervals <- .getRepeatedConfidenceIntervalsContinuous(
         design = design,
@@ -343,12 +363,100 @@ NULL
 
     for (parameterName in c(
             "normalApproximation", "equalVariances", "assumedStDev", "thetaH1",
-            "nPlanned", "allocationRatioPlanned", "conditionalPower",
-            "conditionalRejectionProbabilities")) {
+            "nPlanned", "allocationRatioPlanned", "conditionalPower")) {
         results$.setParameterType(parameterName, C_PARAM_NOT_APPLICABLE)
     }
 
+    if (!is.null(plannedCumSe)) {
+        .setConditionalPowerGeneral(results, plannedCumSe, thetaH1)
+    }
+
     return(results)
+}
+
+#'
+#' @title
+#' Set Conditional Power from Planned Cumulative Standard Errors
+#'
+#' @description
+#' Validates future cumulative standard errors, derives independent information
+#' increments from inverse squared standard errors, and uses the shared group
+#' sequential conditional-power calculation with the existing design weights.
+#'
+#' @param results A general-estimates analysis result.
+#' @param plannedCumSe Expected cumulative standard errors for the remaining looks.
+#' @param thetaH1 Assumed effect, or `NA` to use the current cumulative estimate.
+#'
+#' @return Invisibly returns the updated result.
+#'
+#' @noRd
+#'
+.setConditionalPowerGeneral <- function(results, plannedCumSe, thetaH1) {
+    design <- results$.design
+    stageResults <- results$.stageResults
+    stage <- stageResults$stage
+    functionName <- "getAnalysisResults"
+    if (!.isTrialDesignGroupSequential(design) || design$kMax == 1 || stage == design$kMax) {
+        stopIllegalArgument("'plannedCumSe' requires a group sequential design with remaining looks",
+            functionName = functionName,
+            parameter = "plannedCumSe", value = plannedCumSe,
+            constraint = "a multiple-look group sequential design with at least one future look",
+            relatedParameter = "design", relatedValue = design,
+            diagnosticId = "analysis.planned_cumulative_se_supported_design",
+            context = list(stage = stage)
+        )
+    }
+    if (!is.numeric(plannedCumSe) || !is.null(dim(plannedCumSe)) ||
+            anyNA(plannedCumSe) || any(!is.finite(plannedCumSe)) || any(plannedCumSe <= 0)) {
+        stopIllegalArgument("'plannedCumSe' must be a vector of positive finite standard errors",
+            functionName = functionName,
+            parameter = "plannedCumSe", value = plannedCumSe,
+            constraint = "a numeric vector of positive finite values without missing entries",
+            diagnosticId = "analysis.planned_cumulative_se_positive_finite"
+        )
+    }
+    if (length(plannedCumSe) != design$kMax - stage) {
+        stopArgumentLengthOutOfBounds("Supply one planned cumulative standard error per remaining look",
+            functionName = functionName,
+            parameter = "plannedCumSe", value = plannedCumSe,
+            constraint = "one cumulative standard error per remaining look",
+            expectedLength = design$kMax - stage, actualLength = length(plannedCumSe),
+            diagnosticId = "analysis.planned_cumulative_se_length",
+            context = list(stage = stage, kMax = design$kMax)
+        )
+    }
+    observedSe <- stageResults$overallStandardErrors[stage]
+    informationPlanned <- diff(1 / c(observedSe, plannedCumSe)^2)
+    if (any(!is.finite(informationPlanned)) || any(informationPlanned <= 0)) {
+        stopIllegalArgument("Planned cumulative standard errors must decrease strictly from the current observed standard error",
+            functionName = functionName,
+            parameter = "plannedCumSe", value = plannedCumSe,
+            constraint = "strictly increasing finite information from the current observed look",
+            relatedParameter = "cumSe", relatedValue = observedSe,
+            diagnosticId = "analysis.planned_cumulative_se_increasing_information",
+            context = list(stage = stage, informationIncrements = informationPlanned)
+        )
+    }
+    .assertIsSingleNumber(thetaH1, "thetaH1", naAllowed = TRUE)
+    if (is.na(thetaH1)) {
+        thetaH1 <- stageResults$overallEstimates[stage]
+        results$.setParameterType("thetaH1", C_PARAM_GENERATED)
+    } else {
+        results$.setParameterType("thetaH1", C_PARAM_USER_DEFINED)
+    }
+    results$thetaH1 <- thetaH1
+    results$plannedCumSe <- c(rep(NA_real_, stage), plannedCumSe)
+    results$.setParameterType("plannedCumSe", C_PARAM_USER_DEFINED)
+    drift <- thetaH1 - stageResults$thetaH0
+    if (isFALSE(stageResults$directionUpper)) {
+        drift <- -drift
+    }
+    results$conditionalPower <- .getConditionalPowerGroupSequential(
+        stageResults = stageResults, stage = stage,
+        informationPlanned = informationPlanned, thetaH1 = drift
+    )
+    results$.setParameterType("conditionalPower", C_PARAM_GENERATED)
+    return(invisible(results))
 }
 
 #'

@@ -23,6 +23,8 @@ with suitable arguments to create the analysis results of a group sequential des
 
 \item{\code{pi2}}{The assumed probability in the reference group for two-group designs. Is a single numeric value between 0 and 1.}
 
+\item{\code{plannedCumSe}}{Expected cumulative standard errors of general estimates at future looks, on the supplied effect scale. Entries are ordered by look; observed looks have NA values. NULL when no plan is supplied. Future values decrease strictly from the current observed standard error; information increments are the differences of inverse squared standard errors. Supplied for conditional power in group sequential analyses. Is a numeric vector of length \code{kMax}.}
+
 \item{\code{nPlanned}}{The sample size planned for each of the subsequent stages. Is a numeric vector of length \code{kMax} containing whole numbers.}
 
 \item{\code{allocationRatioPlanned}}{The planned allocation ratio (\code{n1 / n2}) for the groups. For multi-arm designs, it is the allocation ratio relating the active arm(s) to the control. Is a single positive numeric value.}
@@ -30,6 +32,8 @@ with suitable arguments to create the analysis results of a group sequential des
 \item{\code{thetaH1}}{The assumed effect under the alternative hypothesis. For survival designs, refers to the hazard ratio. Is a numeric vector.}
 
 \item{\code{assumedStDev}}{The assumed standard deviation(s) for means analysis. Is a numeric vector.}
+
+\item{\code{stdErrorEstimate}}{Estimate of standard error for calculation of final confidence intervals for comparing rates in two treatment groups Is a single character value.}
 
 \item{\code{equalVariances}}{Describes if the variances in two treatment groups are assumed to be the same. Is a single logical value.}
 

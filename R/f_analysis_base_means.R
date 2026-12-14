@@ -981,7 +981,22 @@ NULL
 }
 
 #'
-#' Calculation of conditional power based on group sequential method
+#' @title
+#' Calculate Conditional Power for Means with a Group Sequential Design
+#'
+#' @description
+#' Converts future sample sizes and the assumed standardized effect to the
+#' shared group sequential conditional-power calculation.
+#'
+#' @param ... Optional arguments checked for supported names.
+#' @param stageResults Observed means stage results.
+#' @param stage The last observed look.
+#' @param allocationRatioPlanned Planned allocation ratio for two groups.
+#' @param nPlanned Sample sizes for future stages.
+#' @param thetaH1 Assumed effect, defaulting to the observed effect.
+#' @param assumedStDev Assumed standard deviation, defaulting to the observed value.
+#'
+#' @return A list containing planned sample sizes and conditional power by look.
 #'
 #' @noRd
 #'
@@ -1009,8 +1024,6 @@ NULL
 
     kMax <- design$kMax
     conditionalPower <- rep(NA_real_, kMax)
-    weights <- stageResults$weightsInverseNormal
-    informationRates <- design$informationRates
 
     nPlanned <- c(rep(NA, stage), nPlanned)
 
@@ -1029,8 +1042,6 @@ NULL
         ))
     }
 
-    criticalValuesGroupSequential <- .getCriticalValues(design)
-
     if (stageResults$isTwoSampleDataset()) {
         .assertIsSingleNumber(allocationRatioPlanned, "allocationRatioPlanned")
         .assertIsInOpenInterval(allocationRatioPlanned, "allocationRatioPlanned",
@@ -1044,6 +1055,48 @@ NULL
         thetaH1 <- -thetaH1
     }
 
+    conditionalPower <- .getConditionalPowerGroupSequential(
+        stageResults = stageResults,
+        stage = stage,
+        informationPlanned = nPlanned[(stage + 1):kMax],
+        thetaH1 = thetaH1
+    )
+
+    if (stageResults$isTwoSampleDataset()) {
+        nPlanned <- (1 + allocationRatioPlanned)^2 / allocationRatioPlanned * nPlanned
+    }
+
+    return(list(
+        nPlanned = nPlanned,
+        conditionalPower = conditionalPower
+    ))
+}
+
+#'
+#' @title
+#' Integrate Group Sequential Conditional Power
+#'
+#' @description
+#' Shifts the future decision boundaries by the observed statistic and the
+#' assumed drift, then integrates the shared group sequential probability model.
+#'
+#' @param stageResults Observed stage results and design weights.
+#' @param stage The last observed look.
+#' @param informationPlanned Independent information increments for future looks.
+#' @param thetaH1 Signed effect relative to the null, in units matching the information.
+#'
+#' @return Conditional power by look, with missing values at observed looks.
+#'
+#' @noRd
+#'
+.getConditionalPowerGroupSequential <- function(stageResults, stage, informationPlanned, thetaH1) {
+    design <- stageResults$.design
+    kMax <- design$kMax
+    conditionalPower <- rep(NA_real_, kMax)
+    weights <- stageResults$weightsInverseNormal
+    informationRates <- design$informationRates
+    criticalValuesGroupSequential <- .getCriticalValues(design)
+
     # shifted decision region for use in getGroupSeqProbs
     # Group Sequential Method
     shiftedDecisionRegionUpper <- criticalValuesGroupSequential[(stage + 1):kMax] *
@@ -1053,7 +1106,7 @@ NULL
             sqrt(sum(weights[1:stage]^2)) /
             sqrt(cumsum(weights[(stage + 1):kMax]^2)) -
         thetaH1 *
-            cumsum(sqrt(nPlanned[(stage + 1):kMax]) * weights[(stage + 1):kMax]) /
+            cumsum(sqrt(informationPlanned) * weights[(stage + 1):kMax]) /
             sqrt(cumsum(weights[(stage + 1):kMax]^2))
 
     if (design$sided == 2) {
@@ -1064,7 +1117,7 @@ NULL
                 sqrt(sum(weights[1:stage]^2)) /
                 sqrt(cumsum(weights[(stage + 1):kMax]^2)) -
             thetaH1 *
-                cumsum(sqrt(nPlanned[(stage + 1):kMax]) * weights[(stage + 1):kMax]) /
+                cumsum(sqrt(informationPlanned) * weights[(stage + 1):kMax]) /
                 sqrt(cumsum(weights[(stage + 1):kMax]^2))
     }
 
@@ -1078,7 +1131,7 @@ NULL
                 sqrt(sum(weights[1:stage]^2)) /
                 sqrt(cumsum(weights[(stage + 1):(kMax - 1)]^2)) -
             thetaH1 *
-                cumsum(sqrt(nPlanned[(stage + 1):(kMax - 1)]) * weights[(stage + 1):(kMax - 1)]) /
+                cumsum(sqrt(informationPlanned[seq_len(kMax - stage - 1)]) * weights[(stage + 1):(kMax - 1)]) /
                 sqrt(cumsum(weights[(stage + 1):(kMax - 1)]^2))
     }
 
@@ -1112,14 +1165,7 @@ NULL
         conditionalPower[(stage + 1):kMax] <- cumsum(probs[3, ] - probs[2, ])
     }
 
-    if (stageResults$isTwoSampleDataset()) {
-        nPlanned <- (1 + allocationRatioPlanned)^2 / allocationRatioPlanned * nPlanned
-    }
-
-    return(list(
-        nPlanned = nPlanned,
-        conditionalPower = conditionalPower
-    ))
+    return(conditionalPower)
 }
 
 #'

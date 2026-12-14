@@ -106,6 +106,7 @@ C_PARAMETER_NAMES <- createDictionary("C_PARAMETER_NAMES", list(
     pi1H1 = "pi(1) under H1",
     pi2H1 = "pi(2) under H1",
     nPlanned = "Planned sample size",
+    plannedCumSe = "Planned cumulative standard error",
     piControl = "Assumed control rate",
     piControls = "Assumed control rates",
     piTreatment = "Assumed treatment rate",
