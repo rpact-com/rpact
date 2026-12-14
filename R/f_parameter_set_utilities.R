@@ -2,7 +2,7 @@
 ## |  rpact: Confirmatory Adaptive Clinical Trial Design and Analysis
 ## |  This file is part of the rpact R package.
 ## |
-## |  RPACT — Statistical Tools for Drug Development
+## |  RPACT - Statistical Tools for Drug Development
 ## |
 ## |  Authors: Gernot Wassmer, PhD, and Friedrich Pahlke, PhD
 ## |  SPDX-FileCopyrightText: RPACT GmbH, Germany <info@rpact.com>
@@ -101,7 +101,9 @@ NULL
 .getParameterValueFormatted <- function(obj, parameterName, directionUpperForDisplay = NULL) {
     tryCatch(
         {
-            isDesignFutilityBounds <- identical(parameterName, ".design$futilityBounds")
+            isDesignFutilityBounds <- identical(parameterName, ".design$futilityBoundsZValue") ||
+                (identical(parameterName, ".design$futilityBounds") &&
+                    (is.null(obj$.design$futilityBoundsScale) || obj$.design$futilityBoundsScale == "zValue"))
             useLowerDirection <- isFALSE(directionUpperForDisplay) &&
                 (isDesignFutilityBounds || identical(parameterName, ".design$criticalValues"))
             result <- obj$.extractParameterNameAndValue(parameterName)
@@ -128,6 +130,11 @@ NULL
                 ))
             }
 
+            if (parameterName %in% c("targetPowerIntervals", "targetPowerBlockIntervals") && is.data.frame(paramValue)) {
+                labels <- paste0("Alternative ", unique(paramValue$scenario), " ", .formatTargetPowerIntervals(paramValue))
+                return(list(paramName = parameterName, paramValue = paramValue,
+                    paramValueFormatted = paste(labels, collapse = " / "), type = "vector"))
+            }
             if (is.list(paramValue)) {
                 resultList <- list()
                 for (listParamName in names(paramValue)) {

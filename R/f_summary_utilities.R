@@ -2,7 +2,7 @@
 ## |  rpact: Confirmatory Adaptive Clinical Trial Design and Analysis
 ## |  This file is part of the rpact R package.
 ## |
-## |  RPACT — Statistical Tools for Drug Development
+## |  RPACT - Statistical Tools for Drug Development
 ## |
 ## |  Authors: Gernot Wassmer, PhD, and Friedrich Pahlke, PhD
 ## |  SPDX-FileCopyrightText: RPACT GmbH, Germany <info@rpact.com>
@@ -148,7 +148,8 @@ NULL
                         }
                     }
                 } else if (!is.null(parameterName) && length(parameterName) == 1 && !is.na(parameterName)) {
-                    if (parameterName == "futilityBounds") {
+                    if (parameterName == "futilityBoundsZValue" || (parameterName == "futilityBounds" &&
+                            (is.null(fieldSet$futilityBoundsScale) || fieldSet$futilityBoundsScale == "zValue"))) {
                         if (is.null(directionUpper)) {
                             directionUpper <- fieldSet$directionUpper
                         }
@@ -523,7 +524,7 @@ print.SummaryFactory <- function(
 }
 
 .getSummaryDesignCharacteristics <- function(design, kMaxMin = 2) {
-    if (design$kMax < kMaxMin) {
+    if (design$kMax < kMaxMin || .isPlanDependentFutilityDesign(design)) {
         return(NULL)
     }
 
@@ -667,6 +668,8 @@ print.SummaryFactory <- function(
                 if (!is.null(parameterName) && length(parameterName) == 1 &&
                         parameterName %in% c(
                             "expectedNumberOfSubjects",
+                            "targetPowerBlockIntervals",
+                            "targetPowerIntervals",
                             "expectedNumberOfSubjectsH1",
                             "expectedEventsH1",
                             "expectedNumberOfEvents",

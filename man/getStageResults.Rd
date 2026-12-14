@@ -9,11 +9,14 @@ getStageResults(
   dataInput,
   ...,
   stage = NA_integer_,
-  directionUpper = NA
+  directionUpper = NA,
+  scenario = NULL
 )
 }
 \arguments{
-\item{design}{The trial design.}
+\item{design}{A trial design or a compatible single-hypothesis means, rates or survival
+power or sample size plan. A plan supplies its null hypothesis, test settings
+and the interim Z boundaries calculated for the selected scenario.}
 
 \item{dataInput}{The summary data used for calculating the test results.
 This is an element of \code{DatasetGeneral}, \code{DatasetMeans},
@@ -73,6 +76,8 @@ The default is \code{TRUE} for means, rates, and count data, and \code{FALSE} fo
 (power calculations, simulations, and analyses).
 In sample size calculations, the direction is derived from the specified alternative;
 a specified \code{directionUpper} must agree with it.}
+
+\item{scenario}{One-based plan scenario index. Required when interim Z boundaries or test directions differ between scenarios.}
 }
 \value{
 Returns a \code{\link{StageResults}} object.

@@ -17,6 +17,8 @@ with suitable arguments to create a design plan for a dataset of means.
 
 \item{\code{thetaH0}}{The difference or assumed effect under H0. Is a single numeric value.}
 
+\item{\code{varianceMethod}}{Requested variance method for two-sample t plans. The default \code{"auto"} retains the design-specific choice. Explicit \code{"welch"} uses separate group variances even with equal planned standard deviations. Explicit \code{"pooled"} supports unequal planned standard deviations in one-sided fixed and two- to ten-stage inverse normal power plans. It also supports unequal standard deviations in inverse normal simulations with fixed or adaptive cohorts and in fixed or group sequential simulations with fixed cohorts. Is a single character value.}
+
 \item{\code{normalApproximation}}{Describes if a normal approximation was used when calculating p-values. Default for means is \code{FALSE} and \code{TRUE} for rates and hazard ratio. Is a single logical value.}
 
 \item{\code{alternative}}{The alternative hypothesis value(s) for testing means. Is a numeric vector.}
@@ -86,6 +88,10 @@ with suitable arguments to create a design plan for a dataset of means.
 \item{\code{futilityBoundsEffectScaleUpper}}{The upper futility bounds for each stage of the trial on the effect size scale. Is a numeric matrix.}
 
 \item{\code{futilityBoundsPValueScale}}{The futility bounds for each stage of the trial on the p-value scale. Is a numeric matrix.}
+
+\item{\code{futilityBoundsZValueScale}}{Operative interim Z boundaries in the direction of rejection, calculated from planned Fisher information. A matrix with one row per interim analysis and one column shared by all alternatives in a power calculation or simulation. In a sample size plan, each column corresponds to the sample size (means) or event count (survival) determined for that alternative, in input order. NULL for bounds determined in the design.}
+
+\item{\code{targetPowerIntervals}}{For means and rates, target-power intervals from the continuous nonmonotone search contain continuous total sample sizes. For conservative exact one-sample rates planning, each row gives the terminal range of admissible integer totals attaining target power for that alternative. Each row gives the one-based scenario, alternative (pi1 for rates), lower and upper total sample sizes, and upperAtDesignLimit indicating a finite admissibility limit. NULL when neither search applies.}
 }}
 
 \keyword{internal}

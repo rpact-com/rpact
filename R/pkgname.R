@@ -2,7 +2,7 @@
 ## |  rpact: Confirmatory Adaptive Clinical Trial Design and Analysis
 ## |  This file is part of the rpact R package.
 ## |
-## |  RPACT — Statistical Tools for Drug Development
+## |  RPACT - Statistical Tools for Drug Development
 ## |
 ## |  Authors: Gernot Wassmer, PhD, and Friedrich Pahlke, PhD
 ## |  SPDX-FileCopyrightText: RPACT GmbH, Germany <info@rpact.com>
@@ -113,7 +113,7 @@
 
 .onAttach <- function(libname, pkgname) {
     if (grepl("^\\d\\.\\d\\.\\d\\.\\d{4,4}$", .getPackageVersionString())) {
-        packageStartupMessage(paste0(
+        .rpactStartupMessage(paste0(
             "rpact developer version ",
             .getPackageVersionString(), " loaded"
         ))
@@ -121,14 +121,14 @@
     if (!isTRUE(.installationQualificationDone()) &&
             .isStartupMessagingEnabled()) {
         for (msg in .getInstallationQualificationMissingText()) {
-            packageStartupMessage(msg)
+            .rpactStartupMessage(msg)
         }
     }
 }
 
 .onDetach <- function(libpath) {
     if (grepl("^\\d\\.\\d\\.\\d\\.\\d{4,4}$", .getPackageVersionString())) {
-        packageStartupMessage(paste0(
+        .rpactStartupMessage(paste0(
             "rpact developer version ", .getPackageVersionString(),
             " successfully unloaded"
         ))

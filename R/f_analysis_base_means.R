@@ -2,7 +2,7 @@
 ## |  rpact: Confirmatory Adaptive Clinical Trial Design and Analysis
 ## |  This file is part of the rpact R package.
 ## |
-## |  RPACT — Statistical Tools for Drug Development
+## |  RPACT - Statistical Tools for Drug Development
 ## |
 ## |  Authors: Gernot Wassmer, PhD, and Friedrich Pahlke, PhD
 ## |  SPDX-FileCopyrightText: RPACT GmbH, Germany <info@rpact.com>
@@ -1129,7 +1129,7 @@ NULL
     if (stage == kMax - 1) {
         shiftedFutilityBounds <- c()
     } else {
-        shiftedFutilityBounds <- .getFutilityBounds(design, (stage + 1):(kMax - 1)) *
+        shiftedFutilityBounds <- .getConditionalPowerFutilityBounds(design, (stage + 1):(kMax - 1)) *
             sqrt(sum(weights[1:stage]^2) + cumsum(weights[(stage + 1):(kMax - 1)]^2)) /
             sqrt(cumsum(weights[(stage + 1):(kMax - 1)]^2)) -
             observedContribution /
@@ -1701,6 +1701,15 @@ NULL
             )[, 1]
             medianUnbiased <- (finalConfidenceInterval[1] + finalConfidenceInterval[2]) / 2
         } else {
+            if (.isTrialDesignInverseNormalOrFixed(design) && design$kMax > 2 && !.isNoEarlyEfficacy(design)) {
+                .rpactMessage(
+                    "Calculation of final confidence interval performed for kMax = ",
+                    design$kMax,
+                    " (for kMax > 2, it is theoretically shown that it is valid only ",
+                    "if no sample size change was performed)"
+                )
+            }
+
             firstParameterName <- ifelse(.isTrialDesignGroupSequential(design),
                 "overallPValues", "combInverseNormal"
             )
@@ -1930,7 +1939,7 @@ NULL
 
     finalStage <- min(stageFisher, design$kMax)
 
-    message(
+    .rpactMessage(
         "Calculation of final confidence interval for Fisher's ",
         "design not yet implemented"
     )
@@ -1974,7 +1983,7 @@ NULL
             maxSearchIterations <- 50
 
             if (design$kMax >= 1) {
-                message(
+                .rpactMessage(
                     "Calculation of final confidence interval for Fisher's ",
                     "design not yet implemented"
                 )

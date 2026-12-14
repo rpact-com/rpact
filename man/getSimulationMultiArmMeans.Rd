@@ -229,6 +229,15 @@ selection rule in the multi-arm situation.
 An allocation ratio can be specified referring to the ratio of number of subjects in the active
 treatment groups as compared to the control group.
 
+For inverse normal designs with fixed stage sizes, a futility bound on the treatment-effect
+or directed effect-estimate scale is calibrated for one active arm versus the common control.
+The closed test compares every intersection statistic to the resulting stage-specific Z bound
+in \code{futilityBoundsZValueScale}. Arm selection uses \code{typeOfSelection} and \code{threshold}.
+With sample size reassessment, the common Z boundary uses the realized cohort sizes of one
+active arm and the shared control and the original inverse normal weights. At each reached
+interim, \code{getData(simulation)$futilityBoundZValue} reports the applied boundary for each arm.
+It is NA at disabled or final analyses.
+
 The definition of \code{thetaH1} and/or \code{stDevH1} makes only sense if \code{kMax} > 1
 and if \code{conditionalPower}, \code{minNumberOfSubjectsPerStage}, and
 \code{maxNumberOfSubjectsPerStage} (or \code{calcSubjectsFunction}) are defined.

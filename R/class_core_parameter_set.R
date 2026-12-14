@@ -2,7 +2,7 @@
 ## |  rpact: Confirmatory Adaptive Clinical Trial Design and Analysis
 ## |  This file is part of the rpact R package.
 ## |
-## |  RPACT — Statistical Tools for Drug Development
+## |  RPACT - Statistical Tools for Drug Development
 ## |
 ## |  Authors: Gernot Wassmer, PhD, and Friedrich Pahlke, PhD
 ## |  SPDX-FileCopyrightText: RPACT GmbH, Germany <info@rpact.com>
@@ -273,7 +273,7 @@ ParameterSet <- R6::R6Class("ParameterSet",
 
             if (!all(parameterType %in% c(
                     C_PARAM_USER_DEFINED, C_PARAM_DEFAULT_VALUE,
-                    C_PARAM_GENERATED, C_PARAM_DERIVED, C_PARAM_NOT_APPLICABLE
+                    C_PARAM_GENERATED, C_PARAM_DERIVED, C_PARAM_NOT_APPLICABLE, C_PARAM_PLAN_DEPENDENT
                 ))) {
                 stopIllegalArgument("'parameterType' (", .pQuote(parameterType), ") is invalid",
                     functionName = ".setParameterType",
@@ -302,6 +302,9 @@ ParameterSet <- R6::R6Class("ParameterSet",
         },
         isGeneratedOrDerivedParameter = function(parameterName) {
             return(self$.getParameterType(parameterName) %in% c(C_PARAM_GENERATED, C_PARAM_DERIVED))
+        },
+        isPlanDependentParameter = function(parameterName) {
+            return(self$.getParameterType(parameterName) == C_PARAM_PLAN_DEPENDENT)
         },
         isDerivedParameter = function(parameterName) {
             return(self$.getParameterType(parameterName) == C_PARAM_DERIVED)
@@ -735,6 +738,7 @@ ParameterSet <- R6::R6Class("ParameterSet",
             self$.cat("\n", consoleOutputEnabled = consoleOutputEnabled)
             self$.cat("Legend:\n", heading = 2, consoleOutputEnabled = consoleOutputEnabled)
             self$.cat("  ", C_PARAM_USER_DEFINED, ": user defined\n", consoleOutputEnabled = consoleOutputEnabled)
+            self$.cat("  ", C_PARAM_PLAN_DEPENDENT, ": calculated in the plan\n", consoleOutputEnabled = consoleOutputEnabled)
             self$.cat("  ", C_PARAM_DERIVED, ": derived value\n", consoleOutputEnabled = consoleOutputEnabled)
             self$.cat("  ", C_PARAM_DEFAULT_VALUE, ": default value\n", consoleOutputEnabled = consoleOutputEnabled)
             self$.cat("  ", C_PARAM_GENERATED, ": generated/calculated value\n", consoleOutputEnabled = consoleOutputEnabled)
@@ -937,6 +941,8 @@ ParameterSet <- R6::R6Class("ParameterSet",
     }
 
     parameterNames <- parameterNames[!(parameterNames %in% c(
+        "targetPowerBlockIntervals",
+        "targetPowerIntervals", # rows describe intervals within planning scenarios
         "accrualTime",
         "accrualIntensity",
         "accrualIntensityRelative",
@@ -1007,6 +1013,10 @@ ParameterSet <- R6::R6Class("ParameterSet",
 
     if (is.function(parameterValues)) {
         return(NULL)
+    }
+
+    if (parameterName %in% c("targetPowerIntervals", "targetPowerBlockIntervals")) {
+        return(rep(.formatTargetPowerIntervals(parameterValues), numberOfStages))
     }
 
     if (is.array(parameterValues) && !is.matrix(parameterValues)) {
@@ -1342,8 +1352,9 @@ ParameterSet <- R6::R6Class("ParameterSet",
             {
                 parameterCaption <- parameterSet$.getDataFrameColumnCaption(parameterName, niceColumnNamesEnabled)
                 parameterValues <- parameterSet[[parameterName]]
-                if (parameterName == "futilityBounds") {
-                    parameterValues <- .getFormattedFutilityBounds(parameterSet)
+                if (parameterName == "futilityBoundsZValue" || (parameterName == "futilityBounds" &&
+                        (is.null(parameterSet$futilityBoundsScale) || parameterSet$futilityBoundsScale == "zValue"))) {
+                    parameterValues <- .getFormattedFutilityBounds(parameterSet, futilityBounds = parameterValues)
                 }
                 if (length(parameterValues) == 1) {
                     parameterValues <- rep(parameterValues, numberOfStages)

@@ -27,7 +27,7 @@ getDesignGroupSequential(
   gammaB = NA_real_,
   bindingFutility = NA,
   futilityBoundsScale = c("zValue", "pValue", "reverseCondPower", "condPowerAtObserved",
-    "predictivePower"),
+    "predictivePower", "treatmentEffect", "effectEstimate"),
   directionUpper = NA,
   betaAdjustment = NA,
   constantBoundsHP = 3,
@@ -61,7 +61,9 @@ through w_1 = sqrt(t_1), and w_k = sqrt(t_k - t_(k-1)). For the weighted Fisher'
 weights (scales) are w_k = sqrt((t_k - t_(k-1)) / t_1) (see the documentation).}
 
 \item{futilityBounds}{The futility bounds, defined on the scale defined by \code{futilityBoundsScale}.
-(numeric vector of length \code{kMax - 1}).}
+(numeric vector of length \code{kMax - 1}). The returned design retains the
+supplied scale and values. Use \code{design$futilityBoundsZValue} for the
+operative Z boundaries. Automatically generated boundaries use the Z scale.}
 
 \item{typeOfDesign}{The type of design. Type of design is one of the following:
 O'Brien & Fleming (\code{"OF"}), Pocock (\code{"P"}), Wang & Tsiatis Delta class (\code{"WT"}),
@@ -113,7 +115,10 @@ sense that the study must be stopped if the futility condition was reached (defa
 
 \item{futilityBoundsScale}{Character. The scale of the futility bounds.
 Must be one of \code{"zValue"}, \code{"pValue"}, \code{"reverseCondPower"},
-\code{"condPowerAtObserved"}, or \code{"predictivePower"}.
+\code{"condPowerAtObserved"}, \code{"predictivePower"}, \code{"treatmentEffect"},
+or \code{"effectEstimate"}. The last two scales require manual, non-binding
+futility in a one-sided design. Their Z boundaries are calculated by
+\code{getPowerMeans()}, \code{getSampleSizeMeans()}, \code{getSampleSizeRates()}, and \code{getSampleSizeSurvival()} (all three sample size functions support nonmonotone rules with two to ten analyses; positive directed limits are supported in one-sample, pooled two-sample and Welch t plans with two to ten analyses, and rates require normal approximation), \code{getPowerRates()}, \code{getPowerSurvival()}, \code{getSimulationMeans()}, \code{getSimulationRates()}, or \code{getSimulationSurvival()} using the plan assumptions.
 Default is \code{"zValue"}.}
 
 \item{directionUpper}{Logical. Specifies the direction of the alternative,

@@ -24,7 +24,8 @@ getSimulationMeans(
   maxNumberOfIterations = NA_integer_,
   seed = NA_real_,
   calcSubjectsFunction = NULL,
-  showStatistics = FALSE
+  showStatistics = FALSE,
+  varianceMethod = "auto"
 )
 }
 \arguments{
@@ -134,6 +135,13 @@ recalculation. By default, sample size recalculation is performed with condition
 \item{showStatistics}{Logical. If \code{TRUE}, summary statistics of the simulated data
 are displayed for the \code{print} command, otherwise the output is suppressed, default
 is \code{FALSE}.}
+
+\item{varianceMethod}{Variance method for two-sample t plans. The default \code{"auto"}
+preserves the existing design-specific choice. Use \code{"welch"} for separate group
+variance estimates, including when planned standard deviations are equal, or
+\code{"pooled"} to pool the observed variances. Unequal planned standard deviations are supported
+in one-sided power calculations for fixed and two- to ten-stage inverse normal designs,
+in inverse normal simulations with fixed or adaptive cohorts, and in fixed or group sequential simulations with fixed cohorts.}
 }
 \value{
 Returns a \code{\link{SimulationResults}} object.
@@ -152,10 +160,46 @@ Returns the simulated power, stopping probabilities, conditional power, and expe
 for testing means in a one or two treatment groups testing situation.
 }
 \details{
+For two-sample t simulations, \code{varianceMethod = "legacy"} uses the
+noncentral t simulation and effect estimation from rpact <= 5.0.0 to reproduce
+historical results. With unequal standard deviations, this is a distributional
+approximation. The legacy method does not support plan-dependent futility scales.
+
 At given design the function simulates the power, stopping probabilities, conditional power, and expected
 sample size at given number of subjects and parameter configuration.
 Additionally, an allocation ratio = n1/n2 can be specified where n1 and n2 are the number
 of subjects in the two treatment groups.
+
+For one-sided designs with manual, non-binding futility and normal approximation,
+limits on the \code{"treatmentEffect"} or \code{"effectEstimate"} scale are
+converted using the planned information at each interim for fixed cohort sizes.
+The resulting \code{futilityBoundsZValueScale} applies to every alternative and iteration.
+With unknown variance, group sequential and inverse normal designs support fixed planned sample sizes
+for one-sample means and two-sample mean differences or ratios. Group sequential designs require
+a fixed allocation ratio. Inverse normal designs also allow a prespecified ratio for each cohort,
+including under sample size reassessment. For two-sample mean ratios, both scales
+use the variance of the null contrast, weighting the control variance by the squared null ratio.
+By default, unequal planned standard deviations select Welch's test, including
+designs with explicit Z boundaries. Each group's mean and residual sum of squares
+are simulated separately. The test uses observed Welch-Satterthwaite degrees of
+freedom, while the treatment-effect limits use the planned standard deviations.
+Welch simulation requires more than one subject per group in each cohort.
+With explicit \code{"pooled"}, each group is sampled with its own standard deviation.
+The t test pools the observed residual sums of squares on the original outcome scale.
+Treatment-effect limits use the expected pooled variance and the pooled degrees of freedom.
+Wald effect-estimate limits use the planned group-specific variances.
+Group sizes follow the planned allocation ratio without rounding.
+Treatment-effect limits use the cumulative planned sample size for the Student t to Z
+transformation by default. Inverse normal designs also support stagewise t to Z conversion
+using the prespecified combination weights. Null-centered effect estimates use the Wald transformation.
+With sample size reassessment in an inverse normal design, each reached interim uses
+the cohort sizes chosen on that path and the planned standard deviations. For pooled and
+Welch t-tests of mean ratios, both scales use the null-contrast variance at those sizes. Under normal
+approximation the original design weights combine the stage information for both scales.
+The directed Z boundary is determined before generating the new
+observations. Read \code{getData(simulation)$futilityBoundZValue} for the applied value;
+it is NA at disabled or final analyses. A common \code{futilityBoundsZValueScale} is
+not applicable. Explicit Z boundaries remain fixed under reassessment.
 
 The definition of \code{thetaH1} makes only sense if \code{kMax} > 1
 and if \code{conditionalPower}, \code{minNumberOfSubjectsPerStage}, and

@@ -15,7 +15,8 @@
   group = NULL,
   main = NULL,
   xlab = NA_character_,
-  ylab = NA_character_
+  ylab = NA_character_,
+  intermediateValues = NA
 )
 
 \method{plot}{TrialComparisonSummary}(
@@ -26,7 +27,8 @@
   showSummary = FALSE,
   category = NULL,
   group = NULL,
-  data = NULL
+  data = NULL,
+  intermediateValues = NA
 )
 }
 \arguments{
@@ -58,6 +60,11 @@ NULL or NA hides the title.}
 \item{xlab, ylab}{Axis labels. NA uses automatic parameter captions; NULL hides
 the label. \code{ylab} overrides the primary y-axis label, including a single
 right-positioned axis. A secondary y axis retains its automatic caption.}
+
+\item{intermediateValues}{Whether to recalculate 29 intermediate points for
+a comparison of two values of a continuous input. \code{NA} (default) does so
+when the plans and curve coordinates match. \code{FALSE} uses only the
+original points. \code{TRUE} raises an error if recalculation is unavailable.}
 
 \item{showSummary}{If TRUE, also print the summary before creating its plot.}
 }

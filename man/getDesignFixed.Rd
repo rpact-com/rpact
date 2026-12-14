@@ -6,16 +6,19 @@
 \usage{
 getDesignFixed(
   alpha = NA_real_,
+  ...,
   beta = NA_real_,
   sided = 1L,
   directionUpper = NA,
   twoSidedPower = NA,
-  ...,
   power = NA_real_
 )
 }
 \arguments{
 \item{alpha}{The significance level alpha, default is \code{0.025}. Must be a positive numeric of length 1.}
+
+\item{...}{Ensures that all arguments (starting from the "...") are to be named and
+that a warning will be displayed if unknown arguments are passed.}
 
 \item{beta}{Type II error rate, necessary for providing sample size calculations
 (e.g., \code{\link[=getSampleSizeMeans]{getSampleSizeMeans()}}), beta spending function designs,
@@ -36,9 +39,6 @@ a specified \code{directionUpper} must agree with it.}
 the sample size calculation is performed by considering both tails of the distribution.
 Default is \code{FALSE}, i.e., it is assumed that one tail probability is equal to 0 or the power
 should be directed to one part.#'}
-
-\item{...}{Ensures that all arguments (starting from the "...") are to be named and
-that a warning will be displayed if unknown arguments are passed.}
 
 \item{power}{Nominal target power, an alternative to \code{beta}, defined as
 \code{1 - beta}. Must be a single numeric value strictly between 0 and 1.

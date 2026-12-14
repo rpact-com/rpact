@@ -2,7 +2,7 @@
 ## |  rpact: Confirmatory Adaptive Clinical Trial Design and Analysis
 ## |  This file is part of the rpact R package.
 ## |
-## |  RPACT — Statistical Tools for Drug Development
+## |  RPACT - Statistical Tools for Drug Development
 ## |
 ## |  Authors: Gernot Wassmer, PhD, and Friedrich Pahlke, PhD
 ## |  SPDX-FileCopyrightText: RPACT GmbH, Germany <info@rpact.com>
@@ -59,6 +59,9 @@ C_PARAMETER_NAMES <- createDictionary("C_PARAMETER_NAMES", list(
     betaSpent = "Cumulative beta spending",
     sided = "Test",
     futilityBounds = "Futility bounds (binding)",
+    treatmentEffectConversion = "Treatment effect conversion",
+    futilityBoundsScale = "Futility bounds scale",
+    futilityBoundsZValue = "Futility bounds (Z scale)",
     futilityBoundsNonBinding = "Futility bounds (non-binding)",
     futilityBoundsDelayedInformation = "Lower bounds of continuation (binding)",
     futilityBoundsDelayedInformationNonBinding = "Lower bounds of continuation (non-binding)",
@@ -240,6 +243,9 @@ C_PARAMETER_NAMES <- createDictionary("C_PARAMETER_NAMES", list(
     futilityBoundsEffectScaleDelayedInformation = "Lower bounds of continuation (treatment effect scale)",
     futilityBoundsEffectScaleLower = "Lower futility bounds (treatment effect scale)",
     futilityBoundsEffectScaleUpper = "Upper futility bounds (treatment effect scale)",
+    targetPowerBlockIntervals = "Whole-block sample sizes attaining target power",
+    targetPowerIntervals = "Sample size intervals attaining target power",
+    futilityBoundsZValueScale = "Futility bounds (Z scale)",
     futilityBoundsPValueScale = "Futility bounds (one-sided p-value scale)",
     futilityBoundsPValueScaleDelayedInformation = "Lower bounds of continuation (one-sided p-value scale)",
     analysisTime = "Analysis time",
@@ -276,6 +282,7 @@ C_PARAMETER_NAMES <- createDictionary("C_PARAMETER_NAMES", list(
     separatePValues = "Separate p-values",
     singleStepAdjustedPValues = "Single step adjusted p-values",
     intersectionTest = "Intersection test",
+    varianceMethod = "Variance method",
     varianceOption = "Variance option",
     overallPooledStDevs = "Cumulative (pooled) standard deviations",
     optimumAllocationRatio = "Optimum allocation ratio",
@@ -358,7 +365,9 @@ C_PARAMETER_NAMES <- createDictionary("C_PARAMETER_NAMES", list(
     plannedCalendarTime = "Planned calendar time",
     efficacyStops = "Efficacy stops",
     futilityStops = "Futility stops",
-    stdErrorEstimate = "Standard error estimate"
+    stdErrorEstimate = "Standard error estimate",
+    component = "Component",
+    componentIndex = "Component index"
 ))
 
 C_PARAMETER_NAMES_PLOT_SETTINGS <- createDictionary("C_PARAMETER_NAMES_PLOT_SETTINGS", list(
@@ -522,6 +531,10 @@ C_PARAMETER_NAMES_PLOT_SETTINGS <- createDictionary("C_PARAMETER_NAMES_PLOT_SETT
         if (length(bindingFutilityValues) > 1) {
             return(paste0("Futility bound", pluralExt))
         }
+    }
+
+    if (identical(parameterName, "targetPowerIntervals") && inherits(obj, "TrialDesignPlanSurvival")) {
+        return("Event count intervals attaining target power")
     }
 
     if (identical(parameterName, "eventsPerStage") &&

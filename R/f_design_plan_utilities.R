@@ -2,7 +2,7 @@
 ## |  rpact: Confirmatory Adaptive Clinical Trial Design and Analysis
 ## |  This file is part of the rpact R package.
 ## |
-## |  RPACT — Statistical Tools for Drug Development
+## |  RPACT - Statistical Tools for Drug Development
 ## |
 ## |  Authors: Gernot Wassmer, PhD, and Friedrich Pahlke, PhD
 ## |  SPDX-FileCopyrightText: RPACT GmbH, Germany <info@rpact.com>
@@ -20,8 +20,144 @@
 #' @include f_core_utilities.R
 NULL
 
+.resolvePowerFutility <- function(designPlan, functionName) {
+    .resolvePlanFutility(designPlan, functionName)
+    designPlan$futilityBoundsPValueScale <- stats::pnorm(-designPlan$futilityBoundsZValueScale)
+    designPlan$.setParameterType("futilityBoundsPValueScale", C_PARAM_GENERATED)
+}
+
+.assertPlanFutilityContinuationRegion <- function(designPlan, directed, functionName) {
+    design <- designPlan$.design
+    minimumGap <- 0.01
+    critical <- .getCriticalValues(design, seq_len(nrow(directed)))
+    violations <- which(!is.finite(directed) | directed > critical - minimumGap, arr.ind = TRUE)
+    if (nrow(violations) == 0L) {
+        return(invisible(NULL))
+    }
+
+    stage <- violations[, 1L]
+    scenario <- violations[, 2L]
+    labels <- .getFisherInformationSituationLabels(designPlan, ncol(directed))
+    scenarioText <- paste("scenario", scenario)
+    if (!is.null(labels)) {
+        if (ncol(directed) == 1L && startsWith(labels, "common to all ")) {
+            scenarioText <- rep(labels, length(stage))
+        } else {
+            scenarioText <- paste0(scenarioText, " (", labels[scenario], ")")
+        }
+    }
+    upper <- .getDirectionUpper(designPlan, ncol(directed))[scenario]
+    sign <- ifelse(upper, 1, -1)
+    z <- directed[violations] * sign
+    efficacy <- critical[stage] * sign
+    scale <- design$futilityBoundsScale
+    input <- design$futilityBounds[stage]
+    requirement <- ifelse(is.finite(z),
+        paste("futility Z must be at least", minimumGap, ifelse(upper, "below", "above"), "efficacy Z"),
+        "the conversion must yield a finite futility Z"
+    )
+    details <- paste0(
+        scenarioText, ", analysis ", stage, ": ", scale, " = ", input,
+        ", futility Z = ", format(z, digits = 8, trim = TRUE),
+        ", efficacy Z = ", format(efficacy, digits = 8, trim = TRUE), " (", requirement, ")."
+    )
+    stopIllegalArgument("'futilityBounds' on the '", scale, "' scale: ", paste(details, collapse = " "),
+        functionName = functionName, parameter = "futilityBounds", value = design$futilityBounds,
+        constraint = "finite Z boundaries and a valid continuation region at every interim analysis",
+        relatedParameter = "criticalValues", relatedValue = design$criticalValues,
+        context = list(
+            zValues = directed, futilityBoundsScale = scale, minimumGap = minimumGap,
+            violations = data.frame(
+                stage = stage, scenario = scenario, input = input,
+                futilityZ = z, efficacyZ = efficacy, directionUpper = upper
+            )
+        ),
+        diagnosticId = if (.isTrialDesignPlanMeans(designPlan)) {
+            "futility.means_continuation_region"
+        } else {
+            "futility.plan_continuation_region"
+        }
+    )
+}
+
+.resolvePlanFutility <- function(designPlan, functionName) {
+    design <- designPlan$.design
+    if (inherits(designPlan, "SimulationResultsMeans") && !isTRUE(designPlan$normalApproximation)) {
+        .assertMeansTSimulationFutilitySupported(designPlan, functionName)
+    }
+    directed <- .getDirectedPlanFutilityBounds(designPlan)
+    .assertPlanFutilityContinuationRegion(designPlan, directed, functionName)
+    if (ncol(directed) == 1L) {
+        .setPowerFutilityScenario(design, directed[, 1L])
+    }
+    designPlan$futilityBoundsZValueScale <- directed
+    designPlan$.setParameterType("futilityBoundsZValueScale", C_PARAM_GENERATED)
+}
+
+# Applied Z boundaries use NA for a disabled comparison. Rows are interim
+# stages, so the stage mask also applies to every column of a scenario matrix.
+.getActiveFutilityZBounds <- function(zBounds, futilityStops) {
+    disabled <- !is.na(futilityStops) & !futilityStops
+    zBounds[disabled | zBounds <= C_FUTILITY_BOUNDS_MIN_VALUE] <- NA_real_
+    return(zBounds)
+}
+
+.getDirectedPlanFutilityBounds <- function(designPlan) {
+    design <- designPlan$.design
+    stages <- seq_len(design$kMax - 1L)
+    converted <- getFutilityBounds(
+        sourceValue = design$futilityBounds,
+        sourceScale = design$futilityBoundsScale,
+        targetScale = "zValue",
+        design = designPlan,
+        stage = stages
+    )
+    directed <- matrix(as.numeric(converted), nrow = length(stages))
+    if (!anyNA(design$futilityStops)) {
+        directed[!design$futilityStops, ] <- C_FUTILITY_BOUNDS_DEFAULT
+    }
+    return(directed)
+}
+
+.setPowerFutilityScenario <- function(design, directed) {
+    stored <- .applyDirectionOfAlternative(directed, design$directionUpper, type = "negateIfLower", phase = "design")
+    .assertAreValidFutilityBounds(stored, kMax = design$kMax, directionUpper = design$directionUpper)
+    design$futilityBoundsZValue <- stored
+    design$.setParameterType("futilityBoundsZValue", C_PARAM_NOT_APPLICABLE)
+}
+
+.hasPlannedFutilityBounds <- function(designPlan) {
+    return(!is.null(designPlan$futilityBoundsZValueScale) &&
+        designPlan$isGeneratedParameter("futilityBoundsZValueScale"))
+}
+
+.hasPathSpecificFutilityBounds <- function(designPlan) {
+    return(inherits(designPlan, c(
+        "SimulationResultsMeans",
+        "SimulationResultsMultiArmMeans",
+        "SimulationResultsMultiArmRates",
+        "SimulationResultsRates",
+        "SimulationResultsSurvival",
+        "SimulationResultsMultiArmSurvival",
+        "SimulationResultsEnrichmentMeans",
+        "SimulationResultsEnrichmentRates",
+        "SimulationResultsEnrichmentSurvival"
+    )) &&
+        "futilityBoundZValue" %in% names(designPlan$.data))
+}
+
+.hasValidPlanFutilityBounds <- function(designPlan) {
+    if (.hasPathSpecificFutilityBounds(designPlan)) {
+        return(any(!is.na(designPlan$.data$futilityBoundZValue)))
+    }
+    if (.hasPlannedFutilityBounds(designPlan)) {
+        return(any(designPlan$futilityBoundsZValueScale > C_FUTILITY_BOUNDS_MIN_VALUE))
+    }
+    return(.isTrialDesignWithValidFutilityBounds(designPlan$.design))
+}
+
 .hideFutilityStopsIfNotApplicable <- function(designPlan) {
-    if (!.isTrialDesignWithValidFutilityBounds(designPlan$.design)) {
+    if (!.hasValidPlanFutilityBounds(designPlan)) {
         designPlan$.setParameterType("futilityStop", C_PARAM_NOT_APPLICABLE)
         designPlan$.setParameterType("futilityPerStage", C_PARAM_NOT_APPLICABLE)
     }
@@ -40,7 +176,7 @@ NULL
     return(singleEventsPerStage)
 }
 
-.calculateSampleSizeMeansAndRates <- function(designPlan) {
+.calculateSampleSizeMeansAndRates <- function(designPlan, exactSequential = NULL) {
     if (identical(designPlan$allocationRatioPlanned, 0)) {
         designPlan$optimumAllocationRatio <- TRUE
         designPlan$.setParameterType("optimumAllocationRatio", C_PARAM_USER_DEFINED)
@@ -48,6 +184,9 @@ NULL
 
     if (.isTrialDesignPlanMeans(designPlan)) {
         sampleSizeFixed <- .getSampleSizeFixedMeans(
+            useNullRatioContrast = designPlan$meanRatio && !designPlan$normalApproximation &&
+                (.isPlanDependentFutilityDesign(designPlan$.design) || identical(designPlan$varianceMethod, "welch")),
+            useWelch = .usesWelchDegreesOfFreedom(designPlan),
             alpha = designPlan$getAlpha(),
             beta = designPlan$getBeta(),
             sided = designPlan$getSided(),
@@ -103,16 +242,19 @@ NULL
 
     # Sequential
     if (designPlan$.design$kMax > 1) {
-        designCharacteristics <- getDesignCharacteristics(designPlan$.design)
-        if (.isTrialDesignPlanMeans(designPlan)) {
+        if (!is.null(exactSequential)) {
+            sampleSizeSequential <- exactSequential
+        } else if (.isPlanDependentFutilityDesign(designPlan$.design)) {
+            sampleSizeSequential <- .getSampleSizeWithPlannedFutility(designPlan, sampleSizeFixed)
+        } else if (.isTrialDesignPlanMeans(designPlan)) {
             sampleSizeSequential <- .getSampleSizeSequentialMeans(
                 sampleSizeFixed,
-                designCharacteristics
+                getDesignCharacteristics(designPlan$.design)
             )
         } else {
             sampleSizeSequential <- .getSampleSizeSequentialRates(
                 sampleSizeFixed,
-                designCharacteristics
+                getDesignCharacteristics(designPlan$.design)
             )
         }
 
@@ -172,23 +314,26 @@ NULL
             designPlan$rejectPerStage <- matrix(sampleSizeSequential$rejectPerStage, nrow = designPlan$.design$kMax)
             designPlan$.setParameterType("rejectPerStage", C_PARAM_GENERATED)
 
-            designPlan$earlyStop <- sum(designPlan$rejectPerStage[1:(designPlan$.design$kMax - 1), ])
+            designPlan$earlyStop <- unname(colSums(designPlan$rejectPerStage[-designPlan$.design$kMax, , drop = FALSE]))
             designPlan$.setParameterType("earlyStop", C_PARAM_GENERATED)
         }
-        if (
+        hasFutility <- if (.hasPlannedFutilityBounds(designPlan)) {
+            .hasValidPlanFutilityBounds(designPlan)
+        } else {
             !is.null(sampleSizeSequential$futilityPerStage) &&
                 any(.getFutilityBounds(designPlan$.design) != C_FUTILITY_BOUNDS_DEFAULT, na.rm = TRUE)
-            ) {
+        }
+        if (hasFutility) {
             designPlan$futilityPerStage <- matrix(
                 sampleSizeSequential$futilityPerStage,
                 nrow = designPlan$.design$kMax - 1
             )
             designPlan$.setParameterType("futilityPerStage", C_PARAM_GENERATED)
 
-            designPlan$futilityStop <- sum(designPlan$futilityPerStage)
+            designPlan$futilityStop <- unname(colSums(designPlan$futilityPerStage))
             designPlan$.setParameterType("futilityStop", C_PARAM_GENERATED)
 
-            designPlan$earlyStop <- designPlan$earlyStop + sum(designPlan$futilityPerStage)
+            designPlan$earlyStop <- designPlan$earlyStop + designPlan$futilityStop
             designPlan$.setParameterType("earlyStop", C_PARAM_GENERATED)
         }
     }
@@ -312,18 +457,22 @@ NULL
     return(piecewiseSurvivalTime[2:length(piecewiseSurvivalTime)])
 }
 
-.addNumberOfSubjectsToPowerResult <- function(designPlan) {
+.addNumberOfSubjectsToPowerResult <- function(designPlan, cumulativeSubjects = NULL) {
     design <- designPlan$.design
 
-    designPlan$numberOfSubjects <- matrix(rep(NA_real_, design$kMax), ncol = 1)
-    designPlan$numberOfSubjects[1, 1] <- design$informationRates[1] * designPlan$maxNumberOfSubjects
-    if (design$kMax > 1) {
-        designPlan$numberOfSubjects[2:design$kMax, 1] <- (design$informationRates[2:design$kMax] -
-            design$informationRates[1:(design$kMax - 1)]) *
-            designPlan$maxNumberOfSubjects
-    }
+    if (is.null(cumulativeSubjects)) {
+        designPlan$numberOfSubjects <- matrix(rep(NA_real_, design$kMax), ncol = 1)
+        designPlan$numberOfSubjects[1, 1] <- design$informationRates[1] * designPlan$maxNumberOfSubjects
+        if (design$kMax > 1) {
+            designPlan$numberOfSubjects[2:design$kMax, 1] <- (design$informationRates[2:design$kMax] -
+                design$informationRates[1:(design$kMax - 1)]) *
+                designPlan$maxNumberOfSubjects
+        }
 
-    designPlan$numberOfSubjects <- .getColumnCumSum(designPlan$numberOfSubjects)
+        designPlan$numberOfSubjects <- .getColumnCumSum(designPlan$numberOfSubjects)
+    } else {
+        designPlan$numberOfSubjects <- matrix(cumulativeSubjects, ncol = 1L)
+    }
 
     designPlan$numberOfSubjects1 <- .getNumberOfSubjects1(
         designPlan$numberOfSubjects,
@@ -357,16 +506,15 @@ NULL
 }
 
 .catLegendEnrichment <- function(parameterSet, consoleOutputEnabled) {
-    if (is.null(parameterSet) || is.null(parameterSet$effectList) || 
+    if (is.null(parameterSet) || is.null(parameterSet$effectList) ||
             is.null(parameterSet$effectList$subGroups)) {
         return(invisible())
     }
-    
+
     subGroups <- parameterSet$effectList$subGroups
     if (any(grepl("^S\\d", subGroups))) {
         parameterSet$.cat(paste0("  S<i>: subpopulation i\n"), consoleOutputEnabled = consoleOutputEnabled)
-    }
-    else if (any(grepl("^S", subGroups))) {
+    } else if (any(grepl("^S", subGroups))) {
         parameterSet$.cat(paste0("  S: subpopulation\n"), consoleOutputEnabled = consoleOutputEnabled)
     }
     parameterSet$.cat(paste0("  F: full population\n"), consoleOutputEnabled = consoleOutputEnabled)

@@ -2,7 +2,7 @@
 ## |  rpact: Confirmatory Adaptive Clinical Trial Design and Analysis
 ## |  This file is part of the rpact R package.
 ## |
-## |  RPACT — Statistical Tools for Drug Development
+## |  RPACT - Statistical Tools for Drug Development
 ## |
 ## |  Authors: Gernot Wassmer, PhD, and Friedrich Pahlke, PhD
 ## |  SPDX-FileCopyrightText: RPACT GmbH, Germany <info@rpact.com>
@@ -917,7 +917,7 @@ NULL
         intersectionTest = C_INTERSECTION_TEST_MULTIARMED_DEFAULT,
         tolerance = C_ANALYSIS_TOLERANCE_DEFAULT) {
     if (!normalApproximation) {
-        message("Repeated confidence intervals will be calculated under the normal approximation")
+        .rpactMessage("Repeated confidence intervals will be calculated under the normal approximation")
         normalApproximation <- TRUE
     }
 
@@ -957,7 +957,7 @@ NULL
         intersectionTest = C_INTERSECTION_TEST_MULTIARMED_DEFAULT,
         tolerance = C_ANALYSIS_TOLERANCE_DEFAULT) {
     if (!normalApproximation) {
-        message(
+        .rpactMessage(
             "Repeated confidence intervals will be ",
             "calculated under the normal approximation"
         )

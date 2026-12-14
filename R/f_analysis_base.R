@@ -2,7 +2,7 @@
 ## |  rpact: Confirmatory Adaptive Clinical Trial Design and Analysis
 ## |  This file is part of the rpact R package.
 ## |
-## |  RPACT — Statistical Tools for Drug Development
+## |  RPACT - Statistical Tools for Drug Development
 ## |
 ## |  Authors: Gernot Wassmer, PhD, and Friedrich Pahlke, PhD
 ## |  SPDX-FileCopyrightText: RPACT GmbH, Germany <info@rpact.com>
@@ -22,30 +22,137 @@
 #' @include f_object_r_code.R
 NULL
 
+.getConditionalPowerFutilityBounds <- function(design, stages) {
+    .assertAnalysisFutilityPlanAvailable(design, "getConditionalPower", "getStageResults")
+    return(.getFutilityBounds(design, stages))
+}
+
+.getTestActionFutilityBound <- function(design, stage) {
+    .assertAnalysisFutilityPlanAvailable(design, "getTestActions", "getStageResults")
+    return(.getFutilityBounds(design, stage))
+}
+
+.assertAnalysisFutilityPlanAvailable <- function(design, functionName, entryPoint = functionName) {
+    if (.isPlanDependentFutilityDesign(design)) {
+        stopIllegalArgument("Futility bounds on the '", design$futilityBoundsScale,
+            "' scale require plan-specific Z boundaries. Pass the corresponding trial design plan as 'design' in ",
+            entryPoint, "().",
+            functionName = functionName, parameter = "futilityBoundsScale", value = design$futilityBoundsScale,
+            constraint = "operative interim Z boundaries from the corresponding plan",
+            diagnosticId = "analysis.futility_plan_required")
+    }
+}
+
+.getAnalysisPlanContext <- function(designPlan, dataInput, scenario, options, functionName) {
+    .assertIsDataset(dataInput)
+    means <- .isTrialDesignPlanMeans(designPlan)
+    rates <- .isTrialDesignPlanRates(designPlan)
+    compatible <- (means && dataInput$isDatasetMeans() && !isTRUE(designPlan$meanRatio)) ||
+        (rates && dataInput$isDatasetRates() && !isTRUE(designPlan$riskRatio)) ||
+        (.isTrialDesignPlanSurvival(designPlan) && dataInput$isDatasetSurvival())
+    if (!compatible || .isMultiArmDataset(dataInput) || .isEnrichmentDataset(dataInput) ||
+            ((means || rates) && designPlan$groups != dataInput$getNumberOfGroups())) {
+        stopConflictingArguments("The plan and analysis data must use the same supported endpoint, effect and groups.",
+            functionName = functionName, parameter = "design", value = class(designPlan),
+            relatedParameter = "dataInput", relatedValue = class(dataInput),
+            constraint = "matching single-hypothesis endpoint and groups",
+            diagnosticId = "analysis.plan_endpoint_mismatch")
+    }
+
+    planned <- list(thetaH0 = designPlan$thetaH0)
+    if (means || rates) {
+        planned$normalApproximation <- designPlan$normalApproximation
+    }
+    if (means && designPlan$groups == 2 && !designPlan$normalApproximation) {
+        planned$equalVariances <- !.usesWelchDegreesOfFreedom(designPlan)
+    }
+    for (name in names(planned)) {
+        supplied <- options[[name]]
+        if (!is.null(supplied) && !identical(supplied, NA) && !identical(supplied, NA_real_) &&
+                !isTRUE(all.equal(supplied, planned[[name]]))) {
+            stopConflictingArguments("The analysis value of '", name, "' must match the supplied plan.",
+                functionName = functionName, parameter = name, value = supplied,
+                relatedParameter = "design", relatedValue = planned[[name]],
+                constraint = "same analysis and planning hypothesis and test",
+                diagnosticId = "analysis.plan_parameter_mismatch")
+        }
+        options[[name]] <- planned[[name]]
+    }
+
+    design <- designPlan$.design$clone(deep = TRUE)
+    direction <- .getDirectionUpper(designPlan)
+    bounds <- NULL
+    if (.hasPlannedFutilityBounds(designPlan)) {
+        bounds <- .getPlanFutilityZValues(designPlan, seq_len(design$kMax - 1L))
+    } else if (isTRUE(design$futilityBoundsScale %in% C_PLAN_DEPENDENT_FUTILITY_SCALES)) {
+        stopIllegalArgument("The supplied plan has no calculated interim Z boundaries for the '",
+            design$futilityBoundsScale, "' scale.",
+            functionName = functionName, parameter = "design", value = class(designPlan),
+            constraint = "plan with generated futilityBoundsZValueScale",
+            context = list(futilityBoundsScale = design$futilityBoundsScale),
+            diagnosticId = "analysis.plan_futility_unavailable")
+    }
+    scenarios <- max(1L, NCOL(bounds), length(direction), length(designPlan$overallReject),
+        length(designPlan$maxNumberOfSubjects))
+    if (is.null(scenario)) {
+        if (length(unique(direction)) > 1L || (!is.null(bounds) && any(bounds != bounds[, 1L]))) {
+            stopMissingArgument("Specify 'scenario' to select the plan's interim Z boundaries.",
+                functionName = functionName, parameter = "scenario",
+                constraint = "explicit scenario for distinct planned boundaries or directions",
+                context = list(numberOfScenarios = scenarios), diagnosticId = "analysis.futility_scenario_required")
+        }
+        scenario <- 1L
+    }
+    .assertIsSingleInteger(scenario, "scenario", validateType = FALSE)
+    .assertIsInClosedInterval(scenario, "scenario", lower = 1, upper = scenarios)
+    design$directionUpper <- rep_len(direction, scenarios)[scenario]
+    if (!is.null(bounds)) {
+        column <- if (ncol(bounds) == 1L) {
+            1L
+        } else {
+            scenario
+        }
+        .setPowerFutilityScenario(design, bounds[, column])
+        design$.setParameterType("futilityBoundsZValue", C_PARAM_DERIVED)
+    }
+    return(list(design = design, options = options))
+}
+
 #'
 #' @title
 #' Resolve the Design and Dataset for Analysis
 #'
 #' @description
 #' Resolves an explicitly supplied design, a design attached to the dataset,
-#' or the default analysis design. Checks that a general-estimates dataset
+#' a supported trial design plan, or the default analysis design. Checks that a general-estimates dataset
 #' uses the form required by the resolved design.
 #'
 #' @param ... Optional arguments used to resolve the default design.
 #' @param design A trial design or a dataset supplied as the first argument.
 #' @param dataInput The dataset when supplied separately.
+#' @param scenario The selected plan scenario.
+#' @param analysisFunction The caller that supports trial design plans.
+#' @param planThetaH0 The null effect supplied by the caller, when applicable.
 #' @param functionName The public caller to identify in a dataset mismatch error.
 #'
-#' @return A list containing the design and a deep copy of the dataset.
+#' @return A list containing the design a deep copy of the dataset, and analysis options.
 #'
 #' @noRd
 #'
-.getDesignAndDataInput <- function(..., design, dataInput, functionName) {
+.getDesignAndDataInput <- function(
+        ...,
+        design,
+        dataInput,
+        scenario = NULL,
+        analysisFunction = NULL,
+        planThetaH0 = NULL,
+        functionName = analysisFunction) {
     if (missing(design) && missing(dataInput)) {
         stopMissingArgument(sQuote("dataInput"), " must be specified",
             functionName = ".getDesignAndDataInput",
             parameter = "dataInput",
-            value = dataInput
+            constraint = "an analysis dataset must be supplied",
+            diagnosticId = "analysis.data_input_required"
         )
     }
 
@@ -66,6 +173,19 @@ NULL
         .warnInCaseOfTwoSidedPowerArgument(...)
     }
 
+    options <- list(...)
+    if (!is.null(planThetaH0)) {
+        options$thetaH0 <- planThetaH0
+    }
+    if (!is.null(analysisFunction) && .isTrialDesignPlan(design)) {
+        context <- .getAnalysisPlanContext(design, dataInput, scenario, options, analysisFunction)
+        design <- context$design
+        options <- context$options
+    } else if (!is.null(scenario)) {
+        stopIllegalArgument("'scenario' requires a trial design plan as 'design'.",
+            functionName = analysisFunction, parameter = "scenario", value = scenario,
+            constraint = "scenario selection applies to a plan", diagnosticId = "analysis.scenario_without_plan")
+    }
     .assertIsTrialDesign(design)
     .assertIsDataset(dataInput)
     if (dataInput$isDatasetGeneral()) {
@@ -75,7 +195,8 @@ NULL
 
     return(list(
         design = design,
-        dataInput = dataInput$clone(deep = TRUE)
+        dataInput = dataInput$clone(deep = TRUE),
+        options = options
     ))
 }
 
@@ -86,7 +207,10 @@ NULL
 #' @description
 #' Calculates and returns the analysis results for the specified design and data.
 #'
-#' @inheritParams param_design
+#' @param design A trial design or a compatible single-hypothesis means, rates or survival
+#'   power or sample size plan. A plan supplies its null hypothesis, test settings
+#'   and the interim Z boundaries calculated for the selected scenario.
+#' @param scenario One-based plan scenario index. Required when interim Z boundaries or test directions differ between scenarios.
 #' @inheritParams param_dataInput
 #' @param ... Further arguments to be passed to methods (cf., separate functions in "See Also" below), e.g.,
 #' \describe{
@@ -258,14 +382,33 @@ getAnalysisResults <- function(
         allocationRatioPlanned = 1,
         stage = NA_integer_,
         maxInformation = NULL,
-        informationEpsilon = NULL) {
+        informationEpsilon = NULL,
+        scenario = NULL) {
     on.exit(base::options("rpact.analysis.repeated.p.values.warnings.enabled" = "TRUE"))
-    designAndDataInput <- .getDesignAndDataInput(
-        design = design, dataInput = dataInput, functionName = "getAnalysisResults", ...
-    )
+    designAndDataInput <- .getDesignAndDataInput(design = design, dataInput = dataInput,
+        scenario = scenario, analysisFunction = "getAnalysisResults", planThetaH0 = thetaH0, ...)
+    # Preserve the unresolved design and all observations for analysis variants.
+    analysisInputs <- c(list(
+        dataInput = designAndDataInput$dataInput$clone(deep = TRUE),
+        directionUpper = directionUpper,
+        thetaH0 = thetaH0,
+        nPlanned = nPlanned,
+        allocationRatioPlanned = allocationRatioPlanned,
+        stage = stage,
+        maxInformation = maxInformation,
+        informationEpsilon = informationEpsilon,
+        scenario = scenario
+    ), list(...))
+    if (!missing(design) && !inherits(design, "Dataset")) {
+        analysisInputs$design <- design$clone(deep = TRUE)
+    }
+    thetaH0 <- designAndDataInput$options$thetaH0
+    analysisOptions <- designAndDataInput$options
+    analysisOptions$thetaH0 <- NULL
     design <- designAndDataInput$design
     dataInput <- designAndDataInput$dataInput
-
+    
+    .assertAnalysisFutilityPlanAvailable(design, "getAnalysisResults")
     directionUpperDefault <- ifelse(dataInput$isDatasetSurvival(), 
         C_DIRECTION_UPPER_SURVIVAL_DEFAULT, C_DIRECTION_UPPER_DEFAULT)
     
@@ -288,16 +431,15 @@ getAnalysisResults <- function(
     )
     design <- recalculationResult$design
 
-    args <- list(
+    args <- c(list(
         design = design,
         dataInput = dataInput,
         directionUpper = directionUpper,
         thetaH0 = thetaH0,
         nPlanned = nPlanned,
         allocationRatioPlanned = allocationRatioPlanned,
-        stage = stage,
-        ...
-    )
+        stage = stage
+    ), analysisOptions)
 
     result <- NULL
     if (.isEnrichmentDataset(dataInput) || .isMultiArmDataset(dataInput)) {
@@ -373,6 +515,7 @@ getAnalysisResults <- function(
         }
     }
 
+    attr(result, "rpact.analysis.inputs") <- analysisInputs
     return(result)
 }
 
@@ -383,7 +526,10 @@ getAnalysisResults <- function(
 #' @description
 #' Returns summary statistics and p-values for a given data set and a given design.
 #'
-#' @inheritParams param_design
+#' @param design A trial design or a compatible single-hypothesis means, rates or survival
+#'   power or sample size plan. A plan supplies its null hypothesis, test settings
+#'   and the interim Z boundaries calculated for the selected scenario.
+#' @param scenario One-based plan scenario index. Required when interim Z boundaries or test directions differ between scenarios.
 #' @inheritParams param_dataInput
 #' @inheritParams param_stage
 #' @inheritParams param_directionUpper
@@ -461,29 +607,39 @@ getStageResults <- function(
         dataInput,
         ...,
         stage = NA_integer_,
-        directionUpper = NA) {
-    designAndDataInput <- .getDesignAndDataInput(
-        design = design, dataInput = dataInput, functionName = "getStageResults", ...
-    )
+        directionUpper = NA,
+        scenario = NULL) {
+    designAndDataInput <- .getDesignAndDataInput(design = design, dataInput = dataInput,
+        scenario = scenario, analysisFunction = "getStageResults", ...)
+    # Retain the original options and all observations before endpoint processing.
+    analysisInputs <- c(list(
+        dataInput = designAndDataInput$dataInput$clone(deep = TRUE),
+        directionUpper = directionUpper,
+        scenario = scenario
+    ), list(...))
+    if (!missing(design) && !inherits(design, "Dataset")) {
+        analysisInputs$design <- design$clone(deep = TRUE)
+    }
+    analysisOptions <- designAndDataInput$options
     design <- designAndDataInput$design
     dataInput <- designAndDataInput$dataInput
 
     if (.isEnrichmentDataset(dataInput)) {
-        return(.getStageResultsEnrichment(
+        result <- .getStageResultsEnrichment(
             design = design,
             dataInput = dataInput,
             stage = stage,
             directionUpper = directionUpper,
             ...
-        ))
+        )
     } else if (.isMultiArmDataset(dataInput)) {
-        return(.getStageResultsMultiArm(
+        result <- .getStageResultsMultiArm(
             design = design,
             dataInput = dataInput,
             stage = stage,
             directionUpper = directionUpper,
             ...
-        ))
+        )
     } else {
         stage <- .getStageFromOptionalArguments(...,
             dataInput = dataInput, design = design, stage = stage
@@ -491,52 +647,24 @@ getStageResults <- function(
         .assertIsValidDataInput(dataInput = dataInput, design = design, stage = stage)
         on.exit(dataInput$.trim())
 
-        if (dataInput$isDatasetGeneral()) {
-            return(.getStageResultsGeneral(
-                design = design,
-                dataInput = dataInput,
-                stage = stage,
-                directionUpper = directionUpper,
-                userFunctionCallEnabled = TRUE,
-                ...
-            ))
+        fun <- if (dataInput$isDatasetGeneral()) {
+            .getStageResultsGeneral
+        } else if (dataInput$isDatasetMeans()) {
+            .getStageResultsMeans
+        } else if (dataInput$isDatasetRates()) {
+            .getStageResultsRates
+        } else if (dataInput$isDatasetSurvival()) {
+            .getStageResultsSurvival
+        } else {
+            .fireDataInputNotSupportedException(dataInput)
         }
-
-        if (dataInput$isDatasetMeans()) {
-            return(.getStageResultsMeans(
-                design = design,
-                dataInput = dataInput,
-                stage = stage,
-                directionUpper = directionUpper,
-                userFunctionCallEnabled = TRUE,
-                ...
-            ))
-        }
-
-        if (dataInput$isDatasetRates()) {
-            return(.getStageResultsRates(
-                design = design,
-                dataInput = dataInput,
-                stage = stage,
-                directionUpper = directionUpper,
-                userFunctionCallEnabled = TRUE,
-                ...
-            ))
-        }
-
-        if (dataInput$isDatasetSurvival()) {
-            return(.getStageResultsSurvival(
-                design = design,
-                dataInput = dataInput,
-                stage = stage,
-                directionUpper = directionUpper,
-                userFunctionCallEnabled = TRUE,
-                ...
-            ))
-        }
+        result <- do.call(fun, c(list(design = design, dataInput = dataInput, stage = stage,
+            directionUpper = directionUpper, userFunctionCallEnabled = TRUE), analysisOptions))
     }
 
-    .fireDataInputNotSupportedException(dataInput)
+    analysisInputs$stage <- result$stage
+    attr(result, "rpact.analysis.inputs") <- analysisInputs
+    return(result)
 }
 
 .getStageFromOptionalArguments <- function(..., dataInput, design, showWarnings = FALSE) {
@@ -611,7 +739,7 @@ getTestActions <- function(stageResults, ...) {
                 if (k < design$kMax) {
                     if (stageResults$combInverseNormal[k] > criticalValues[k]) {
                         testActions[k] <- "reject and stop"
-                    } else if (stageResults$combInverseNormal[k] < .getFutilityBounds(design, k)) {
+                    } else if (stageResults$combInverseNormal[k] < .getTestActionFutilityBound(design, k)) {
                         testActions[k] <- "accept and stop"
                     } else {
                         testActions[k] <- "continue"
@@ -653,7 +781,7 @@ getTestActions <- function(stageResults, ...) {
                 if (k < design$kMax) {
                     if (.getOneMinusQNorm(overallPValues[k]) > criticalValues[k]) {
                         testActions[k] <- "reject and stop"
-                    } else if (.getOneMinusQNorm(overallPValues[k]) < .getFutilityBounds(design, k)) {
+                    } else if (.getOneMinusQNorm(overallPValues[k]) < .getTestActionFutilityBound(design, k)) {
                         testActions[k] <- "accept and stop"
                     } else {
                         testActions[k] <- "continue"
@@ -1538,7 +1666,7 @@ getRepeatedPValues <- function(stageResults, ..., tolerance = 1e-06) {
             pFinal <- stageResults$pValues[1]
         } else {
             if (design$kMax > 2) {
-                message(
+                .rpactMessage(
                     "Final p-value cannot be calculated for kMax = ", design$kMax, " ",
                     "because the function for Fisher's design is implemented only for kMax <= 2"
                 )
@@ -1919,7 +2047,7 @@ getFinalConfidenceInterval <- function(
                 typeBetaSpending <- "none"
             }
         } else if ((design$typeOfDesign == C_TYPE_OF_DESIGN_PT) || (design$typeBetaSpending != "none")) {
-            message("Calculation of repeated p-values might take a while for binding case, please wait...")
+            .rpactMessage("Calculation of repeated p-values might take a while for binding case, please wait...")
         }
 
         for (k in 1:stageResults$stage) {
@@ -2035,7 +2163,7 @@ getFinalConfidenceInterval <- function(
                 typeBetaSpending <- "none"
             }
         } else if ((design$typeOfDesign == C_TYPE_OF_DESIGN_PT) || (design$typeBetaSpending != "none")) {
-            message("Calculation of repeated p-values might take a while for binding case, please wait...")
+            .rpactMessage("Calculation of repeated p-values might take a while for binding case, please wait...")
         }
 
         for (k in 1:stageResults$stage) {
@@ -2239,7 +2367,9 @@ getFinalConfidenceInterval <- function(
     criticalValues <- .getCriticalValues(design)
     informationRates <- design$informationRates
     weights <- stageResults$weightsInverseNormal
-    futilityBounds <- .getFutilityBounds(design, phase = "analysis")
+    if (design$bindingFutility) {
+        futilityBounds <- .getFutilityBounds(design, phase = "analysis")
+    }
 
     kMax <- design$kMax
     conditionalRejectionProbabilities <- rep(NA_real_, kMax)
@@ -2260,7 +2390,7 @@ getFinalConfidenceInterval <- function(
                     as.vector(weights[1:k] %*% .getOneMinusQNorm(stageResults$pValues[1:k])) /
                         sqrt(cumsum(weights[(k + 1):kMax]^2))
             }
-            if (k == kMax - 1) {
+            if (!design$bindingFutility || k == kMax - 1) {
                 shiftedFutilityBounds <- c()
             } else {
                 shiftedFutilityBounds <- futilityBounds[(k + 1):(kMax - 1)] *
@@ -2283,7 +2413,7 @@ getFinalConfidenceInterval <- function(
                     .getOneMinusQNorm(stageResults$overallPValues[k]) * sqrt(sum(weights[1:k]^2)) /
                         sqrt(cumsum(weights[(k + 1):kMax]^2))
             }
-            if (k == kMax - 1) {
+            if (!design$bindingFutility || k == kMax - 1) {
                 shiftedFutilityBounds <- c()
             } else {
                 shiftedFutilityBounds <- futilityBounds[(k + 1):(kMax - 1)] *
@@ -2554,7 +2684,7 @@ getConditionalRejectionProbabilities <- function(stageResults, ...) {
         # rpact's stage-wise final interval in a three-stage inverse normal
         # example. See also Section 9.4 for the limits of exact intervals for
         # multistage combination tests and alternative constructions.
-        message(
+        .rpactMessage(
             "Calculation of final confidence interval performed for kMax = ",
             design$kMax,
             " (for kMax > 2, it is theoretically shown that it is valid only ",

@@ -2,7 +2,7 @@
 ## |  rpact: Confirmatory Adaptive Clinical Trial Design and Analysis
 ## |  This file is part of the rpact R package.
 ## |
-## |  RPACT — Statistical Tools for Drug Development
+## |  RPACT - Statistical Tools for Drug Development
 ## |
 ## |  Authors: Gernot Wassmer, PhD, and Friedrich Pahlke, PhD
 ## |  SPDX-FileCopyrightText: RPACT GmbH, Germany <info@rpact.com>
@@ -40,6 +40,7 @@ C_PARAMETER_FORMAT_FUNCTIONS <- createDictionary("C_PARAMETER_FORMAT_FUNCTIONS",
     criticalValues = ".formatCriticalValues",
     betaSpent = ".formatProbabilities",
     futilityBounds = ".formatCriticalValues",
+    futilityBoundsZValue = ".formatCriticalValues",
     constantBoundsHP = ".formatCriticalValues",
     nMax = ".formatProbabilities",
     nFixed = ".formatSampleSizes",
@@ -168,6 +169,7 @@ C_PARAMETER_FORMAT_FUNCTIONS <- createDictionary("C_PARAMETER_FORMAT_FUNCTIONS",
     criticalValuesEffectScaleUpper = ".formatCriticalValues",
     criticalValuesPValueScale = ".formatProbabilities",
     futilityBoundsEffectScale = ".formatCriticalValues",
+    futilityBoundsZValueScale = ".formatCriticalValues",
     futilityBoundsPValueScale = ".formatProbabilities",
     median1 = ".formatRatesDynamic",
     median2 = ".formatRatesDynamic",

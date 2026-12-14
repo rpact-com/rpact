@@ -743,6 +743,7 @@ List getSimulatedStageResultsSurvivalMultiArmSubjectsBased(
                         _["conditionalCriticalValue"] = conditionalCriticalValue[k],
                         _["plannedEvents"] = plannedEvents,
                         _["eventsOverStages"] = eventsOverStages,
+                        _["singleEventsPerArmAndStage"] = singleEventsPerStage,
                         _["allocationRatioPlanned"] = allocationRatioPlanned,
                         _["selectedArms"] = selectedArms,
                         _["thetaH0"] = thetaH0,
@@ -789,7 +790,8 @@ List getSimulatedStageResultsSurvivalMultiArmSubjectsBased(
                         _["conditionalPower"] = conditionalPower,
                         _["conditionalCriticalValue"] = conditionalCriticalValue[k],
                         _["plannedEvents"] = plannedEvents,
-						_["eventsOverStages"] = eventsOverStages,
+            			_["eventsOverStages"] = eventsOverStages,
+            			_["singleEventsPerArmAndStage"] = singleEventsPerStage,
                         _["allocationRatioPlanned"] = rep(allocationRatio, k + 2),
                         _["selectedArms"] = selectedArms,
                         _["thetaH0"] = thetaH0,
@@ -816,7 +818,7 @@ List getSimulatedStageResultsSurvivalMultiArmSubjectsBased(
                     );
                 }
                 
-                if (!R_IsNA(conditionalPower)) {
+                if (!R_IsNA(conditionalPower) || calcEventsFunctionIsUserDefined) {
 					double ceilingNewEventsValue = NA_REAL;
 					if (!R_IsNA(newEventsValue)) {
 						ceilingNewEventsValue = std::ceil(newEventsValue);
@@ -962,7 +964,9 @@ List performSimulationMultiArmSurvivalLoop(
 		int gMax,
 		int kMax,
 		int maxNumberOfRawDatasetsPerStage = 0,
-        Nullable<List> piecewiseSurvivalScenarios = R_NilValue) {
+        Nullable<List> piecewiseSurvivalScenarios = R_NilValue,
+        Nullable<List> scenarioDesigns = R_NilValue) {
+    List designs = scenarioDesigns.isNotNull() ? List(scenarioDesigns.get()) : List();
     List piecewiseScenarios = piecewiseSurvivalScenarios.isNotNull() ?
         List(piecewiseSurvivalScenarios.get()) : List();
 
@@ -1036,8 +1040,20 @@ List performSimulationMultiArmSurvivalLoop(
 	
 	int index = 0;
 	
+    Environment ns = Environment::namespace_env("rpact");
+    Function getEffects = ns[".getSurvivalIntersectionPathEffects"];
+    Function getPathBounds = ns[".getMultiArmSurvivalPathBounds"];
+    Function checkPathBounds = ns[".assertSurvivalIntersectionPathBounds"];
+    RObject effects = getEffects(design, thetaH0, directionUpper,
+        !R_IsNA(conditionalPower) || calcEventsFunctionIsUserDefined);
+    bool pathFutility = !effects.isNULL();
+    NumericVector dataFutilityBoundZValue(pathFutility ? len : 0, NA_REAL);
+
 	// Main simulation loop
 	for (int i = 0; i < cols; i++) {
+        if (designs.size() > 0) {
+            design = as<Environment>(designs[i]);
+        }
         Nullable<List> piecewiseSurvival = R_NilValue;
         if (piecewiseSurvivalScenarios.isNotNull()) {
             piecewiseSurvival = Nullable<List>(piecewiseScenarios[i]);
@@ -1086,6 +1102,11 @@ List performSimulationMultiArmSurvivalLoop(
                 piecewiseSurvival
 			);
 			
+            NumericVector pathZ;
+            if (pathFutility) {
+                pathZ = getPathBounds(stageResults, effects, design["informationRates"]);
+                stageResults["futilityBoundZValue"] = pathZ;
+            }
 			List closedTest;
 			if (isDesignConditionalDunnett) {
 				closedTest = performClosedConditionalDunnettTestForSimulation(
@@ -1105,6 +1126,9 @@ List performSimulationMultiArmSurvivalLoop(
 				);
 			}
 			
+            if (pathFutility) {
+                checkPathBounds(pathZ, effects, design, stageResults, closedTest, i + 1, j + 1);
+            }
 			bool rejectAtSomeStage = false;
 			LogicalVector rejectedArmsBefore(gMax, false);
 			
@@ -1227,6 +1251,9 @@ List performSimulationMultiArmSurvivalLoop(
 						dataSuccessStop[index] = successStop[k];
 						if (k < kMax - 1) {
 							dataFutilityStop[index] = futilityStop[k];
+                            if (pathFutility) {
+                                dataFutilityBoundZValue[index] = pathZ[k];
+                            }
 							dataConditionalCriticalValue[index] = conditionalCriticalValue[k];
 							dataConditionalPowerAchieved[index + 1] = conditionalPowerPerStage[k];
 						}
@@ -1370,6 +1397,9 @@ List performSimulationMultiArmSurvivalLoop(
 		_["futilityPerStage"] = dataFutilityStop[validRows]
 	);
 	
+    if (pathFutility) {
+        filteredData.push_back(dataFutilityBoundZValue[validRows], "futilityBoundZValue");
+    }
     if (piecewiseSurvivalScenarios.isNotNull()) {
         filteredData.push_back(dataScenario[validRows], "scenario");
     }

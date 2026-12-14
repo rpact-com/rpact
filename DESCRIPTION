@@ -1,7 +1,7 @@
 Package: rpact
 Title: Confirmatory Adaptive Clinical Trial Design and Analysis
-Version: 5.1.0.9329
-Date: 2026-11-16
+Version: 5.1.0.9332
+Date: 2026-12-11
 Authors@R: c(
 	person(
 		given = "Gernot",
@@ -175,22 +175,33 @@ Collate:
     'f_design_fisher_combination_test.R'
     'f_design_fixed.R'
     'f_design_futility_bounds.R'
+    'f_design_futility_bounds_stagewise_means.R'
     'f_design_group_sequential.R'
     'parameter_descriptions.R'
     'f_design_optimal_background.R'
     'f_design_optimal_user.R'
     'f_design_optimal_utilities.R'
     'f_design_plan_boundary_data.R'
+    'f_design_plan_count_duration.R'
     'f_design_plan_counts.R'
+    'f_design_plan_futility_bounds_multistage.R'
     'f_design_plan_means.R'
+    'f_design_plan_futility_bounds_sample_size.R'
+    'f_design_plan_futility_bounds_sample_size_counts.R'
+    'f_design_plan_futility_bounds_t.R'
+    'f_design_plan_futility_bounds_two_stage.R'
+    'f_design_plan_means_pooled_power_asn.R'
     'f_design_plan_plot.R'
     'f_design_plan_rates.R'
+    'f_design_plan_rates_exact_power.R'
     'f_design_plan_survival.R'
     'f_design_plan_utilities.R'
     'f_io_utilities.R'
+    'f_message_handling.R'
     'f_piecewise_survival_time.R'
     'f_piecewise_survival_time_multiarm.R'
     'f_quality_assurance.R'
+    'f_scenario_vector_arguments.R'
     'f_simulation_base_means.R'
     'f_simulation_base_rates.R'
     'f_simulation_calc_subjects_function.R'
