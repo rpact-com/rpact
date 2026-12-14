@@ -1,46 +1,213 @@
 # Workflow derived from https://github.com/r-lib/actions/tree/v2/examples
-# Need help debugging build failures? Start at https://github.com/r-lib/actions#where-to-find-help
+name: pkgdown
+
 on:
   push:
-    branches: [main, master]
+    branches: [main]
   release:
     types: [published]
   workflow_dispatch:
 
-name: pkgdown
+concurrency:
+  group: pkgdown
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  SITE_URL: https://docs.rpact.org
 
 jobs:
-  pkgdown:
+  versions:
+    if: github.event_name != 'release' || !github.event.release.prerelease
     runs-on: ubuntu-latest
-    # Only restrict concurrency for non-PR jobs
-    concurrency:
-      group: pkgdown-${{ github.event_name != 'pull_request' || github.run_id }}
-    env:
-      GITHUB_PAT: ${{ secrets.GITHUB_TOKEN }}
-    permissions:
-      contents: write
+    outputs:
+      latest: ${{ steps.releases.outputs.latest }}
+      tags: ${{ steps.releases.outputs.tags }}
+      matrix: ${{ steps.releases.outputs.matrix }}
     steps:
-      - uses: actions/checkout@v3
+      - name: Select stable GitHub releases
+        id: releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          latest=$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name)
+          tags=$(gh api --paginate "repos/$GITHUB_REPOSITORY/releases?per_page=100" |
+            jq -cs --arg latest "$latest" '
+              [add[] | select(.draft == false and .prerelease == false)]
+              | sort_by(.published_at) | reverse
+              | [$latest] + ([.[].tag_name | select(. != $latest)] | .[:2])
+            ')
+          # Release tags also become URL paths and artifact names.
+          jq -e 'all(.[]; test("^v?[0-9]+([.][0-9]+)+$"))' <<< "$tags" >/dev/null
+          matrix=$(jq -c '
+            {include: ([{version: "main", ref: "refs/heads/main"}] +
+              map({version: ., ref: ("refs/tags/" + .)}))}
+          ' <<< "$tags")
+          {
+            echo "latest=$latest"
+            echo "tags=$tags"
+            echo "matrix=$matrix"
+          } >> "$GITHUB_OUTPUT"
+
+  build:
+    needs: versions
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.versions.outputs.matrix) }}
+    env:
+      GITHUB_PAT: ${{ github.token }}
+      DOCS_VERSION: ${{ matrix.version }}
+      PKGDOWN_DEV_MODE: release
+    steps:
+      - uses: actions/checkout@v4
+        id: checkout
+        with:
+          ref: ${{ matrix.ref }}
+          persist-credentials: false
+
+      - name: Cache rendered release
+        uses: actions/cache@v4
+        id: release-cache
+        if: matrix.version != 'main'
+        with:
+          path: docs
+          key: pkgdown-site-v1-${{ matrix.version }}-${{ steps.checkout.outputs.commit }}
 
       - uses: r-lib/actions/setup-pandoc@v2
+        if: steps.release-cache.outputs.cache-hit != 'true'
 
       - uses: r-lib/actions/setup-r@v2
+        if: steps.release-cache.outputs.cache-hit != 'true'
         with:
           use-public-rspm: true
 
       - uses: r-lib/actions/setup-r-dependencies@v2
+        if: steps.release-cache.outputs.cache-hit != 'true'
         with:
           extra-packages: any::pkgdown, local::.
           needs: website
 
-      - name: Build site
-        run: pkgdown::build_site_github_pages(new_process = FALSE, install = FALSE)
+      - name: Build versioned site
+        if: steps.release-cache.outputs.cache-hit != 'true'
         shell: Rscript {0}
+        run: |
+          stopifnot(
+              as.character(packageVersion("rpact")) == read.dcf("DESCRIPTION")[1, "Version"]
+          )
+          siteUrl <- paste0(Sys.getenv("SITE_URL"), "/", Sys.getenv("DOCS_VERSION"), "/")
+          pkgdown::build_site(
+              override = list(destination = "docs", url = siteUrl),
+              preview = FALSE,
+              new_process = FALSE,
+              install = FALSE
+          )
 
-      - name: Deploy to GitHub pages 🚀
-        if: github.event_name != 'pull_request'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pkgdown-${{ matrix.version }}
+          path: docs/
+          if-no-files-found: error
+
+  deploy:
+    needs: [versions, build]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: pkgdown-*
+          path: sites
+
+      - name: Assemble website and version menu
+        env:
+          LATEST: ${{ needs.versions.outputs.latest }}
+          RELEASE_TAGS: ${{ needs.versions.outputs.tags }}
+        run: |
+          python3 - <<'PY'
+          import json
+          import os
+          import re
+          import shutil
+          from pathlib import Path
+
+          latest = os.environ["LATEST"]
+          versions = ["main", *json.loads(os.environ["RELEASE_TAGS"])]
+          artifacts = Path("sites")
+          publish = Path("publish")
+
+          # Keep existing unversioned URLs and use the latest release at the root.
+          shutil.copytree(artifacts / f"pkgdown-{latest}", publish)
+          for version in versions:
+              shutil.copytree(artifacts / f"pkgdown-{version}", publish / version)
+
+          site_url = os.environ["SITE_URL"]
+          latest_url = f"{site_url}/{latest}/"
+          for path in publish.rglob("*"):
+              if path.is_file() and path.suffix in {".html", ".json", ".xml", ".yml", ".txt"}:
+                  if path.relative_to(publish).parts[0] not in versions:
+                      content = path.read_text(encoding="utf-8")
+                      path.write_text(content.replace(latest_url, f"{site_url}/"), encoding="utf-8")
+
+          # Generate navigation from the actual output, with a fallback for
+          # pages (such as functions introduced later) absent in another version.
+          roots = {"latest": publish, **{version: publish / version for version in versions}}
+          navbar = re.compile(r'<ul class="navbar-nav me-auto">')
+          for current, root in roots.items():
+              pages = list(root.rglob("*.html"))
+              if current == "latest":
+                  pages = [page for page in pages if page.relative_to(root).parts[0] not in versions]
+              for page in pages:
+                  relative = page.relative_to(root)
+                  links = []
+                  for version, target in roots.items():
+                      prefix = "" if version == "latest" else f"{version}/"
+                      destination = relative.as_posix() if (target / relative).is_file() else ""
+                      label = f"Latest ({latest})" if version == "latest" else version
+                      active_class = " active" if version == current else ""
+                      current_attr = ' aria-current="true"' if version == current else ""
+                      links.append(
+                          f'<li><a class="dropdown-item{active_class}"{current_attr} '
+                          f'href="/{prefix}{destination}">'
+                          f'{label}</a></li>'
+                      )
+                  menu = (
+                      '<li class="nav-item dropdown">'
+                      '<button class="nav-link dropdown-toggle" type="button" '
+                      'data-bs-toggle="dropdown" aria-expanded="false">Versions</button>'
+                      '<ul class="dropdown-menu">' + "".join(links) + '</ul></li>'
+                  )
+                  content = page.read_text(encoding="utf-8")
+                  updated, count = navbar.subn(lambda match: match[0] + menu, content, count=1)
+                  if count:
+                      page.write_text(updated, encoding="utf-8")
+                  elif page.name == "index.html":
+                      raise RuntimeError(f"Missing pkgdown navbar in {page}")
+
+          alias = publish / "latest-tag"
+          alias.mkdir()
+          (alias / "index.html").write_text(
+              '<!doctype html><html lang="en"><meta charset="utf-8">'
+              '<title>Latest rpact release</title>'
+              f'<link rel="canonical" href="{latest_url}">'
+              f'<meta http-equiv="refresh" content="0;url=/{latest}/">'
+              f'<a href="/{latest}/">Latest rpact release ({latest})</a></html>\n',
+              encoding="utf-8",
+          )
+          (publish / ".nojekyll").touch()
+          PY
+
+      - name: Deploy to GitHub Pages
         uses: JamesIves/github-pages-deploy-action@v4.4.1
         with:
-          clean: false
           branch: gh-pages
-          folder: docs
+          folder: publish
+          clean: true
+          clean-exclude: |
+            CNAME
+            qtd/
