@@ -276,10 +276,16 @@ StageResults <- R6::R6Class("StageResults",
 #' Obtain these objects with [getStageResults()] or from [getAnalysisResults()]
 #' using a general-estimates dataset.
 #'
+#' @field overallStandardErrors Cumulative standard errors by analyzed look.
+#'   Values come from the dataset when supplied. For a multi-look inverse
+#'   normal design with stage-wise inputs and no supplied cumulative standard
+#'   errors, values come from the weighted normal shift approximation.
+#'
 #' @section `initialize()`:
 #' Stores statistics for the supplied input form and records the null effect
-#' and alternative direction for R-code reconstruction. Overall fields apply
-#' to cumulative input. For a group sequential analysis with cumulative input,
+#' and alternative direction for R-code reconstruction. Overall statistics
+#' require cumulative estimates as input. Cumulative standard errors can be
+#' available separately. For a group sequential analysis with cumulative input,
 #' independent stage-wise statistics are inapplicable for display. The first
 #' look's values remain in the object for inference at that look.
 #'
@@ -319,7 +325,7 @@ StageResultsGeneral <- R6::R6Class("StageResultsGeneral",
             self$effectSizes <- effectSizes
             self$testStatistics <- testStatistics
             self$overallEstimates <- overallEstimates
-            self$overallStandardErrors <- overallStandardErrors
+            self$overallStandardErrors <- .fillWithNAs(overallStandardErrors, design$kMax)
             self$overallDegreesOfFreedom <- overallDegreesOfFreedom
 
             self$init(design = design, dataInput = dataInput)
@@ -332,12 +338,15 @@ StageResultsGeneral <- R6::R6Class("StageResultsGeneral",
             if (dataInput$.inputType == "stagewise") {
                 for (parameterName in c(
                         "effectSizes", "overallTestStatistics", "overallPValues",
-                        "overallEstimates", "overallStandardErrors", "overallDegreesOfFreedom")) {
+                        "overallEstimates", "overallDegreesOfFreedom")) {
                     self$.setParameterType(parameterName, C_PARAM_NOT_APPLICABLE)
                 }
             } else if (.isTrialDesignGroupSequential(design)) {
                 self$.setParameterType("testStatistics", C_PARAM_NOT_APPLICABLE)
                 self$.setParameterType("pValues", C_PARAM_NOT_APPLICABLE)
+            }
+            if (is.null(overallStandardErrors)) {
+                self$.setParameterType("overallStandardErrors", C_PARAM_NOT_APPLICABLE)
             }
         },
         .getParametersToShow = function() {

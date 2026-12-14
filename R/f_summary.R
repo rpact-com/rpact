@@ -318,7 +318,7 @@ NULL
     if (stageResults$isDatasetGeneral()) {
         summaryFactory$addParameter(stageResults,
             parameterName = "overallStandardErrors",
-            parameterCaption = "Cumulative standard error",
+            parameterCaption = .getParameterCaption("overallStandardErrors", stageResults),
             roundDigits = digitSettings$digitsGeneral
         )
         if (stageResults$isNotApplicableParameter("overallEstimates")) {

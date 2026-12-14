@@ -728,7 +728,8 @@ ClosedCombinationTestResults <- R6::R6Class("ClosedCombinationTestResults",
 #' Selects the stage-result fields for the design and endpoint. For general
 #' estimates it checks each field's applicability on the stage-result object
 #' and includes the supplied degrees of freedom. Supplied stage-wise estimates
-#' and standard errors are shown when their cumulative results are inapplicable.
+#' and stage-wise standard errors are shown for stage-wise general estimates.
+#' Available cumulative standard errors are shown alongside them.
 #'
 #' @section `.show(showType, digits, consoleOutputEnabled)`:
 #' Formats the design, inputs, stage statistics, and generated results.
@@ -797,12 +798,7 @@ AnalysisResults <- R6::R6Class("AnalysisResults",
                     stageResultParametersToShow <- c(stageResultParametersToShow, ".stageResults$effectSizes")
                 }
 
-                if (self$.dataInput$isDatasetGeneral()) {
-                    stageResultParametersToShow <- c(
-                        stageResultParametersToShow,
-                        ".stageResults$overallStandardErrors"
-                    )
-                } else if (self$.dataInput$isDatasetMeans()) {
+                if (self$.dataInput$isDatasetMeans()) {
                     stageResultParametersToShow <- c(stageResultParametersToShow, ".stageResults$overallStDevs")
                 }
                 if (grepl("Rates", .getClassName(self$.dataInput))) {
@@ -819,6 +815,9 @@ AnalysisResults <- R6::R6Class("AnalysisResults",
                         }
                     }
                 }
+            }
+            if (self$.dataInput$isDatasetGeneral()) {
+                stageResultParametersToShow <- c(stageResultParametersToShow, ".stageResults$overallStandardErrors")
             }
             stageResultParametersToShow <- c(stageResultParametersToShow, ".stageResults$testStatistics")
             if (grepl("(MultiArm|Dunnett|Enrichment)", .getClassName(self))) {
@@ -847,10 +846,9 @@ AnalysisResults <- R6::R6Class("AnalysisResults",
                     stageResultParametersToShow[applicable], ".dataInput$degreesOfFreedom"
                 )
                 if (self$.stageResults$isNotApplicableParameter("effectSizes")) {
-                    stageResultParametersToShow <- c(stageResultParametersToShow, ".dataInput$estimates")
-                }
-                if (self$.stageResults$isNotApplicableParameter("overallStandardErrors")) {
-                    stageResultParametersToShow <- c(stageResultParametersToShow, ".dataInput$standardErrors")
+                    stageResultParametersToShow <- c(
+                        stageResultParametersToShow, ".dataInput$estimates", ".dataInput$standardErrors"
+                    )
                 }
             }
             return(stageResultParametersToShow)
@@ -1474,6 +1472,10 @@ AnalysisResultsGroupSequential <- R6::R6Class("AnalysisResultsGroupSequential",
 #' inverse-variance pooled estimate through the analyzed stage and appears under
 #' Default parameters. An explicit effect overrides this default. The pooled effect
 #' is an assumption for conditional power; it does not define cumulative observed results.
+#' For general estimates, the stage results show the cumulative standard
+#' errors used in stage-wise final inference. These values are supplied as
+#' \code{cumSe} or approximated from the independent stage standard errors
+#' and combination weights.
 #'
 #' @section `initialize(..., plannedSe)`:
 #' Initializes inherited analysis fields and stores the optional stage-wise plan.

@@ -15,6 +15,10 @@ with NA entries for observed stages. The optional \code{thetaH1} defaults to the
 inverse-variance pooled estimate through the analyzed stage and appears under
 Default parameters. An explicit effect overrides this default. The pooled effect
 is an assumption for conditional power; it does not define cumulative observed results.
+For general estimates, the stage results show the cumulative standard
+errors used in stage-wise final inference. These values are supplied as
+\code{cumSe} or approximated from the independent stage standard errors
+and combination weights.
 }
 \section{Fields}{
 

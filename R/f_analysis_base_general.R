@@ -73,6 +73,8 @@ NULL
 #' Computes test statistics and tail probabilities from the supplied estimates,
 #' standard errors, and degrees of freedom. Combines independent stage-wise
 #' p-values and uses the supplied cumulative values directly when available.
+#' For multi-look inverse normal tests, independent stage standard errors
+#' determine an approximate cumulative standard error when none is supplied.
 #'
 #' @param ... Additional arguments used to resolve the analysis stage.
 #' @param design The trial design.
@@ -128,6 +130,15 @@ NULL
     }
 
     combination <- .getStageCombinationStatistics(design, length(pValues), pValues)
+    if (dataInput$.inputType == "stagewise") {
+        cumulativeSe <- dataInput[["cumulativeStandardErrors"]]
+        if (!is.null(cumulativeSe)) {
+            overall$standardErrors <- cumulativeSe[seq_len(stage)]
+        } else if (.isTrialDesignInverseNormal(design) && design$kMax > 1) {
+            weights <- combination$weightsInverseNormal[seq_len(stage)]
+            overall$standardErrors <- .approximateGeneralInverseNormalCumulativeSe(weights, standardErrors)
+        }
+    }
 
     return(StageResultsGeneral$new(
         design = design,
@@ -139,7 +150,7 @@ NULL
         overallPValues = .fillWithNAs(overall$pValues, design$kMax),
         overallTestStatistics = .fillWithNAs(overall$testStatistics, design$kMax),
         overallEstimates = .fillWithNAs(overall$estimates, design$kMax),
-        overallStandardErrors = .fillWithNAs(overall$standardErrors, design$kMax),
+        overallStandardErrors = overall$standardErrors,
         overallDegreesOfFreedom = .fillWithNAs(overall$degreesOfFreedom, design$kMax),
         combInverseNormal = combination$combInverseNormal,
         combFisher = combination$combFisher,
@@ -518,6 +529,22 @@ NULL
 
 #'
 #' @title
+#' Approximate Cumulative Standard Errors for Inverse Normal Inference
+#'
+#' @param weights The inverse normal weights through the analyzed look.
+#' @param stageStandardErrors The corresponding independent stage standard errors.
+#'
+#' @return A numeric vector containing the reciprocal of the weighted normal
+#'   shift per unit effect at each look, on the supplied effect scale.
+#'
+#' @noRd
+#'
+.approximateGeneralInverseNormalCumulativeSe <- function(weights, stageStandardErrors) {
+    return(sqrt(cumsum(weights^2)) / cumsum(weights / stageStandardErrors))
+}
+
+#'
+#' @title
 #' Calculate Final Confidence Limits for General Estimates
 #'
 #' @description
@@ -535,12 +562,12 @@ NULL
 #' @details
 #' At a first-look stop the limits use the reference distribution of the
 #' supplied estimate. For later group sequential and inverse normal stops
-#' with early stopping rules, the helper uses stage-wise ordering. For
-#' inverse normal designs, the solver uses the supplied stage standard errors
-#' to return the roots in effect units. With early efficacy stopping and binding
-#' futility both disabled, inverse normal final limits are the terminal repeated
-#' limits and the point estimate inverts the zero combination statistic. Final
-#' limits and the point estimate are unavailable for Fisher stops after look one.
+#' with early stopping rules, the helper uses stage-wise ordering and converts
+#' the roots to effect units using the cumulative standard error at the stopping
+#' look. With early efficacy stopping and binding futility both disabled,
+#' inverse normal final limits equal the terminal repeated limits and the point
+#' estimate inverts the zero combination statistic. Final limits and the point
+#' estimate are unavailable for Fisher stops after look one.
 #'
 #' @noRd
 #'
@@ -579,10 +606,8 @@ NULL
             parameterName <- ifelse(groupSequential, "overallPValues", "combInverseNormal")
             directionSign <- ifelse(isFALSE(stageResults$directionUpper), -1, 1)
             effects <- .getStageWiseConfidenceLimits(design, stageResults, finalStage, parameterName, tolerance)
-            if (groupSequential) {
-                effects <- effects * dataInput$getStandardError(finalStage)
-            }
-            effects <- stageResults$thetaH0 + directionSign * effects
+            effects <- stageResults$thetaH0 +
+                directionSign * effects * stageResults$overallStandardErrors[finalStage]
             medianUnbiased <- effects[2]
             finalConfidenceInterval <- effects[c(1, 3)]
             if (directionSign < 0) {

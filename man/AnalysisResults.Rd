@@ -24,7 +24,8 @@ A basic class for analysis results.
 Selects the stage-result fields for the design and endpoint. For general
 estimates it checks each field's applicability on the stage-result object
 and includes the supplied degrees of freedom. Supplied stage-wise estimates
-and standard errors are shown when their cumulative results are inapplicable.
+and stage-wise standard errors are shown for stage-wise general estimates.
+Available cumulative standard errors are shown alongside them.
 }
 
 \section{\code{.show(showType, digits, consoleOutputEnabled)}}{

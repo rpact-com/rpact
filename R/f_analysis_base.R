@@ -154,7 +154,8 @@ NULL
 #' Fixed designs accept either form. Supplying the wrong form for the design raises an error.
 #' For stage-wise inputs, the analysis reports statistics for each observed stage and
 #' the applicable combination test statistics and inference. Overall estimates,
-#' standard errors, degrees of freedom, and their tests require cumulative input.
+#' degrees of freedom, and their tests require cumulative estimates as input.
+#' Cumulative standard errors can be supplied separately with stage-wise inputs.
 #' For a general-estimates group sequential analysis, supply \code{plannedCumSe} through
 #' \code{...} to calculate conditional power: one expected cumulative standard error per
 #' remaining look. Values must be positive and finite and decrease strictly from the
@@ -200,6 +201,18 @@ NULL
 #'
 #' Final stage p-values, median unbiased effect estimates, and final confidence intervals are not calculated
 #' for multi-arm and enrichment designs.
+#'
+#' For inverse normal stage-wise final inference, cumulative standard errors
+#' are taken from \code{cumSe} when supplied alongside \code{est} and
+#' \code{se}. Otherwise at each look they are approximated by the square root
+#' of the sum of squared weights divided by the sum of the weights divided by
+#' their corresponding stage standard errors. Analysis output identifies the
+#' source of the cumulative standard errors in Stage results.
+#' The relative boundary shift at each look is the stopping-look cumulative
+#' standard error divided by that look's cumulative standard error.
+#' The same stopping-look standard error converts the final limits and
+#' median-unbiased estimate from the solver scale to effect units.
+#' Stage tests, p-values, and repeated confidence intervals are unaffected.
 #'
 #' @section Note:
 #' Repeated p-values are calculated by identifying the smallest global
@@ -252,7 +265,7 @@ getAnalysisResults <- function(
     )
     design <- designAndDataInput$design
     dataInput <- designAndDataInput$dataInput
-    
+
     directionUpperDefault <- ifelse(dataInput$isDatasetSurvival(), 
         C_DIRECTION_UPPER_SURVIVAL_DEFAULT, C_DIRECTION_UPPER_DEFAULT)
     
@@ -421,7 +434,10 @@ getAnalysisResults <- function(
 #' Calculates and returns the stage results of the specified design and data input at the specified stage.
 #' For general estimates, use the input form required by the design as described in
 #' \code{\link{getAnalysisResults}}.
-#' Overall results for general estimates are available only with cumulative input.
+#' Overall statistics for general estimates require cumulative estimates as input.
+#' Stage-wise inputs may include observed cumulative standard errors. For
+#' multi-look inverse normal designs, cumulative standard errors are otherwise
+#' approximated from the stage standard errors and combination weights.
 #'
 #' @return Returns a \code{\link{StageResults}} object.
 #' \itemize{
@@ -1672,7 +1688,10 @@ getFinalPValue <- function(stageResults, ...) {
 #' For general estimates in group sequential and inverse normal designs, final inference uses the
 #' first stopping look or the final planned look, whichever comes first. At an interim look where
 #' the trial continues, final inference is unavailable. Confidence limits after look one use the
-#' sequential normal model on the boundary scale. For Fisher combination tests with general
+#' sequential normal model on the boundary scale. For inverse normal stage-wise
+#' ordering, the calculation uses observed cumulative standard errors when
+#' supplied as \code{cumSe}; otherwise it approximates them from stage standard
+#' errors and combination weights. For Fisher combination tests with general
 #' estimates, a final confidence interval is available only when stopping at the first look.
 #'
 #' For the inverse normal combination test design with more than two
@@ -2525,7 +2544,7 @@ getConditionalRejectionProbabilities <- function(stageResults, ...) {
 #' @param tolerance The numerical tolerance for root finding.
 #'
 #' @return A numeric vector containing the lower, median, and upper roots, in
-#'   that order. For inverse normal general estimates, the roots are in effect units.
+#'   that order, on the solver scale.
 #'
 #' @noRd
 #'
@@ -2576,16 +2595,13 @@ getConditionalRejectionProbabilities <- function(stageResults, ...) {
 #'   cumulative p-value or combination statistic.
 #' @param case The lower limit, upper limit, or median-unbiased estimate to invert.
 #'
-#' @return A numeric root, or `NA` if unavailable. For inverse normal general
-#'   estimates, the root is an effect shift in the units of the input estimates.
-#'   In the other cases, the root is returned on the solver scale.
+#' @return A numeric root on the solver scale, or `NA` if unavailable.
 #'
 #' @details
 #' For group sequential general estimates, the solver scale uses the
 #' cumulative standard error at the stopping look as its unit. For inverse
 #' normal general estimates, the solver uses the boundary shift at the stopping
-#' look as its unit. It converts the root to effect units using the combination
-#' weights and supplied stage-wise standard errors.
+#' look as its unit. The caller converts the root to effect units.
 #'
 #' @noRd
 #'
@@ -2611,7 +2627,6 @@ getConditionalRejectionProbabilities <- function(stageResults, ...) {
 
     lower <- -C_UPPER_BOUNDS_DEFAULT
     upper <- C_UPPER_BOUNDS_DEFAULT
-    effectPerUnitShift <- 1
     if (generalEstimates) {
         if (.isTrialDesignGroupSequential(design)) {
             if (is.infinite(stageResults$overallDegreesOfFreedom[stage])) {
@@ -2623,15 +2638,8 @@ getConditionalRejectionProbabilities <- function(stageResults, ...) {
             # On the normal scale, shifts across looks are proportional to sqrt(information).
             informationScale <- sqrt(design$informationRates[looks] / design$informationRates[stage])
         } else {
-            weights <- stageResults$weightsInverseNormal[looks]
-            stageStandardErrors <- stageResults$getDataInput()$getStandardErrorsUpTo(stage)
-            # In the normal-scale model, a unit effect shift contributes 1 / SE
-            # at each stage. Combine these shifts with the design's weights.
-            informationScale <- cumsum(weights / stageStandardErrors) / sqrt(cumsum(weights^2))
-            # Give the solver a unit shift at the stopping look and save the
-            # conversion back to effect units. The tolerance then uses the normal scale.
-            effectPerUnitShift <- 1 / informationScale[stage]
-            informationScale <- informationScale / informationScale[stage]
+            cumulativeSe <- stageResults$overallStandardErrors
+            informationScale <- cumulativeSe[stage] / cumulativeSe[looks]
         }
         # Widen the search interval to cover shifts around the observed stopping statistic.
         lower <- min(lower, firstValue - C_UPPER_BOUNDS_DEFAULT)
@@ -2729,7 +2737,5 @@ getConditionalRejectionProbabilities <- function(stageResults, ...) {
         tolerance = tolerance,
         callingFunctionInformation = ".getDecisionMatrixRoot"
     )
-    # Convert the inverse normal general-estimate root to an effect shift.
-    # For every other case the factor is 1, so the solver root is returned as is.
-    return(result * effectPerUnitShift)
+    return(result)
 }

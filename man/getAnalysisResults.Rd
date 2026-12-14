@@ -149,7 +149,8 @@ combination designs require stage-wise estimates (\code{est}, \code{se}, optiona
 Fixed designs accept either form. Supplying the wrong form for the design raises an error.
 For stage-wise inputs, the analysis reports statistics for each observed stage and
 the applicable combination test statistics and inference. Overall estimates,
-standard errors, degrees of freedom, and their tests require cumulative input.
+degrees of freedom, and their tests require cumulative estimates as input.
+Cumulative standard errors can be supplied separately with stage-wise inputs.
 For a general-estimates group sequential analysis, supply \code{plannedCumSe} through
 \code{...} to calculate conditional power: one expected cumulative standard error per
 remaining look. Values must be positive and finite and decrease strictly from the
@@ -195,6 +196,18 @@ For Fisher's combination test, the conditional power for more than one remaining
 
 Final stage p-values, median unbiased effect estimates, and final confidence intervals are not calculated
 for multi-arm and enrichment designs.
+
+For inverse normal stage-wise final inference, cumulative standard errors
+are taken from \code{cumSe} when supplied alongside \code{est} and
+\code{se}. Otherwise at each look they are approximated by the square root
+of the sum of squared weights divided by the sum of the weights divided by
+their corresponding stage standard errors. Analysis output identifies the
+source of the cumulative standard errors in Stage results.
+The relative boundary shift at each look is the stopping-look cumulative
+standard error divided by that look's cumulative standard error.
+The same stopping-look standard error converts the final limits and
+median-unbiased estimate from the solver scale to effect units.
+Stage tests, p-values, and repeated confidence intervals are unaffected.
 }
 \section{Note}{
 
