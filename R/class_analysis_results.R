@@ -726,7 +726,9 @@ ClosedCombinationTestResults <- R6::R6Class("ClosedCombinationTestResults",
 #'
 #' @section `.getStageResultParametersToShow()`:
 #' Selects the stage-result fields for the design and endpoint. For general
-#' estimates it checks each field's applicability on the stage-result object.
+#' estimates it checks each field's applicability on the stage-result object
+#' and includes the supplied degrees of freedom. Supplied stage-wise estimates
+#' and standard errors are shown when their cumulative results are inapplicable.
 #'
 #' @section `.show(showType, digits, consoleOutputEnabled)`:
 #' Formats the design, inputs, stage statistics, and generated results.
@@ -841,7 +843,15 @@ AnalysisResults <- R6::R6Class("AnalysisResults",
             if (self$.dataInput$isDatasetGeneral()) {
                 parameters <- substring(stageResultParametersToShow, nchar(".stageResults$") + 1L)
                 applicable <- vapply(parameters, self$.stageResults$isApplicableParameter, logical(1))
-                stageResultParametersToShow <- stageResultParametersToShow[applicable]
+                stageResultParametersToShow <- c(
+                    stageResultParametersToShow[applicable], ".dataInput$degreesOfFreedom"
+                )
+                if (self$.stageResults$isNotApplicableParameter("effectSizes")) {
+                    stageResultParametersToShow <- c(stageResultParametersToShow, ".dataInput$estimates")
+                }
+                if (self$.stageResults$isNotApplicableParameter("overallStandardErrors")) {
+                    stageResultParametersToShow <- c(stageResultParametersToShow, ".dataInput$standardErrors")
+                }
             }
             return(stageResultParametersToShow)
         },
@@ -867,6 +877,24 @@ AnalysisResults <- R6::R6Class("AnalysisResults",
                 self$.showParametersOfOneGroup(self$.getDefaultParameters(), "Default parameters",
                     orderByParameterName = FALSE, consoleOutputEnabled = consoleOutputEnabled
                 )
+
+                if (self$.dataInput$isDatasetGeneral()) {
+                    estimateParameterNames <- c("estimates", "degreesOfFreedom", "standardErrors")
+                    estimateParameterValues <- lapply(estimateParameterNames, function(parameterName) {
+                        self$.dataInput[[parameterName]]
+                    })
+                    names(estimateParameterValues) <- estimateParameterNames
+                    on.exit({
+                        for (parameterName in estimateParameterNames) {
+                            self$.dataInput[[parameterName]] <- estimateParameterValues[[parameterName]]
+                        }
+                    }, add = TRUE)
+                    for (parameterName in estimateParameterNames) {
+                        self$.dataInput[[parameterName]] <- .fillWithNAs(
+                            self$.dataInput[[parameterName]], self$.design$kMax
+                        )
+                    }
+                }
 
                 self$.showParametersOfOneGroup(self$.getStageResultParametersToShow(), "Stage results",
                     orderByParameterName = FALSE, consoleOutputEnabled = consoleOutputEnabled
@@ -906,25 +934,6 @@ AnalysisResults <- R6::R6Class("AnalysisResults",
                 generatedParams <- self$.getGeneratedParameters()
                 generatedParams <- generatedParams[!(generatedParams %in%
                     c("assumedStDevs", "thetaH1", "pi1", "pi2", "piTreatments", "piTreatments", "piControl", "piControls"))]
-
-                if (self$.dataInput$isDatasetGeneral()) {
-                    estimateParameterNames <- c("estimates", "degreesOfFreedom", "standardErrors")
-                    estimateParameterValues <- lapply(estimateParameterNames, function(parameterName) {
-                        self$.dataInput[[parameterName]]
-                    })
-                    names(estimateParameterValues) <- estimateParameterNames
-                    on.exit({
-                        for (parameterName in estimateParameterNames) {
-                            self$.dataInput[[parameterName]] <- estimateParameterValues[[parameterName]]
-                        }
-                    }, add = TRUE)
-                    for (parameterName in estimateParameterNames) {
-                        self$.dataInput[[parameterName]] <- .fillWithNAs(
-                            self$.dataInput[[parameterName]], self$.design$kMax
-                        )
-                    }
-                    generatedParams <- c(paste0(".dataInput$", estimateParameterNames), generatedParams)
-                }
 
                 if (grepl("(MultiArm|Dunnett|Enrichment)", .getClassName(self))) {
                     if (all(c("conditionalPowerSimulated", "conditionalRejectionProbabilities") %in% generatedParams)) {

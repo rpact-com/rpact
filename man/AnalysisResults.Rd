@@ -22,7 +22,9 @@ A basic class for analysis results.
 \section{\code{.getStageResultParametersToShow()}}{
 
 Selects the stage-result fields for the design and endpoint. For general
-estimates it checks each field's applicability on the stage-result object.
+estimates it checks each field's applicability on the stage-result object
+and includes the supplied degrees of freedom. Supplied stage-wise estimates
+and standard errors are shown when their cumulative results are inapplicable.
 }
 
 \section{\code{.show(showType, digits, consoleOutputEnabled)}}{
