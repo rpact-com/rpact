@@ -1,0 +1,17 @@
+.template-home .page-header {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+
+    h1 {
+        margin-top: 0;
+    }
+
+    img.logo {
+        margin-left: 0;
+
+        @include media-breakpoint-down(sm) {
+            width: 100px;
+        }
+    }
+}

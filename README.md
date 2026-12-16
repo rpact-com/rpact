@@ -13,7 +13,7 @@
 [![](https://img.shields.io/badge/RPACT-Connect-669999.svg?labelColor=336699)](https://connect.rpact.app)
  <!-- badges: end -->
 
-# rpact <a href="https://www.rpact.com"><img src="man/figures/logo.png" align="right" height="138" /></a>
+# rpact <a href="https://www.rpact.org"><img src="man/figures/logo.png" align="right" height="138" /></a>
 
 `rpact` is an R package for planning, simulating, and analyzing
 confirmatory clinical trials. It supports common tasks such as sample

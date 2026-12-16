@@ -2,6 +2,23 @@ url: https://docs.rpact.org/
 
 template:
   bootstrap: 5
+  bslib:
+    primary: "#01364C"
+    secondary: "#99D9DD"
+    bg: "#F7F8F9"
+    fg: "#01364C"
+    link-color: "#01364C"
+    link-hover-color: "#294B71"
+    navbar-dark-color: "#F7F8F9"
+    navbar-dark-hover-color: "#99D9DD"
+    navbar-dark-active-color: "#99D9DD"
+    base_font:
+      google:
+        family: Lato
+        wght: [400, 700]
+        ital: [0, 1]
+        local: false
+    code_font: [SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace]
   includes:
     in_header: |
       <meta name="keywords" content="rpact, adaptive designs, clinical trials, simulation, analysis, rstats, Shiny, r-project, R package"/>
@@ -9,11 +26,15 @@ template:
       <link href="/reference/figures/favicon.ico" rel="apple-touch-icon"/>
       <link href="/reference/figures/favicon.ico" rel="shortcut icon" type="image/vnd.microsoft.icon"/>
 
+navbar:
+  bg: primary
+  type: dark
+
 home:
   links:
   - text: RPACT Connect
     href: https://connect.rpact.com
   - text: RPACT Cloud
     href: https://rpact.cloud
-  - text: rpact R package website
-    href: https://www.rpact.org
+  - text: Learn more
+    href: https://www.rpact.org/vignettes
