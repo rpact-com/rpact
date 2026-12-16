@@ -1,6 +1,6 @@
 <!-- README.md is generated from README.Rmd. Please edit that file -->
 
- <!-- badges: start -->
+<!-- badges: start -->
 [![](https://www.r-pkg.org/badges/version/rpact)](https://cran.r-project.org/package=rpact) 
 [![R-CMD-check](https://github.com/rpact-com/rpact/actions/workflows/R-CMD-check.yaml/badge.svg)](https://github.com/rpact-com/rpact/actions/workflows/R-CMD-check.yaml) 
 [![Total downloads](https://cranlogs.r-pkg.org/badges/grand-total/rpact?color=blue)](https://CRAN.R-project.org/package=rpact) 
@@ -11,7 +11,7 @@
 [![](https://img.shields.io/badge/DOI-10.1007/978--3--031--89669--9-yellow.svg?logo=doi)](https://doi.org/10.1007/978-3-031-89669-9) 
 [![](https://img.shields.io/badge/RPACT-Cloud-blue.svg?logo=r)](https://demo.rpact.cloud)
 [![](https://img.shields.io/badge/RPACT-Connect-669999.svg?labelColor=336699)](https://connect.rpact.app)
- <!-- badges: end -->
+<!-- badges: end -->
 
 # rpact <a href="https://www.rpact.org"><img src="man/figures/logo.png" align="right" height="138" /></a>
 
