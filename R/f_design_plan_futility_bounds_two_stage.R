@@ -65,10 +65,13 @@ NULL
 }
 
 .stopTwoStagePowerResolution <- function(curve) {
-    stopRuntimeIssue("Could not resolve all target-power intervals for alternative ", curve$alternative, ".",
-        functionName = curve$functionName, parameter = curve$parameter, value = curve$alternative,
+    stopRuntimeIssue(
+        "Could not resolve all target-power intervals for alternative ", curve$alternative, ".",
+        functionName = curve$functionName, parameter = curve$parameter, 
+        value = curve$alternative,
         constraint = "all target-power intervals numerically resolved",
-        context = list(targetPower = curve$target), diagnosticId = "futility.sample_size_interval_resolution")
+        context = list(targetPower = curve$target), 
+        diagnosticId = "futility.sample_size_interval_resolution")
 }
 
 # Return monotone pieces, and small neighborhoods of stationary points.
