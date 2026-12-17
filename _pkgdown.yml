@@ -35,7 +35,7 @@ navbar:
     linkedin:
       icon: fab fa-linkedin
       href: https://www.linkedin.com/company/rpact/
-      aria-label: rpact on LinkedIn
+      aria-label: RPACT on LinkedIn
     contact:
       icon: fas fa-envelope
       href: https://www.rpact.com/contact
