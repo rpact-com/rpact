@@ -262,14 +262,12 @@ Because GitHub issues are public, please do not include confidential,
 customer-specific, personal, regulated, or security-sensitive
 information.
 
-## RPACT Cloud 
+## RPACT Cloud
 
 **RPACT Cloud** is a web-based graphical user interface for `rpact`. It
 provides guided, browser-based access to selected `rpact` functionality,
 including study design, sample size calculation, simulation, and
 reporting, without requiring users to write R code.
-
-<a href="https://demo.rpact.cloud"><img src="man/figures/rpact_cloud_logo.png" align="right" height="64" /></a>
 
 [rpact.cloud](https://demo.rpact.cloud)
 
@@ -277,8 +275,6 @@ reporting, without requiring users to write R code.
 
 **RPACT Connect** provides access to insights, downloads, and premium
 support for users and organizations working with RPACT software.
-
-<a href="https://demo.rpact.cloud"><img src="man/figures/rpact_connect_logo.png" align="right" height="64" /></a>
 
 [connect.rpact.app](https://connect.rpact.app)
 

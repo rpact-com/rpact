@@ -3,15 +3,15 @@ url: https://docs.rpact.org/
 template:
   bootstrap: 5
   bslib:
-    primary: "#01364C"
-    secondary: "#99D9DD"
-    bg: "#F7F8F9"
-    fg: "#01364C"
-    link-color: "#01364C"
+    primary: "#2c3e50"
+    secondary: "#e7f3f6"
+    bg: "#fdfdfd"
+    fg: "#2c3e50"
+    link-color: "#2c3e50"
     link-hover-color: "#294B71"
-    navbar-dark-color: "#F7F8F9"
-    navbar-dark-hover-color: "#99D9DD"
-    navbar-dark-active-color: "#99D9DD"
+    navbar-dark-color: "#fdfdfd"
+    navbar-dark-hover-color: "#e7f3f6"
+    navbar-dark-active-color: "#e7f3f6"
     base_font:
       google:
         family: Lato
@@ -29,6 +29,17 @@ template:
 navbar:
   bg: primary
   type: dark
+  structure:
+    right: [search, github, linkedin, contact, lightswitch]
+  components:
+    linkedin:
+      icon: fab fa-linkedin
+      href: https://www.linkedin.com/company/rpact/
+      aria-label: rpact on LinkedIn
+    contact:
+      icon: fas fa-envelope
+      href: https://www.rpact.com/contact
+      aria-label: Contact RPACT
 
 home:
   links:

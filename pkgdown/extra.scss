@@ -15,3 +15,25 @@
         }
     }
 }
+
+
+.template-home {
+    #rpact-cloud::before,
+    #rpact-connect::before {
+        content: "";
+        display: inline-block;
+        width: 36px;
+        height: 36px;
+        margin-inline-end: 0.5rem;
+        vertical-align: middle;
+        background: center / contain no-repeat var(--rpact-section-logo);
+    }
+
+    #rpact-cloud {
+        --rpact-section-logo: url("../../reference/figures/rpact_cloud_logo.png");
+    }
+
+    #rpact-connect {
+        --rpact-section-logo: url("../../reference/figures/rpact_connect_logo.png");
+    }
+}
