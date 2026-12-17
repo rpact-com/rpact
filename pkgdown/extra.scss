@@ -1,4 +1,4 @@
-.template-home .page-header {
+.page-header:has(> img.logo) {
     display: flex;
     align-items: center;
     gap: 1rem;
