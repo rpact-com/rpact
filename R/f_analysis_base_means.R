@@ -831,8 +831,8 @@ NULL
 #' @param ... Additional arguments used to resolve the analysis stage.
 #' @param design The trial design.
 #' @param dataInput A means or general-estimates dataset.
-#' @param normalApproximation Whether the means calculation uses the normal
-#'   reference distribution.
+#' @param normalApproximation Whether to use the normal reference distribution.
+#'   For general estimates, `NULL` selects the reference from the supplied degrees of freedom.
 #' @param equalVariances Whether the means calculation pools variances.
 #' @param directionUpper The alternative direction for binding futility correction.
 #' @param tolerance The numerical tolerance for root finding.
@@ -870,6 +870,9 @@ NULL
     }
 
     generalEstimates <- dataInput$isDatasetGeneral()
+    if (generalEstimates && missing(normalApproximation)) {
+        normalApproximation <- C_NORMAL_APPROXIMATION_GENERAL_DEFAULT
+    }
     if (!generalEstimates) {
         .warnInCaseOfUnknownArguments(
             functionName = functionName,
@@ -882,6 +885,9 @@ NULL
     }
 
     stage <- .getStageFromOptionalArguments(..., dataInput = dataInput, design = design)
+    if (generalEstimates) {
+        .assertGeneralNormalApproximation(dataInput, stage, normalApproximation, "getRepeatedConfidenceIntervals")
+    }
     futilityCorr <- rep(NA_real_, design$kMax) # necessary for adjustment for binding futility boundaries
     criticalValues <- .getCriticalValues(design)
     criticalValues[is.infinite(criticalValues) & criticalValues > 0] <- C_QNORM_MAXIMUM
@@ -913,7 +919,7 @@ NULL
     getLimit <- function(k, upper, parameter, boundary, lower, higher, description) {
         if (generalEstimates) {
             return(.getGeneralRepeatedConfidenceIntervalRoot(
-                design, dataInput, k, upper, boundary, tolerance, parameter
+                design, dataInput, k, upper, boundary, tolerance, parameter, normalApproximation
             ))
         }
         return(.getRootThetaMeans(

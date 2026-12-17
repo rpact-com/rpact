@@ -67,6 +67,48 @@ NULL
 
 #'
 #' @title
+#' Validate the Reference Distribution for General Estimates
+#'
+#' @description
+#' Checks that a requested t reference has finite degrees of freedom at each analyzed look.
+#'
+#' @param dataInput The general-estimates dataset.
+#' @param stage The last analyzed look.
+#' @param normalApproximation Whether to use the normal reference, or `NULL` for automatic selection.
+#' @param functionName The public function requesting the analysis.
+#'
+#' @noRd
+#'
+.assertGeneralNormalApproximation <- function(dataInput, stage, normalApproximation, functionName) {
+    if (is.null(normalApproximation)) {
+        return(invisible(NULL))
+    }
+    .assertIsSingleLogical(normalApproximation, "normalApproximation")
+    if (!normalApproximation) {
+        degreesOfFreedom <- dataInput$getDegreesOfFreedomUpTo(stage)
+        missingLooks <- which(!is.finite(degreesOfFreedom))
+        if (length(missingLooks) > 0) {
+            parameter <- ifelse(dataInput$.inputType == "overall", "cumDf", "df")
+            stopIncompleteArguments(
+                "'normalApproximation = FALSE' requires finite degrees of freedom in ",
+                .pQuote(parameter), " at every analyzed look",
+                functionName = functionName,
+                parameter = parameter,
+                value = degreesOfFreedom,
+                constraint = "finite degrees of freedom at every analyzed look",
+                relatedParameter = "normalApproximation",
+                relatedValue = normalApproximation,
+                missingParameters = parameter,
+                definedParameters = "normalApproximation",
+                diagnosticId = "analysis.general_t_reference_requires_df",
+                context = list(looksWithoutFiniteDegreesOfFreedom = missingLooks)
+            )
+        }
+    }
+}
+
+#'
+#' @title
 #' Calculate Stage Results for General Estimates
 #'
 #' @description
@@ -80,6 +122,7 @@ NULL
 #' @param thetaH0 The null effect on the scale of the supplied estimates.
 #' @param directionUpper Whether the alternative is in the upper direction.
 #' @param stage The last observed look to include.
+#' @param normalApproximation Whether to use the normal reference, or `NULL` for automatic selection.
 #' @param userFunctionCallEnabled Whether to validate a user-supplied direction.
 #'   Internal confidence interval calculations evaluate each tail explicitly.
 #'
@@ -95,10 +138,12 @@ NULL
         thetaH0 = C_THETA_H0_GENERAL_DEFAULT,
         directionUpper = NA,
         stage = NA_integer_,
-        userFunctionCallEnabled = FALSE) {
+        userFunctionCallEnabled = FALSE,
+        normalApproximation = C_NORMAL_APPROXIMATION_GENERAL_DEFAULT) {
     .assertIsDatasetGeneral(dataInput)
     stage <- .getStageFromOptionalArguments(..., dataInput = dataInput, design = design, stage = stage)
     if (userFunctionCallEnabled) {
+        .assertGeneralNormalApproximation(dataInput, stage, normalApproximation, "getStageResults")
         directionUpper <- .assertIsValidDirectionUpper(directionUpper, design,
             objectType = "analysis", userFunctionCallEnabled = TRUE,
             default = C_DIRECTION_UPPER_DEFAULT
@@ -109,6 +154,10 @@ NULL
     estimates <- dataInput$getEstimatesUpTo(stage)
     standardErrors <- dataInput$getStandardErrorsUpTo(stage)
     degreesOfFreedom <- dataInput$getDegreesOfFreedomUpTo(stage)
+
+    if (isTRUE(normalApproximation)) {
+        degreesOfFreedom[] <- Inf
+    }
 
     testStatistics <- (estimates - thetaH0) / standardErrors
     pValues <- .getContinuousOutcomePValues(testStatistics, degreesOfFreedom, directionUpper)
@@ -168,6 +217,7 @@ NULL
 #' @param directionUpper Whether to evaluate the upper tail.
 #' @param target The efficacy or binding futility boundary.
 #' @param tolerance The numerical tolerance for root finding.
+#' @param normalApproximation Whether to use the normal reference, or `NULL` for automatic selection.
 #' @param parameterName The stage-result field to compare with the boundary
 #'   when evaluating a combination design.
 #'
@@ -187,11 +237,15 @@ NULL
         directionUpper,
         target,
         tolerance,
-        parameterName) {
+        parameterName,
+        normalApproximation = C_NORMAL_APPROXIMATION_GENERAL_DEFAULT) {
     if (.isTrialDesignGroupSequential(design) || .isTrialDesignFixed(design)) {
         estimate <- dataInput$getEstimate(stage)
         standardError <- dataInput$getStandardError(stage)
         degreesOfFreedom <- dataInput$getDegreesOfFreedom(stage = stage)
+        if (isTRUE(normalApproximation)) {
+            degreesOfFreedom <- Inf
+        }
         quantile <- stats::qt(stats::pnorm(target, lower.tail = FALSE), df = degreesOfFreedom, lower.tail = FALSE)
         directionSign <- ifelse(isFALSE(directionUpper), -1, 1)
         return(estimate - directionSign * standardError * quantile)
@@ -203,7 +257,8 @@ NULL
             dataInput = dataInput,
             stage = stage,
             thetaH0 = theta,
-            directionUpper = directionUpper
+            directionUpper = directionUpper,
+            normalApproximation = normalApproximation
         )
         return(stageResults[[parameterName]][stage] - target)
     }
@@ -244,6 +299,7 @@ NULL
 #' @param dataInput The general-estimates dataset.
 #' @param directionUpper Whether the alternative is in the upper direction.
 #' @param thetaH0 The null effect on the scale of the supplied estimates.
+#' @param normalApproximation Whether to use the normal reference, or `NULL` for automatic selection.
 #' @param nPlanned Accepted for compatibility; sample sizes alone do not specify information.
 #' @param plannedCumSe Expected cumulative standard errors for all remaining looks,
 #'   in chronological order, or `NULL` to omit conditional power.
@@ -270,10 +326,12 @@ NULL
         plannedSe = NULL,
         thetaH1 = NA_real_,
         allocationRatioPlanned = C_ALLOCATION_RATIO_DEFAULT,
-        tolerance = C_ANALYSIS_TOLERANCE_DEFAULT) {
+        tolerance = C_ANALYSIS_TOLERANCE_DEFAULT,
+        normalApproximation = C_NORMAL_APPROXIMATION_GENERAL_DEFAULT) {
     .assertIsDatasetGeneral(dataInput)
     .assertIsValidTolerance(tolerance)
     stage <- .getStageFromOptionalArguments(..., dataInput = dataInput, design = design)
+    .assertGeneralNormalApproximation(dataInput, stage, normalApproximation, "getAnalysisResults")
 
     if (.isTrialDesignGroupSequential(design)) {
         results <- AnalysisResultsGroupSequential$new(design = design, dataInput = dataInput)
@@ -290,7 +348,8 @@ NULL
         dataInput = dataInput,
         stage = stage,
         thetaH0 = thetaH0,
-        directionUpper = directionUpper
+        directionUpper = directionUpper,
+        normalApproximation = normalApproximation
     )
     results$.setStageResults(stageResults)
     .setValueAndParameterType(results, "thetaH0", thetaH0, C_THETA_H0_GENERAL_DEFAULT)
@@ -319,7 +378,8 @@ NULL
         dataInput = dataInput,
         stage = stage,
         directionUpper = directionUpper,
-        tolerance = tolerance
+        tolerance = tolerance,
+        normalApproximation = normalApproximation
     )
     results$repeatedConfidenceIntervalLowerBounds <- repeatedConfidenceIntervals[1, ]
     results$repeatedConfidenceIntervalUpperBounds <- repeatedConfidenceIntervals[2, ]
@@ -343,7 +403,7 @@ NULL
         results$.setParameterType("finalStage", C_PARAM_GENERATED)
 
         finalInference <- .getFinalConfidenceIntervalGeneral(
-            stageResults, tolerance, finalStage = finalPValue$finalStage
+            stageResults, tolerance, finalStage = finalPValue$finalStage, normalApproximation = normalApproximation
         )
         finalStage <- finalInference$finalStage
         results$finalConfidenceIntervalLowerBounds <- .getVectorWithFinalValueAtFinalStage(
@@ -370,9 +430,16 @@ NULL
     }
 
     for (parameterName in c(
-            "normalApproximation", "equalVariances", "assumedStDev", "thetaH1",
+            "equalVariances", "assumedStDev", "thetaH1",
             "nPlanned", "allocationRatioPlanned", "conditionalPower")) {
         results$.setParameterType(parameterName, C_PARAM_NOT_APPLICABLE)
+    }
+
+    if (is.null(normalApproximation)) {
+        results$.setParameterType("normalApproximation", C_PARAM_NOT_APPLICABLE)
+    } else {
+        results$normalApproximation <- normalApproximation
+        results$.setParameterType("normalApproximation", C_PARAM_USER_DEFINED)
     }
 
     if (!is.null(plannedCumSe) || !is.null(plannedSe)) {
@@ -529,6 +596,7 @@ NULL
 #'
 #' @param stageResults The observed `StageResultsGeneral` object.
 #' @param tolerance The numerical tolerance for root finding.
+#' @param normalApproximation Whether to use the normal reference, or `NULL` for automatic selection.
 #' @param finalStage The stopping look when already known. Use `NULL` to infer
 #'   it from the stage results or `NA` when a multi-look trial is still continuing.
 #'
@@ -549,7 +617,8 @@ NULL
 #'
 #' @noRd
 #'
-.getFinalConfidenceIntervalGeneral <- function(stageResults, tolerance, finalStage = NULL) {
+.getFinalConfidenceIntervalGeneral <- function(
+        stageResults, tolerance, finalStage = NULL, normalApproximation = C_NORMAL_APPROXIMATION_GENERAL_DEFAULT) {
     design <- stageResults$.design
     if (design$kMax == 1) {
         finalStage <- 1L
@@ -570,19 +639,22 @@ NULL
             .isNoEarlyEfficacy(design) && !design$bindingFutility
         if (finalStage == 1 || (groupSequential && noEarlyStopping)) {
             medianUnbiased <- dataInput$getEstimate(finalStage)
-            criticalValue <- stats::qt(design$alpha / design$sided,
-                df = dataInput$getDegreesOfFreedom(stage = finalStage), lower.tail = FALSE
-            )
+            degreesOfFreedom <- dataInput$getDegreesOfFreedom(stage = finalStage)
+            if (isTRUE(normalApproximation)) {
+                degreesOfFreedom <- Inf
+            }
+            criticalValue <- stats::qt(design$alpha / design$sided, df = degreesOfFreedom, lower.tail = FALSE)
             finalConfidenceInterval <- medianUnbiased + c(-1, 1) * criticalValue * dataInput$getStandardError(finalStage)
         } else if (.isTrialDesignInverseNormal(design) && noEarlyStopping) {
             limits <- .getRepeatedConfidenceIntervalsContinuous(
                 design = design, dataInput = dataInput, stage = finalStage,
                 directionUpper = stageResults$directionUpper,
-                tolerance = tolerance
+                tolerance = tolerance,
+                normalApproximation = normalApproximation
             )
             finalConfidenceInterval <- limits[, finalStage]
             medianUnbiased <- .getGeneralRepeatedConfidenceIntervalRoot(
-                design, dataInput, finalStage, TRUE, 0, tolerance, "combInverseNormal"
+                design, dataInput, finalStage, TRUE, 0, tolerance, "combInverseNormal", normalApproximation
             )
         } else if (!.isTrialDesignFisher(design)) {
             parameterName <- ifelse(groupSequential, "overallPValues", "combInverseNormal")

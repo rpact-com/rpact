@@ -236,7 +236,12 @@ NULL
 #'       testing means (i.e., the t test is used) and \code{TRUE} for testing rates and the hazard ratio.
 #'       For testing rates, if \code{normalApproximation = FALSE} is specified, the binomial test
 #'       (one sample) or the exact test of Fisher (two samples) is used for calculating the p-values.
-#'       In the survival setting, \code{normalApproximation = FALSE} has no effect.}
+#'       In the survival setting, \code{normalApproximation = FALSE} has no effect.
+#'       For general estimates, omitting \code{normalApproximation} selects the reference
+#'       distribution from the supplied degrees of freedom. \code{TRUE} uses a normal
+#'       reference, and \code{FALSE} requires finite \code{df} or \code{cumDf} at each
+#'       analyzed look. For inverse normal final inference, supplied stage degrees
+#'       of freedom still determine the stage sizes when using a normal reference.}
 #'   \item{\code{equalVariances}}{The type of t test. For testing means in two treatment groups, either
 #'       the t test assuming that the variances are equal or the t test without assuming this,
 #'       i.e., the test of Welch-Satterthwaite is calculated, default is \code{TRUE}.}
@@ -551,7 +556,11 @@ getAnalysisResults <- function(
 #'       testing means (i.e., the t test is used) and \code{TRUE} for testing rates and the hazard ratio.
 #'       For testing rates, if \code{normalApproximation = FALSE} is specified, the binomial test
 #'       (one sample) or the exact test of Fisher (two samples) is used for calculating the p-values.
-#'       In the survival setting, \code{normalApproximation = FALSE} has no effect.}
+#'       In the survival setting, \code{normalApproximation = FALSE} has no effect.
+#'       For general estimates, omitting \code{normalApproximation} selects the reference
+#'       distribution from the supplied degrees of freedom. \code{TRUE} uses a normal
+#'       reference, and \code{FALSE} requires finite \code{df} or \code{cumDf} at each
+#'       analyzed look.}
 #'   \item{\code{equalVariances}}{The type of t test. For testing means in two treatment groups, either
 #'       the t test assuming that the variances are equal or the t test without assuming this,
 #'       i.e., the test of Welch-Satterthwaite is calculated, default is \code{TRUE}.}
@@ -860,7 +869,11 @@ getTestActions <- function(stageResults, ...) {
 #'       testing means (i.e., the t test is used) and \code{TRUE} for testing rates and the hazard ratio.
 #'       For testing rates, if \code{normalApproximation = FALSE} is specified, the binomial test
 #'       (one sample) or the exact test of Fisher (two samples) is used for calculating the p-values.
-#'       In the survival setting, \code{normalApproximation = FALSE} has no effect.}
+#'       In the survival setting, \code{normalApproximation = FALSE} has no effect.
+#'       For general estimates, omitting \code{normalApproximation} selects the reference
+#'       distribution from the supplied degrees of freedom. \code{TRUE} uses a normal
+#'       reference, and \code{FALSE} requires finite \code{df} or \code{cumDf} at each
+#'       analyzed look.}
 #'   \item{\code{equalVariances}}{The type of t test. For testing means in two treatment groups, either
 #'       the t test assuming that the variances are equal or the t test without assuming this,
 #'       i.e., the test of Welch-Satterthwaite is calculated, default is \code{TRUE}.}
@@ -1791,7 +1804,12 @@ getFinalPValue <- function(stageResults, ...) {
 #'       testing means (i.e., the t test is used) and TRUE for testing rates and the hazard ratio.
 #'       For testing rates, if \code{normalApproximation = FALSE} is specified, the binomial test
 #'       (one sample) or the exact test of Fisher (two samples) is used for calculating the p-values.
-#'       In the survival setting, \code{normalApproximation = FALSE} has no effect.}
+#'       In the survival setting, \code{normalApproximation = FALSE} has no effect.
+#'       For general estimates, omitting \code{normalApproximation} selects the reference
+#'       distribution from the supplied degrees of freedom. \code{TRUE} uses a normal
+#'       reference, and \code{FALSE} requires finite \code{df} or \code{cumDf} at each
+#'       analyzed look. For inverse normal final inference, supplied stage degrees
+#'       of freedom still determine the stage sizes when using a normal reference.}
 #'   \item{\code{equalVariances}}{The type of t test. For testing means in two treatment groups, either
 #'       the t test assuming that the variances are equal or the t test without assuming this,
 #'       i.e., the test of Welch-Satterthwaite is calculated, default is \code{TRUE}.}
@@ -1880,14 +1898,21 @@ getFinalConfidenceInterval <- function(
 
     finalConfidenceInterval <- NULL
     if (dataInput$isDatasetGeneral()) {
+        normalApproximation <- .getOptionalArgument(
+            "normalApproximation", ..., optionalArgumentDefaultValue = C_NORMAL_APPROXIMATION_GENERAL_DEFAULT
+        )
+        .assertGeneralNormalApproximation(dataInput, stage, normalApproximation, "getFinalConfidenceInterval")
         stageResults <- .getStageResultsGeneral(
             design = design,
             dataInput = dataInput,
             directionUpper = directionUpper,
             thetaH0 = thetaH0,
-            stage = stage
+            stage = stage,
+            normalApproximation = normalApproximation
         )
-        finalConfidenceInterval <- .getFinalConfidenceIntervalGeneral(stageResults, tolerance)
+        finalConfidenceInterval <- .getFinalConfidenceIntervalGeneral(
+            stageResults, tolerance, normalApproximation = normalApproximation
+        )
     } else if (dataInput$isDatasetMeans()) {
         finalConfidenceInterval <- .getFinalConfidenceIntervalMeans(
             design = design,

@@ -598,7 +598,7 @@ NULL
     header <- paste0(header, "The results were calculated using a ")
     if (stageResults$isDatasetGeneral()) {
         degreesOfFreedom <- dataInput$getDegreesOfFreedomUpTo(stageResults$stage)
-        if (all(is.infinite(degreesOfFreedom))) {
+        if (isTRUE(analysisResults$normalApproximation) || all(is.infinite(degreesOfFreedom))) {
             header <- paste0(header, "normal reference distribution for general estimates")
         } else if (all(is.finite(degreesOfFreedom))) {
             header <- paste0(header, "Student t reference distribution for general estimates")
