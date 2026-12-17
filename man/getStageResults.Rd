@@ -98,9 +98,7 @@ Calculates and returns the stage results of the specified design and data input 
 For general estimates, use the input form required by the design as described in
 \code{\link{getAnalysisResults}}.
 Overall statistics for general estimates require cumulative estimates as input.
-Stage-wise inputs may include observed cumulative standard errors. For
-multi-look inverse normal designs, cumulative standard errors are otherwise
-approximated from the stage standard errors and combination weights.
+Stage-wise inputs may include observed cumulative standard errors, which are reported when supplied.
 }
 \section{How to get help for generic functions}{
 

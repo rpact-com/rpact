@@ -326,16 +326,11 @@ NULL
 #' Final stage p-values, median unbiased effect estimates, and final confidence intervals are not calculated
 #' for multi-arm and enrichment designs.
 #'
-#' For inverse normal stage-wise final inference, cumulative standard errors
-#' are taken from \code{cumSe} when supplied alongside \code{est} and
-#' \code{se}. Otherwise at each look they are approximated by the square root
-#' of the sum of squared weights divided by the sum of the weights divided by
-#' their corresponding stage standard errors. Analysis output identifies the
-#' source of the cumulative standard errors in Stage results.
-#' The relative boundary shift at each look is the stopping-look cumulative
-#' standard error divided by that look's cumulative standard error.
-#' The same stopping-look standard error converts the final limits and
-#' median-unbiased estimate from the solver scale to effect units.
+#' For multi-look inverse normal designs, final inference for stage-wise general estimates
+#' requires finite \code{df} through the stopping look. For stage-wise ordering,
+#' the boundary shifts use the one-sample means model with stage sizes \code{df + 1}.
+#' The effect scale uses a common standard deviation obtained from the stopping-look
+#' \code{cumSe}, when supplied, or estimated by matching weighted stage precision.
 #' Stage tests, p-values, and repeated confidence intervals are unaffected.
 #'
 #' @section Note:
@@ -581,9 +576,7 @@ getAnalysisResults <- function(
 #' For general estimates, use the input form required by the design as described in
 #' \code{\link{getAnalysisResults}}.
 #' Overall statistics for general estimates require cumulative estimates as input.
-#' Stage-wise inputs may include observed cumulative standard errors. For
-#' multi-look inverse normal designs, cumulative standard errors are otherwise
-#' approximated from the stage standard errors and combination weights.
+#' Stage-wise inputs may include observed cumulative standard errors, which are reported when supplied.
 #'
 #' @return Returns a \code{\link{StageResults}} object.
 #' \itemize{
@@ -1816,11 +1809,14 @@ getFinalPValue <- function(stageResults, ...) {
 #' For general estimates in group sequential and inverse normal designs, final inference uses the
 #' first stopping look or the final planned look, whichever comes first. At an interim look where
 #' the trial continues, final inference is unavailable. Confidence limits after look one use the
-#' sequential normal model on the boundary scale. For inverse normal stage-wise
-#' ordering, the calculation uses observed cumulative standard errors when
-#' supplied as \code{cumSe}; otherwise it approximates them from stage standard
-#' errors and combination weights. For Fisher combination tests with general
-#' estimates, a final confidence interval is available only when stopping at the first look.
+#' sequential normal model on the boundary scale.
+#' For multi-look inverse normal designs, final inference for stage-wise general estimates
+#' requires finite \code{df} through the stopping look. For stage-wise ordering,
+#' the boundary shifts use the one-sample means model with stage sizes \code{df + 1}.
+#' The effect scale uses a common standard deviation obtained from the stopping-look
+#' \code{cumSe}, when supplied, or estimated by matching weighted stage precision.
+#' Stage tests, p-values, and repeated confidence intervals are unaffected.
+#' For Fisher combination tests with general estimates, final inference is available only at look one.
 #'
 #' For the inverse normal combination test design with more than two
 #' stages, a warning informs that the validity of the confidence interval is theoretically shown only if
@@ -2710,6 +2706,24 @@ getConditionalRejectionProbabilities <- function(stageResults, ...) {
 
 #'
 #' @title
+#' Calculate Inverse Normal Boundary Shifts for Means
+#'
+#' @description
+#' Combines the independent stage shifts on the standardized effect scale.
+#'
+#' @param weights Inverse normal combination weights through the stopping look.
+#' @param stageShifts Stage shifts per unit standardized effect.
+#'
+#' @return Boundary shifts at successive looks.
+#'
+#' @noRd
+#'
+.getInverseNormalMeansShift <- function(weights, stageShifts) {
+    return(cumsum(weights * stageShifts) / sqrt(cumsum(weights^2)))
+}
+
+#'
+#' @title
 #' Invert a Stage-Wise Ordering Probability
 #'
 #' @description
@@ -2768,8 +2782,9 @@ getConditionalRejectionProbabilities <- function(stageResults, ...) {
             # On the normal scale, shifts across looks are proportional to sqrt(information).
             informationScale <- sqrt(design$informationRates[looks] / design$informationRates[stage])
         } else {
-            cumulativeSe <- stageResults$overallStandardErrors
-            informationScale <- cumulativeSe[stage] / cumulativeSe[looks]
+            sampleSizes <- stageResults$getDataInput()$getDegreesOfFreedomUpTo(stage) + 1
+            shift <- .getInverseNormalMeansShift(stageResults$weightsInverseNormal[looks], sqrt(sampleSizes))
+            informationScale <- shift / shift[stage]
         }
         # Widen the search interval to cover shifts around the observed stopping statistic.
         lower <- min(lower, firstValue - C_UPPER_BOUNDS_DEFAULT)
@@ -2822,9 +2837,9 @@ getConditionalRejectionProbabilities <- function(stageResults, ...) {
                 } else {
                     if (stageResults$isOneSampleDataset()) {
                         sampleSizes <- stageResults$getDataInput()$getSampleSizesUpTo(stage)
-                        adjInfRate <- cumsum(stageResults$weightsInverseNormal[1:stage] *
-                            sqrt(sampleSizes[1:stage])) /
-                            sqrt(cumsum(stageResults$weightsInverseNormal[1:stage]^2))
+                        adjInfRate <- .getInverseNormalMeansShift(
+                            stageResults$weightsInverseNormal[looks], sqrt(sampleSizes[looks])
+                        )
                     }
 
                     if (stageResults$isTwoSampleDataset()) {

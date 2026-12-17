@@ -277,9 +277,7 @@ StageResults <- R6::R6Class("StageResults",
 #' using a general-estimates dataset.
 #'
 #' @field overallStandardErrors Cumulative standard errors by analyzed look.
-#'   Values come from the dataset when supplied. For a multi-look inverse
-#'   normal design with stage-wise inputs and no supplied cumulative standard
-#'   errors, values come from the weighted normal shift approximation.
+#'   Values come from the dataset when supplied.
 #'
 #' @section `initialize()`:
 #' Stores statistics for the supplied input form and records the null effect

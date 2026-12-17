@@ -576,11 +576,8 @@ C_PARAMETER_NAMES_PLOT_SETTINGS <- createDictionary("C_PARAMETER_NAMES_PLOT_SETT
 
     if (inherits(obj, "StageResultsGeneral") && identical(parameterName, "overallStandardErrors")) {
         dataInput <- obj$getDataInput()
-        if (dataInput$.inputType == "stagewise") {
-            if (dataInput$isUserDefinedParameter("cumulativeStandardErrors")) {
-                return("Observed cumulative standard errors")
-            }
-            return("Approximate cumulative standard errors")
+        if (dataInput$isUserDefinedParameter("cumulativeStandardErrors")) {
+            return("Observed cumulative standard errors")
         }
     }
 

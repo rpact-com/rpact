@@ -2589,7 +2589,7 @@ DatasetMeans <- R6::R6Class("DatasetMeans",
 #' independent stage-wise estimates for an inverse normal or Fisher combination test.
 #' With stage-wise estimates, optional \code{cumSe} supplies one positive finite
 #' observed cumulative standard error per look. Inverse normal stage-wise final
-#' inference uses these values when supplied. Use
+#' ordering uses the stopping-look value to determine the effect scale. Use
 #' \code{cumEst}, \code{cumSe}, and optional \code{cumDf} to provide cumulative estimates
 #' at successive looks for a group sequential test. Fixed single-look designs accept either form.
 #' Positive fractional degrees of freedom are supported. The default of \code{Inf} uses a

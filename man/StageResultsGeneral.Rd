@@ -15,9 +15,7 @@ using a general-estimates dataset.
 
 \describe{
 \item{\code{overallStandardErrors}}{Cumulative standard errors by analyzed look.
-Values come from the dataset when supplied. For a multi-look inverse
-normal design with stage-wise inputs and no supplied cumulative standard
-errors, values come from the weighted normal shift approximation.}
+Values come from the dataset when supplied.}
 }}
 
 \section{\code{initialize()}}{

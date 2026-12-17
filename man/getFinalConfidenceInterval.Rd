@@ -88,11 +88,14 @@ that is based on the stage-wise ordering of the sample space will be calculated 
 For general estimates in group sequential and inverse normal designs, final inference uses the
 first stopping look or the final planned look, whichever comes first. At an interim look where
 the trial continues, final inference is unavailable. Confidence limits after look one use the
-sequential normal model on the boundary scale. For inverse normal stage-wise
-ordering, the calculation uses observed cumulative standard errors when
-supplied as \code{cumSe}; otherwise it approximates them from stage standard
-errors and combination weights. For Fisher combination tests with general
-estimates, a final confidence interval is available only when stopping at the first look.
+sequential normal model on the boundary scale.
+For multi-look inverse normal designs, final inference for stage-wise general estimates
+requires finite \code{df} through the stopping look. For stage-wise ordering,
+the boundary shifts use the one-sample means model with stage sizes \code{df + 1}.
+The effect scale uses a common standard deviation obtained from the stopping-look
+\code{cumSe}, when supplied, or estimated by matching weighted stage precision.
+Stage tests, p-values, and repeated confidence intervals are unaffected.
+For Fisher combination tests with general estimates, final inference is available only at look one.
 
 For the inverse normal combination test design with more than two
 stages, a warning informs that the validity of the confidence interval is theoretically shown only if
