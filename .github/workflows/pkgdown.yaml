@@ -60,7 +60,7 @@ jobs:
     env:
       GITHUB_PAT: ${{ github.token }}
       DOCS_VERSION: ${{ matrix.version }}
-      PKGDOWN_DEV_MODE: release
+      PKGDOWN_DEV_MODE: ${{ matrix.version == 'main' && 'default' || 'release' }}
     steps:
       - uses: actions/checkout@v4
         id: checkout
