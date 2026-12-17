@@ -17,94 +17,135 @@
 ## |  Contact: info@rpact.com
 ## |
 
-.getCountAllocationBlock <- function(ratio) {
-    # Continued-fraction convergents give the reduced integer allocation. Accept
-    # a block only when its quotient reproduces the supplied R value exactly.
-    previous <- c(0, 1)
-    current <- c(1, 0)
-    remainder <- ratio
-    while (is.finite(remainder) && ratio > 0) {
-        whole <- floor(remainder)
-        block <- whole * current + previous
+#'
+#' @title
+#' Reduce a Count Allocation Ratio to a Whole Block
+#'
+#' @description
+#' Uses continued-fraction convergents to find the reduced integer
+#' allocation. Accepts a block only if its quotient exactly reproduces the
+#' supplied R value.
+#'
+#' @noRd
+#'
+.getCountAllocationBlock <- function(allocationRatioPlanned) {
+    previousConvergent <- c(0, 1)
+    currentConvergent <- c(1, 0)
+    remainder <- allocationRatioPlanned
+    while (is.finite(remainder) && allocationRatioPlanned > 0) {
+        integerPart <- floor(remainder)
+        block <- integerPart * currentConvergent + previousConvergent
         if (sum(block) > .Machine$integer.max) {
             break
         }
-        if (block[1L] / block[2L] == ratio) {
+        if (block[1L] / block[2L] == allocationRatioPlanned) {
             return(block)
         }
-        previous <- current
-        current <- block
-        remainder <- 1 / (remainder - whole)
+        previousConvergent <- currentConvergent
+        currentConvergent <- block
+        remainder <- 1 / (remainder - integerPart)
     }
     stopIllegalArgument("Specify a fixed positive allocation ratio representable by an integer allocation block.",
-        functionName = "getSampleSizeCounts", parameter = "allocationRatioPlanned", value = ratio,
+        functionName = "getSampleSizeCounts", parameter = "allocationRatioPlanned",
+            value = allocationRatioPlanned,
         constraint = "positive ratio with a representable whole-subject allocation block",
         diagnosticId = "futility.counts_allocation_block")
 }
 
-.getCountSampleSizePower <- function(designPlan, n, slope, informationPerSubject, fractions = 1) {
-    designPlan$maxNumberOfSubjects <- n
-    designPlan$maxInformation <- n * informationPerSubject
+#'
+#' @title
+#' Evaluate Count Power at a Sample Size
+#'
+#' @description
+#' Updates the count plan at the candidate sample size, resolves its futility
+#' bounds and computes rejection probabilities.
+#'
+#' @noRd
+#'
+.getCountSampleSizePower <- function(designPlan, sampleSize, slope, informationPerSubject, fractions = 1) {
+    designPlan$maxNumberOfSubjects <- sampleSize
+    designPlan$maxInformation <- sampleSize * informationPerSubject
     .resolvePlanFutility(designPlan, "getSampleSizeCounts")
-    result <- getPowerAndAverageSampleNumber(designPlan$.design, theta = fractions * slope, nMax = n)
+    result <- getPowerAndAverageSampleNumber(designPlan$.design, theta = fractions * slope, nMax = sampleSize)
     if (any(!is.finite(result$overallReject))) {
-        stopRuntimeIssue("Power evaluation failed at total sample size ", n, ".",
+        stopRuntimeIssue("Power evaluation failed at total sample size ", sampleSize, ".",
             functionName = "getSampleSizeCounts", parameter = "lambda1", value = designPlan$lambda1,
             constraint = "finite rejection probabilities",
-            context = list(maximumN = n, lambda2 = designPlan$lambda2), 
+            context = list(maximumN = sampleSize, lambda2 = designPlan$lambda2),
             diagnosticId = "futility.sample_size_power_evaluation")
     }
     return(result)
 }
 
+#'
+#' @title
+#' Find the First Count Block with Monotone Power
+#'
+#' @description
+#' Brackets the target by doubling the number of blocks and bisects the
+#' bracket to find the first attainable allocation.
+#'
+#' @noRd
+#'
 .getMonotoneCountTargetBlock <- function(designPlan, blockSize, slope, informationPerSubject, limit, target) {
     lastBlock <- floor(min(limit$maximum, .Machine$integer.max) / blockSize)
-    lower <- 0
-    upper <- min(1, lastBlock)
-    while (upper > 0) {
-        power <- .getCountSampleSizePower(designPlan, upper * blockSize, slope, informationPerSubject)
+    lowerBlock <- 0
+    upperBlock <- min(1, lastBlock)
+    while (upperBlock > 0) {
+        power <- .getCountSampleSizePower(designPlan, upperBlock * blockSize, slope, informationPerSubject)
         if (power$overallReject >= target) {
             break
         }
-        lower <- upper
-        upper <- min(2 * upper, lastBlock)
-        if (lower == upper) {
+        lowerBlock <- upperBlock
+        upperBlock <- min(2 * upperBlock, lastBlock)
+        if (lowerBlock == upperBlock) {
             break
         }
     }
-    if (lower == upper) {
+    if (lowerBlock == upperBlock) {
         stopConflictingArguments("The target power cannot be reached at an ",
             "admissible allocation block for lambda1 = ", designPlan$lambda1, ".",
-            functionName = "getSampleSizeCounts", 
-            parameter = "lambda1", 
+            functionName = "getSampleSizeCounts",
+            parameter = "lambda1",
             value = designPlan$lambda1,
-            relatedParameter = "futilityBounds", 
+            relatedParameter = "futilityBounds",
             relatedValue = designPlan$.design$futilityBounds,
             constraint = "target power attainable before the sample size or continuation limit",
             context = list(targetPower = target, maximumBlocks = lastBlock, blockSize = blockSize),
             diagnosticId = "futility.counts_target_unreachable")
     }
-    while (upper - lower > 1) {
-        middle <- floor((lower + upper) / 2)
-        power <- .getCountSampleSizePower(designPlan, middle * blockSize, slope, informationPerSubject)
+    while (upperBlock - lowerBlock > 1) {
+        middleBlock <- floor((lowerBlock + upperBlock) / 2)
+        power <- .getCountSampleSizePower(designPlan, middleBlock * blockSize, slope, informationPerSubject)
         if (power$overallReject >= target) {
-            upper <- middle
+            upperBlock <- middleBlock
         } else {
-            lower <- middle
+            lowerBlock <- middleBlock
         }
     }
-    return(upper)
+    return(upperBlock)
 }
 
+#'
+#' @title
+#' Find the First Count Block in Target Intervals
+#'
+#' @description
+#' Checks whole blocks near each continuous interval's lower root to account
+#' for rounding at a whole allocation block.
+#'
+#' @noRd
+#'
 .getFirstCountTargetBlock <- function(designPlan, intervals, blockSize, scenario, limit, target) {
     lastBlock <- floor(min(limit$maximum, .Machine$integer.max) / blockSize)
-    for (i in seq_len(nrow(intervals))) {
-        # Check the neighbors of the lower root to handle rounding at a whole block.
-        first <- max(1, floor(intervals$lower[i] / blockSize))
-        last <- min(lastBlock, ceiling(intervals$upper[i] / blockSize), first + 2)
-        if (first <= last) {
-            for (blocks in seq(first, last)) {
-                power <- .getCountSampleSizePower(designPlan, blocks * blockSize, scenario$slope, scenario$informationPerSubject)
+    for (intervalIndex in seq_len(nrow(intervals))) {
+        firstBlock <- max(1, floor(intervals$lower[intervalIndex] / blockSize))
+        lastCandidateBlock <- min(lastBlock, ceiling(intervals$upper[intervalIndex] / blockSize),
+            firstBlock + 2)
+        if (firstBlock <= lastCandidateBlock) {
+            for (blocks in seq(firstBlock, lastCandidateBlock)) {
+                power <- .getCountSampleSizePower(designPlan, blocks * blockSize, scenario$slope,
+                    scenario$informationPerSubject)
                 if (power$overallReject >= target) {
                     return(blocks)
                 }
@@ -113,38 +154,58 @@
     }
     stopConflictingArguments(
         "No whole allocation block attains the target power for lambda1 = ", designPlan$lambda1, ".",
-        functionName = "getSampleSizeCounts", 
-        parameter = "allocationRatioPlanned", 
+        functionName = "getSampleSizeCounts",
+        parameter = "allocationRatioPlanned",
         value = designPlan$allocationRatioPlanned,
-        relatedParameter = "lambda1", 
+        relatedParameter = "lambda1",
         relatedValue = designPlan$lambda1,
         constraint = "a target interval contains an admissible whole allocation block",
         context = list(targetPower = target, targetIntervals = intervals, blockSize = blockSize),
         diagnosticId = "futility.counts_no_target_block")
 }
 
+#'
+#' @title
+#' Get Target Intervals for a Count Scenario
+#'
+#' @description
+#' For monotone scenarios in a mixed plan, finds the continuous entry point
+#' between the selected whole block and its predecessor if needed.
+#'
+#' @noRd
+#'
 .getCountScenarioTargetIntervals <- function(result, index, designPlan, ratio, lambda2) {
     if (is.null(result$intervals)) {
-        # In a mixed plan the monotone scenario also needs its continuous entry
-        # point, which may lie between the selected block and its predecessor.
         scenario <- result$curve
         designPlan$lambda2 <- lambda2
         designPlan$lambda1 <- scenario$alternative
         designPlan$theta <- designPlan$lambda1 / designPlan$lambda2
         designPlan$allocationRatioPlanned <- ratio
-        selected <- result$n1 + result$n2
-        lower <- max(1, selected - result$blockSize)
+        selectedSampleSize <- result$n1 + result$n2
+        lowerSampleSize <- max(1, selectedSampleSize - result$blockSize)
         target <- 1 - designPlan$getBeta()
-        if (.getSampleSizePowerResidual(log(lower), designPlan, scenario, target) < 0) {
-            lower <- exp(.getOneDimensionalRoot(.getSampleSizePowerResidual, designPlan = designPlan, scenario = scenario,
-                target = target, lower = log(lower), upper = log(selected), tolerance = 1e-12,
+        if (.getSampleSizePowerResidual(log(lowerSampleSize), designPlan, scenario, target) < 0) {
+            lowerSampleSize <- exp(.getOneDimensionalRoot(.getSampleSizePowerResidual,
+                designPlan = designPlan, scenario = scenario,
+                target = target, lower = log(lowerSampleSize), upper = log(selectedSampleSize),
+                    tolerance = 1e-12,
                 callingFunctionInformation = scenario$functionName))
         }
-        result$nMax <- lower
+        result$nMax <- lowerSampleSize
     }
     return(.getScenarioTargetIntervals(result, index, result$curve$alternative))
 }
 
+#'
+#' @title
+#' Plan Fixed-Exposure Counts with Futility
+#'
+#' @description
+#' Finds the first whole allocation block attaining target power and
+#' evaluates that stopping rule at the null and planning alternatives.
+#'
+#' @noRd
+#'
 .getCountSampleSizeFutilityScenario <- function(designPlan, lambda1, lambda2, ratio) {
     designPlan$lambda2 <- lambda2
     block <- .getCountAllocationBlock(ratio)
@@ -166,14 +227,14 @@
         stopConflictingArguments(
             "Count sample size planning requires positive directed drift ",
             "and supports nonmonotone limits for two to ten analyses.",
-            functionName = "getSampleSizeCounts", 
-            parameter = "futilityBounds", 
+            functionName = "getSampleSizeCounts",
+            parameter = "futilityBounds",
             value = designPlan$.design$futilityBounds,
-            relatedParameter = "lambda1", 
+            relatedParameter = "lambda1",
             relatedValue = lambda1,
             constraint = paste0("finite directed limits, positive finite drift, ",
                 "and two to ten analyses for nonmonotone limits"),
-            context = list(kMax = designPlan$.design$kMax, 
+            context = list(kMax = designPlan$.design$kMax,
                 lambda2 = designPlan$lambda2, directedBounds = unitBounds, interimDrift = drift),
             diagnosticId = "futility.counts_monotone_required")
     }
@@ -193,84 +254,101 @@
     } else {
         blocks <- .getMonotoneCountTargetBlock(designPlan, blockSize, slope, 1 / variance, limit, target)
     }
-    power <- .getCountSampleSizePower(designPlan, blocks * blockSize, slope, 1 / variance, fractions = c(0, 0.5, 1))
+    power <- .getCountSampleSizePower(designPlan, blocks * blockSize, slope, 1 / variance,
+        fractions = c(0, 0.5, 1))
     return(list(n1 = blocks * block[1L], n2 = blocks * block[2L], intervals = intervals,
-        curve = scenario, blockSize = blockSize, 
-        maximum = limit$maximum, 
+        curve = scenario, blockSize = blockSize,
+        maximum = limit$maximum,
         bounds = as.numeric(designPlan$futilityBoundsZValueScale),
-        information = designPlan$maxInformation, 
+        information = designPlan$maxInformation,
         expectedInformation = power$averageSampleNumber / variance,
-        reject = as.numeric(power$rejectPerStage[, 3L]), 
+        reject = as.numeric(power$rejectPerStage[, 3L]),
         futility = as.numeric(power$futilityPerStage[, 3L]),
         achievedPower = power$overallReject[3L]))
 }
 
+#'
+#' @title
+#' Plan Count Sample Sizes with Futility
+#'
+#' @description
+#' Solves each rate scenario on a copy of the input plan and records the
+#' futility limits, stopping probabilities and applicable target intervals.
+#'
+#' @noRd
+#'
 .getCountSampleSizeFutilityScenarios <- function(designPlan, totalCases) {
-    variable <- is.na(designPlan$fixedExposureTime)
-    durationSearch <- variable && (!anyNA(designPlan$accrualIntensity) || 
+    variableExposure <- is.na(designPlan$fixedExposureTime)
+    searchFollowUp <- variableExposure && (!anyNA(designPlan$accrualIntensity) ||
         !is.na(designPlan$maxNumberOfSubjects)) &&
         !anyNA(designPlan$accrualTime) && is.na(designPlan$followUpTime) && designPlan$.design$kMax %in% 2:10
-    if (variable && !durationSearch && 
-            (!designPlan$.design$kMax %in% 2:10 || anyNA(designPlan$accrualTime) || 
+    if (variableExposure && !searchFollowUp &&
+            (!designPlan$.design$kMax %in% 2:10 || anyNA(designPlan$accrualTime) ||
             is.na(designPlan$followUpTime) ||
             !all(is.na(designPlan$accrualIntensity)) || !is.na(designPlan$maxNumberOfSubjects))) {
         stopConflictingArguments(
             "Variable-exposure block planning requires two to ten analyses, ",
             "accrualTime and followUpTime, with sample size to be determined.",
-            functionName = "getSampleSizeCounts", 
-            parameter = "futilityBoundsScale", 
+            functionName = "getSampleSizeCounts",
+            parameter = "futilityBoundsScale",
             value = designPlan$.design$futilityBoundsScale,
-            relatedParameter = "followUpTime", 
+            relatedParameter = "followUpTime",
             relatedValue = designPlan$followUpTime,
             constraint = "two to ten analyses with specified uniform accrual duration and follow-up",
-            context = list(kMax = designPlan$.design$kMax, 
+            context = list(kMax = designPlan$.design$kMax,
                 accrualTime = designPlan$accrualTime, accrualIntensity = designPlan$accrualIntensity,
-                maxNumberOfSubjects = designPlan$maxNumberOfSubjects), 
+                maxNumberOfSubjects = designPlan$maxNumberOfSubjects),
             diagnosticId = "futility.counts_variable_block_plan")
     }
-    ratios <- designPlan$allocationRatioPlanned
-    if (!length(ratios) %in% c(1L, totalCases)) {
+    allocationRatioPlanned <- designPlan$allocationRatioPlanned
+    if (!length(allocationRatioPlanned) %in% c(1L, totalCases)) {
         stopArgumentLengthOutOfBounds("Supply one allocation ratio or one per rate scenario.",
-            functionName = "getSampleSizeCounts", 
-            parameter = "allocationRatioPlanned", 
-            value = ratios,
-            expectedLength = c(1L, totalCases), 
-            actualLength = length(ratios), 
+            functionName = "getSampleSizeCounts",
+            parameter = "allocationRatioPlanned",
+            value = allocationRatioPlanned,
+            expectedLength = c(1L, totalCases),
+            actualLength = length(allocationRatioPlanned),
             constraint = "one ratio or one per scenario",
             diagnosticId = "futility.counts_allocation_length")
     }
-    rates <- .getCountDataPlanningRates(designPlan, totalCases, ratios)
-    designPlan$lambda1 <- rates$lambda1
-    designPlan$lambda2 <- if (length(unique(rates$lambda2)) == 1L) {
-        rates$lambda2[1L]
+    planningRates <- .getCountDataPlanningRates(designPlan, totalCases, allocationRatioPlanned)
+    designPlan$lambda1 <- planningRates$lambda1
+    designPlan$lambda2 <- if (length(unique(planningRates$lambda2)) == 1L) {
+        planningRates$lambda2[1L]
     } else {
-        rates$lambda2
+        planningRates$lambda2
     }
     .setDirectionUpperDesignPlan(designPlan)
     candidate <- designPlan$clone(deep = TRUE)
     candidate$.design <- designPlan$.design$clone(deep = TRUE)
     candidate$.design$directionUpper <- .getDirectionUpper(designPlan)
-    solveScenario <- if (durationSearch) {
+    solveScenario <- if (searchFollowUp) {
         .getCountDurationScenario
-    } else if (variable) {
+    } else if (variableExposure) {
         .getVariableExposureCountScenario
     } else {
         .getCountSampleSizeFutilityScenario
     }
-    scenarios <- Map(solveScenario, lambda1 = rates$lambda1, lambda2 = rates$lambda2, ratio = ratios,
+    scenarios <- Map(solveScenario, lambda1 = planningRates$lambda1, lambda2 = planningRates$lambda2,
+        ratio = allocationRatioPlanned,
         MoreArgs = list(designPlan = candidate))
-    if (durationSearch) {
+    if (searchFollowUp) {
         designPlan$followUpTime <- vapply(scenarios, "[[", numeric(1L), "followUp")
         designPlan$.setParameterType("followUpTime", C_PARAM_GENERATED)
-    } else if (variable) {
-        rows <- lapply(seq_along(scenarios), function(i) {
-            return(data.frame(scenario = i, alternative = rates$lambda1[i], scenarios[[i]]$blockIntervals))
+    } else if (variableExposure) {
+        rows <- lapply(seq_along(scenarios), function(scenarioIndex) {
+            return(data.frame(
+                scenario = scenarioIndex,
+                alternative = planningRates$lambda1[scenarioIndex],
+                scenarios[[scenarioIndex]]$blockIntervals
+            ))
         })
         designPlan$targetPowerBlockIntervals <- do.call(rbind, rows)
         designPlan$.setParameterType("targetPowerBlockIntervals", C_PARAM_GENERATED)
     } else if (any(vapply(scenarios, .hasSampleSizeTargetIntervals, logical(1L)))) {
         rows <- Map(.getCountScenarioTargetIntervals, result = scenarios, index = seq_along(scenarios),
-            ratio = ratios, lambda2 = rates$lambda2, MoreArgs = list(designPlan = candidate))
+            ratio = allocationRatioPlanned, lambda2 = planningRates$lambda2,
+                MoreArgs = list(designPlan = candidate))
         designPlan$targetPowerIntervals <- do.call(rbind, rows)
         designPlan$.setParameterType("targetPowerIntervals", C_PARAM_GENERATED)
     }
@@ -279,7 +357,7 @@
     designPlan$rejectPerStage <- do.call(cbind, lapply(scenarios, "[[", "reject"))
     designPlan$futilityPerStage <- do.call(cbind, lapply(scenarios, "[[", "futility"))
     designPlan$futilityStop <- colSums(designPlan$futilityPerStage)
-    designPlan$earlyStop <- designPlan$futilityStop + 
+    designPlan$earlyStop <- designPlan$futilityStop +
         colSums(designPlan$rejectPerStage[-designPlan$.design$kMax, , drop = FALSE])
     designPlan$overallReject <- vapply(scenarios, "[[", numeric(1L), "achievedPower")
     for (field in c("futilityBoundsZValueScale", "futilityBoundsPValueScale", "rejectPerStage",
@@ -290,148 +368,177 @@
     return(scenarios)
 }
 
-# After clipping has fixed all quadrature grids, the first-look marginal
-# probabilities still enter the second-look rejection probability. Bound that
-# contribution across future blocks using the same recursion as the power plan.
-.getCountBlockTailPower <- function(bounds, critical, drift, rates, efficacy, minimum) {
-    lower <- bounds - utils::head(drift, -1L)
-    lower[bounds <= C_FUTILITY_BOUNDS_DEFAULT] <- C_FUTILITY_BOUNDS_DEFAULT
-    upper <- critical - drift
-    if (any(lower > C_FUTILITY_BOUNDS_DEFAULT) ||
-            any(is.finite(upper) & upper > C_FUTILITY_BOUNDS_DEFAULT)) {
+#'
+#' @title
+#' Bound Tail Power for Future Count Blocks
+#'
+#' @description
+#' Once clipping fixes the quadrature grids, first-analysis marginal
+#' probabilities still contribute to later rejection. Bounds that
+#' contribution using the power plan's probability recursion.
+#'
+#' @param minimum Whether to return a lower bound. If false, returns an upper
+#'   bound.
+#'
+#' @return A power bound, or `NA_real_` if clipping has not fixed the grids.
+#'
+#' @noRd
+#'
+.getCountBlockTailPower <- function(bounds, criticalValues, drift, informationRates, efficacyMask, minimum) {
+    centeredFutilityBounds <- bounds - utils::head(drift, -1L)
+    centeredFutilityBounds[bounds <= C_FUTILITY_BOUNDS_DEFAULT] <- C_FUTILITY_BOUNDS_DEFAULT
+    centeredEfficacyBounds <- criticalValues - drift
+    if (any(centeredFutilityBounds > C_FUTILITY_BOUNDS_DEFAULT) ||
+            any(is.finite(centeredEfficacyBounds) & centeredEfficacyBounds > C_FUTILITY_BOUNDS_DEFAULT)) {
         return(NA_real_)
     }
 
     if (bounds[1L] > C_FUTILITY_BOUNDS_DEFAULT) {
         if (!minimum) {
-            lower[1L] <- -Inf
+            centeredFutilityBounds[1L] <- -Inf
         } else if (bounds[1L] < 0) {
             # A negative raw limit can reach the disabled-bound sentinel.
-            lower[1L] <- C_FUTILITY_BOUNDS_DEFAULT
+            centeredFutilityBounds[1L] <- C_FUTILITY_BOUNDS_DEFAULT
         }
     }
-    if (minimum && is.finite(upper[1L])) {
-        upper[1L] <- -Inf
+    if (minimum && is.finite(centeredEfficacyBounds[1L])) {
+        centeredEfficacyBounds[1L] <- -Inf
     }
     probabilities <- .getGroupSequentialProbabilities(
-        rbind(c(lower, C_FUTILITY_BOUNDS_DEFAULT), upper), rates)
-    return(sum((probabilities[3L, ] - probabilities[2L, ])[efficacy]))
+        rbind(c(centeredFutilityBounds, C_FUTILITY_BOUNDS_DEFAULT), centeredEfficacyBounds), informationRates)
+    return(sum((probabilities[3L, ] - probabilities[2L, ])[efficacyMask]))
 }
 
+#'
+#' @title
+#' Plan Variable-Exposure Counts with Futility
+#'
+#' @description
+#' Searches feasible whole allocation blocks for target-power intervals with
+#' variable exposure and evaluates the earliest attaining block.
+#'
+#' @noRd
+#'
 .getVariableExposureCountScenario <- function(designPlan, lambda1, lambda2, ratio) {
     designPlan$lambda2 <- lambda2
     designPlan$lambda1 <- lambda1
     designPlan$theta <- lambda1 / designPlan$lambda2
     designPlan$allocationRatioPlanned <- ratio
     block <- .getCountAllocationBlock(ratio)
-    size <- sum(block)
+    blockSize <- sum(block)
     effect <- (2 * .getDirectionUpper(designPlan) - 1) * log(designPlan$theta / designPlan$thetaH0)
     if (!is.finite(effect) || effect <= 0) {
         stopConflictingArguments("The alternative rate must lie in the rejection direction.",
-            functionName = "getSampleSizeCounts", 
-            parameter = "lambda1", 
+            functionName = "getSampleSizeCounts",
+            parameter = "lambda1",
             value = lambda1,
-            relatedParameter = "thetaH0", 
+            relatedParameter = "thetaH0",
             relatedValue = designPlan$thetaH0,
-            constraint = "finite positive directed log rate ratio", 
+            constraint = "finite positive directed log rate ratio",
             context = list(lambda2 = designPlan$lambda2),
             diagnosticId = "futility.counts_block_direction")
     }
-    critical <- .getCriticalValues(designPlan$.design)
-    rates <- designPlan$.design$informationRates
-    boundLimit <- pmin(C_FUTILITY_BOUNDS_MAX_VALUE, utils::head(critical, -1L) - 0.01)
-    efficacy <- .getNoEarlyEfficacyZeroCorrectedValues(designPlan$.design, rep(TRUE, length(rates))) == 1
+    criticalValues <- .getCriticalValues(designPlan$.design)
+    informationRates <- designPlan$.design$informationRates
+    boundLimit <- pmin(C_FUTILITY_BOUNDS_MAX_VALUE, utils::head(criticalValues, -1L) - 0.01)
+    efficacy <- .getNoEarlyEfficacyZeroCorrectedValues(designPlan$.design, rep(TRUE,
+        length(informationRates))) == 1
     target <- 1 - designPlan$getBeta()
-    first <- last <- numeric()
+    firstBlocks <- lastBlocks <- numeric()
     inInterval <- FALSE
-    m <- 1
+    blockCount <- 1
     repeat {
-        n <- m * size
-        if (n > .Machine$integer.max) {
+        sampleSize <- blockCount * blockSize
+        if (sampleSize > .Machine$integer.max) {
             stopRuntimeIssue("The block search exceeded the representable sample size.",
                 functionName = "getSampleSizeCounts", constraint = "all target block intervals resolved",
-                context = list(block = m, allocation = block, lambda1 = lambda1),
+                context = list(block = blockCount, allocation = block, lambda1 = lambda1),
                 diagnosticId = "futility.counts_block_resolution")
         }
-        designPlan$maxNumberOfSubjects <- n
-        information <- .getFisherInformationCountDataFinal(designPlan, lambda1, designPlan$lambda2, ratio, n)
+        designPlan$maxNumberOfSubjects <- sampleSize
+        information <- .getFisherInformationCountDataFinal(designPlan, lambda1, designPlan$lambda2,
+            ratio, sampleSize)
         designPlan$maxInformation <- information
-        bound <- as.numeric(.getDirectedPlanFutilityBounds(designPlan))
-        if (!is.finite(information) || information <= 0 || any(!is.finite(bound))) {
+        futilityBounds <- as.numeric(.getDirectedPlanFutilityBounds(designPlan))
+        if (!is.finite(information) || information <= 0 || any(!is.finite(futilityBounds))) {
             stopRuntimeIssue("Nonfinite block information or futility limit in count planning.",
-                functionName = "getSampleSizeCounts", 
+                functionName = "getSampleSizeCounts",
                 constraint = "positive finite information and finite Z limit",
-                context = list(block = m, lambda1 = lambda1, 
-                    information = information, bound = bound),
+                context = list(block = blockCount, lambda1 = lambda1,
+                    information = information, bound = futilityBounds),
                 diagnosticId = "futility.counts_block_information")
         }
         # At a positive limit the information evaluated at the boundary rate
         # increases with block count, so no later block can restore feasibility.
-        if (any(bound > boundLimit)) {
+        if (any(futilityBounds > boundLimit)) {
             break
         }
-        .setPowerFutilityScenario(designPlan$.design, bound)
-        slope <- effect / sqrt(n / information)
-        power <- getPowerAndAverageSampleNumber(designPlan$.design, 
-            theta = slope, nMax = n)$overallReject
+        .setPowerFutilityScenario(designPlan$.design, futilityBounds)
+        slope <- effect / sqrt(sampleSize / information)
+        power <- getPowerAndAverageSampleNumber(designPlan$.design,
+            theta = slope, nMax = sampleSize)$overallReject
         if (!is.finite(power)) {
-            stopRuntimeIssue("Power evaluation failed at total sample size ", n, ".",
+            stopRuntimeIssue("Power evaluation failed at total sample size ", sampleSize, ".",
                 functionName = "getSampleSizeCounts", parameter = "lambda1", value = lambda1,
                 constraint = "finite rejection probabilities",
-                context = list(maximumN = n, block = m, lambda2 = designPlan$lambda2),
+                context = list(maximumN = sampleSize, block = blockCount, lambda2 = designPlan$lambda2),
                 diagnosticId = "futility.sample_size_power_evaluation")
         }
-        meets <- power >= target
-        if (meets && !inInterval) {
-            first <- c(first, m)
-        } else if (!meets && inInterval) {
-            last <- c(last, m - 1)
+        attainsTarget <- power >= target
+        if (attainsTarget && !inInterval) {
+            firstBlocks <- c(firstBlocks, blockCount)
+        } else if (!attainsTarget && inInterval) {
+            lastBlocks <- c(lastBlocks, blockCount - 1)
         }
-        inInterval <- meets
+        inInterval <- attainsTarget
 
         # Each old recruitment index moves earlier or stays put as a group
         # grows. Information and positive drift therefore cannot decrease.
         # With a nonpositive bound there is no upper feasibility limit.
-        if (all(bound <= 0)) {
-            drift <- effect * sqrt(information * rates)
-            if (efficacy[1L] && meets && stats::pnorm(drift[1L] - critical[1L]) >= target) {
-                last <- c(last, Inf)
+        if (all(futilityBounds <= 0)) {
+            drift <- effect * sqrt(information * informationRates)
+            if (efficacy[1L] && attainsTarget && stats::pnorm(drift[1L] - criticalValues[1L]) >= target) {
+                lastBlocks <- c(lastBlocks, Inf)
                 break
             }
             if (!efficacy[1L]) {
-                tailPower <- .getCountBlockTailPower(bound, critical, drift, rates, efficacy, minimum = meets)
-                if (is.finite(tailPower) && (tailPower >= target) == meets) {
-                    if (meets) {
-                        last <- c(last, Inf)
+                tailPower <- .getCountBlockTailPower(futilityBounds, criticalValues, drift, informationRates,
+                    efficacy, minimum = attainsTarget)
+                if (is.finite(tailPower) && (tailPower >= target) == attainsTarget) {
+                    if (attainsTarget) {
+                        lastBlocks <- c(lastBlocks, Inf)
                     }
                     break
                 }
             }
         }
-        m <- m + 1
+        blockCount <- blockCount + 1
     }
-    if (length(last) < length(first)) {
-        last <- c(last, m - 1)
+    if (length(lastBlocks) < length(firstBlocks)) {
+        lastBlocks <- c(lastBlocks, blockCount - 1)
     }
-    if (!length(first)) {
+    if (!length(firstBlocks)) {
         stopConflictingArguments("No whole allocation block attains the ",
             "target power for lambda1 = ", lambda1, ".",
-            functionName = "getSampleSizeCounts", 
-            parameter = "allocationRatioPlanned", 
+            functionName = "getSampleSizeCounts",
+            parameter = "allocationRatioPlanned",
             value = ratio,
-            relatedParameter = "lambda1", 
-            relatedValue = lambda1, 
+            relatedParameter = "lambda1",
+            relatedValue = lambda1,
             constraint = "target power attainable at an admissible block",
-            context = list(targetPower = target, blockSize = size), 
+            context = list(targetPower = target, blockSize = blockSize),
             diagnosticId = "futility.counts_no_target_block")
     }
-    n <- first[1L] * size
-    information <- .getFisherInformationCountDataFinal(designPlan, lambda1, designPlan$lambda2, ratio, n)
-    power <- .getCountSampleSizePower(designPlan, n, effect / sqrt(n / information), information / n, fractions = c(0, 0.5, 1))
-    return(list(n1 = first[1L] * block[1L], n2 = first[1L] * block[2L],
-        blockIntervals = data.frame(firstBlock = first, lastBlock = last, lower = first * size, upper = last * size),
+    sampleSize <- firstBlocks[1L] * blockSize
+    information <- .getFisherInformationCountDataFinal(designPlan, lambda1, designPlan$lambda2,
+        ratio, sampleSize)
+    power <- .getCountSampleSizePower(designPlan, sampleSize, effect / sqrt(sampleSize / information),
+        information / sampleSize, fractions = c(0, 0.5, 1))
+    return(list(n1 = firstBlocks[1L] * block[1L], n2 = firstBlocks[1L] * block[2L],
+        blockIntervals = data.frame(firstBlock = firstBlocks, lastBlock = lastBlocks,
+            lower = firstBlocks * blockSize, upper = lastBlocks * blockSize),
         bounds = as.numeric(designPlan$futilityBoundsZValueScale), information = information,
-        expectedInformation = power$averageSampleNumber * (information / n),
+        expectedInformation = power$averageSampleNumber * (information / sampleSize),
         reject = as.numeric(power$rejectPerStage[, 3L]), futility = as.numeric(power$futilityPerStage[, 3L]),
         achievedPower = power$overallReject[3L]))
 }

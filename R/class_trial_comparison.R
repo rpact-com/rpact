@@ -149,10 +149,10 @@ NULL
 #'
 #' @template return_object_trial_comparison
 #' @template how_to_get_help_for_generics
-#' 
+#'
 #' @seealso
 #' [compare()], [add()], [delete()], [fetch.TrialComparison()], [getObjects()]
-#' 
+#'
 #' @examples
 #' asn <- getPowerAndAverageSampleNumber(getDesignGroupSequential(kMax = 2),
 #'     theta = c(0, 0.2), nMax = 100
@@ -289,14 +289,18 @@ compare.ParameterSet <- function(x, y, ..., includeMaster = NA, combine = NA, us
     }
 
     if (inherits(x, "TrialComparison")) {
-        return(x$add(objects = arguments, includeMaster = includeMaster, combine = combine,
-            useVectorArguments = useVectorArguments))
+        return(x$add(
+            objects = arguments, includeMaster = includeMaster, combine = combine,
+            useVectorArguments = useVectorArguments
+        ))
     }
 
     variations <- .getComparisonVariations(arguments)
     if (!is.null(variations)) {
-        return(getComparison(objects = .recalculateComparisonPlans(list(x), variations, "compare",
-            includeMaster, combine, useVectorArguments)))
+        return(getComparison(objects = .recalculateComparisonPlans(
+            list(x), variations, "compare",
+            includeMaster, combine, useVectorArguments
+        )))
     }
 
     return(getComparison(x, objects = arguments))
@@ -372,7 +376,7 @@ compare.ParameterSet <- function(x, y, ..., includeMaster = NA, combine = NA, us
 
 .getComparisonVariations <- function(arguments) {
     while (length(arguments) == 1L && (is.null(names(arguments)) || identical(names(arguments), "")) &&
-            is.list(arguments[[1L]]) && !is.data.frame(arguments[[1L]])) {
+        is.list(arguments[[1L]]) && !is.data.frame(arguments[[1L]])) {
         arguments <- arguments[[1L]]
     }
     if (!length(arguments) || is.null(names(arguments)) || anyNA(names(arguments)) ||
@@ -407,22 +411,40 @@ compare.ParameterSet <- function(x, y, ..., includeMaster = NA, combine = NA, us
     return(arguments)
 }
 
-.recalculateComparisonPlans <- function(templates, variations, functionName, includeMaster, combine = NA,
+.recalculateComparisonPlans <- function(
+        templates,
+        variations,
+        functionName,
+        includeMaster,
+        combine = NA,
         useVectorArguments = FALSE) {
     .assertIsSingleLogical(includeMaster, "includeMaster", naAllowed = TRUE)
     .assertIsSingleLogical(combine, "combine", naAllowed = TRUE)
     .assertIsSingleLogical(useVectorArguments, "useVectorArguments")
-    if (length(templates) != 1L ||
-            !inherits(templates[[1L]], c("TrialDesignPlan", "AnalysisResults", "StageResults"))) {
+    if (length(templates) != 1L) {
         stopIllegalArgument(
-            "Supply exactly one trial design plan, analysis result, or stage result as the template for parameter variations",
-            functionName = functionName, parameter = "template", value = templates,
+            "Supply exactly one trial design plan, analysis result, or ",
+            "stage result as the template for parameter variations",
+            functionName = functionName,
+            parameter = "template",
+            value = templates,
             constraint = "exactly one trial design plan, analysis result, or stage result",
             diagnosticId = "comparison.variation_template_invalid"
         )
     }
 
     template <- templates[[1L]]
+    if (!inherits(template, c("TrialDesignPlan", "SimulationResults", "AnalysisResults", "StageResults"))) {
+        stopIllegalArgument("The template must be a trial design plan, ",
+            "analysis result, or stage result (got ", .getClassName(template, TRUE), ")",
+            functionName = functionName,
+            parameter = "template",
+            value = templates,
+            constraint = "trial design plan, analysis result, or stage result",
+            diagnosticId = "comparison.variation_template_type_invalid"
+        )
+    }
+
     isAnalysis <- inherits(template, c("AnalysisResults", "StageResults"))
     generatorName <- .getGeneratorFunctionName(template)
     generator <- get(generatorName, envir = asNamespace("rpact"), inherits = FALSE)
@@ -449,7 +471,8 @@ compare.ParameterSet <- function(x, y, ..., includeMaster = NA, combine = NA, us
                 diagnosticId = "comparison.variation_argument_duplicated"
             )
         }
-        if (!lengthsByParameter[i] || (!isTRUE(combine) && !lengthsByParameter[i] %in% c(1L, scenarioCount))) {
+        if (!lengthsByParameter[i] || (!isTRUE(combine) &&
+                !lengthsByParameter[i] %in% c(1L, scenarioCount))) {
             hint <- if (is.na(combine) && lengthsByParameter[i] > 0L) {
                 ". Use combine = TRUE to calculate all combinations."
             } else {
@@ -472,7 +495,8 @@ compare.ParameterSet <- function(x, y, ..., includeMaster = NA, combine = NA, us
     if (isAnalysis) {
         arguments <- attr(template, "rpact.analysis.inputs", exact = TRUE)
         if (is.null(arguments)) {
-            stopIllegalArgument("Recalculate the template with ", generatorName, "() before varying its arguments",
+            stopIllegalArgument("Recalculate the template with ", generatorName,
+                "() before varying its arguments",
                 functionName = functionName, parameter = "template", value = template,
                 constraint = "analysis result with original analysis inputs",
                 diagnosticId = "comparison.analysis_inputs_missing"
@@ -744,8 +768,16 @@ add <- function(x, ..., includeMaster = NA, combine = NA, useVectorArguments = T
 #'
 #' @export
 #'
-add.TrialComparison <- function(x, ..., includeMaster = NA, combine = NA, useVectorArguments = TRUE) {
-    return(x$add(..., includeMaster = includeMaster, combine = combine, useVectorArguments = useVectorArguments))
+add.TrialComparison <- function(
+        x,
+        ...,
+        includeMaster = NA,
+        combine = NA,
+        useVectorArguments = TRUE) {
+    return(x$add(...,
+        includeMaster = includeMaster,
+        combine = combine, useVectorArguments = useVectorArguments
+    ))
 }
 
 #'
@@ -841,8 +873,10 @@ TrialComparison <- R6::R6Class("TrialComparison",
                 }
                 combined <- c(private$.objects, additions)
             } else {
-                combined <- .recalculateComparisonPlans(private$.objects, variations, "TrialComparison$add",
-                    includeMaster, combine, useVectorArguments)
+                combined <- .recalculateComparisonPlans(
+                    private$.objects, variations, "TrialComparison$add",
+                    includeMaster, combine, useVectorArguments
+                )
             }
             # Validate the complete candidate before changing the stored list.
             .assertComparisonObjectNames(combined, functionName = "TrialComparison$add")
@@ -868,7 +902,9 @@ TrialComparison <- R6::R6Class("TrialComparison",
                 position <- match(index, names(private$.objects))
                 if (is.na(position)) {
                     stopIllegalArgument("No object named '", index, "' exists in the comparison",
-                        functionName = "TrialComparison$delete", parameter = "index", value = index,
+                        functionName = "TrialComparison$delete", 
+                        parameter = "index", 
+                        value = index,
                         constraint = "an exact name of a contained object",
                         diagnosticId = "comparison.object_name_unknown",
                         context = list(availableNames = names(private$.objects))
@@ -878,14 +914,19 @@ TrialComparison <- R6::R6Class("TrialComparison",
                 if (!is.numeric(index) || is.complex(index) || is.na(index) ||
                         !is.finite(index) || index != trunc(index)) {
                     stopIllegalArgument("The object index must be a non-empty name or an integer position",
-                        functionName = "TrialComparison$delete", parameter = "index", value = index,
+                        functionName = "TrialComparison$delete", 
+                        parameter = "index", 
+                        value = index,
                         constraint = "one non-missing, non-empty character name or finite integer position",
                         diagnosticId = "comparison.object_index_invalid"
                     )
                 }
                 if (index < 1 || index > length(private$.objects)) {
                     stopIndexOutOfBounds("Object position is outside the comparison",
-                        functionName = "TrialComparison$delete", parameter = "index", value = index, index = index,
+                        functionName = "TrialComparison$delete", 
+                        parameter = "index", 
+                        value = index, 
+                        index = index,
                         constraint = "a position in [1, number of objects]",
                         lowerBound = 1L, upperBound = length(private$.objects),
                         diagnosticId = "comparison.object_index_out_of_bounds"
@@ -993,22 +1034,31 @@ names.TrialComparison <- function(x) {
 `[[.TrialComparison` <- function(x, i, ..., exact = TRUE) {
     if (missing(i)) {
         stopMissingArgument("An object name or position must be supplied",
-            functionName = "[[.TrialComparison", parameter = "i",
-            constraint = "one object name or position", diagnosticId = "comparison.object_index_missing"
+            functionName = "[[.TrialComparison", 
+            parameter = "i",
+            constraint = "one object name or position", 
+            diagnosticId = "comparison.object_index_missing"
         )
     }
     extra <- list(...)
     if (length(extra)) {
         stopIllegalArgument("Only one object index is supported",
-            functionName = "[[.TrialComparison", parameter = "...", value = extra,
-            constraint = "no additional indices", diagnosticId = "comparison.multiple_indices_unsupported"
+            functionName = "[[.TrialComparison", 
+            parameter = "...", 
+            value = extra,
+            constraint = "no additional indices", 
+            diagnosticId = "comparison.multiple_indices_unsupported"
         )
     }
     .assertIsSingleLogical(exact, "exact")
     if (length(i) != 1L) {
         stopArgumentLengthOutOfBounds("Supply exactly one object name or position",
-            functionName = "[[.TrialComparison", parameter = "i", value = i,
-            constraint = "exactly one index", expectedLength = 1L, actualLength = length(i),
+            functionName = "[[.TrialComparison", 
+            parameter = "i", 
+            value = i,
+            constraint = "exactly one index", 
+            expectedLength = 1L, 
+            actualLength = length(i),
             diagnosticId = "comparison.object_index_length_invalid"
         )
     }
@@ -1032,7 +1082,8 @@ names.TrialComparison <- function(x) {
     if (i < 1 || i > length(objects)) {
         stopIndexOutOfBounds("Object position is outside the comparison",
             functionName = "[[.TrialComparison", parameter = "i", value = i, index = i,
-            constraint = "a position in [1, number of objects]", lowerBound = 1L, upperBound = length(objects),
+            constraint = "a position in [1, number of objects]", 
+            lowerBound = 1L, upperBound = length(objects),
             diagnosticId = "comparison.object_index_out_of_bounds"
         )
     }
@@ -1342,7 +1393,8 @@ as.data.frame.TrialComparison <- function(
     columnNameData <- data
     situationCaptions <- if (transposed) {
         vapply(seq_along(objects), function(i) {
-            parameter <- .getComparisonSituationParameter(objects[[i]], data[data$objectNumber == i, , drop = FALSE])
+            parameter <- .getComparisonSituationParameter(objects[[i]], 
+                data[data$objectNumber == i, , drop = FALSE])
             if (is.null(parameter)) {
                 return("Situation")
             }
@@ -1362,8 +1414,10 @@ as.data.frame.TrialComparison <- function(
         rownames(data) <- NULL
         columnNameData <- data
     }
-    identifiers <- intersect(c(.comparisonIdentifiers,
-        grep("^componentDimension[0-9]+$", names(data), value = TRUE)), names(data))
+    identifiers <- intersect(c(
+        .comparisonIdentifiers,
+        grep("^componentDimension[0-9]+$", names(data), value = TRUE)
+    ), names(data))
     parameters <- .getComparisonParameterOrder(objects, setdiff(names(data), identifiers))
     data <- data[c(identifiers, parameters)]
     countParameters <- c(
@@ -1388,8 +1442,10 @@ as.data.frame.TrialComparison <- function(
             }
         }
     }
-    identifiers <- intersect(c(.comparisonIdentifiers,
-        grep("^componentDimension[0-9]+$", names(data), value = TRUE)), names(data))
+    identifiers <- intersect(c(
+        .comparisonIdentifiers,
+        grep("^componentDimension[0-9]+$", names(data), value = TRUE)
+    ), names(data))
     if (niceColumnNamesEnabled) {
         labels <- names(.getTrialComparisonData(x$getObjects(),
             niceColumnNamesEnabled = TRUE,
@@ -1433,8 +1489,10 @@ as.data.frame.TrialComparison <- function(
     return(data)
 }
 
-.comparisonIdentifiers <- c("objectNumber", "objectName", "stages", "stage", "situation", "categoryType", "category",
-    "component", "componentIndex")
+.comparisonIdentifiers <- c(
+    "objectNumber", "objectName", "stages", "stage", "situation", "categoryType", "category",
+    "component", "componentIndex"
+)
 .comparisonScope <- c("objectType", "endpoint", "calculationTarget")
 
 .getComparisonSituationParameter <- function(object, data) {
@@ -1461,7 +1519,8 @@ as.data.frame.TrialComparison <- function(
         }
         # Check the unrounded values at every stage, not merely vector lengths.
         return(isTRUE(all.equal(unname(data[[parameter]]), unname(values[situations]),
-            check.attributes = FALSE, tolerance = 0)))
+            check.attributes = FALSE, tolerance = 0
+        )))
     }, logical(1))]
     if (length(candidates) != 1L) {
         return(NULL)
@@ -1477,9 +1536,11 @@ as.data.frame.TrialComparison <- function(
             "situation" %in% coordinates && length(unique(data$situation)) <= 1L) {
         coordinates <- setdiff(coordinates, "situation")
     }
-    captions <- c(stages = "Stage", stage = "Stage", time = "Time",
+    captions <- c(
+        stages = "Stage", stage = "Stage", time = "Time",
         treatmentArm = "Treatment arm", populations = "Population",
-        situations = "Situation", situation = "Situation", categoryType = "Category type", category = "Category")
+        situations = "Situation", situation = "Situation", categoryType = "Category type", category = "Category"
+    )
     extraCoordinates <- setdiff(coordinates, names(captions))
     captions[extraCoordinates] <- vapply(extraCoordinates, .comparisonCaption, character(1))
     labels <- vapply(seq_len(nrow(data)), function(i) {
@@ -1701,7 +1762,8 @@ as.data.frame.TrialComparison <- function(
                         }
                         if (identical(parameter, paste0(baseParameter, ".", group))) {
                             caption <- .getParameterCaption(baseParameter, source,
-                                tableOutputEnabled = tableOutputEnabled)
+                                tableOutputEnabled = tableOutputEnabled
+                            )
                             if (is.null(caption) || !nzchar(caption)) {
                                 caption <- .getParameterCaption(baseParameter, source)
                             }
@@ -1821,10 +1883,12 @@ as.data.frame.TrialComparison <- function(
     stages <- intersect(c("stages", "stage"), names(data))
     situations <- intersect(c("situation", "situations"), names(data))
     categories <- intersect(c("categoryType", "category"), names(data))
-    stageParameters <- c("informationRates", "criticalValues", "stageLevels", "alphaSpent",
+    stageParameters <- c(
+        "informationRates", "criticalValues", "stageLevels", "alphaSpent",
         "betaSpent", "futilityBounds", "weights", "plannedEvents", "plannedSubjects",
         "minNumberOfEventsPerStage", "maxNumberOfEventsPerStage",
-        "minNumberOfSubjectsPerStage", "maxNumberOfSubjectsPerStage")
+        "minNumberOfSubjectsPerStage", "maxNumberOfSubjectsPerStage"
+    )
     if (inherits(source$object, "TrialDesign")) {
         if (source$parameter %in% stageParameters || length(value) > 1L) {
             return(stages)
@@ -1938,8 +2002,10 @@ as.data.frame.TrialComparison <- function(
     }
     dimensions <- .getComparisonProfileDimensions(data, source, categoryType)
     if (any(componentRows)) {
-        dimensions <- intersect(c("stages", "stage", "situation", "situations", "componentIndex",
-            grep("^componentDimension[0-9]+$", names(data), value = TRUE)), names(data))
+        dimensions <- intersect(c(
+            "stages", "stage", "situation", "situations", "componentIndex",
+            grep("^componentDimension[0-9]+$", names(data), value = TRUE)
+        ), names(data))
     }
     if (!is.null(dimensions)) {
         reduced <- .reduceComparisonProfile(profile, intersect(dimensions, names(profile)))
@@ -1969,8 +2035,10 @@ as.data.frame.TrialComparison <- function(
     keys <- unique(unlist(lapply(profiles, function(profile) {
         return(setdiff(names(profile), "value"))
     }), use.names = FALSE))
-    coordinateOrder <- c("stages", "stage", "time", "situation", "situations",
-        "treatmentArm", "populations", "categoryType", "category")
+    coordinateOrder <- c(
+        "stages", "stage", "time", "situation", "situations",
+        "treatmentArm", "populations", "categoryType", "category"
+    )
     keys <- c(intersect(coordinateOrder, keys), setdiff(keys, coordinateOrder))
     if (!length(keys)) {
         return(list(data = data.frame(row.names = 1L), present = matrix(FALSE, 1L, 0L)))
@@ -1988,7 +2056,8 @@ as.data.frame.TrialComparison <- function(
         }
         frames[[length(frames) + 1L]] <- frame[keys]
         present[[length(present) + 1L]] <- matrix(rep(keys %in% coordinates, each = nrow(frame)),
-            nrow = nrow(frame), dimnames = list(NULL, keys))
+            nrow = nrow(frame), dimnames = list(NULL, keys)
+        )
     }
     grid <- do.call(rbind, frames)
     present <- do.call(rbind, present)
@@ -2044,8 +2113,10 @@ as.data.frame.TrialComparison <- function(
 .getComparisonParameterOrder <- function(objects, candidates) {
     sourceNames <- sub("^(optimal_|design_|simulation_)", "", candidates)
     ordered <- character()
-    for (method in c(".getUserDefinedParameters", ".getDefaultParameters",
-            ".getGeneratedParameters", ".getDerivedParameters")) {
+    for (method in c(
+        ".getUserDefinedParameters", ".getDefaultParameters",
+        ".getGeneratedParameters", ".getDerivedParameters"
+    )) {
         group <- character()
         for (object in objects) {
             for (source in .getComparisonMetadataSources(object)) {
@@ -2080,16 +2151,20 @@ as.data.frame.TrialComparison <- function(
 .getNonConstantComparisonColumns <- function(data, objects) {
     info <- .getTrialComparisonInfo(data = data, objects = objects)
     selected <- getComparisonParameterNames(data, varyingOnly = FALSE)
-    return(selected[selected %in% c(.comparisonIdentifiers,
-        grep("^componentDimension[0-9]+$", names(data), value = TRUE), info$paramName[info$nProfiles > 1L])])
+    return(selected[selected %in% c(
+        .comparisonIdentifiers,
+        grep("^componentDimension[0-9]+$", names(data), value = TRUE), info$paramName[info$nProfiles > 1L]
+    )])
 }
 
 .getTrialComparisonInfo <- function(object, data = .getTrialComparisonData(objects), objects = object$getObjects()) {
     info <- .getComparisonParameterInfo(data)
     # Use the common metadata API for the full ordered candidate set; row-wise
     # variation alone cannot identify equal stage profiles of different objects.
-    candidates <- getComparisonParameterNames(data, varyingOnly = FALSE, exclude = c(.comparisonIdentifiers,
-        grep("^componentDimension[0-9]+$", names(data), value = TRUE)))
+    candidates <- getComparisonParameterNames(data, varyingOnly = FALSE, exclude = c(
+        .comparisonIdentifiers,
+        grep("^componentDimension[0-9]+$", names(data), value = TRUE)
+    ))
     candidates <- .getComparisonParameterOrder(objects, candidates)
     info <- info[match(candidates, info$paramName), , drop = FALSE]
     frames <- split(data, factor(data$objectNumber, levels = seq_along(objects)))
@@ -2161,9 +2236,9 @@ print.TrialComparison <- function(
         )), collapse = "\n")))
     }
     x$.show(
-        digits = digits, 
-        maxTypes = maxTypes, 
-        maxMetrics = maxMetrics, 
+        digits = digits,
+        maxTypes = maxTypes,
+        maxMetrics = maxMetrics,
         consoleOutputEnabled = TRUE
     )
     invisible(x)
@@ -2238,8 +2313,10 @@ print.TrialComparison <- function(
             values <- range(values)
         }
         emit(
-            indent, sprintf("%-*s : %s", metricWidth, metricCaptions[[parameter]], 
-                .comparisonPreview(values, digits = digits)),
+            indent, sprintf(
+                "%-*s : %s", metricWidth, metricCaptions[[parameter]],
+                .comparisonPreview(values, digits = digits)
+            ),
             if (row$hasMissingValues) {
                 " (missing values present)"
             } else {
@@ -2254,13 +2331,15 @@ print.TrialComparison <- function(
     emit("\n")
     object$.cat("Available operations:\n", heading = 2, consoleOutputEnabled = consoleOutputEnabled)
     operations <- c(
-        "summary(x)", "as.data.frame(x)", 
-        "plot(x, xAxis = ..., yAxis = ...)", 
-        "getObjects(x)")
+        "summary(x)", "as.data.frame(x)",
+        "plot(x, xAxis = ..., yAxis = ...)",
+        "getObjects(x)"
+    )
     descriptions <- c(
-        "Compare differences", 
-        "Access all data", "Plot selected parameters", 
-        "Access contained objects")
+        "Compare differences",
+        "Access all data", "Plot selected parameters",
+        "Access contained objects"
+    )
     operationWidth <- max(nchar(operations))
     for (i in seq_along(operations)) {
         emit(indent, sprintf("%-*s : %s", operationWidth, operations[i], descriptions[i]), "\n")
@@ -2405,7 +2484,9 @@ summary.TrialComparison <- function(
         }
         suffix <- gsub("([a-z])([A-Z])", "\\1_\\2", parameter)
         return(.getEnvironmentVariable(paste0("RPACT_COMPARISON_SUMMARY_", toupper(suffix)),
-            paste0("rpact.comparison.summary.", parameter), default = default, type = type))
+            paste0("rpact.comparison.summary.", parameter),
+            default = default, type = type
+        ))
     }
     textModeChoices <- c("wrap", "truncate", "full")
     if (missing(textMode)) {
@@ -2415,14 +2496,16 @@ summary.TrialComparison <- function(
         stopIllegalArgument("'textMode' must be wrap, truncate or full: ", conditionMessage(e),
             functionName = "summary.TrialComparison", parameter = "textMode", value = textMode,
             constraint = "one of wrap, truncate, full", diagnosticId = "comparison.summary_text_mode_invalid",
-            context = list(allowedValues = textModeChoices))
+            context = list(allowedValues = textModeChoices)
+        )
     })
     width <- setting(width, "width", getOption("width", 80L), "numeric")
     .assertComparisonLimit(width, "width", "summary.TrialComparison")
     if (width < 20L) {
         stopArgumentOutOfRange("'width' must be at least 20 characters",
             functionName = "summary.TrialComparison", parameter = "width", value = width,
-            lowerBound = 20L, constraint = "width >= 20", diagnosticId = "comparison.summary_width_invalid")
+            lowerBound = 20L, constraint = "width >= 20", diagnosticId = "comparison.summary_width_invalid"
+        )
     }
     showAll <- setting(showAll, "showAll", FALSE, "logical")
     .assertIsSingleLogical(showAll, "showAll")
@@ -2433,18 +2516,20 @@ summary.TrialComparison <- function(
     }
     .assertIsSingleLogical(showDataType, "showDataType")
     limits <- list(
-        maxParameters = maxParameters, 
-        maxProfiles = maxProfiles, 
-        maxObjects = maxObjects, 
+        maxParameters = maxParameters,
+        maxProfiles = maxProfiles,
+        maxObjects = maxObjects,
         maxValues = maxValues,
-        maxTableColumns = maxTableColumns)
+        maxTableColumns = maxTableColumns
+    )
     defaults <- c(maxParameters = 12L, maxProfiles = 3L, maxObjects = 6L, maxValues = 4L, maxTableColumns = 4L)
     for (parameter in names(limits)) {
         limits[[parameter]] <- setting(limits[[parameter]], parameter, defaults[[parameter]], "numeric")
         .assertComparisonLimit(limits[[parameter]], parameter, "summary.TrialComparison")
     }
-    data <- .getTrialComparisonData(object$getObjects(), 
-        harmonizeColumnNames = harmonizeColumnNames)
+    data <- .getTrialComparisonData(object$getObjects(),
+        harmonizeColumnNames = harmonizeColumnNames
+    )
     info <- .getTrialComparisonInfo(object, data)
     attr(info, "harmonizeColumnNames") <- harmonizeColumnNames
     getComparisonParameterDescriptions(info[FALSE, ], digits = digits)
@@ -2453,7 +2538,8 @@ summary.TrialComparison <- function(
         maxObjects = limits$maxObjects, maxValues = limits$maxValues,
         maxTableColumns = limits$maxTableColumns,
         digits = digits, output = match.arg(output), harmonizeColumnNames = harmonizeColumnNames,
-        textMode = textMode, width = width, showAll = showAll, showDataType = showDataType))
+        textMode = textMode, width = width, showAll = showAll, showDataType = showDataType
+    ))
 }
 
 #'
@@ -2477,8 +2563,10 @@ summary.TrialComparisonSummary <- function(object, ...) {
     names(arguments) <- parameterNames
     overrides <- list(...)
     arguments <- arguments[!names(arguments) %in% names(overrides)]
-    return(do.call(summary.TrialComparison,
-        c(list(object = object$object), arguments, overrides)))
+    return(do.call(
+        summary.TrialComparison,
+        c(list(object = object$object), arguments, overrides)
+    ))
 }
 
 #'
@@ -2571,8 +2659,21 @@ TrialComparisonSummary <- R6::R6Class("TrialComparisonSummary",
         width = NA_integer_,
         showAll = NA,
         showDataType = FALSE,
-        initialize = function(object, info, maxParameters, maxProfiles, maxObjects, maxValues,
-                digits, output, harmonizeColumnNames, textMode, width, showAll, showDataType, maxTableColumns) {
+        initialize = function(
+                object,
+                info,
+                maxParameters,
+                maxProfiles,
+                maxObjects,
+                maxValues,
+                digits,
+                output,
+                harmonizeColumnNames,
+                textMode,
+                width,
+                showAll,
+                showDataType,
+                maxTableColumns) {
             super$initialize(object = object, output = output)
             self$title <- .getTrialComparisonTitle(object$getObjects(), summaryEnabled = TRUE)
             self$parameterInfo <- info
@@ -2698,8 +2799,10 @@ TrialComparisonSummary <- R6::R6Class("TrialComparisonSummary",
         paste(private$objectLabel, paste(ids, collapse = " vs. "))
     }
     values <- vapply(profiles, function(profile) {
-        return(.comparisonPreview(profile$value, digits = digits,
-            reference = row$values[[1L]], truncate = FALSE))
+        return(.comparisonPreview(profile$value,
+            digits = digits,
+            reference = row$values[[1L]], truncate = FALSE
+        ))
     }, character(1))
     line <- paste0("    ", description, " (", comparison, "): ", paste(values, collapse = " vs. "))
     if (nchar(line, type = "width") > limits$width || grepl("[\r\n]", line)) {
@@ -2747,8 +2850,8 @@ TrialComparisonSummary <- R6::R6Class("TrialComparisonSummary",
     keys <- names(coordinates)
     constants <- character()
     if (all(vapply(allProfiles, function(profile) {
-        return(nrow(profile) > 0L && setequal(setdiff(names(profile), "value"), keys))
-    }, logical(1)))) {
+            return(nrow(profile) > 0L && setequal(setdiff(names(profile), "value"), keys))
+        }, logical(1)))) {
         constants <- keys[vapply(keys, function(key) {
             values <- unlist(lapply(allProfiles, function(profile) {
                 return(profile[[key]])
@@ -2773,8 +2876,10 @@ TrialComparisonSummary <- R6::R6Class("TrialComparisonSummary",
     }
     redundant <- union(redundant, .comparisonRedundantCoordinates(allProfiles))
     context <- vapply(setdiff(constants, redundant), function(key) {
-        return(paste0(captions[[key]], ": ",
-            .comparisonPreview(coordinates[[key]][1L], truncate = FALSE)))
+        return(paste0(
+            captions[[key]], ": ",
+            .comparisonPreview(coordinates[[key]][1L], truncate = FALSE)
+        ))
     }, character(1))
     varying <- setdiff(keys, constants)
     coordinateText <- lapply(varying, function(key) {
@@ -2834,18 +2939,24 @@ TrialComparisonSummary <- R6::R6Class("TrialComparisonSummary",
         indices <- vapply(profiles, function(profile) {
             return(which(vapply(allProfiles, identical, logical(1), profile))[1L])
         }, integer(1))
-        table <- .comparisonProfileTable(alignment$profiles[indices], labels,
-            alignment$profiles, maxValues, digits, reference)
+        table <- .comparisonProfileTable(
+            alignment$profiles[indices], labels,
+            alignment$profiles, maxValues, digits, reference
+        )
         if (!is.null(table)) {
             table$notApplicable <- any(table$cells[, seq_len(table$nCoordinates), drop = FALSE] == alignment$marker)
             table$cells[table$cells == alignment$marker] <- "-"
             categoryTypes <- unique(unlist(lapply(allProfiles, function(profile) {
                 return(profile$categoryType)
             }), use.names = FALSE))
-            typeColumn <- match(.comparisonCaption("categoryType", tableOutputEnabled = TRUE),
-                colnames(table$cells))
-            categoryColumn <- match(.comparisonCaption("category", tableOutputEnabled = TRUE),
-                colnames(table$cells))
+            typeColumn <- match(
+                .comparisonCaption("categoryType", tableOutputEnabled = TRUE),
+                colnames(table$cells)
+            )
+            categoryColumn <- match(
+                .comparisonCaption("category", tableOutputEnabled = TRUE),
+                colnames(table$cells)
+            )
             if (length(categoryTypes) == 1L && categoryTypes %in% c("arm", "comparison") &&
                     !is.na(typeColumn) && !is.na(categoryColumn)) {
                 colnames(table$cells)[categoryColumn] <- if (categoryTypes == "arm") {
@@ -2856,8 +2967,10 @@ TrialComparisonSummary <- R6::R6Class("TrialComparisonSummary",
                 table$cells <- table$cells[, -typeColumn, drop = FALSE]
                 table$nCoordinates <- table$nCoordinates - 1L
             }
-            sharedKeys <- Reduce(intersect, lapply(allProfiles[!vapply(allProfiles,
-                .comparisonMissingProfile, logical(1))], function(profile) {
+            sharedKeys <- Reduce(intersect, lapply(allProfiles[!vapply(
+                allProfiles,
+                .comparisonMissingProfile, logical(1)
+            )], function(profile) {
                 return(setdiff(names(profile), "value"))
             }))
             captions <- vapply(sharedKeys, .comparisonCaption, character(1), tableOutputEnabled = TRUE)
@@ -2877,9 +2990,9 @@ TrialComparisonSummary <- R6::R6Class("TrialComparisonSummary",
     }
     keys <- setdiff(names(coordinateProfiles[[1L]]), "value")
     if (!length(keys) || !all(vapply(profiles, function(profile) {
-        return(.comparisonMissingProfile(profile) ||
-            (nrow(profile) > 0L && setequal(setdiff(names(profile), "value"), keys)))
-    }, logical(1)))) {
+            return(.comparisonMissingProfile(profile) ||
+                (nrow(profile) > 0L && setequal(setdiff(names(profile), "value"), keys)))
+        }, logical(1)))) {
         return(NULL)
     }
     ids <- lapply(profiles, function(profile) {
@@ -2898,8 +3011,10 @@ TrialComparisonSummary <- R6::R6Class("TrialComparisonSummary",
     }))
     coordinates <- coordinates[match(positions, unlist(shownIds, use.names = FALSE)), , drop = FALSE]
     display <- .comparisonCoordinateDisplay(coordinates, allProfiles)
-    values <- matrix("<absent>", nrow = length(positions), ncol = length(profiles),
-        dimnames = list(NULL, labels))
+    values <- matrix("<absent>",
+        nrow = length(positions), ncol = length(profiles),
+        dimnames = list(NULL, labels)
+    )
     for (i in seq_along(profiles)) {
         if (missing[i]) {
             values[, i] <- "NA"
@@ -2913,15 +3028,19 @@ TrialComparisonSummary <- R6::R6Class("TrialComparisonSummary",
             return(.comparisonPreview(value, digits = digits, reference = reference, truncate = FALSE))
         }, character(1))
     }
-    cells <- cbind(as.data.frame(display$columns, check.names = FALSE,
-        row.names = seq_along(positions)), as.data.frame(values, check.names = FALSE))
-    return(list(cells = as.matrix(cells), context = display$context, nCoordinates = length(display$columns),
+    cells <- cbind(as.data.frame(display$columns,
+        check.names = FALSE,
+        row.names = seq_along(positions)
+    ), as.data.frame(values, check.names = FALSE))
+    return(list(
+        cells = as.matrix(cells), context = display$context, nCoordinates = length(display$columns),
         omitted = vapply(profiles, function(profile) {
             return(max(0L, nrow(profile) - maxValues))
         }, numeric(1)), absent = any(values == "<absent>"),
         numeric = vapply(profiles, function(profile) {
             return(is.numeric(profile$value))
-        }, logical(1))))
+        }, logical(1))
+    ))
 }
 
 .comparisonTableLines <- function(table, width, indent = "        ") {
@@ -2959,8 +3078,10 @@ TrialComparisonSummary <- R6::R6Class("TrialComparisonSummary",
         if (nchar(line, type = "width") <= width) {
             lines <- c(lines, line)
         } else {
-            lines <- c(lines, paste0(indent, coordinate, ":"),
-                paste0(indent, "    ", labels, ": ", values))
+            lines <- c(
+                lines, paste0(indent, coordinate, ":"),
+                paste0(indent, "    ", labels, ": ", values)
+            )
         }
     }
     return(lines)
@@ -2989,18 +3110,20 @@ TrialComparisonSummary <- R6::R6Class("TrialComparisonSummary",
 
 .comparisonScalarTable <- function(profiles, labels, digits, reference) {
     if (!all(vapply(profiles, function(profile) {
-        return(identical(names(profile), "value") && nrow(profile) == 1L)
-    }, logical(1)))) {
+            return(identical(names(profile), "value") && nrow(profile) == 1L)
+        }, logical(1)))) {
         return(NULL)
     }
     values <- vapply(profiles, function(profile) {
         return(.comparisonPreview(profile$value, digits = digits, reference = reference, truncate = FALSE))
     }, character(1))
-    return(list(cells = matrix(values, nrow = 1L, dimnames = list(NULL, labels)),
+    return(list(
+        cells = matrix(values, nrow = 1L, dimnames = list(NULL, labels)),
         context = character(), nCoordinates = 0L, omitted = rep(0L, length(profiles)),
         absent = FALSE, numeric = vapply(profiles, function(profile) {
             return(is.numeric(profile$value))
-        }, logical(1))))
+        }, logical(1))
+    ))
 }
 
 .showComparisonMarkdownTable <- function(summary, table) {
@@ -3035,7 +3158,13 @@ TrialComparisonSummary <- R6::R6Class("TrialComparisonSummary",
     }
 }
 
-.showComparisonMarkdownProfiles <- function(summary, profiles, labels, allProfiles, maxValues, reference,
+.showComparisonMarkdownProfiles <- function(
+        summary,
+        profiles,
+        labels,
+        allProfiles,
+        maxValues,
+        reference,
         registerTable = NULL) {
     showTable <- function(table) {
         if (!is.null(registerTable)) {
@@ -3049,7 +3178,8 @@ TrialComparisonSummary <- R6::R6Class("TrialComparisonSummary",
         short <- paste("Profile", seq_along(labels))
         for (i in seq_along(labels)) {
             summary$.cat(short[i], ": ", .escapeMarkdownTableCell(labels[i]), "\n\n",
-                consoleOutputEnabled = FALSE)
+                consoleOutputEnabled = FALSE
+            )
         }
         labels <- short
     }
@@ -3065,8 +3195,10 @@ TrialComparisonSummary <- R6::R6Class("TrialComparisonSummary",
     for (i in seq_along(profiles)) {
         table <- .comparisonScalarTable(profiles[i], labels[i], summary$digits, reference)
         if (is.null(table)) {
-            table <- .comparisonProfileTable(profiles[i], labels[i], profiles[i],
-                maxValues, summary$digits, reference)
+            table <- .comparisonProfileTable(
+                profiles[i], labels[i], profiles[i],
+                maxValues, summary$digits, reference
+            )
         }
         if (!is.null(table)) {
             showTable(table)
@@ -3080,9 +3212,11 @@ TrialComparisonSummary <- R6::R6Class("TrialComparisonSummary",
                 }, character(1)))
             }), check.names = FALSE))
             colnames(cells) <- c(vapply(keys, .comparisonCaption, character(1)), labels[i])
-            showTable(list(cells = cells, context = character(),
+            showTable(list(
+                cells = cells, context = character(),
                 nCoordinates = length(keys), numeric = is.numeric(profile$value),
-                omitted = max(0L, nrow(profile) - maxValues), absent = FALSE))
+                omitted = max(0L, nrow(profile) - maxValues), absent = FALSE
+            ))
         }
     }
 }
@@ -3101,16 +3235,18 @@ TrialComparisonSummary <- R6::R6Class("TrialComparisonSummary",
 
 .showTrialComparisonSummary <- function(summary, private, consoleOutputEnabled) {
     summary$.resetCat()
-    limits <- list(maxParameters = summary$maxParameters, maxProfiles = summary$maxProfiles,
+    limits <- list(
+        maxParameters = summary$maxParameters, maxProfiles = summary$maxProfiles,
         maxObjects = summary$maxObjects, maxValues = summary$maxValues,
-        textMode = summary$textMode, width = summary$width, showAll = summary$showAll)
+        textMode = summary$textMode, width = summary$width, showAll = summary$showAll
+    )
     if (limits$showAll) {
         limits[c("maxParameters", "maxProfiles", "maxObjects", "maxValues")] <- .Machine$integer.max
         if (limits$textMode == "truncate") {
             limits$textMode <- "full"
         }
     }
-    
+
     shortened <- FALSE
     text <- function(value, width) {
         if (!consoleOutputEnabled || limits$textMode != "truncate") {
@@ -3128,8 +3264,10 @@ TrialComparisonSummary <- R6::R6Class("TrialComparisonSummary",
             lines <- strsplit(value, "\n", fixed = TRUE)[[1L]]
             lines <- vapply(lines, function(line) {
                 indent <- nchar(line) - nchar(sub("^ *", "", line))
-                return(paste(strwrap(line, width = limits$width, indent = indent,
-                    exdent = indent + 4L), collapse = "\n"))
+                return(paste(strwrap(line,
+                    width = limits$width, indent = indent,
+                    exdent = indent + 4L
+                ), collapse = "\n"))
             }, character(1))
             value <- paste(lines, collapse = "\n")
             value <- paste0(value, "\n")
@@ -3187,7 +3325,8 @@ TrialComparisonSummary <- R6::R6Class("TrialComparisonSummary",
                         length(common)
                     } else {
                         6L
-                    }), collapse = ", "), 130L),
+                    }), collapse = ", "), 130L
+                ),
                 if (length(common) > 6L && !limits$showAll) {
                     ", ... (all shared captions: showAll = TRUE)"
                 } else {
@@ -3271,7 +3410,8 @@ TrialComparisonSummary <- R6::R6Class("TrialComparisonSummary",
                 emit(parameterIndent, text(description, 75L), " [", row$nProfiles, " profiles]\n")
             } else {
                 summary$.cat(parameterIndent, description, " [", row$nProfiles, " profiles]\n",
-                    heading = 3, consoleOutputEnabled = FALSE)
+                    heading = 3, consoleOutputEnabled = FALSE
+                )
             }
             groups <- row$profileGroups[[1L]]
             profileLabels <- character()
@@ -3328,37 +3468,50 @@ TrialComparisonSummary <- R6::R6Class("TrialComparisonSummary",
                 emit("\n")
             }
             if (consoleOutputEnabled) {
-                table <- .comparisonProfileTable(displayedProfiles, profileLabels, row$profiles[[1L]],
-                    limits$maxValues, summary$digits, row$values[[1L]])
+                table <- .comparisonProfileTable(
+                    displayedProfiles, profileLabels, row$profiles[[1L]],
+                    limits$maxValues, summary$digits, row$values[[1L]]
+                )
                 if (!is.null(table)) {
                     registerTable(table)
-                    .showComparisonProfileTable(table, profileLabels, emit,
+                    .showComparisonProfileTable(
+                        table, profileLabels, emit,
                         function(value) {
                             summary$.cat(value, consoleOutputEnabled = TRUE)
-                        }, limits$width)
+                        }, limits$width
+                    )
                 } else {
                     for (j in seq_along(displayedProfiles)) {
                         profile <- displayedProfiles[[j]]
-                        keys <- setdiff(names(profile), c("value",
-                            .comparisonRedundantCoordinates(row$profiles[[1L]])))
+                        keys <- setdiff(names(profile), c(
+                            "value",
+                            .comparisonRedundantCoordinates(row$profiles[[1L]])
+                        ))
                         values <- preview(profile$value, limits$maxValues, summary$digits, row$values[[1L]])
                         if (length(keys)) {
                             positions <- vapply(keys, function(key) {
-                                return(paste0(.comparisonCaption(key), " = ",
-                                    preview(profile[[key]], limits$maxValues)))
+                                return(paste0(
+                                    .comparisonCaption(key), " = ",
+                                    preview(profile[[key]], limits$maxValues)
+                                ))
                             }, character(1))
                             values <- paste0("[", paste(positions, collapse = "; "), "] ", values)
                         }
-                        emit(profileIndent, text(paste0(profileLabels[j], ": ", values),
-                            limits$width - nchar(profileIndent)), "\n")
+                        emit(profileIndent, text(
+                            paste0(profileLabels[j], ": ", values),
+                            limits$width - nchar(profileIndent)
+                        ), "\n")
                     }
                 }
             } else {
-                .showComparisonMarkdownProfiles(summary, displayedProfiles, profileLabels,
-                    row$profiles[[1L]], limits$maxValues, row$values[[1L]], registerTable)
+                .showComparisonMarkdownProfiles(
+                    summary, displayedProfiles, profileLabels,
+                    row$profiles[[1L]], limits$maxValues, row$values[[1L]], registerTable
+                )
             }
             if (row$nProfiles > limits$maxProfiles) {
-                emit(profileIndent, "... ", row$nProfiles - limits$maxProfiles, " more profiles; increase maxProfiles or use showAll = TRUE.\n")
+                emit(profileIndent, "... ", row$nProfiles - limits$maxProfiles, 
+                    " more profiles; increase maxProfiles or use showAll = TRUE.\n")
             }
         }
     }
@@ -3379,8 +3532,10 @@ TrialComparisonSummary <- R6::R6Class("TrialComparisonSummary",
             availability <- c(availability, "More values available")
             controls <- c(controls, "maxValues")
         }
-        emit(paste(availability, collapse = ". "), "; increase ",
-            paste(controls, collapse = " and "), " or use showAll = TRUE.\n")
+        emit(
+            paste(availability, collapse = ". "), "; increase ",
+            paste(controls, collapse = " and "), " or use showAll = TRUE.\n"
+        )
         emit("\n")
     }
     if (length(shown)) {
@@ -3562,8 +3717,10 @@ plot.TrialComparisonSummary <- function(
         print(x)
     }
     if (is.null(data) && !.getComparisonSummaryHarmonization(x)) {
-        return(.plotComparison(x, xAxis = xAxis, yAxis = yAxis, category = category, group = group,
-            intermediateValues = intermediateValues, ...))
+        return(.plotComparison(x,
+            xAxis = xAxis, yAxis = yAxis, category = category, group = group,
+            intermediateValues = intermediateValues, ...
+        ))
     }
     return(plot(x$object,
         xAxis = xAxis, yAxis = yAxis,
