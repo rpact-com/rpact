@@ -7,22 +7,23 @@
 <title>Confirmatory Adaptive Clinical Trial Design and Analysis • rpact</title>
 <script src="deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
 <link href="deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet">
-<script src="deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet">
+<script src="deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="https://fonts.googleapis.com/css2?family=Lato:ital,wght@0,400;0,700;1,400;1,700&amp;display=swap" rel="stylesheet">
+<link href="deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet">
 <link href="deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet">
 <script src="deps/headroom-0.11.0/headroom.min.js"></script><script src="deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="deps/search-1.0.0/fuse.min.js"></script><script src="deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="pkgdown.js"></script><meta property="og:title" content="Confirmatory Adaptive Clinical Trial Design and Analysis">
 <meta name="description" content="Design, simulation, and analysis of confirmatory clinical trials with continuous, binary, survival, and count data endpoints according to the methods described in the monograph by Wassmer and Brannath (2025) &lt;doi:10.1007/978-3-031-89669-9&gt;. This includes sample size and power calculations for standard fixed-sample and classical group sequential designs, as well as power simulations for innovative trial designs. The latter include multi-stage adaptive hypothesis tests based on the combination testing principle, adaptive procedures such as sample size reassessment, and methods for multi-arm multi-stage (MAMS) and population enrichment trials.">
 <meta property="og:description" content="Design, simulation, and analysis of confirmatory clinical trials with continuous, binary, survival, and count data endpoints according to the methods described in the monograph by Wassmer and Brannath (2025) &lt;doi:10.1007/978-3-031-89669-9&gt;. This includes sample size and power calculations for standard fixed-sample and classical group sequential designs, as well as power simulations for innovative trial designs. The latter include multi-stage adaptive hypothesis tests based on the combination testing principle, adaptive procedures such as sample size reassessment, and methods for multi-arm multi-stage (MAMS) and population enrichment trials.">
 <meta property="og:image" content="https://docs.rpact.org/main/logo.png">
 <meta name="keywords" content="rpact, adaptive designs, clinical trials, simulation, analysis, rstats, Shiny, r-project, R package">
-<link href="reference/figures/favicon.ico" rel="icon">
-<link href="reference/figures/favicon.ico" rel="apple-touch-icon">
-<link href="reference/figures/favicon.ico" rel="shortcut icon" type="image/vnd.microsoft.icon">
+<link href="/reference/figures/favicon.ico" rel="icon">
+<link href="/reference/figures/favicon.ico" rel="apple-touch-icon">
+<link href="/reference/figures/favicon.ico" rel="shortcut icon" type="image/vnd.microsoft.icon">
 </head>
 <body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
 
 
-    <nav class="navbar navbar-expand-lg fixed-top bg-light" data-bs-theme="light" aria-label="Site navigation"><div class="container">
+    <nav class="navbar navbar-expand-lg fixed-top bg-primary" data-bs-theme="dark" aria-label="Site navigation"><div class="container">
 
     <a class="navbar-brand me-2" href="index.html">rpact</a>
 
@@ -49,6 +50,8 @@
  <input class="form-control" type="search" name="search-input" id="search-input" autocomplete="off" aria-label="Search site" placeholder="Search for" data-search-index="search.json">
 </form></li>
 <li class="nav-item"><a class="external-link nav-link" href="https://github.com/rpact-com/rpact/" aria-label="GitHub"><span class="fa fab fa-github fa-lg"></span></a></li>
+<li class="nav-item"><a class="external-link nav-link" href="https://www.linkedin.com/company/rpact/" aria-label="rpact on LinkedIn"><span class="fa fab fa-linkedin"></span></a></li>
+<li class="nav-item"><a class="external-link nav-link" href="https://www.rpact.com/contact" aria-label="Contact RPACT"><span class="fa fas fa-envelope"></span></a></li>
       </ul>
 </div>
 
@@ -56,7 +59,7 @@
   </div>
 </nav><div class="container template-home">
 <div class="row">
-  <main id="main" class="col-md-9"><p><!-- badges: start --> <a href="https://cran.r-project.org/package=rpact" class="external-link"><img src="https://www.r-pkg.org/badges/version/rpact"></a> <a href="https://github.com/rpact-com/rpact/actions/workflows/R-CMD-check.yaml" class="external-link"><img src="https://github.com/rpact-com/rpact/actions/workflows/R-CMD-check.yaml/badge.svg" alt="R-CMD-check"></a> <a href="https://CRAN.R-project.org/package=rpact" class="external-link"><img src="https://cranlogs.r-pkg.org/badges/grand-total/rpact?color=blue" alt="Total downloads"></a> <a href="https://CRAN.R-project.org/package=rpact" class="external-link"><img src="https://cranlogs.r-pkg.org/badges/rpact?color=blue" alt="Monthly downloads"></a> <a href="https://lifecycle.r-lib.org/articles/stages.html#stable" class="external-link"><img src="https://img.shields.io/badge/lifecycle-stable-brightgreen.svg" alt="Lifecycle: stable"></a> <a href="https://cran.r-project.org/web/licenses/LGPL-3" class="external-link"><img src="https://img.shields.io/badge/License-LGPL_v3-blue.svg" alt="License: LGPL v3"></a> <a href="https://app.codecov.io/gh/rpact-com/rpact?branch=main" class="external-link"><img src="https://codecov.io/gh/rpact-com/rpact/branch/main/graph/badge.svg" alt="Codecov test coverage"></a> <a href="https://doi.org/10.1007/978-3-031-89669-9" class="external-link"><img src="https://img.shields.io/badge/DOI-10.1007/978--3--031--89669--9-yellow.svg?logo=doi"></a> <a href="https://demo.rpact.cloud" class="external-link"><img src="https://img.shields.io/badge/RPACT-Cloud-blue.svg?logo=r"></a> <a href="https://connect.rpact.app" class="external-link"><img src="https://img.shields.io/badge/RPACT-Connect-669999.svg?labelColor=336699"></a> <!-- badges: end --></p>
+  <main id="main" class="col-md-9">
 <div class="section level1">
 <div class="page-header">
 <img src="logo.png" class="logo" alt=""><h1 id="rpact-">rpact 
@@ -357,7 +360,7 @@ Please describe the use case, affected function(s), and the expected benefit.</p
 <li><a href="https://github.com/rpact-com/rpact/issues" class="external-link">Report a bug</a></li>
 <li><a href="https://connect.rpact.com" class="external-link">RPACT Connect</a></li>
 <li><a href="https://rpact.cloud" class="external-link">RPACT Cloud</a></li>
-<li><a href="https://www.rpact.org" class="external-link">rpact R package website</a></li>
+<li><a href="https://www.rpact.org/vignettes" class="external-link">Learn more</a></li>
 </ul>
 </div>
 
@@ -382,6 +385,7 @@ Please describe the use case, affected function(s), and the expected benefit.</p
 <ul class="list-unstyled">
 <li>Gernot Wassmer <br><small class="roles"> Author </small> <a href="https://orcid.org/0000-0001-9397-1794" target="orcid.widget" aria-label="ORCID" class="external-link"><span class="fab fa-orcid orcid" aria-hidden="true"></span></a>  </li>
 <li>Friedrich Pahlke <br><small class="roles"> Author, maintainer </small> <a href="https://orcid.org/0000-0003-2105-2582" target="orcid.widget" aria-label="ORCID" class="external-link"><span class="fab fa-orcid orcid" aria-hidden="true"></span></a>  </li>
+<li>Daniel Sabanes Bove <br><small class="roles"> Author </small> <a href="https://orcid.org/0000-0002-0176-9239" target="orcid.widget" aria-label="ORCID" class="external-link"><span class="fab fa-orcid orcid" aria-hidden="true"></span></a>  </li>
 <li>RPACT GmbH <br><small class="roles"> Copyright holder, funder </small>   </li>
 <li><a href="authors.html">More about authors...</a></li>
 </ul>
@@ -394,7 +398,7 @@ Please describe the use case, affected function(s), and the expected benefit.</p
 
 
     <footer><div class="pkgdown-footer-left">
-  <p>Developed by Gernot Wassmer, Friedrich Pahlke, RPACT GmbH.</p>
+  <p>Developed by Gernot Wassmer, Friedrich Pahlke, Daniel Sabanes Bove, RPACT GmbH.</p>
 </div>
 
 <div class="pkgdown-footer-right">

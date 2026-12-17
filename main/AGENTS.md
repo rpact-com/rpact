@@ -492,10 +492,17 @@ repository:
   escaping embedded double quotes. Write `TRUE` and `FALSE`, not `T` and
   `F`.
 - Use descriptive `camelCase` names for variables, arguments, functions,
-  and helpers. Preserve established interfaces and conventions such as
-  S3 method names, class names, `C_...` constants, and leading dots on
-  internal rpact helpers; do not rename existing interfaces merely for
-  style.
+  and helpers. Avoid single-letter names for arguments and local
+  variables. When assigning directly from an object or list, usually
+  keep the field name, for example
+  `informationRates <- design$informationRates`. Use a more specific
+  name when it clarifies the value’s role or a transformation. Choose
+  names and structure the code so that the control flow and calculations
+  are usually understandable without comments. Use comments to explain
+  domain-specific reasoning or numerical subtleties. Preserve
+  established interfaces and conventions such as S3 method names, class
+  names, `C_...` constants, and leading dots on internal rpact helpers;
+  do not rename existing interfaces merely for style.
 
 Apply these conventions to new or edited code. Avoid reformatting
 unrelated legacy code, and preserve evaluation, visibility, and
@@ -528,6 +535,10 @@ from their order:
 - Use actual Roxygen syntax in R source: do not add Markdown bold
   markers to tags or literal HTML entities such as `&#x20;` to represent
   blank lines.
+- Write new or revised comments immediately above internal functions as
+  Roxygen blocks using `#'`. Put `@noRd` as the final tag before the
+  closing empty `#'` line. Preserve the existing Roxygen tags for public
+  help topics.
 
 For example:
 
