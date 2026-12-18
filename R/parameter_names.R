@@ -29,6 +29,7 @@ C_PARAMETER_NAMES <- createDictionary("C_PARAMETER_NAMES", list(
     estimates = "Estimates",
     degreesOfFreedom = "Degrees of freedom",
     standardErrors = "Standard errors",
+    cumulativeStandardErrors = "Observed cumulative standard errors",
     overallEvents = "Cumulative events",
     overallEvents1 = "Cumulative events (1)",
     overallEvents2 = "Cumulative events (2)",
@@ -109,6 +110,8 @@ C_PARAMETER_NAMES <- createDictionary("C_PARAMETER_NAMES", list(
     pi1H1 = "pi(1) under H1",
     pi2H1 = "pi(2) under H1",
     nPlanned = "Planned sample size",
+    plannedCumSe = "Planned cumulative standard error",
+    plannedSe = "Planned stage-wise standard error",
     piControl = "Assumed control rate",
     piControls = "Assumed control rates",
     piTreatment = "Assumed treatment rate",
@@ -431,7 +434,8 @@ C_PARAMETER_NAMES_PLOT_SETTINGS <- createDictionary("C_PARAMETER_NAMES_PLOT_SETT
 #' @description
 #' Resolves a display label for a parameter in its object and output context.
 #' Captions for cumulative general estimates identify the supplied values as
-#' cumulative.
+#' cumulative. Labels the default inverse-variance pooled conditional-power effect
+#' explicitly for stage-wise general estimates.
 #'
 #' @param parameterName The parameter name, possibly qualified by a related object.
 #' @param obj The object supplying context for the caption.
@@ -570,8 +574,22 @@ C_PARAMETER_NAMES_PLOT_SETTINGS <- createDictionary("C_PARAMETER_NAMES_PLOT_SETT
         return("Futility stop")
     }
 
+    if (inherits(obj, "StageResultsGeneral") && identical(parameterName, "overallStandardErrors")) {
+        dataInput <- obj$getDataInput()
+        if (dataInput$isUserDefinedParameter("cumulativeStandardErrors")) {
+            return("Observed cumulative standard errors")
+        }
+    }
+
     if (inherits(obj, "AnalysisResults")) {
+        if (identical(parameterName, "overallStandardErrors") && inherits(obj$.stageResults, "StageResultsGeneral")) {
+            return(.getParameterCaption(parameterName, obj$.stageResults))
+        }
         if (!is.null(obj[[".dataInput"]]) && obj$.dataInput$isDatasetGeneral()) {
+            if (identical(parameterName, "thetaH1") && .isTrialDesignInverseNormal(obj$.design) &&
+                    obj$isDefaultParameter("thetaH1")) {
+                return("Assumed effect (inverse-variance pooled)")
+            }
             if (identical(parameterName, "estimates")) {
                 return("Estimate")
             }

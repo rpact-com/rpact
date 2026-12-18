@@ -1,4 +1,4 @@
-.page-header:has(> img.logo) {
+.page-header:has(> img.logo):not(.template-article *) {
     display: flex;
     align-items: center;
     gap: 1rem;

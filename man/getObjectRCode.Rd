@@ -92,4 +92,6 @@ Returns the R source command of a result object.
 \code{\link[=getObjectRCode]{getObjectRCode()}} (short: \code{\link[=rcmd]{rcmd()}}) recreates
 the R commands that result in the specified object \code{obj}.
 \code{obj} must be an instance of class \code{ParameterSet}.
+Stage-aligned planned sample sizes and cumulative or stage-wise standard errors are reconstructed
+using their future-look entries, omitting the observed-look NA placeholders.
 }

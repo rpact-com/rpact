@@ -233,7 +233,8 @@ NULL
 #' @description
 #' Formats the observed results and inference for console or Markdown output.
 #' For stage-wise general estimates, shows the supplied estimates, standard
-#' errors, and degrees of freedom through the requested look.
+#' errors, and degrees of freedom through the requested look. Includes applicable
+#' planned cumulative or stage-wise standard errors and conditional power.
 #'
 #' @param object The analysis results.
 #' @param ... Additional summary options.
@@ -317,7 +318,7 @@ NULL
     if (stageResults$isDatasetGeneral()) {
         summaryFactory$addParameter(stageResults,
             parameterName = "overallStandardErrors",
-            parameterCaption = "Cumulative standard error",
+            parameterCaption = .getParameterCaption("overallStandardErrors", stageResults),
             roundDigits = digitSettings$digitsGeneral
         )
         if (stageResults$isNotApplicableParameter("overallEstimates")) {
@@ -536,6 +537,22 @@ NULL
         )
     }
 
+    if (analysisResults$isUserDefinedParameter("plannedCumSe")) {
+        summaryFactory$addParameter(analysisResults,
+            parameterName = "plannedCumSe",
+            parameterCaption = "Planned cumulative standard error",
+            roundDigits = digitSettings$digitsGeneral
+        )
+    }
+
+    if (analysisResults$isUserDefinedParameter("plannedSe")) {
+        summaryFactory$addParameter(analysisResults,
+            parameterName = "plannedSe",
+            parameterCaption = "Planned stage-wise standard error",
+            roundDigits = digitSettings$digitsGeneral
+        )
+    }
+
     if (design$kMax > 1) {
         if (!is.null(conditionalPowerResults)) {
             summaryFactory$addParameter(conditionalPowerResults,
@@ -561,7 +578,9 @@ NULL
                 smoothedZeroFormat = TRUE
             )
         } else if (!multiHypothesesEnabled &&
-                analysisResults$isApplicableParameter("nPlanned")) {
+                (analysisResults$isApplicableParameter("nPlanned") ||
+                    analysisResults$isUserDefinedParameter("plannedCumSe") ||
+                    analysisResults$isUserDefinedParameter("plannedSe"))) {
             parameterName <- "conditionalPower"
             if (!is.null(analysisResults[["conditionalPowerSimulated"]]) &&
                     length(analysisResults[["conditionalPowerSimulated"]]) > 0) {

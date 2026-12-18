@@ -11,11 +11,19 @@ standard errors, and degrees of freedom.
 Obtain these objects with \code{\link[=getStageResults]{getStageResults()}} or from \code{\link[=getAnalysisResults]{getAnalysisResults()}}
 using a general-estimates dataset.
 }
+\section{Fields}{
+
+\describe{
+\item{\code{overallStandardErrors}}{Cumulative standard errors by analyzed look.
+Values come from the dataset when supplied.}
+}}
+
 \section{\code{initialize()}}{
 
 Stores statistics for the supplied input form and records the null effect
-and alternative direction for R-code reconstruction. Overall fields apply
-to cumulative input. For a group sequential analysis with cumulative input,
+and alternative direction for R-code reconstruction. Overall statistics
+require cumulative estimates as input. Cumulative standard errors can be
+available separately. For a group sequential analysis with cumulative input,
 independent stage-wise statistics are inapplicable for display. The first
 look's values remain in the object for inference at that look.
 }

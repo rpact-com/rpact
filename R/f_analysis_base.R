@@ -236,7 +236,12 @@ NULL
 #'       testing means (i.e., the t test is used) and \code{TRUE} for testing rates and the hazard ratio.
 #'       For testing rates, if \code{normalApproximation = FALSE} is specified, the binomial test
 #'       (one sample) or the exact test of Fisher (two samples) is used for calculating the p-values.
-#'       In the survival setting, \code{normalApproximation = FALSE} has no effect.}
+#'       In the survival setting, \code{normalApproximation = FALSE} has no effect.
+#'       For general estimates, omitting \code{normalApproximation} selects the reference
+#'       distribution from the supplied degrees of freedom. \code{TRUE} uses a normal
+#'       reference, and \code{FALSE} requires finite \code{df} or \code{cumDf} at each
+#'       analyzed look. For inverse normal final inference, supplied stage degrees
+#'       of freedom still determine the stage sizes when using a normal reference.}
 #'   \item{\code{equalVariances}}{The type of t test. For testing means in two treatment groups, either
 #'       the t test assuming that the variances are equal or the t test without assuming this,
 #'       i.e., the test of Welch-Satterthwaite is calculated, default is \code{TRUE}.}
@@ -278,7 +283,27 @@ NULL
 #' Fixed designs accept either form. Supplying the wrong form for the design raises an error.
 #' For stage-wise inputs, the analysis reports statistics for each observed stage and
 #' the applicable combination test statistics and inference. Overall estimates,
-#' standard errors, degrees of freedom, and their tests require cumulative input.
+#' degrees of freedom, and their tests require cumulative estimates as input.
+#' Cumulative standard errors can be supplied separately with stage-wise inputs.
+#' For a general-estimates group sequential analysis, supply \code{plannedCumSe} through
+#' \code{...} to calculate conditional power: one expected cumulative standard error per
+#' remaining look. Values must be positive and finite and decrease strictly from the
+#' current observed cumulative standard error. Differences of inverse squared standard
+#' errors specify future information increments; the calculation retains the design's
+#' information rates and weights. The assumed effect \code{thetaH1} defaults to the
+#' current cumulative estimate. \code{nPlanned} alone is ignored for general estimates.
+#' For an inverse normal general-estimates analysis, supply \code{plannedSe}: one
+#' positive finite standard error for each independent future stage. These values
+#' need not decrease. Supply either \code{plannedSe} or \code{plannedCumSe}, matching
+#' the design. The optional \code{thetaH1} defaults to the inverse-variance weighted
+#' mean of the observed stage estimates through the analyzed stage. This default
+#' is shown under Default parameters and labelled as inverse-variance pooled;
+#' an explicit \code{thetaH1} overrides it. This pooling supplies only the assumed
+#' effect for conditional power; the observed tests remain stage-wise and overall
+#' observed results remain inapplicable. Future stage statistics use normal shifts
+#' with information \code{1 / plannedSe^2}; supplied degrees of freedom continue
+#' to determine the observed stage p-values.
+#' Conditional rejection probabilities require no future standard-error plan.
 #'
 #' For designs with more than two treatments arms (multi-arm designs) or enrichment designs
 #' a closed combination test is performed.
@@ -305,6 +330,13 @@ NULL
 #'
 #' Final stage p-values, median unbiased effect estimates, and final confidence intervals are not calculated
 #' for multi-arm and enrichment designs.
+#'
+#' For multi-look inverse normal designs, final inference for stage-wise general estimates
+#' requires finite \code{df} through the stopping look. For stage-wise ordering,
+#' the boundary shifts use the one-sample means model with stage sizes \code{df + 1}.
+#' The effect scale uses a common standard deviation obtained from the stopping-look
+#' \code{cumSe}, when supplied, or estimated by matching weighted stage precision.
+#' Stage tests, p-values, and repeated confidence intervals are unaffected.
 #'
 #' @section Note:
 #' Repeated p-values are calculated by identifying the smallest global
@@ -524,7 +556,11 @@ getAnalysisResults <- function(
 #'       testing means (i.e., the t test is used) and \code{TRUE} for testing rates and the hazard ratio.
 #'       For testing rates, if \code{normalApproximation = FALSE} is specified, the binomial test
 #'       (one sample) or the exact test of Fisher (two samples) is used for calculating the p-values.
-#'       In the survival setting, \code{normalApproximation = FALSE} has no effect.}
+#'       In the survival setting, \code{normalApproximation = FALSE} has no effect.
+#'       For general estimates, omitting \code{normalApproximation} selects the reference
+#'       distribution from the supplied degrees of freedom. \code{TRUE} uses a normal
+#'       reference, and \code{FALSE} requires finite \code{df} or \code{cumDf} at each
+#'       analyzed look.}
 #'   \item{\code{equalVariances}}{The type of t test. For testing means in two treatment groups, either
 #'       the t test assuming that the variances are equal or the t test without assuming this,
 #'       i.e., the test of Welch-Satterthwaite is calculated, default is \code{TRUE}.}
@@ -548,7 +584,8 @@ getAnalysisResults <- function(
 #' Calculates and returns the stage results of the specified design and data input at the specified stage.
 #' For general estimates, use the input form required by the design as described in
 #' \code{\link{getAnalysisResults}}.
-#' Overall results for general estimates are available only with cumulative input.
+#' Overall statistics for general estimates require cumulative estimates as input.
+#' Stage-wise inputs may include observed cumulative standard errors, which are reported when supplied.
 #'
 #' @return Returns a \code{\link{StageResults}} object.
 #' \itemize{
@@ -842,7 +879,11 @@ getTestActions <- function(stageResults, ...) {
 #'       testing means (i.e., the t test is used) and \code{TRUE} for testing rates and the hazard ratio.
 #'       For testing rates, if \code{normalApproximation = FALSE} is specified, the binomial test
 #'       (one sample) or the exact test of Fisher (two samples) is used for calculating the p-values.
-#'       In the survival setting, \code{normalApproximation = FALSE} has no effect.}
+#'       In the survival setting, \code{normalApproximation = FALSE} has no effect.
+#'       For general estimates, omitting \code{normalApproximation} selects the reference
+#'       distribution from the supplied degrees of freedom. \code{TRUE} uses a normal
+#'       reference, and \code{FALSE} requires finite \code{df} or \code{cumDf} at each
+#'       analyzed look.}
 #'   \item{\code{equalVariances}}{The type of t test. For testing means in two treatment groups, either
 #'       the t test assuming that the variances are equal or the t test without assuming this,
 #'       i.e., the test of Welch-Satterthwaite is calculated, default is \code{TRUE}.}
@@ -1773,7 +1814,12 @@ getFinalPValue <- function(stageResults, ...) {
 #'       testing means (i.e., the t test is used) and TRUE for testing rates and the hazard ratio.
 #'       For testing rates, if \code{normalApproximation = FALSE} is specified, the binomial test
 #'       (one sample) or the exact test of Fisher (two samples) is used for calculating the p-values.
-#'       In the survival setting, \code{normalApproximation = FALSE} has no effect.}
+#'       In the survival setting, \code{normalApproximation = FALSE} has no effect.
+#'       For general estimates, omitting \code{normalApproximation} selects the reference
+#'       distribution from the supplied degrees of freedom. \code{TRUE} uses a normal
+#'       reference, and \code{FALSE} requires finite \code{df} or \code{cumDf} at each
+#'       analyzed look. For inverse normal final inference, supplied stage degrees
+#'       of freedom still determine the stage sizes when using a normal reference.}
 #'   \item{\code{equalVariances}}{The type of t test. For testing means in two treatment groups, either
 #'       the t test assuming that the variances are equal or the t test without assuming this,
 #'       i.e., the test of Welch-Satterthwaite is calculated, default is \code{TRUE}.}
@@ -1791,8 +1837,14 @@ getFinalPValue <- function(stageResults, ...) {
 #' For general estimates in group sequential and inverse normal designs, final inference uses the
 #' first stopping look or the final planned look, whichever comes first. At an interim look where
 #' the trial continues, final inference is unavailable. Confidence limits after look one use the
-#' sequential normal model on the boundary scale. For Fisher combination tests with general
-#' estimates, a final confidence interval is available only when stopping at the first look.
+#' sequential normal model on the boundary scale.
+#' For multi-look inverse normal designs, final inference for stage-wise general estimates
+#' requires finite \code{df} through the stopping look. For stage-wise ordering,
+#' the boundary shifts use the one-sample means model with stage sizes \code{df + 1}.
+#' The effect scale uses a common standard deviation obtained from the stopping-look
+#' \code{cumSe}, when supplied, or estimated by matching weighted stage precision.
+#' Stage tests, p-values, and repeated confidence intervals are unaffected.
+#' For Fisher combination tests with general estimates, final inference is available only at look one.
 #'
 #' For the inverse normal combination test design with more than two
 #' stages, a warning informs that the validity of the confidence interval is theoretically shown only if
@@ -1856,14 +1908,21 @@ getFinalConfidenceInterval <- function(
 
     finalConfidenceInterval <- NULL
     if (dataInput$isDatasetGeneral()) {
+        normalApproximation <- .getOptionalArgument(
+            "normalApproximation", ..., optionalArgumentDefaultValue = C_NORMAL_APPROXIMATION_GENERAL_DEFAULT
+        )
+        .assertGeneralNormalApproximation(dataInput, stage, normalApproximation, "getFinalConfidenceInterval")
         stageResults <- .getStageResultsGeneral(
             design = design,
             dataInput = dataInput,
             directionUpper = directionUpper,
             thetaH0 = thetaH0,
-            stage = stage
+            stage = stage,
+            normalApproximation = normalApproximation
         )
-        finalConfidenceInterval <- .getFinalConfidenceIntervalGeneral(stageResults, tolerance)
+        finalConfidenceInterval <- .getFinalConfidenceIntervalGeneral(
+            stageResults, tolerance, normalApproximation = normalApproximation
+        )
     } else if (dataInput$isDatasetMeans()) {
         finalConfidenceInterval <- .getFinalConfidenceIntervalMeans(
             design = design,
@@ -2646,7 +2705,7 @@ getConditionalRejectionProbabilities <- function(stageResults, ...) {
 #' @param tolerance The numerical tolerance for root finding.
 #'
 #' @return A numeric vector containing the lower, median, and upper roots, in
-#'   that order. For inverse normal general estimates, the roots are in effect units.
+#'   that order, on the solver scale.
 #'
 #' @noRd
 #'
@@ -2682,6 +2741,24 @@ getConditionalRejectionProbabilities <- function(stageResults, ...) {
 
 #'
 #' @title
+#' Calculate Inverse Normal Boundary Shifts for Means
+#'
+#' @description
+#' Combines the independent stage shifts on the standardized effect scale.
+#'
+#' @param weights Inverse normal combination weights through the stopping look.
+#' @param stageShifts Stage shifts per unit standardized effect.
+#'
+#' @return Boundary shifts at successive looks.
+#'
+#' @noRd
+#'
+.getInverseNormalMeansShift <- function(weights, stageShifts) {
+    return(cumsum(weights * stageShifts) / sqrt(cumsum(weights^2)))
+}
+
+#'
+#' @title
 #' Invert a Stage-Wise Ordering Probability
 #'
 #' @description
@@ -2697,16 +2774,13 @@ getConditionalRejectionProbabilities <- function(stageResults, ...) {
 #'   cumulative p-value or combination statistic.
 #' @param case The lower limit, upper limit, or median-unbiased estimate to invert.
 #'
-#' @return A numeric root, or `NA` if unavailable. For inverse normal general
-#'   estimates, the root is an effect shift in the units of the input estimates.
-#'   In the other cases, the root is returned on the solver scale.
+#' @return A numeric root on the solver scale, or `NA` if unavailable.
 #'
 #' @details
 #' For group sequential general estimates, the solver scale uses the
 #' cumulative standard error at the stopping look as its unit. For inverse
 #' normal general estimates, the solver uses the boundary shift at the stopping
-#' look as its unit. It converts the root to effect units using the combination
-#' weights and supplied stage-wise standard errors.
+#' look as its unit. The caller converts the root to effect units.
 #'
 #' @noRd
 #'
@@ -2732,7 +2806,6 @@ getConditionalRejectionProbabilities <- function(stageResults, ...) {
 
     lower <- -C_UPPER_BOUNDS_DEFAULT
     upper <- C_UPPER_BOUNDS_DEFAULT
-    effectPerUnitShift <- 1
     if (generalEstimates) {
         if (.isTrialDesignGroupSequential(design)) {
             if (is.infinite(stageResults$overallDegreesOfFreedom[stage])) {
@@ -2744,15 +2817,9 @@ getConditionalRejectionProbabilities <- function(stageResults, ...) {
             # On the normal scale, shifts across looks are proportional to sqrt(information).
             informationScale <- sqrt(design$informationRates[looks] / design$informationRates[stage])
         } else {
-            weights <- stageResults$weightsInverseNormal[looks]
-            stageStandardErrors <- stageResults$getDataInput()$getStandardErrorsUpTo(stage)
-            # In the normal-scale model, a unit effect shift contributes 1 / SE
-            # at each stage. Combine these shifts with the design's weights.
-            informationScale <- cumsum(weights / stageStandardErrors) / sqrt(cumsum(weights^2))
-            # Give the solver a unit shift at the stopping look and save the
-            # conversion back to effect units. The tolerance then uses the normal scale.
-            effectPerUnitShift <- 1 / informationScale[stage]
-            informationScale <- informationScale / informationScale[stage]
+            sampleSizes <- stageResults$getDataInput()$getDegreesOfFreedomUpTo(stage) + 1
+            shift <- .getInverseNormalMeansShift(stageResults$weightsInverseNormal[looks], sqrt(sampleSizes))
+            informationScale <- shift / shift[stage]
         }
         # Widen the search interval to cover shifts around the observed stopping statistic.
         lower <- min(lower, firstValue - C_UPPER_BOUNDS_DEFAULT)
@@ -2805,9 +2872,9 @@ getConditionalRejectionProbabilities <- function(stageResults, ...) {
                 } else {
                     if (stageResults$isOneSampleDataset()) {
                         sampleSizes <- stageResults$getDataInput()$getSampleSizesUpTo(stage)
-                        adjInfRate <- cumsum(stageResults$weightsInverseNormal[1:stage] *
-                            sqrt(sampleSizes[1:stage])) /
-                            sqrt(cumsum(stageResults$weightsInverseNormal[1:stage]^2))
+                        adjInfRate <- .getInverseNormalMeansShift(
+                            stageResults$weightsInverseNormal[looks], sqrt(sampleSizes[looks])
+                        )
                     }
 
                     if (stageResults$isTwoSampleDataset()) {
@@ -2850,7 +2917,5 @@ getConditionalRejectionProbabilities <- function(stageResults, ...) {
         tolerance = tolerance,
         callingFunctionInformation = ".getDecisionMatrixRoot"
     )
-    # Convert the inverse normal general-estimate root to an effect shift.
-    # For every other case the factor is 1, so the solver root is returned as is.
-    return(result * effectPerUnitShift)
+    return(result)
 }

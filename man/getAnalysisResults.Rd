@@ -53,7 +53,12 @@ See above, default is a random seed.}
 testing means (i.e., the t test is used) and \code{TRUE} for testing rates and the hazard ratio.
 For testing rates, if \code{normalApproximation = FALSE} is specified, the binomial test
 (one sample) or the exact test of Fisher (two samples) is used for calculating the p-values.
-In the survival setting, \code{normalApproximation = FALSE} has no effect.}
+In the survival setting, \code{normalApproximation = FALSE} has no effect.
+For general estimates, omitting \code{normalApproximation} selects the reference
+distribution from the supplied degrees of freedom. \code{TRUE} uses a normal
+reference, and \code{FALSE} requires finite \code{df} or \code{cumDf} at each
+analyzed look. For inverse normal final inference, supplied stage degrees
+of freedom still determine the stage sizes when using a normal reference.}
 \item{\code{equalVariances}}{The type of t test. For testing means in two treatment groups, either
 the t test assuming that the variances are equal or the t test without assuming this,
 i.e., the test of Welch-Satterthwaite is calculated, default is \code{TRUE}.}
@@ -154,7 +159,27 @@ combination designs require stage-wise estimates (\code{est}, \code{se}, optiona
 Fixed designs accept either form. Supplying the wrong form for the design raises an error.
 For stage-wise inputs, the analysis reports statistics for each observed stage and
 the applicable combination test statistics and inference. Overall estimates,
-standard errors, degrees of freedom, and their tests require cumulative input.
+degrees of freedom, and their tests require cumulative estimates as input.
+Cumulative standard errors can be supplied separately with stage-wise inputs.
+For a general-estimates group sequential analysis, supply \code{plannedCumSe} through
+\code{...} to calculate conditional power: one expected cumulative standard error per
+remaining look. Values must be positive and finite and decrease strictly from the
+current observed cumulative standard error. Differences of inverse squared standard
+errors specify future information increments; the calculation retains the design's
+information rates and weights. The assumed effect \code{thetaH1} defaults to the
+current cumulative estimate. \code{nPlanned} alone is ignored for general estimates.
+For an inverse normal general-estimates analysis, supply \code{plannedSe}: one
+positive finite standard error for each independent future stage. These values
+need not decrease. Supply either \code{plannedSe} or \code{plannedCumSe}, matching
+the design. The optional \code{thetaH1} defaults to the inverse-variance weighted
+mean of the observed stage estimates through the analyzed stage. This default
+is shown under Default parameters and labelled as inverse-variance pooled;
+an explicit \code{thetaH1} overrides it. This pooling supplies only the assumed
+effect for conditional power; the observed tests remain stage-wise and overall
+observed results remain inapplicable. Future stage statistics use normal shifts
+with information \code{1 / plannedSe^2}; supplied degrees of freedom continue
+to determine the observed stage p-values.
+Conditional rejection probabilities require no future standard-error plan.
 
 For designs with more than two treatments arms (multi-arm designs) or enrichment designs
 a closed combination test is performed.
@@ -181,6 +206,13 @@ For Fisher's combination test, the conditional power for more than one remaining
 
 Final stage p-values, median unbiased effect estimates, and final confidence intervals are not calculated
 for multi-arm and enrichment designs.
+
+For multi-look inverse normal designs, final inference for stage-wise general estimates
+requires finite \code{df} through the stopping look. For stage-wise ordering,
+the boundary shifts use the one-sample means model with stage sizes \code{df + 1}.
+The effect scale uses a common standard deviation obtained from the stopping-look
+\code{cumSe}, when supplied, or estimated by matching weighted stage precision.
+Stage tests, p-values, and repeated confidence intervals are unaffected.
 }
 \section{Note}{
 

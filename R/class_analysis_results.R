@@ -726,7 +726,10 @@ ClosedCombinationTestResults <- R6::R6Class("ClosedCombinationTestResults",
 #'
 #' @section `.getStageResultParametersToShow()`:
 #' Selects the stage-result fields for the design and endpoint. For general
-#' estimates it checks each field's applicability on the stage-result object.
+#' estimates it checks each field's applicability on the stage-result object
+#' and includes the supplied degrees of freedom. Supplied stage-wise estimates
+#' and stage-wise standard errors are shown for stage-wise general estimates.
+#' Available cumulative standard errors are shown alongside them.
 #'
 #' @section `.show(showType, digits, consoleOutputEnabled)`:
 #' Formats the design, inputs, stage statistics, and generated results.
@@ -795,12 +798,7 @@ AnalysisResults <- R6::R6Class("AnalysisResults",
                     stageResultParametersToShow <- c(stageResultParametersToShow, ".stageResults$effectSizes")
                 }
 
-                if (self$.dataInput$isDatasetGeneral()) {
-                    stageResultParametersToShow <- c(
-                        stageResultParametersToShow,
-                        ".stageResults$overallStandardErrors"
-                    )
-                } else if (self$.dataInput$isDatasetMeans()) {
+                if (self$.dataInput$isDatasetMeans()) {
                     stageResultParametersToShow <- c(stageResultParametersToShow, ".stageResults$overallStDevs")
                 }
                 if (grepl("Rates", .getClassName(self$.dataInput))) {
@@ -817,6 +815,9 @@ AnalysisResults <- R6::R6Class("AnalysisResults",
                         }
                     }
                 }
+            }
+            if (self$.dataInput$isDatasetGeneral()) {
+                stageResultParametersToShow <- c(stageResultParametersToShow, ".stageResults$overallStandardErrors")
             }
             stageResultParametersToShow <- c(stageResultParametersToShow, ".stageResults$testStatistics")
             if (grepl("(MultiArm|Dunnett|Enrichment)", .getClassName(self))) {
@@ -841,7 +842,14 @@ AnalysisResults <- R6::R6Class("AnalysisResults",
             if (self$.dataInput$isDatasetGeneral()) {
                 parameters <- substring(stageResultParametersToShow, nchar(".stageResults$") + 1L)
                 applicable <- vapply(parameters, self$.stageResults$isApplicableParameter, logical(1))
-                stageResultParametersToShow <- stageResultParametersToShow[applicable]
+                stageResultParametersToShow <- c(
+                    stageResultParametersToShow[applicable], ".dataInput$degreesOfFreedom"
+                )
+                if (self$.stageResults$isNotApplicableParameter("effectSizes")) {
+                    stageResultParametersToShow <- c(
+                        stageResultParametersToShow, ".dataInput$estimates", ".dataInput$standardErrors"
+                    )
+                }
             }
             return(stageResultParametersToShow)
         },
@@ -867,6 +875,24 @@ AnalysisResults <- R6::R6Class("AnalysisResults",
                 self$.showParametersOfOneGroup(self$.getDefaultParameters(), "Default parameters",
                     orderByParameterName = FALSE, consoleOutputEnabled = consoleOutputEnabled
                 )
+
+                if (self$.dataInput$isDatasetGeneral()) {
+                    estimateParameterNames <- c("estimates", "degreesOfFreedom", "standardErrors")
+                    estimateParameterValues <- lapply(estimateParameterNames, function(parameterName) {
+                        self$.dataInput[[parameterName]]
+                    })
+                    names(estimateParameterValues) <- estimateParameterNames
+                    on.exit({
+                        for (parameterName in estimateParameterNames) {
+                            self$.dataInput[[parameterName]] <- estimateParameterValues[[parameterName]]
+                        }
+                    }, add = TRUE)
+                    for (parameterName in estimateParameterNames) {
+                        self$.dataInput[[parameterName]] <- .fillWithNAs(
+                            self$.dataInput[[parameterName]], self$.design$kMax
+                        )
+                    }
+                }
 
                 self$.showParametersOfOneGroup(self$.getStageResultParametersToShow(), "Stage results",
                     orderByParameterName = FALSE, consoleOutputEnabled = consoleOutputEnabled
@@ -906,25 +932,6 @@ AnalysisResults <- R6::R6Class("AnalysisResults",
                 generatedParams <- self$.getGeneratedParameters()
                 generatedParams <- generatedParams[!(generatedParams %in%
                     c("assumedStDevs", "thetaH1", "pi1", "pi2", "piTreatments", "piTreatments", "piControl", "piControls"))]
-
-                if (self$.dataInput$isDatasetGeneral()) {
-                    estimateParameterNames <- c("estimates", "degreesOfFreedom", "standardErrors")
-                    estimateParameterValues <- lapply(estimateParameterNames, function(parameterName) {
-                        self$.dataInput[[parameterName]]
-                    })
-                    names(estimateParameterValues) <- estimateParameterNames
-                    on.exit({
-                        for (parameterName in estimateParameterNames) {
-                            self$.dataInput[[parameterName]] <- estimateParameterValues[[parameterName]]
-                        }
-                    }, add = TRUE)
-                    for (parameterName in estimateParameterNames) {
-                        self$.dataInput[[parameterName]] <- .fillWithNAs(
-                            self$.dataInput[[parameterName]], self$.design$kMax
-                        )
-                    }
-                    generatedParams <- c(paste0(".dataInput$", estimateParameterNames), generatedParams)
-                }
 
                 if (grepl("(MultiArm|Dunnett|Enrichment)", .getClassName(self))) {
                     if (all(c("conditionalPowerSimulated", "conditionalRejectionProbabilities") %in% generatedParams)) {
@@ -1362,10 +1369,12 @@ names.AnalysisResults <- function(x) {
 #' @template field_thetaH0
 #' @template field_pi1
 #' @template field_pi2
+#' @template field_plannedCumSe
 #' @template field_nPlanned
 #' @template field_allocationRatioPlanned
 #' @template field_thetaH1
 #' @template field_assumedStDev
+#' @template field_stdErrorEstimate
 #' @template field_equalVariances
 #' @template field_testActions
 #' @template field_conditionalRejectionProbabilities
@@ -1398,19 +1407,23 @@ names.AnalysisResults <- function(x) {
 AnalysisResultsGroupSequential <- R6::R6Class("AnalysisResultsGroupSequential",
     inherit = AnalysisResultsBase,
     public = list(
+        plannedCumSe = NULL,
         maxInformation = NULL,
         informationEpsilon = NULL,
         initialize = function(
                 design,
                 dataInput,
                 ...,
+                plannedCumSe = NULL,
                 maxInformation = NULL,
                 informationEpsilon = NULL) {
+            self$plannedCumSe <- plannedCumSe
             self$maxInformation <- maxInformation
             self$informationEpsilon <- informationEpsilon
 
             super$initialize(design = design, dataInput = dataInput, ...)
 
+            self$.setParameterType("plannedCumSe", C_PARAM_NOT_APPLICABLE)
             self$.setParameterType("maxInformation", C_PARAM_NOT_APPLICABLE)
             self$.setParameterType("informationEpsilon", C_PARAM_NOT_APPLICABLE)
         }
@@ -1431,10 +1444,12 @@ AnalysisResultsGroupSequential <- R6::R6Class("AnalysisResultsGroupSequential",
 #' @template field_thetaH0
 #' @template field_pi1
 #' @template field_pi2
+#' @template field_plannedSe
 #' @template field_nPlanned
 #' @template field_allocationRatioPlanned
 #' @template field_thetaH1
 #' @template field_assumedStDev
+#' @template field_stdErrorEstimate
 #' @template field_equalVariances
 #' @template field_testActions
 #' @template field_conditionalRejectionProbabilities
@@ -1450,7 +1465,22 @@ AnalysisResultsGroupSequential <- R6::R6Class("AnalysisResultsGroupSequential",
 #'
 #' @details
 #' This object cannot be created directly; use \code{\link{getAnalysisResults}}
-#' with suitable arguments to create the analysis results of a inverse normal design.
+#' with suitable arguments to create the analysis results of an inverse normal design.
+#' For general estimates, \code{plannedSe} supplies the expected standard error of
+#' each independent future stage estimate. The result stores these values by stage,
+#' with NA entries for observed stages. The optional \code{thetaH1} defaults to the
+#' inverse-variance pooled estimate through the analyzed stage and appears under
+#' Default parameters. An explicit effect overrides this default. The pooled effect
+#' is an assumption for conditional power; it does not define cumulative observed results.
+#' For general estimates, the stage results show the cumulative standard
+#' errors used in stage-wise final inference. These values are supplied as
+#' \code{cumSe} or approximated from the independent stage standard errors
+#' and combination weights.
+#'
+#' @section `initialize(..., plannedSe)`:
+#' Initializes inherited analysis fields and stores the optional stage-wise plan.
+#' The plan is initially inapplicable; the analysis calculation establishes its
+#' applicability after validating the design and the future stage standard errors.
 #'
 #' @include class_core_parameter_set.R
 #' @include class_core_plot_settings.R
@@ -1463,7 +1493,15 @@ AnalysisResultsGroupSequential <- R6::R6Class("AnalysisResultsGroupSequential",
 #' @importFrom methods new
 #'
 AnalysisResultsInverseNormal <- R6::R6Class("AnalysisResultsInverseNormal",
-    inherit = AnalysisResultsBase
+    inherit = AnalysisResultsBase,
+    public = list(
+        plannedSe = NULL,
+        initialize = function(..., plannedSe = NULL) {
+            self$plannedSe <- plannedSe
+            super$initialize(...)
+            self$.setParameterType("plannedSe", C_PARAM_NOT_APPLICABLE)
+        }
+    )
 )
 
 #'

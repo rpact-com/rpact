@@ -47,7 +47,11 @@ type of computation of the p-values. Default is \code{FALSE} for
 testing means (i.e., the t test is used) and \code{TRUE} for testing rates and the hazard ratio.
 For testing rates, if \code{normalApproximation = FALSE} is specified, the binomial test
 (one sample) or the exact test of Fisher (two samples) is used for calculating the p-values.
-In the survival setting, \code{normalApproximation = FALSE} has no effect.}
+In the survival setting, \code{normalApproximation = FALSE} has no effect.
+For general estimates, omitting \code{normalApproximation} selects the reference
+distribution from the supplied degrees of freedom. \code{TRUE} uses a normal
+reference, and \code{FALSE} requires finite \code{df} or \code{cumDf} at each
+analyzed look.}
 \item{\code{equalVariances}}{The type of t test. For testing means in two treatment groups, either
 the t test assuming that the variances are equal or the t test without assuming this,
 i.e., the test of Welch-Satterthwaite is calculated, default is \code{TRUE}.}
@@ -97,7 +101,8 @@ Returns summary statistics and p-values for a given data set and a given design.
 Calculates and returns the stage results of the specified design and data input at the specified stage.
 For general estimates, use the input form required by the design as described in
 \code{\link{getAnalysisResults}}.
-Overall results for general estimates are available only with cumulative input.
+Overall statistics for general estimates require cumulative estimates as input.
+Stage-wise inputs may include observed cumulative standard errors, which are reported when supplied.
 }
 \section{How to get help for generic functions}{
 

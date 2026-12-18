@@ -30,7 +30,12 @@ The type of computation of the p-values. Default is \code{FALSE} for
 testing means (i.e., the t test is used) and TRUE for testing rates and the hazard ratio.
 For testing rates, if \code{normalApproximation = FALSE} is specified, the binomial test
 (one sample) or the exact test of Fisher (two samples) is used for calculating the p-values.
-In the survival setting, \code{normalApproximation = FALSE} has no effect.}
+In the survival setting, \code{normalApproximation = FALSE} has no effect.
+For general estimates, omitting \code{normalApproximation} selects the reference
+distribution from the supplied degrees of freedom. \code{TRUE} uses a normal
+reference, and \code{FALSE} requires finite \code{df} or \code{cumDf} at each
+analyzed look. For inverse normal final inference, supplied stage degrees
+of freedom still determine the stage sizes when using a normal reference.}
 \item{\code{equalVariances}}{The type of t test. For testing means in two treatment groups, either
 the t test assuming that the variances are equal or the t test without assuming this,
 i.e., the test of Welch-Satterthwaite is calculated, default is \code{TRUE}.}
@@ -88,8 +93,14 @@ that is based on the stage-wise ordering of the sample space will be calculated 
 For general estimates in group sequential and inverse normal designs, final inference uses the
 first stopping look or the final planned look, whichever comes first. At an interim look where
 the trial continues, final inference is unavailable. Confidence limits after look one use the
-sequential normal model on the boundary scale. For Fisher combination tests with general
-estimates, a final confidence interval is available only when stopping at the first look.
+sequential normal model on the boundary scale.
+For multi-look inverse normal designs, final inference for stage-wise general estimates
+requires finite \code{df} through the stopping look. For stage-wise ordering,
+the boundary shifts use the one-sample means model with stage sizes \code{df + 1}.
+The effect scale uses a common standard deviation obtained from the stopping-look
+\code{cumSe}, when supplied, or estimated by matching weighted stage precision.
+Stage tests, p-values, and repeated confidence intervals are unaffected.
+For Fisher combination tests with general estimates, final inference is available only at look one.
 
 For the inverse normal combination test design with more than two
 stages, a warning informs that the validity of the confidence interval is theoretically shown only if
