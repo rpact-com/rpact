@@ -123,12 +123,7 @@ NULL
 #' @param directionUpper The resolved analysis direction or the tail selected
 #'   by an internal confidence interval calculation.
 #' @param stage The last observed look to include.
-<<<<<<< HEAD
-=======
 #' @param normalApproximation Whether to use the normal reference, or `NULL` for automatic selection.
-#' @param userFunctionCallEnabled Whether to validate a user-supplied direction.
-#'   Internal confidence interval calculations evaluate each tail explicitly.
->>>>>>> a6c62cb0a6ce0ae37fe52defae56dfa936a63d43
 #'
 #' @return A `StageResultsGeneral` object with results for the supplied input
 #'   form through the requested look.
