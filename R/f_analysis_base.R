@@ -332,11 +332,9 @@ NULL
 #' for multi-arm and enrichment designs.
 #'
 #' For multi-look inverse normal designs, final inference for stage-wise general estimates
-#' requires finite \code{df} through the stopping look. For stage-wise ordering,
-#' the boundary shifts use the one-sample means model with stage sizes \code{df + 1}.
-#' The effect scale uses a common standard deviation obtained from the stopping-look
-#' \code{cumSe}, when supplied, or estimated by matching weighted stage precision.
-#' Stage tests, p-values, and repeated confidence intervals are unaffected.
+#' inverts the multivariate normal crossing probability. The boundary shifts are computed
+#' from the stage standard errors and inverse normal weights. With a t reference, the
+#' stage p-values are converted to normal scores before combination.
 #'
 #' @section Note:
 #' Repeated p-values are calculated by identifying the smallest global
@@ -585,7 +583,6 @@ getAnalysisResults <- function(
 #' For general estimates, use the input form required by the design as described in
 #' \code{\link{getAnalysisResults}}.
 #' Overall statistics for general estimates require cumulative estimates as input.
-#' Stage-wise inputs may include observed cumulative standard errors, which are reported when supplied.
 #'
 #' @return Returns a \code{\link{StageResults}} object.
 #' \itemize{
@@ -1839,11 +1836,9 @@ getFinalPValue <- function(stageResults, ...) {
 #' the trial continues, final inference is unavailable. Confidence limits after look one use the
 #' sequential normal model on the boundary scale.
 #' For multi-look inverse normal designs, final inference for stage-wise general estimates
-#' requires finite \code{df} through the stopping look. For stage-wise ordering,
-#' the boundary shifts use the one-sample means model with stage sizes \code{df + 1}.
-#' The effect scale uses a common standard deviation obtained from the stopping-look
-#' \code{cumSe}, when supplied, or estimated by matching weighted stage precision.
-#' Stage tests, p-values, and repeated confidence intervals are unaffected.
+#' inverts the multivariate normal crossing probability. The boundary shifts are computed
+#' from the stage standard errors and inverse normal weights. With a t reference, the
+#' stage p-values are converted to normal scores before combination.
 #' For Fisher combination tests with general estimates, final inference is available only at look one.
 #'
 #' For the inverse normal combination test design with more than two
@@ -2798,12 +2793,14 @@ getConditionalRejectionProbabilities <- function(stageResults, ...) {
         )) {
     case <- match.arg(case)
     generalEstimates <- stageResults$isDatasetGeneral()
+    inverseNormalGeneral <- generalEstimates && .isTrialDesignInverseNormal(design)
     looks <- seq_len(stage)
     firstValue <- stageResults[[firstParameterName]][stage]
     if (.isTrialDesignGroupSequential(design)) {
         firstValue <- .getOneMinusQNorm(firstValue)
     }
 
+    solverScale <- 1
     lower <- -C_UPPER_BOUNDS_DEFAULT
     upper <- C_UPPER_BOUNDS_DEFAULT
     if (generalEstimates) {
@@ -2817,13 +2814,23 @@ getConditionalRejectionProbabilities <- function(stageResults, ...) {
             # On the normal scale, shifts across looks are proportional to sqrt(information).
             informationScale <- sqrt(design$informationRates[looks] / design$informationRates[stage])
         } else {
-            sampleSizes <- stageResults$getDataInput()$getDegreesOfFreedomUpTo(stage) + 1
-            shift <- .getInverseNormalMeansShift(stageResults$weightsInverseNormal[looks], sqrt(sampleSizes))
-            informationScale <- shift / shift[stage]
+            dataInput <- stageResults$getDataInput()
+            standardErrors <- dataInput$getStandardErrorsUpTo(stage)
+            # Scale the solver so its tolerance is independent of the effect units.
+            solverScale <- max(standardErrors)
+            informationScale <- .getInverseNormalMeansShift(
+                stageResults$weightsInverseNormal[looks], solverScale / standardErrors
+            )
+            # Include the shift that centers the observed stopping statistic.
+            center <- firstValue / informationScale[stage]
+            lower <- min(0, center) - C_UPPER_BOUNDS_DEFAULT
+            upper <- max(0, center) + C_UPPER_BOUNDS_DEFAULT
         }
-        # Widen the search interval to cover shifts around the observed stopping statistic.
-        lower <- min(lower, firstValue - C_UPPER_BOUNDS_DEFAULT)
-        upper <- max(upper, firstValue + C_UPPER_BOUNDS_DEFAULT)
+        if (!inverseNormalGeneral) {
+            # Widen the search interval around the observed stopping statistic.
+            lower <- min(lower, firstValue - C_UPPER_BOUNDS_DEFAULT)
+            upper <- max(upper, firstValue + C_UPPER_BOUNDS_DEFAULT)
+        }
     } else if (firstValue >= C_UPPER_BOUNDS_DEFAULT) {
         return(NA_real_)
     }
@@ -2836,7 +2843,7 @@ getConditionalRejectionProbabilities <- function(stageResults, ...) {
                 row1part1 <- rep(C_FUTILITY_BOUNDS_DEFAULT, stage - 1)
             }
             row1part2 <- C_FUTILITY_BOUNDS_DEFAULT
-            if (generalEstimates) {
+            if (generalEstimates && !inverseNormalGeneral) {
                 row1part1[row1part1 == C_FUTILITY_BOUNDS_DEFAULT] <- -Inf
                 row1part2 <- -Inf
             }
@@ -2917,5 +2924,5 @@ getConditionalRejectionProbabilities <- function(stageResults, ...) {
         tolerance = tolerance,
         callingFunctionInformation = ".getDecisionMatrixRoot"
     )
-    return(result)
+    return(result * solverScale)
 }

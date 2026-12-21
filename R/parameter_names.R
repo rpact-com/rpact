@@ -29,7 +29,6 @@ C_PARAMETER_NAMES <- createDictionary("C_PARAMETER_NAMES", list(
     estimates = "Estimates",
     degreesOfFreedom = "Degrees of freedom",
     standardErrors = "Standard errors",
-    cumulativeStandardErrors = "Observed cumulative standard errors",
     overallEvents = "Cumulative events",
     overallEvents1 = "Cumulative events (1)",
     overallEvents2 = "Cumulative events (2)",
@@ -574,17 +573,7 @@ C_PARAMETER_NAMES_PLOT_SETTINGS <- createDictionary("C_PARAMETER_NAMES_PLOT_SETT
         return("Futility stop")
     }
 
-    if (inherits(obj, "StageResultsGeneral") && identical(parameterName, "overallStandardErrors")) {
-        dataInput <- obj$getDataInput()
-        if (dataInput$isUserDefinedParameter("cumulativeStandardErrors")) {
-            return("Observed cumulative standard errors")
-        }
-    }
-
     if (inherits(obj, "AnalysisResults")) {
-        if (identical(parameterName, "overallStandardErrors") && inherits(obj$.stageResults, "StageResultsGeneral")) {
-            return(.getParameterCaption(parameterName, obj$.stageResults))
-        }
         if (!is.null(obj[[".dataInput"]]) && obj$.dataInput$isDatasetGeneral()) {
             if (identical(parameterName, "thetaH1") && .isTrialDesignInverseNormal(obj$.design) &&
                     obj$isDefaultParameter("thetaH1")) {

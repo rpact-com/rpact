@@ -208,11 +208,9 @@ Final stage p-values, median unbiased effect estimates, and final confidence int
 for multi-arm and enrichment designs.
 
 For multi-look inverse normal designs, final inference for stage-wise general estimates
-requires finite \code{df} through the stopping look. For stage-wise ordering,
-the boundary shifts use the one-sample means model with stage sizes \code{df + 1}.
-The effect scale uses a common standard deviation obtained from the stopping-look
-\code{cumSe}, when supplied, or estimated by matching weighted stage precision.
-Stage tests, p-values, and repeated confidence intervals are unaffected.
+inverts the multivariate normal crossing probability. The boundary shifts are computed
+from the stage standard errors and inverse normal weights. With a t reference, the
+stage p-values are converted to normal scores before combination.
 }
 \section{Note}{
 

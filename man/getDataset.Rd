@@ -39,7 +39,7 @@ The different dataset types \code{DatasetGeneral}, \code{DatasetMeans}, \code{Da
 \itemize{
 \item An element of \code{\link{DatasetGeneral}} for general estimates is created with
 \code{est}, \code{se}, and optional \code{df} for stage-wise estimates, standard errors, and
-degrees of freedom and optional \code{cumSe} for observed cumulative standard errors,
+degrees of freedom,
 or with \code{cumEst}, \code{cumSe}, and optional \code{cumDf} for the
 corresponding cumulative values. With multiple looks, use stage-wise inputs for inverse normal
 and Fisher combination tests and cumulative inputs for group sequential tests.

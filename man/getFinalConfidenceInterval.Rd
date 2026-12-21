@@ -95,11 +95,9 @@ first stopping look or the final planned look, whichever comes first. At an inte
 the trial continues, final inference is unavailable. Confidence limits after look one use the
 sequential normal model on the boundary scale.
 For multi-look inverse normal designs, final inference for stage-wise general estimates
-requires finite \code{df} through the stopping look. For stage-wise ordering,
-the boundary shifts use the one-sample means model with stage sizes \code{df + 1}.
-The effect scale uses a common standard deviation obtained from the stopping-look
-\code{cumSe}, when supplied, or estimated by matching weighted stage precision.
-Stage tests, p-values, and repeated confidence intervals are unaffected.
+inverts the multivariate normal crossing probability. The boundary shifts are computed
+from the stage standard errors and inverse normal weights. With a t reference, the
+stage p-values are converted to normal scores before combination.
 For Fisher combination tests with general estimates, final inference is available only at look one.
 
 For the inverse normal combination test design with more than two

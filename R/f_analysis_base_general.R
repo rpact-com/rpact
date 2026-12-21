@@ -168,9 +168,6 @@ NULL
     }
 
     combination <- .getStageCombinationStatistics(design, length(pValues), pValues)
-    if (dataInput$.inputType == "stagewise") {
-        overall$standardErrors <- dataInput$cumulativeStandardErrors[seq_len(stage)]
-    }
 
     return(StageResultsGeneral$new(
         design = design,
@@ -596,15 +593,10 @@ NULL
 #'
 #' @details
 #' At a first-look stop the limits use the reference distribution of the
-#' supplied estimate. For later group sequential and inverse normal stops
-#' with early stopping rules, the helper uses stage-wise ordering and converts
-#' the roots to effect units. Inverse normal ordering requires finite stage
-#' degrees of freedom and uses the one-sample means shifts with stage sizes
-#' equal to degrees of freedom plus one. With early efficacy stopping and
-#' binding futility both disabled,
-#' inverse normal final limits equal the terminal repeated limits and the point
-#' estimate inverts the zero combination statistic. Final limits and the point
-#' estimate are unavailable for Fisher stops after look one.
+#' supplied estimate. For later inverse normal stops, the helper inverts the
+#' multivariate normal crossing probability, shifting the boundaries using the
+#' stage standard errors. Final limits and the point estimate are unavailable
+#' for Fisher stops after look one.
 #'
 #' @noRd
 #'
@@ -620,15 +612,9 @@ NULL
     medianUnbiased <- NA_real_
     finalConfidenceInterval <- rep(NA_real_, 2)
     dataInput <- stageResults$getDataInput()
-    hasFinalInference <- !is.na(finalStage) && (
-        design$kMax == 1 || !.isTrialDesignInverseNormal(design) ||
-            all(is.finite(dataInput$getDegreesOfFreedomUpTo(finalStage)))
-        )
-    if (hasFinalInference) {
+    if (!is.na(finalStage)) {
         groupSequential <- .isTrialDesignGroupSequential(design)
-        noEarlyStopping <- .isTrialDesignInverseNormalOrGroupSequential(design) &&
-            .isNoEarlyEfficacy(design) && !design$bindingFutility
-        if (finalStage == 1 || (groupSequential && noEarlyStopping)) {
+        if (finalStage == 1 || (groupSequential && .isNoEarlyEfficacy(design) && !design$bindingFutility)) {
             medianUnbiased <- dataInput$getEstimate(finalStage)
             degreesOfFreedom <- dataInput$getDegreesOfFreedom(stage = finalStage)
             if (isTRUE(normalApproximation)) {
@@ -636,36 +622,14 @@ NULL
             }
             criticalValue <- stats::qt(design$alpha / design$sided, df = degreesOfFreedom, lower.tail = FALSE)
             finalConfidenceInterval <- medianUnbiased + c(-1, 1) * criticalValue * dataInput$getStandardError(finalStage)
-        } else if (.isTrialDesignInverseNormal(design) && noEarlyStopping) {
-            limits <- .getRepeatedConfidenceIntervalsContinuous(
-                design = design, dataInput = dataInput, stage = finalStage,
-                directionUpper = stageResults$directionUpper,
-                tolerance = tolerance,
-                normalApproximation = normalApproximation
-            )
-            finalConfidenceInterval <- limits[, finalStage]
-            medianUnbiased <- .getGeneralRepeatedConfidenceIntervalRoot(
-                design, dataInput, finalStage, TRUE, 0, tolerance, "combInverseNormal", normalApproximation
-            )
         } else if (!.isTrialDesignFisher(design)) {
             parameterName <- ifelse(groupSequential, "overallPValues", "combInverseNormal")
             directionSign <- ifelse(isFALSE(stageResults$directionUpper), -1, 1)
             effects <- .getStageWiseConfidenceLimits(design, stageResults, finalStage, parameterName, tolerance)
-            effectScale <- stageResults$overallStandardErrors[finalStage]
-            if (!groupSequential) {
-                looks <- seq_len(finalStage)
-                weights <- stageResults$weightsInverseNormal[looks]
-                sampleSizes <- dataInput$getDegreesOfFreedomUpTo(finalStage) + 1
-                shift <- .getInverseNormalMeansShift(weights, sqrt(sampleSizes))
-                sigma <- if (is.na(effectScale)) {
-                    sum(weights * sqrt(sampleSizes)) /
-                        sum(weights / dataInput$getStandardErrorsUpTo(finalStage))
-                } else {
-                    effectScale * sqrt(sum(sampleSizes))
-                }
-                effectScale <- sigma / shift[finalStage]
+            if (groupSequential) {
+                effects <- effects * stageResults$overallStandardErrors[finalStage]
             }
-            effects <- stageResults$thetaH0 + directionSign * effects * effectScale
+            effects <- stageResults$thetaH0 + directionSign * effects
             medianUnbiased <- effects[2]
             finalConfidenceInterval <- effects[c(1, 3)]
             if (directionSign < 0) {

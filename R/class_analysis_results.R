@@ -729,7 +729,6 @@ ClosedCombinationTestResults <- R6::R6Class("ClosedCombinationTestResults",
 #' estimates it checks each field's applicability on the stage-result object
 #' and includes the supplied degrees of freedom. Supplied stage-wise estimates
 #' and stage-wise standard errors are shown for stage-wise general estimates.
-#' Available cumulative standard errors are shown alongside them.
 #'
 #' @section `.show(showType, digits, consoleOutputEnabled)`:
 #' Formats the design, inputs, stage statistics, and generated results.
@@ -1472,10 +1471,6 @@ AnalysisResultsGroupSequential <- R6::R6Class("AnalysisResultsGroupSequential",
 #' inverse-variance pooled estimate through the analyzed stage and appears under
 #' Default parameters. An explicit effect overrides this default. The pooled effect
 #' is an assumption for conditional power; it does not define cumulative observed results.
-#' For general estimates, the stage results show the cumulative standard
-#' errors used in stage-wise final inference. These values are supplied as
-#' \code{cumSe} or approximated from the independent stage standard errors
-#' and combination weights.
 #'
 #' @section `initialize(..., plannedSe)`:
 #' Initializes inherited analysis fields and stores the optional stage-wise plan.
