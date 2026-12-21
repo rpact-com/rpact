@@ -24,8 +24,8 @@
   `condPowerAtObserved`, and `predictivePower` input, they also show the supplied value at each
   affected analysis. For either effect scale, the constructor identifies the selected scale and each
   conflicting design argument and value. Fixed power and simulation plans report each affected
-  interim analysis and scenario, including the supplied treatment effect or effect estimate, the
-  converted Z boundary, and the signed efficacy boundary.
+  interim analysis and scenario, including the supplied input bounds and scale, the treatment
+  effect or effect estimate, the converted Z boundary, and the signed efficacy boundary.
 
   * **Sample size**
     * **Means.** With monotone limits, `getSampleSizeMeans(normalApproximation = TRUE)` solves for
@@ -192,7 +192,7 @@
 * Corrected the per-arm `conditionalPowerAchieved` column in multi-arm rate simulation data. Each reached stage now reports the conditional power calculated for it at the preceding interim within the same iteration. Comparisons with earlier per-arm data exports can therefore differ in this column even when the simulated decisions agree.
 * In `getSimulationEnrichmentSurvival()` with the test-statistic-based engine (`simulationType = "testStatisticBased"`) and `intersectionTest = "SpiessensDebois"`, the subgroup/full-population correlation now reflects their respective stage event counts. The previous calculation used a correlation of one even when the subgroup contributed only a fraction of the events. Consequently, the same seed and boundaries can give different adjusted test decisions, rejection probabilities and expected event counts, including for fixed event targets.
 * Trial comparison plots combine drawing warnings for missing or out-of-range points and lines into one diagnostic.
-* Standard errors, warnings, and console messages wrap at the console width. Their conditions retain unwrapped messages for handlers and `conditionMessage()`. Preformatted text and text passed to custom condition factories retain their existing formatting.
+* Errors, warnings, and console messages wrap at the console width, including list-based errors and warnings from custom condition factories. Their conditions retain unwrapped messages for handlers and `conditionMessage()`. Preformatted text and text passed to custom condition factories retain their existing formatting.
 * In `getSimulationRates()`, inactive interim Z boundaries are now passed to the stopping rule as missing. Previously an exact one-sided p-value of 1, for example, could trigger a futility stop against the default internal value of -6. Simulations affected by these stops can give different results with the same seed.
 * With variable exposure and a specified whole-number sample size, `getPowerCounts()` now truncates the final allocation block at the requested total. Previously, when the planned group sizes were fractional, both recruitment sequences were rounded up, so an extra subject could contribute information. Power and effect-scale Z boundaries can therefore differ for these plans.
 * `getSampleSizeRates()` and `getPowerRates()` identify incompatible planning settings, report the affected scenarios for undefined risk ratios or sample size alternatives equal to the null, and distinguish missing sample sizes from invalid allocation ratios. Exact power diagnostics show rounded cumulative sample sizes and identify every analysis with an empty cohort. These diagnostics retain the public function name in structured error metadata only.

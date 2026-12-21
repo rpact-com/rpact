@@ -56,10 +56,8 @@ NULL
     
     condition <- simpleWarning(message,
         call = if (isTRUE(call.)) call else NULL)
-    condition$consoleMessage <- message
-    condition$consoleExceptionType <- ""
-    condition$consolePrefixWidth <- 9L
-    class(condition) <- unique(c(warningClass, "rpact_console_condition", class(condition)))
+    class(condition) <- unique(c(warningClass, class(condition)))
+    defaultCondition <- TRUE
     if (is.function(factory) || isTRUE(getOption("rpact.warning.context", FALSE))) {
         if (is.null(functionName) && !is.null(call)) {
             functionName <- paste(deparse(call[[1L]]), collapse = "")
@@ -84,6 +82,7 @@ NULL
                     !inherits(customCondition, "error")) {
                 class(customCondition) <- unique(c(warningClass, class(customCondition)))
                 condition <- customCondition
+                defaultCondition <- FALSE
             }
         }
     }
@@ -93,6 +92,8 @@ NULL
         return(invisible(NULL))
     }
     
+    condition <- .setConsoleConditionFormatting(condition, prefixWidth = 9L,
+        defaultCondition = defaultCondition)
     base::warning(condition)
     return(invisible(NULL))
 }
