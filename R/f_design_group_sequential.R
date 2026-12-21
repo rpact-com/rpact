@@ -1792,6 +1792,21 @@ C_PLAN_DEPENDENT_FUTILITY_SCALES <- c("treatmentEffect", "effectEstimate")
     return(newDesign)
 }
 
+#'
+#' @title
+#' Validate Futility Bounds Against Efficacy Bounds
+#'
+#' @description
+#' Checks that each interim futility bound leaves the required gap to the
+#' corresponding efficacy boundary and reports affected analyses.
+#'
+#' @param design The sequential design to validate.
+#' @param bounds The supplied futility bounds and their source-scale attributes.
+#'
+#' @return Invisibly returns NULL when the bounds are valid.
+#'
+#' @noRd
+#'
 .assertFutilityBoundsBelowEfficacy <- function(design, bounds) {
     minimumGap <- 0.01
     criticalValues <- .getCriticalValues(design, seq_len(design$kMax - 1L))
@@ -1830,7 +1845,8 @@ C_PLAN_DEPENDENT_FUTILITY_SCALES <- c("treatmentEffect", "effectEstimate")
         stages, inputDetail, format(zBounds[stages], trim = TRUE), format(efficacy, digits = 8, trim = TRUE)
     )
     stopIllegalArgument(
-        "'futilityBounds' (", .arrayToString(inputBounds), ") on the '", scale, "' scale: ",
+        "'futilityBounds' (", .arrayToString(inputBounds),
+        ") too extreme for this situation; on the '", scale, "' scale: ",
         paste(details, collapse = "; "), ". ", advice, " at least ",
         minimumGap, " ", position, " its efficacy boundary.",
         functionName = ".getDesignGroupSequential",

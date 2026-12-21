@@ -20,27 +20,78 @@
 #' @include f_error_handling.R
 NULL
 
-.formatRpactMessage <- function(..., domain) {
-    text <- base::.makeMessage(..., domain = domain, appendLF = FALSE)
-    return(.formatConsoleConditionMessage(text, prefixWidth = 0L))
-}
-
-.rpactMessage <- function(..., domain = NULL, appendLF = TRUE) {
-    if (...length() == 1L && inherits(..1, "condition")) {
-        condition <- ..1
-    } else {
-        text <- .formatRpactMessage(..., domain = domain)
-        if (appendLF) {
-            text <- paste0(text, "\n")
-        }
-        condition <- simpleMessage(text, call = sys.call())
-    }
-    base::message(condition)
+#'
+#' @title
+#' Signal a Console Notice
+#'
+#' @description
+#' Signals the original notice to handlers and wraps its console display.
+#'
+#' @param condition The message condition to signal.
+#' @param text The formatted console text.
+#'
+#' @noRd
+#'
+.signalRpactMessage <- function(condition, text) {
+    withRestarts({
+        signalCondition(condition)
+        cat(text, file = stderr(), sep = "")
+    }, muffleMessage = function() {
+        return(invisible(NULL))
+    })
     return(invisible(NULL))
 }
 
+#'
+#' @title
+#' Issue an rpact Console Notice
+#'
+#' @description
+#' Preserves notice text for handlers and wraps its console display.
+#'
+#' @param ... Message components or a message condition.
+#' @param domain Translation domain.
+#' @param appendLF Whether to append a newline.
+#'
+#' @noRd
+#'
+.rpactMessage <- function(..., domain = NULL, appendLF = TRUE) {
+    if (...length() == 1L && inherits(..1, "condition")) {
+        base::message(..1)
+        return(invisible(NULL))
+    }
+    text <- base::.makeMessage(..., domain = domain, appendLF = FALSE)
+    consoleText <- .formatConsoleConditionMessage(text, prefixWidth = 0L)
+    if (appendLF) {
+        text <- paste0(text, "\n")
+        consoleText <- paste0(consoleText, "\n")
+    }
+    condition <- simpleMessage(text, call = sys.call())
+    .signalRpactMessage(condition, consoleText)
+    return(invisible(NULL))
+}
+
+#'
+#' @title
+#' Issue an rpact Startup Notice
+#'
+#' @description
+#' Signals a suppressible startup notice with an unwrapped condition message.
+#'
+#' @param ... Message components.
+#' @param domain Translation domain.
+#' @param appendLF Whether to append a newline.
+#'
+#' @noRd
+#'
 .rpactStartupMessage <- function(..., domain = NULL, appendLF = TRUE) {
-    text <- .formatRpactMessage(..., domain = domain)
-    base::packageStartupMessage(text, domain = NA, appendLF = appendLF)
+    text <- base::.makeMessage(..., domain = domain, appendLF = FALSE)
+    consoleText <- .formatConsoleConditionMessage(text, prefixWidth = 0L)
+    if (appendLF) {
+        text <- paste0(text, "\n")
+        consoleText <- paste0(consoleText, "\n")
+    }
+    condition <- messageCondition(text, class = c("packageStartupMessage", "simpleMessage"), call = sys.call())
+    .signalRpactMessage(condition, consoleText)
     return(invisible(NULL))
 }

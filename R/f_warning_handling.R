@@ -20,6 +20,27 @@
 #' @include f_error_handling.R
 NULL
 
+#'
+#' @title
+#' Signal an rpact Warning
+#'
+#' @description
+#' Signals a warning with optional diagnostic context and an unwrapped message.
+#'
+#' @param ... Warning message components.
+#' @param code,category Warning classification values.
+#' @param parameter,value,constraint Diagnostic details for the relevant input.
+#' @param functionName The originating function name.
+#' @param relatedParameter,relatedValue Diagnostic details for a related input.
+#' @param diagnosticId Stable identifier for the diagnostic rule.
+#' @param context Additional diagnostic information.
+#' @param call The originating call.
+#' @param call. Whether to include the call in the warning.
+#'
+#' @return Invisibly returns NULL.
+#'
+#' @noRd
+#'
 .warnWithContext <- function(
         ..., code, category, parameter = NULL, value = NULL,
         constraint = NULL, functionName = NULL, relatedParameter = NULL,
@@ -33,9 +54,12 @@ NULL
         factory <- getOption("rpact.warning.factory.condition")
     }
     
-    condition <- simpleWarning(.formatConsoleConditionMessage(message, prefixWidth = 9L),
+    condition <- simpleWarning(message,
         call = if (isTRUE(call.)) call else NULL)
-    class(condition) <- unique(c(warningClass, class(condition)))
+    condition$consoleMessage <- message
+    condition$consoleExceptionType <- ""
+    condition$consolePrefixWidth <- 9L
+    class(condition) <- unique(c(warningClass, "rpact_console_condition", class(condition)))
     if (is.function(factory) || isTRUE(getOption("rpact.warning.context", FALSE))) {
         if (is.null(functionName) && !is.null(call)) {
             functionName <- paste(deparse(call[[1L]]), collapse = "")

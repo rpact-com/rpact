@@ -82,7 +82,8 @@ In these cases, a change of allocating subjects to treatment groups over the sta
 Note that internally \code{allocationRatioPlanned} is treated as a vector of length \code{kMax}, not a scalar.}
 
 \item{varianceMethod}{Variance method for two-sample t plans. The default \code{"auto"}
-preserves the existing design-specific choice. Use \code{"welch"} for separate group
+selects Welch for unequal planned standard deviations in supported designs.
+Use \code{"welch"} for separate group
 variance estimates, including when planned standard deviations are equal, or
 \code{"pooled"} to pool the observed variances. Unequal planned standard deviations are supported
 in one-sided power calculations for fixed and two- to ten-stage inverse normal designs,

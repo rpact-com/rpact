@@ -111,6 +111,8 @@
 #' designs with explicit Z boundaries. Each group's mean and residual sum of squares
 #' are simulated separately. The test uses observed Welch-Satterthwaite degrees of
 #' freedom, while the treatment-effect limits use the planned standard deviations.
+#' Welch-Satterthwaite p-values are approximate in finite samples, including with
+#' adaptive sample size reassessment.
 #' Welch simulation requires more than one subject per group in each cohort.
 #' With explicit \code{"pooled"}, each group is sampled with its own standard deviation.
 #' The t test pools the observed residual sums of squares on the original outcome scale.
@@ -695,12 +697,26 @@ getSimulationMeans <- function(
     return(simulationResults)
 }
 
+#'
+#' @title
+#' Select Welch Means Simulation
+#'
+#' @description
+#' Determines whether the simulation uses separate group variances and
+#' Welch-Satterthwaite degrees of freedom.
+#'
+#' @param designPlan A means simulation result containing the design settings.
+#'
+#' @return TRUE when the supported simulation settings select Welch's method.
+#'
+#' @noRd
+#'
 .usesWelchMeansSimulation <- function(designPlan) {
     if (designPlan$normalApproximation || !.usesWelchDegreesOfFreedom(designPlan)) {
         return(FALSE)
     }
     if (.isTrialDesignFixed(designPlan$.design)) {
-        return(identical(designPlan$varianceMethod, "welch"))
+        return(TRUE)
     }
     return(.isTrialDesignInverseNormal(designPlan$.design) ||
         (.isTrialDesignGroupSequential(designPlan$.design) && is.na(designPlan$conditionalPower) &&
