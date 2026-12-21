@@ -285,7 +285,8 @@ StageResults <- R6::R6Class("StageResults",
 #' require cumulative estimates as input. Cumulative standard errors can be
 #' available separately. For a group sequential analysis with cumulative input,
 #' independent stage-wise statistics are inapplicable for display. The first
-#' look's values remain in the object for inference at that look.
+#' look's values remain in the object for inference at that look. Omitted
+#' cumulative degrees of freedom remain missing and are not displayed.
 #'
 #' @keywords internal
 #'
@@ -342,6 +343,9 @@ StageResultsGeneral <- R6::R6Class("StageResultsGeneral",
             } else if (.isTrialDesignGroupSequential(design)) {
                 self$.setParameterType("testStatistics", C_PARAM_NOT_APPLICABLE)
                 self$.setParameterType("pValues", C_PARAM_NOT_APPLICABLE)
+            }
+            if (all(is.na(overallDegreesOfFreedom))) {
+                self$.setParameterType("overallDegreesOfFreedom", C_PARAM_NOT_APPLICABLE)
             }
             if (is.null(overallStandardErrors)) {
                 self$.setParameterType("overallStandardErrors", C_PARAM_NOT_APPLICABLE)

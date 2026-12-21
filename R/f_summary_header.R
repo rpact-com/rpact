@@ -559,7 +559,7 @@ NULL
 #' @description
 #' Describes the design, test, and hypotheses for an analysis summary. For
 #' general estimates, identifies the reference distributions used through
-#' the analyzed look from the supplied degrees of freedom and reports the
+#' the analyzed look, using a normal reference for missing degrees of freedom, and reports the
 #' effect assumption when a cumulative or stage-wise standard-error plan is supplied.
 #'
 #' @param design The trial design.
@@ -598,7 +598,7 @@ NULL
     header <- paste0(header, "The results were calculated using a ")
     if (stageResults$isDatasetGeneral()) {
         degreesOfFreedom <- dataInput$getDegreesOfFreedomUpTo(stageResults$stage)
-        if (isTRUE(analysisResults$normalApproximation) || all(is.infinite(degreesOfFreedom))) {
+        if (isTRUE(analysisResults$normalApproximation) || all(!is.finite(degreesOfFreedom))) {
             header <- paste0(header, "normal reference distribution for general estimates")
         } else if (all(is.finite(degreesOfFreedom))) {
             header <- paste0(header, "Student t reference distribution for general estimates")

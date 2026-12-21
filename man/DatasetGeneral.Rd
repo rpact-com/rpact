@@ -9,13 +9,10 @@ Class for stage-wise or cumulative general estimates with standard errors and op
 \details{
 Use \code{\link{getDataset}} with \code{est}, \code{se}, and optional \code{df} to provide
 independent stage-wise estimates for an inverse normal or Fisher combination test.
-With stage-wise estimates, optional \code{cumSe} supplies one positive finite
-observed cumulative standard error per look. Inverse normal stage-wise final
-ordering uses the stopping-look value to determine the effect scale. Use
-\code{cumEst}, \code{cumSe}, and optional \code{cumDf} to provide cumulative estimates
+Use \code{cumEst}, \code{cumSe}, and optional \code{cumDf} to provide cumulative estimates
 at successive looks for a group sequential test. Fixed single-look designs accept either form.
-Positive fractional degrees of freedom are supported. The default of \code{Inf} uses a
-normal reference distribution at every look.
+Positive fractional degrees of freedom are supported. Missing or infinite degrees of freedom
+use a normal reference distribution at the corresponding look.
 
 The estimates are endpoint-independent. Test statistics and information are
 calculated directly from estimates, standard errors, and degrees of freedom.
@@ -34,26 +31,27 @@ is supplied.
 
 \item{\code{estimates}}{The supplied stage-wise or cumulative estimates.}
 
-\item{\code{degreesOfFreedom}}{The corresponding degrees of freedom. If omitted, these are set to \code{Inf}.}
+\item{\code{degreesOfFreedom}}{The corresponding degrees of freedom. Omitted values remain \code{NA} and are not displayed.}
 
 \item{\code{standardErrors}}{The supplied stage-wise or cumulative standard errors.}
-
-\item{\code{cumulativeStandardErrors}}{Optional observed cumulative standard errors accompanying independent stage-wise general estimates, in chronological look order on the same effect scale. Supplied as cumSe. NULL when omitted or when the dataset stores cumulative estimates and standard errors together. Is a numeric vector.}
 }}
 
 \section{\code{.initByDataFrame(dataFrame)}}{
 
-Reads the stage-wise or cumulative estimates, optionally with cumulative
-standard errors alongside the stage-wise inputs, and records the input form.
+Reads the stage-wise or cumulative estimates and records the input form.
 Validates the standard errors and degrees of freedom and defaults omitted
-degrees of freedom to \code{Inf}.
+degrees of freedom to \code{NA}, marking them as not applicable for display.
 }
 
 \section{\code{.getDataFrameColumnCaption(parameterName, niceColumnNamesEnabled)}}{
 
 Uses \code{cumEst}, \code{cumSe}, and \code{cumDf} as machine-readable column names for
-cumulative input. Optional cumulative standard errors alongside stage-wise
-estimates also use \code{cumSe}. Other captions use the inherited method.
+cumulative input. Other captions use the inherited method.
+}
+
+\section{\code{.show(showType, digits, consoleOutputEnabled)}}{
+
+Displays dataset fields whose parameter types mark them as applicable.
 }
 
 \section{\code{.toString(startWithUpperCase)}}{

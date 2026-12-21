@@ -85,6 +85,111 @@ NULL
     return(paste(c(lines, line), collapse = "\n"))
 }
 
+#'
+#' @title
+#' Configure Console Formatting for a Condition
+#'
+#' @description
+#' Retains the condition's own message and classes while configuring its
+#' console display.
+#'
+#' @param condition The condition to format.
+#' @param prefixWidth Width reserved for the base R console prefix.
+#' @param exceptionType Exception prefix, if present in the condition message.
+#' @param defaultCondition Whether this is an rpact-created default condition.
+#'
+#' @return The condition with console-formatting metadata.
+#'
+#' @noRd
+#'
+.setConsoleConditionFormatting <- function(condition, prefixWidth, exceptionType = "", defaultCondition = FALSE) {
+    message <- conditionMessage(condition)
+    if (!startsWith(message, exceptionType)) {
+        exceptionType <- ""
+    }
+    consoleMessage <- .stripErrorExceptionType(message, exceptionType)
+    if (is.list(condition)) {
+        condition$consoleMessage <- consoleMessage
+        condition$consoleExceptionType <- exceptionType
+        condition$consolePrefixWidth <- prefixWidth
+    } else {
+        attr(condition, "rpact.consoleMessage") <- consoleMessage
+        attr(condition, "rpact.consoleExceptionType") <- exceptionType
+        attr(condition, "rpact.consolePrefixWidth") <- prefixWidth
+    }
+    conditionClasses <- class(condition)
+    if (defaultCondition) {
+        baseClass <- if (inherits(condition, "simpleError")) {
+            "simpleError"
+        } else {
+            "simpleWarning"
+        }
+        class(condition) <- append(conditionClasses, "rpact_console_condition",
+            after = match(baseClass, conditionClasses) - 1L)
+    } else {
+        class(condition) <- unique(c("rpact_console_condition", conditionClasses))
+    }
+    return(condition)
+}
+
+#'
+#' @title
+#' Format Conditions for Console Signalling
+#'
+#' @description
+#' Preserves the condition message for handlers while formatting the message
+#' passed by base R's condition signalling functions to its console handlers.
+#'
+#' @param c An rpact condition using the console formatter.
+#'
+#' @return The condition message, formatted for console signalling when needed.
+#'
+#' @export
+#'
+#' @noRd
+#'
+conditionMessage.rpact_console_condition <- function(c) {
+    # Base stop() and warning() obtain their display text before signalling the condition.
+    # Later calls by handlers must receive the original message instead.
+    signallingFrame <- sys.nframe() - 2L
+    if (signallingFrame > 0L) {
+        signallingFunction <- sys.function(signallingFrame)
+        if (identical(signallingFunction, base::warning) && isTRUE(getOption("warn", 0) >= 2)) {
+            return(NextMethod())
+        }
+        if (identical(signallingFunction, base::stop) || identical(signallingFunction, base::warning)) {
+            if (is.list(c)) {
+                return(.formatConsoleConditionMessage(c$consoleMessage,
+                    prefixWidth = c$consolePrefixWidth, exceptionType = c$consoleExceptionType))
+            }
+            return(.formatConsoleConditionMessage(attr(c, "rpact.consoleMessage"),
+                prefixWidth = attr(c, "rpact.consolePrefixWidth"),
+                exceptionType = attr(c, "rpact.consoleExceptionType")))
+        }
+    }
+    return(NextMethod())
+}
+
+#'
+#' @title
+#' Create an Error Condition
+#'
+#' @description
+#' Uses a configured condition factory or constructs the default error condition.
+#'
+#' @param message The message supplied to the condition factory.
+#' @param ... Structured diagnostic fields passed to the factory.
+#' @param factoryKey Option identifying the specific condition factory.
+#' @param code,category,class Error classification values.
+#' @param call The originating call.
+#' @param diagnosticId Stable identifier for the diagnostic rule.
+#' @param context Additional diagnostic information.
+#' @param fallbackMessage Message used by the default error condition.
+#'
+#' @return An error condition.
+#'
+#' @noRd
+#'
 .createCondition <- function(
         message,
         ...,
@@ -134,9 +239,28 @@ NULL
 
     condition <- simpleError(fallbackMessage, call = NULL)
     class(condition) <- unique(c(class, class(condition)))
+    attr(condition, "rpact.default.condition") <- TRUE
     return(condition)
 }
 
+#'
+#' @title
+#' Signal an rpact Error
+#'
+#' @description
+#' Creates and signals an error, preserving the raw message for condition handlers.
+#'
+#' @param message The error message without its exception prefix.
+#' @param ... Structured diagnostic fields passed to the condition factory.
+#' @param exceptionType The exception prefix.
+#' @param factoryKey Option identifying the specific condition factory.
+#' @param code,category,class Error classification values.
+#' @param call The originating call.
+#' @param diagnosticId Stable identifier for the diagnostic rule.
+#' @param context Additional diagnostic information.
+#'
+#' @noRd
+#'
 .stopWithError <- function(
         message,
         ...,
@@ -159,8 +283,17 @@ NULL
         call = call,
         diagnosticId = diagnosticId,
         context = context,
-        fallbackMessage = .formatConsoleConditionMessage(message, prefixWidth = 8L, exceptionType = exceptionType)
+        fallbackMessage = paste0(exceptionType, message)
     )
+    defaultCondition <- isTRUE(attr(condition, "rpact.default.condition"))
+    if (defaultCondition) {
+        attr(condition, "rpact.default.condition") <- NULL
+    }
+    # Base stop() handles non-list conditions differently; preserve that behavior.
+    if (is.list(condition)) {
+        condition <- .setConsoleConditionFormatting(condition, prefixWidth = 8L,
+            exceptionType = exceptionType, defaultCondition = defaultCondition)
+    }
     stop(condition)
 }
 

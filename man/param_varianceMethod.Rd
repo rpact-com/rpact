@@ -5,13 +5,14 @@
 \title{Variance Method for Two-Sample Means}
 \arguments{
 \item{varianceMethod}{Variance method for two-sample t plans. The default \code{"auto"}
-preserves the existing design-specific choice. Use \code{"welch"} for separate group
+selects Welch for unequal planned standard deviations in supported designs.
+Use \code{"welch"} for separate group
 variance estimates, including when planned standard deviations are equal, or
 \code{"pooled"} to pool the observed variances. Unequal planned standard deviations are supported
 in one-sided power calculations for fixed and two- to ten-stage inverse normal designs,
 in inverse normal simulations with fixed or adaptive cohorts, and in fixed or group sequential simulations with fixed cohorts.}
 }
 \description{
-Variance Method for Two-Sample Means
+Describes variance-method selection for two-sample means calculations.
 }
 \keyword{internal}

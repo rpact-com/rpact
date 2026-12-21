@@ -24,8 +24,8 @@
   `condPowerAtObserved`, and `predictivePower` input, they also show the supplied value at each
   affected analysis. For either effect scale, the constructor identifies the selected scale and each
   conflicting design argument and value. Fixed power and simulation plans report each affected
-  interim analysis and scenario, including the supplied treatment effect or effect estimate, the
-  converted Z boundary, and the signed efficacy boundary.
+  interim analysis and scenario, including the supplied input bounds and scale, the treatment
+  effect or effect estimate, the converted Z boundary, and the signed efficacy boundary.
 
   * **Sample size**
     * **Means.** With monotone limits, `getSampleSizeMeans(normalApproximation = TRUE)` solves for
@@ -71,8 +71,9 @@
       two-sample Welch plans with unequal standard deviations and a null ratio other than one. The
       shared t-power calculation bounds the noncentral t failure probability in the extreme tail.
     * **Two-sample t methods.** `getSampleSizeMeans()`, `getPowerMeans()`, and
-      `getSimulationMeans()` accept `varianceMethod`. The default `"auto"` preserves the previous
-      method selection. Use `"welch"` to select Welch even with equal planned standard deviations,
+      `getSimulationMeans()` accept `varianceMethod`. The default `"auto"` selects Welch for
+      unequal planned standard deviations, including in fixed-design simulations. Use `"welch"`
+      to select Welch even with equal planned standard deviations,
       or `"pooled"` to select a pooled t test. With unequal standard deviations, one-sided fixed and
       two- to ten-stage inverse normal power plans support explicit pooling. They integrate the
       pooled test distribution for each alternative and calculate the actual null rejection
@@ -113,8 +114,10 @@
       ratio, and in inverse normal designs with fixed or reassessed cohort sizes, including
       cohort-specific allocation ratios. With the same seed and Z boundaries, interim decisions,
       estimated power, and expected sample size can differ. A different interim result can also
-      change the next cohort size under reassessment. Use `varianceMethod = "legacy"` to reproduce
-      the rpact 5.0.0 two-sample t simulation with design-resolved futility bounds.
+      change the next cohort size under reassessment. Welch–Satterthwaite p-values are approximate
+      in finite samples, including under adaptive sample size reassessment. Use
+      `varianceMethod = "legacy"` to reproduce the rpact 5.0.0 two-sample t simulation with
+      design-resolved futility bounds.
     * **Rates.** `getSimulationRates()` converts both scales and applies the resulting Z bounds to
       each rate scenario. Adaptive inverse normal simulations recalculate the limits from the
       realized group sizes on each path, including for supported exact tests.
@@ -182,7 +185,6 @@
 * Fixed the sign of critical values and futility bounds in console and Markdown output from `print()` and `summary()` for one-sided trial design plans and simulation results when `directionUpper = FALSE` is specified in the planning or simulation call and left unspecified in the design. In `print()` output, default futility bounds on the z-value scale are displayed as `Inf` for a lower alternative and `-Inf` for an upper alternative. The design object is unchanged.
 * Corrected treatment-effect-scale futility bounds for lower alternatives so that stages without a futility stopping rule do not report a finite boundary. Power summaries for means also omit these stage values in previously calculated plans.
 * Fixed Markdown output for Fisher information. Both `print()` and `summary()` now support Markdown tables by stage and planning situation.
-<<<<<<< HEAD
 * Trial comparison plot diagnostics now report the `category` and `group` candidates from `getComparisonPlotParameters()` in data-frame column order. Category suggestions list varying object identifiers first, followed by varying factor, character, and logical columns. Group suggestions use the same profile comparison as `as.data.frame(removeConstantParameters = TRUE)` for trial comparisons.
 * Trial comparison plots draw lines only when at least one curve has two or more observations with both axis values available. Point-only plots still show legends for varying categories and groups.
 * Fixed `getObjectRCode()` reconstruction of numeric sequences whose step size loses precision when printed. For example, code previously generated for `seq(0.35, 1, length.out = 10)` could reconstruct slightly different information rates and hence different integer stage sample sizes. Regenerate the code from the original object to reproduce its rates and sample sizes.
@@ -190,11 +192,11 @@
 * Corrected the per-arm `conditionalPowerAchieved` column in multi-arm rate simulation data. Each reached stage now reports the conditional power calculated for it at the preceding interim within the same iteration. Comparisons with earlier per-arm data exports can therefore differ in this column even when the simulated decisions agree.
 * In `getSimulationEnrichmentSurvival()` with the test-statistic-based engine (`simulationType = "testStatisticBased"`) and `intersectionTest = "SpiessensDebois"`, the subgroup/full-population correlation now reflects their respective stage event counts. The previous calculation used a correlation of one even when the subgroup contributed only a fraction of the events. Consequently, the same seed and boundaries can give different adjusted test decisions, rejection probabilities and expected event counts, including for fixed event targets.
 * Trial comparison plots combine drawing warnings for missing or out-of-range points and lines into one diagnostic.
-* Standard errors, warnings, and console messages wrap at the console width. Preformatted text and text passed to custom condition factories retain their existing formatting.
+* Errors, warnings, and console messages wrap at the console width, including list-based errors and warnings from custom condition factories. Their conditions retain unwrapped messages for handlers and `conditionMessage()`. Preformatted text and text passed to custom condition factories retain their existing formatting.
 * In `getSimulationRates()`, inactive interim Z boundaries are now passed to the stopping rule as missing. Previously an exact one-sided p-value of 1, for example, could trigger a futility stop against the default internal value of -6. Simulations affected by these stops can give different results with the same seed.
 * With variable exposure and a specified whole-number sample size, `getPowerCounts()` now truncates the final allocation block at the requested total. Previously, when the planned group sizes were fractional, both recruitment sequences were rounded up, so an extra subject could contribute information. Power and effect-scale Z boundaries can therefore differ for these plans.
 * `getSampleSizeRates()` and `getPowerRates()` identify incompatible planning settings, report the affected scenarios for undefined risk ratios or sample size alternatives equal to the null, and distinguish missing sample sizes from invalid allocation ratios. Exact power diagnostics show rounded cumulative sample sizes and identify every analysis with an empty cohort. These diagnostics retain the public function name in structured error metadata only.
-* Fixed two-sided confidence intervals for general estimates. For designs with multiple looks, group sequential tests require cumulative estimates and standard errors (`cumEst`, `cumSe`, and optional `cumDf`), and inverse normal and Fisher combination tests require stage-wise inputs (`est`, `se`, and optional `df`). Fixed single-look designs accept either form. Omitting degrees of freedom uses the normal reference distribution. Overall results and observed information rates for general estimates require cumulative input. For group sequential and inverse normal designs, final intervals and median-unbiased estimates use stage-wise ordering at the stopping look.
+* Fixed two-sided confidence intervals for general estimates. For designs with multiple looks, group sequential tests require cumulative estimates and standard errors (`cumEst`, `cumSe`, and optional `cumDf`), and inverse normal and Fisher combination tests require stage-wise inputs (`est`, `se`, and optional `df`). Fixed single-look designs accept either form. Omitted degrees of freedom remain missing internally and are not displayed; normal reference calculations use normal distribution functions directly. Explicitly requesting a t reference requires finite degrees of freedom at every analyzed look. Overall results for general estimates require cumulative input. Observed information rates and automatic boundary recalculation are not supported for general estimates; `maxInformation` and `informationEpsilon` are ignored with a warning in analyses. Conditional power continues to use `plannedCumSe` or `plannedSe`. General estimates do not trigger the design information-rate mismatch warning because no maximum information is defined. For group sequential and inverse normal designs, final intervals and median-unbiased estimates use stage-wise ordering at the stopping look. For inverse normal designs, the final calculation uses multivariate normal crossing probabilities and the stage-wise standard errors directly, with normal or t reference distributions for the stage tests.
 
 # rpact 5.0.0
 

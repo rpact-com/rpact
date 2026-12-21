@@ -75,7 +75,8 @@ design, default is \code{1}. If \code{allocationRatioPlanned = 0} is entered,
 the optimal allocation ratio yielding the smallest overall sample size is determined.}
 
 \item{varianceMethod}{Variance method for two-sample t plans. The default \code{"auto"}
-preserves the existing design-specific choice. Use \code{"welch"} for separate group
+selects Welch for unequal planned standard deviations in supported designs.
+Use \code{"welch"} for separate group
 variance estimates, including when planned standard deviations are equal, or
 \code{"pooled"} to pool the observed variances. Unequal planned standard deviations are supported
 in one-sided power calculations for fixed and two- to ten-stage inverse normal designs,

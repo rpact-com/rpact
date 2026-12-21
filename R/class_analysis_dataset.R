@@ -682,12 +682,12 @@ writeDatasets <- function(
 #' \itemize{
 #'   \item An element of \code{\link{DatasetGeneral}} for general estimates is created with
 #'     \code{est}, \code{se}, and optional \code{df} for stage-wise estimates, standard errors, and
-#'     degrees of freedom and optional \code{cumSe} for observed cumulative standard errors,
+#'     degrees of freedom,
 #'     or with \code{cumEst}, \code{cumSe}, and optional \code{cumDf} for the
 #'     corresponding cumulative values. With multiple looks, use stage-wise inputs for inverse normal
 #'     and Fisher combination tests and cumulative inputs for group sequential tests.
 #'     Fixed single-look designs accept either form.
-#'     Omitting degrees of freedom sets them to \code{Inf}, which uses a normal reference distribution.
+#'     Omitted degrees of freedom remain missing and use a normal reference distribution.
 #'   \item An element of \code{\link{DatasetMeans}} for one sample is created by \cr
 #'     \code{getDataset(sampleSizes =, means =, stDevs =)} where \cr
 #'     \code{sampleSizes}, \code{means}, \code{stDevs} are vectors with stage-wise sample sizes,
@@ -2580,20 +2580,16 @@ DatasetMeans <- R6::R6Class("DatasetMeans",
 #'
 #' @template field_stages
 #' @field estimates The supplied stage-wise or cumulative estimates.
-#' @field degreesOfFreedom The corresponding degrees of freedom. If omitted, these are set to \code{Inf}.
+#' @field degreesOfFreedom The corresponding degrees of freedom. Omitted values remain \code{NA} and are not displayed.
 #' @field standardErrors The supplied stage-wise or cumulative standard errors.
-#' @template field_cumulativeStandardErrors
 #'
 #' @details
 #' Use \code{\link{getDataset}} with \code{est}, \code{se}, and optional \code{df} to provide
 #' independent stage-wise estimates for an inverse normal or Fisher combination test.
-#' With stage-wise estimates, optional \code{cumSe} supplies one positive finite
-#' observed cumulative standard error per look. Inverse normal stage-wise final
-#' ordering uses the stopping-look value to determine the effect scale. Use
-#' \code{cumEst}, \code{cumSe}, and optional \code{cumDf} to provide cumulative estimates
+#' Use \code{cumEst}, \code{cumSe}, and optional \code{cumDf} to provide cumulative estimates
 #' at successive looks for a group sequential test. Fixed single-look designs accept either form.
-#' Positive fractional degrees of freedom are supported. The default of \code{Inf} uses a
-#' normal reference distribution at every look.
+#' Positive fractional degrees of freedom are supported. Missing or infinite degrees of freedom
+#' use a normal reference distribution at the corresponding look.
 #'
 #' The estimates are endpoint-independent. Test statistics and information are
 #' calculated directly from estimates, standard errors, and degrees of freedom.
@@ -2606,15 +2602,16 @@ DatasetMeans <- R6::R6Class("DatasetMeans",
 #' is supplied.
 #'
 #' @section `.initByDataFrame(dataFrame)`:
-#' Reads the stage-wise or cumulative estimates, optionally with cumulative
-#' standard errors alongside the stage-wise inputs, and records the input form.
+#' Reads the stage-wise or cumulative estimates and records the input form.
 #' Validates the standard errors and degrees of freedom and defaults omitted
-#' degrees of freedom to `Inf`.
+#' degrees of freedom to `NA`, marking them as not applicable for display.
 #'
 #' @section `.getDataFrameColumnCaption(parameterName, niceColumnNamesEnabled)`:
 #' Uses `cumEst`, `cumSe`, and `cumDf` as machine-readable column names for
-#' cumulative input. Optional cumulative standard errors alongside stage-wise
-#' estimates also use \code{cumSe}. Other captions use the inherited method.
+#' cumulative input. Other captions use the inherited method.
+#'
+#' @section `.show(showType, digits, consoleOutputEnabled)`:
+#' Displays dataset fields whose parameter types mark them as applicable.
 #'
 #' @section `.toString(startWithUpperCase)`:
 #' Returns the dataset label, identifying cumulative input when present and
@@ -2628,7 +2625,6 @@ DatasetGeneral <- R6::R6Class("DatasetGeneral",
         estimates = NULL,
         degreesOfFreedom = NULL,
         standardErrors = NULL,
-        cumulativeStandardErrors = NULL,
         getEstimate = function(stage) {
             return(self$.data$estimate[self$.getIndices(stage = stage, group = 1)])
         },
@@ -2656,29 +2652,20 @@ DatasetGeneral <- R6::R6Class("DatasetGeneral",
         getStandardErrorsUpTo = function(to) {
             return(self$getStandardErrors(stage = seq_len(to)))
         },
-        getInformations = function(..., stage = NA_integer_) {
-            return(1 / self$getStandardErrors(stage = stage)^2)
-        },
-        getInformationsUpTo = function(to) {
-            return(self$getInformations(stage = seq_len(to)))
-        },
         .initByDataFrame = function(dataFrame) {
             super$.initByDataFrame(dataFrame)
 
             stagewiseNames <- intersect(names(dataFrame), C_KEY_WORDS_GENERAL_STAGEWISE)
             cumulativeNames <- intersect(names(dataFrame), C_KEY_WORDS_GENERAL_CUMULATIVE)
-            if (length(stagewiseNames) > 0) {
-                cumulativeNames <- setdiff(cumulativeNames, C_KEY_WORDS_CUMULATIVE_STANDARD_ERRORS)
-            }
             if (length(stagewiseNames) > 0 && length(cumulativeNames) > 0) {
-                stopConflictingArguments("supply either stage-wise estimates (est, se, optional df and cumSe) or ",
+                stopConflictingArguments("supply either stage-wise estimates (est, se, optional df) or ",
                     "cumulative estimates (cumEst, cumSe, optional cumDf)",
                     functionName = "getDataset",
                     parameter = stagewiseNames,
                     value = as.list(dataFrame[stagewiseNames]),
                     relatedParameter = cumulativeNames,
                     relatedValue = as.list(dataFrame[cumulativeNames]),
-                    constraint = "stage-wise estimates cannot be combined with cumulative estimates or degrees of freedom",
+                    constraint = "stage-wise estimates cannot be combined with cumulative estimates, standard errors, or degrees of freedom",
                     diagnosticId = "dataset.general_mixed_input_types"
                 )
             }
@@ -2713,27 +2700,11 @@ DatasetGeneral <- R6::R6Class("DatasetGeneral",
 
             self$estimates <- self$.getValuesByParameterName(dataFrame, estimateNames)
             self$standardErrors <- self$.getValuesByParameterName(dataFrame, standardErrorNames)
-            cumulativeSeSupplied <- self$.inputType == "stagewise" &&
-                self$.paramExists(dataFrame, C_KEY_WORDS_CUMULATIVE_STANDARD_ERRORS)
-            self$.setParameterType("cumulativeStandardErrors", C_PARAM_NOT_APPLICABLE)
-            if (cumulativeSeSupplied) {
-                cumulativeSe <- self$.getValuesByParameterName(dataFrame, C_KEY_WORDS_CUMULATIVE_STANDARD_ERRORS)
-                if (!is.numeric(cumulativeSe) || !is.null(dim(cumulativeSe)) ||
-                        any(!is.finite(cumulativeSe) | cumulativeSe <= 0)) {
-                    stopIllegalArgument("'cumSe' must contain one positive finite standard error per observed look",
-                        functionName = "getDataset", parameter = "cumSe", value = cumulativeSe,
-                        constraint = "one positive finite numeric standard error per observed look",
-                        diagnosticId = "dataset.general_optional_cumulative_se_positive_finite"
-                    )
-                }
-                self$cumulativeStandardErrors <- cumulativeSe
-                self$.setParameterType("cumulativeStandardErrors", C_PARAM_USER_DEFINED)
-            }
             degreesOfFreedomUserDefined <- self$.paramExists(dataFrame, degreesOfFreedomNames)
             self$degreesOfFreedom <- self$.getValuesByParameterName(
                 dataFrame,
                 degreesOfFreedomNames,
-                defaultValues = rep(Inf, length(self$estimates))
+                defaultValues = rep(NA_real_, length(self$estimates))
             )
 
             self$.validateValues(self$degreesOfFreedom, degreesOfFreedomNames[1])
@@ -2770,7 +2741,7 @@ DatasetGeneral <- R6::R6Class("DatasetGeneral",
             self$.setParameterType("degreesOfFreedom", ifelse(
                 degreesOfFreedomUserDefined,
                 C_PARAM_USER_DEFINED,
-                C_PARAM_DEFAULT_VALUE
+                C_PARAM_NOT_APPLICABLE
             ))
         },
         .validateDataset = function() {
@@ -2798,9 +2769,6 @@ DatasetGeneral <- R6::R6Class("DatasetGeneral",
                 degreesOfFreedom = self$degreesOfFreedom,
                 standardError = self$standardErrors
             ))
-            if (!is.null(self$cumulativeStandardErrors)) {
-                self$.data$cumulativeStandardError <- self$cumulativeStandardErrors
-            }
             self$.orderDataByStageAndGroup()
             self$.setDataToVariables()
         },
@@ -2809,7 +2777,6 @@ DatasetGeneral <- R6::R6Class("DatasetGeneral",
             self$estimates <- self$.data$estimate
             self$degreesOfFreedom <- self$.data$degreesOfFreedom
             self$standardErrors <- self$.data$standardError
-            self$cumulativeStandardErrors <- self$.data$cumulativeStandardError
         },
         .fillWithNAs = function(kMax) {
             super$.fillWithNAs(kMax)
@@ -2818,9 +2785,6 @@ DatasetGeneral <- R6::R6Class("DatasetGeneral",
             self$estimates <- c(self$estimates, naRealsToAdd)
             self$degreesOfFreedom <- c(self$degreesOfFreedom, naRealsToAdd)
             self$standardErrors <- c(self$standardErrors, naRealsToAdd)
-            if (!is.null(self$cumulativeStandardErrors)) {
-                self$cumulativeStandardErrors <- c(self$cumulativeStandardErrors, naRealsToAdd)
-            }
             self$.recreateDataFrame()
         },
         .trim = function(kMax = NA_integer_) {
@@ -2831,21 +2795,13 @@ DatasetGeneral <- R6::R6Class("DatasetGeneral",
             self$estimates <- self$estimates[indices]
             self$degreesOfFreedom <- self$degreesOfFreedom[indices]
             self$standardErrors <- self$standardErrors[indices]
-            self$cumulativeStandardErrors <- self$cumulativeStandardErrors[indices]
             self$.recreateDataFrame()
             return(invisible(TRUE))
         },
         .getVisibleFieldNames = function() {
-            fields <- c("stages", "groups", "estimates", "degreesOfFreedom", "standardErrors")
-            if (self$isUserDefinedParameter("cumulativeStandardErrors")) {
-                fields <- c(fields, "cumulativeStandardErrors")
-            }
-            return(fields)
+            return(c("stages", "groups", "estimates", "degreesOfFreedom", "standardErrors"))
         },
         .getDataFrameColumnCaption = function(parameterName, niceColumnNamesEnabled) {
-            if (parameterName == "cumulativeStandardErrors" && !niceColumnNamesEnabled) {
-                return("cumSe")
-            }
             if (self$.inputType == "overall" && !niceColumnNamesEnabled) {
                 cumulativeNames <- c(estimates = "cumEst", standardErrors = "cumSe", degreesOfFreedom = "cumDf")
                 if (parameterName %in% names(cumulativeNames)) {
@@ -2866,7 +2822,9 @@ DatasetGeneral <- R6::R6Class("DatasetGeneral",
 
             self$.resetCat()
             self$.showParametersOfOneGroup(
-                setdiff(self$.getVisibleFieldNames(), "groups"),
+                self$.getVisibleFieldNames()[vapply(self$.getVisibleFieldNames(),
+                    self$isApplicableParameter, logical(1)
+                )],
                 title = self$.toString(startWithUpperCase = TRUE),
                 orderByParameterName = FALSE,
                 consoleOutputEnabled = consoleOutputEnabled
@@ -4755,7 +4713,7 @@ DatasetEnrichmentSurvival <- R6::R6Class("DatasetEnrichmentSurvival",
 #' @details
 #' Summarizes the parameters and results of a dataset.
 #' For general estimates, the summary identifies whether the supplied estimates,
-#' standard errors, and degrees of freedom are stage-wise or cumulative.
+#' standard errors, and applicable degrees of freedom are stage-wise or cumulative.
 #'
 #' @template details_summary
 #'
@@ -4796,7 +4754,10 @@ summary.Dataset <- function(object, ..., type = 1, digits = NA_integer_) {
         summaryFactory$header <- paste0(
             "The dataset contains ",
             ifelse(object$.inputType == "overall", "cumulative", "stage-wise"),
-            " general estimates with degrees of freedom and standard errors",
+            " general estimates with standard errors",
+            if (object$isApplicableParameter("degreesOfFreedom")) {
+                " and degrees of freedom"
+            },
             ifelse(kMax > 1,
                 paste0(". The total number of looks is ", .integerToWrittenNumber(kMax)),
                 ""),
@@ -4819,13 +4780,6 @@ summary.Dataset <- function(object, ..., type = 1, digits = NA_integer_) {
             parameterCaption = "Standard error",
             roundDigits = digitSettings$digitsGeneral
         )
-        if (object$isUserDefinedParameter("cumulativeStandardErrors")) {
-            summaryFactory$addParameter(object,
-                parameterName = "cumulativeStandardErrors",
-                parameterCaption = "Observed cumulative standard error",
-                roundDigits = digitSettings$digitsGeneral
-            )
-        }
         return(summaryFactory)
     }
 
@@ -5030,7 +4984,7 @@ summary.Dataset <- function(object, ..., type = 1, digits = NA_integer_) {
 #' @description
 #' Converts the dataset's wide columns to named R arguments. Preserves the
 #' cumulative column names of general estimates so reconstruction uses the
-#' original input form.
+#' original input form. Omits fields marked as not applicable on general datasets.
 #'
 #' @param x The dataset to reconstruct.
 #' @param complete Whether to retain both input and derived columns where
@@ -5046,6 +5000,14 @@ summary.Dataset <- function(object, ..., type = 1, digits = NA_integer_) {
     m <- getWideFormat(x)
     lines <- character()
     paramNames <- colnames(m)
+    if (x$isDatasetGeneral()) {
+        fieldNames <- x$.getVisibleFieldNames()
+        inapplicableFields <- fieldNames[vapply(fieldNames, x$isNotApplicableParameter, logical(1))]
+        inapplicableColumns <- vapply(inapplicableFields, x$.getDataFrameColumnCaption,
+            character(1), niceColumnNamesEnabled = FALSE
+        )
+        paramNames <- setdiff(paramNames, inapplicableColumns)
+    }
     # Note that general datasets are handled differently because they may not have 
     # stagewise or cumulative columns.
     if (!complete && !x$isDatasetGeneral()) {

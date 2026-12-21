@@ -137,7 +137,8 @@ are displayed for the \code{print} command, otherwise the output is suppressed, 
 is \code{FALSE}.}
 
 \item{varianceMethod}{Variance method for two-sample t plans. The default \code{"auto"}
-preserves the existing design-specific choice. Use \code{"welch"} for separate group
+selects Welch for unequal planned standard deviations in supported designs.
+Use \code{"welch"} for separate group
 variance estimates, including when planned standard deviations are equal, or
 \code{"pooled"} to pool the observed variances. Unequal planned standard deviations are supported
 in one-sided power calculations for fixed and two- to ten-stage inverse normal designs,
@@ -183,6 +184,8 @@ By default, unequal planned standard deviations select Welch's test, including
 designs with explicit Z boundaries. Each group's mean and residual sum of squares
 are simulated separately. The test uses observed Welch-Satterthwaite degrees of
 freedom, while the treatment-effect limits use the planned standard deviations.
+Welch-Satterthwaite p-values are approximate in finite samples, including with
+adaptive sample size reassessment.
 Welch simulation requires more than one subject per group in each cohort.
 With explicit \code{"pooled"}, each group is sampled with its own standard deviation.
 The t test pools the observed residual sums of squares on the original outcome scale.

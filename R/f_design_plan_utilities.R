@@ -61,7 +61,8 @@ NULL
         ", futility Z = ", format(z, digits = 8, trim = TRUE),
         ", efficacy Z = ", format(efficacy, digits = 8, trim = TRUE), " (", requirement, ")."
     )
-    stopIllegalArgument("'futilityBounds' on the '", scale, "' scale: ", paste(details, collapse = " "),
+    stopIllegalArgument("'futilityBounds' (", .arrayToString(design$futilityBounds),
+        ") on the '", scale, "' scale: ", paste(details, collapse = " "),
         functionName = functionName, parameter = "futilityBounds", value = design$futilityBounds,
         constraint = "finite Z boundaries and a valid continuation region at every interim analysis",
         relatedParameter = "criticalValues", relatedValue = design$criticalValues,
