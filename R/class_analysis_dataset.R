@@ -2652,12 +2652,6 @@ DatasetGeneral <- R6::R6Class("DatasetGeneral",
         getStandardErrorsUpTo = function(to) {
             return(self$getStandardErrors(stage = seq_len(to)))
         },
-        getInformations = function(..., stage = NA_integer_) {
-            return(1 / self$getStandardErrors(stage = stage)^2)
-        },
-        getInformationsUpTo = function(to) {
-            return(self$getInformations(stage = seq_len(to)))
-        },
         .initByDataFrame = function(dataFrame) {
             super$.initByDataFrame(dataFrame)
 

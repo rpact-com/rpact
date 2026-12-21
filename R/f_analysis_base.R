@@ -285,6 +285,9 @@ NULL
 #' the applicable combination test statistics and inference. Overall estimates,
 #' degrees of freedom, and their tests require cumulative estimates as input.
 #' Cumulative standard errors can be supplied separately with stage-wise inputs.
+#' Automatic boundary recalculation is not supported for general estimates:
+#' \code{maxInformation} and \code{informationEpsilon} are ignored with a warning.
+#' The supplied design information rates and boundaries are retained.
 #' For a general-estimates group sequential analysis, supply \code{plannedCumSe} through
 #' \code{...} to calculate conditional power: one expected cumulative standard error per
 #' remaining look. Values must be positive and finite and decrease strictly from the

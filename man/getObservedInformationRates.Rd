@@ -35,8 +35,7 @@ Returns a list that summarizes the observed information rates.
 Recalculates the observed information rates from the specified dataset.
 }
 \details{
-General estimates require cumulative input. Information at each look is the inverse
-square of the supplied cumulative standard error.
+General-estimates datasets are not supported because no maximum information is defined.
 For means and rates the maximum information is the maximum number of subjects
 or the relative proportion if \code{informationEpsilon} < 1;
 for survival data it is the maximum number of events

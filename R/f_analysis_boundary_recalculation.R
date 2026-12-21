@@ -23,8 +23,7 @@
 #'
 #' @description
 #' Calculates cumulative information through the requested look and divides
-#' it by the maximum information. For general estimates, cumulative input
-#' supplies information at each look directly through its standard error.
+#' it by the maximum information for means, rates, and survival datasets.
 #'
 #' @param dataInput The dataset containing the observed data.
 #' @param maxInformation The maximum information on the endpoint's scale.
@@ -48,10 +47,7 @@
 
     informationRates <- rep(NA_real_, stage)
     absoluteInformations <- rep(NA_real_, stage)
-    if (.isDatasetGeneral(dataInput)) {
-        absoluteInformations <- dataInput$getInformationsUpTo(stage)
-        informationRates <- absoluteInformations / maxInformation
-    } else if (.isDatasetMeans(dataInput) || .isDatasetRates(dataInput)) {
+    if (.isDatasetMeans(dataInput) || .isDatasetRates(dataInput)) {
         for (k in 1:stage) {
             sampleSizes <- dataInput$getOverallSampleSizes(stage = k)
             absoluteInformations[k] <- sum(sampleSizes, na.rm = TRUE)
@@ -91,8 +87,7 @@
 #' @inheritParams param_three_dots
 #'
 #' @details
-#' General estimates require cumulative input. Information at each look is the inverse
-#' square of the supplied cumulative standard error.
+#' General-estimates datasets are not supported because no maximum information is defined.
 #' For means and rates the maximum information is the maximum number of subjects
 #' or the relative proportion if \code{informationEpsilon} < 1;
 #' for survival data it is the maximum number of events
@@ -140,14 +135,14 @@ getObservedInformationRates <- function(
         informationEpsilon = NULL,
         stage = NA_integer_) {
     .assertIsDataset(dataInput)
-    if (.isDatasetGeneral(dataInput) && dataInput$.inputType == "stagewise") {
-        stopIllegalDataInput("observed information rates for general estimates require cumulative inputs ",
-            "(cumEst, cumSe, optional cumDf)",
+    if (.isDatasetGeneral(dataInput)) {
+        stopIllegalDataInput("observed information rates are not available for general estimates ",
+            "because no maximum information is defined",
             functionName = "getObservedInformationRates",
             parameter = "dataInput",
             value = dataInput,
-            constraint = "supply cumulative general estimates and standard errors",
-            diagnosticId = "analysis.observed_information_requires_cumulative_estimates",
+            constraint = "observed information rates require a means, rates, or survival dataset",
+            diagnosticId = "analysis.observed_information_general_unsupported",
             context = list(inputType = dataInput$.inputType)
         )
     }
@@ -321,6 +316,23 @@ getObservedInformationRates <- function(
     ))))
 }
 
+#'
+#' @title
+#' Recalculate Analysis Boundaries from Observed Information
+#'
+#' @description
+#' Updates supported alpha-spending designs using observed sample sizes or events.
+#' General estimates retain the supplied design; maximum-information arguments
+#' are ignored with a warning when supplied.
+#'
+#' @param design The trial design.
+#' @param dataInput The observed dataset.
+#' @inheritParams getAnalysisResults
+#'
+#' @return A list with the design, a recalculation flag, and any repeated p-values.
+#'
+#' @noRd
+#'
 .getDesignWithRecalculatedBoundaries <- function(
         ...,
         design,
@@ -337,6 +349,26 @@ getObservedInformationRates <- function(
         informationRatesRecalculated = FALSE,
         repeatedPValues = NULL
     )
+
+    if (.isDatasetGeneral(dataInput)) {
+        arguments <- list(maxInformation = maxInformation, informationEpsilon = informationEpsilon)
+        arguments <- arguments[vapply(arguments, function(value) {
+            return(length(value) > 0 && !all(is.na(value)))
+        }, logical(1))]
+        if (length(arguments) > 0) {
+            warnArgumentIgnored(
+                "'maxInformation' and 'informationEpsilon' are not applicable for general estimates ",
+                "and will be ignored; the supplied design boundaries are retained",
+                functionName = "getAnalysisResults",
+                parameter = names(arguments),
+                value = arguments,
+                constraint = "boundary recalculation requires a means, rates, or survival dataset",
+                diagnosticId = "analysis.general_boundary_recalculation_unsupported",
+                context = list(inputType = dataInput$.inputType)
+            )
+        }
+        return(result)
+    }
 
     if (!.isAlphaSpendingDesign(design) ||
             design$typeBetaSpending != "none" ||

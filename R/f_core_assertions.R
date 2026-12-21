@@ -3115,8 +3115,8 @@ NULL
 #' @description
 #' Warns when observed information through the specified look differs from
 #' the planned information rates in a group sequential design. Observed
-#' information is scaled to the design rate at the first look. For general
-#' estimates, it comes from the supplied cumulative standard errors.
+#' information is scaled to the design rate at the first look. General
+#' estimates are excluded because no maximum information is defined.
 #'
 #' @param design The trial design.
 #' @param dataInput The observed dataset.
@@ -3125,21 +3125,13 @@ NULL
 #' @noRd
 #'
 .assertAreSuitableInformationRates <- function(design, dataInput, stage) {
-    if (!.isTrialDesignGroupSequential(design) || stage == 1) {
+    if (!.isTrialDesignGroupSequential(design) || stage == 1 || dataInput$isDatasetGeneral()) {
         return(invisible())
     }
 
     param <- NA_character_
     paramValues <- NA_real_
-    if (dataInput$isDatasetGeneral()) {
-        observedInformations <- dataInput$getInformationsUpTo(stage)
-        if (any(abs(design$informationRates[2:stage] -
-                observedInformations[2:stage] / observedInformations[1] * design$informationRates[1]) >
-                C_ACCEPT_DEVIATION_INFORMATIONRATES)) {
-            param <- "information values"
-            paramValues <- observedInformations
-        }
-    } else if (dataInput$isDatasetSurvival()) {
+    if (dataInput$isDatasetSurvival()) {
         if (any(abs(design$informationRates[2:stage] - dataInput$getOverallEventsUpTo(stage)[2:stage] /
                 dataInput$getOverallEventsUpTo(1) * design$informationRates[1]) >
                 C_ACCEPT_DEVIATION_INFORMATIONRATES)) {
