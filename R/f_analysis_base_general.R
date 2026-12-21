@@ -319,6 +319,17 @@ NULL
     .assertIsDatasetGeneral(dataInput)
     .assertIsValidTolerance(tolerance)
     stage <- .getStageFromOptionalArguments(..., dataInput = dataInput, design = design)
+    .warnInCaseOfUnknownArguments(
+        functionName = "getAnalysisResults",
+        ignore = c(
+            .getDesignArgumentsToIgnoreAtUnknownArgumentCheck(design),
+            if (design$kMax == 1) {
+                "power"
+            },
+            "stage"
+        ),
+        ...
+    )
     .assertGeneralNormalApproximation(dataInput, stage, normalApproximation, "getAnalysisResults")
 
     if (.isTrialDesignGroupSequential(design)) {
@@ -617,6 +628,7 @@ NULL
         if (finalStage == 1 || (groupSequential && .isNoEarlyEfficacy(design) && !design$bindingFutility)) {
             medianUnbiased <- dataInput$getEstimate(finalStage)
             degreesOfFreedom <- dataInput$getDegreesOfFreedom(stage = finalStage)
+            # TODO improve here
             if (isTRUE(normalApproximation)) {
                 degreesOfFreedom <- Inf
             }

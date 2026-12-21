@@ -1876,6 +1876,23 @@ getFinalConfidenceInterval <- function(
     design <- designAndDataInput$design
     dataInput <- designAndDataInput$dataInput
 
+    if (!dataInput$isDatasetMeans()) {
+        .warnInCaseOfUnknownArguments(
+            functionName = "getFinalConfidenceInterval",
+            ignore = c(
+                .getDesignArgumentsToIgnoreAtUnknownArgumentCheck(design),
+                if (design$kMax == 1) {
+                    "power"
+                },
+                "normalApproximation",
+                if (dataInput$isDatasetRates()) {
+                    "stdErrorEstimate"
+                }
+            ),
+            ...
+        )
+    }
+
     stage <- .getStageFromOptionalArguments(..., dataInput = dataInput, design = design, stage = stage)
     .assertIsValidDataInput(dataInput = dataInput, design = design, stage = stage)
 
