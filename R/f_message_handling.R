@@ -91,7 +91,8 @@ NULL
         text <- paste0(text, "\n")
         consoleText <- paste0(consoleText, "\n")
     }
-    condition <- messageCondition(text, class = c("packageStartupMessage", "simpleMessage"), call = sys.call())
+    condition <- simpleMessage(text, call = sys.call())
+    class(condition) <- c("packageStartupMessage", class(condition))
     .signalRpactMessage(condition, consoleText)
     return(invisible(NULL))
 }
