@@ -31,7 +31,7 @@ Displays a summary of \code{\link{Dataset}} object.
 \details{
 Summarizes the parameters and results of a dataset.
 For general estimates, the summary identifies whether the supplied estimates,
-standard errors, and degrees of freedom are stage-wise or cumulative.
+standard errors, and applicable degrees of freedom are stage-wise or cumulative.
 }
 \section{Summary options}{
 

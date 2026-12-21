@@ -727,7 +727,7 @@ ClosedCombinationTestResults <- R6::R6Class("ClosedCombinationTestResults",
 #' @section `.getStageResultParametersToShow()`:
 #' Selects the stage-result fields for the design and endpoint. For general
 #' estimates it checks each field's applicability on the stage-result object
-#' and includes the supplied degrees of freedom. Supplied stage-wise estimates
+#' and includes degrees of freedom only when applicable on the dataset. Supplied stage-wise estimates
 #' and stage-wise standard errors are shown for stage-wise general estimates.
 #'
 #' @section `.show(showType, digits, consoleOutputEnabled)`:
@@ -841,9 +841,10 @@ AnalysisResults <- R6::R6Class("AnalysisResults",
             if (self$.dataInput$isDatasetGeneral()) {
                 parameters <- substring(stageResultParametersToShow, nchar(".stageResults$") + 1L)
                 applicable <- vapply(parameters, self$.stageResults$isApplicableParameter, logical(1))
-                stageResultParametersToShow <- c(
-                    stageResultParametersToShow[applicable], ".dataInput$degreesOfFreedom"
-                )
+                stageResultParametersToShow <- stageResultParametersToShow[applicable]
+                if (self$.dataInput$isApplicableParameter("degreesOfFreedom")) {
+                    stageResultParametersToShow <- c(stageResultParametersToShow, ".dataInput$degreesOfFreedom")
+                }
                 if (self$.stageResults$isNotApplicableParameter("effectSizes")) {
                     stageResultParametersToShow <- c(
                         stageResultParametersToShow, ".dataInput$estimates", ".dataInput$standardErrors"

@@ -25,7 +25,8 @@ and alternative direction for R-code reconstruction. Overall statistics
 require cumulative estimates as input. Cumulative standard errors can be
 available separately. For a group sequential analysis with cumulative input,
 independent stage-wise statistics are inapplicable for display. The first
-look's values remain in the object for inference at that look.
+look's values remain in the object for inference at that look. Omitted
+cumulative degrees of freedom remain missing and are not displayed.
 }
 
 \keyword{internal}

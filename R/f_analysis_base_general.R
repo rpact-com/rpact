@@ -115,6 +115,8 @@ NULL
 #' Computes test statistics and tail probabilities from the supplied estimates,
 #' standard errors, and degrees of freedom. Combines independent stage-wise
 #' p-values and uses the supplied cumulative values directly when available.
+#' Missing degrees of freedom select the normal reference; an explicitly
+#' requested t reference requires finite degrees of freedom at each look.
 #'
 #' @param ... Additional arguments used to resolve the analysis stage.
 #' @param design The trial design.
@@ -140,18 +142,19 @@ NULL
         normalApproximation = C_NORMAL_APPROXIMATION_GENERAL_DEFAULT) {
     .assertIsDatasetGeneral(dataInput)
     stage <- .getStageFromOptionalArguments(..., dataInput = dataInput, design = design, stage = stage)
+    .assertGeneralNormalApproximation(dataInput, stage, normalApproximation, "getStageResults")
     thetaH0 <- .getDefaultThetaH0(dataInput, thetaH0)
 
     estimates <- dataInput$getEstimatesUpTo(stage)
     standardErrors <- dataInput$getStandardErrorsUpTo(stage)
     degreesOfFreedom <- dataInput$getDegreesOfFreedomUpTo(stage)
 
-    if (isTRUE(normalApproximation)) {
-        degreesOfFreedom[] <- Inf
-    }
-
     testStatistics <- (estimates - thetaH0) / standardErrors
-    pValues <- .getContinuousOutcomePValues(testStatistics, degreesOfFreedom, directionUpper)
+    pValues <- stats::pnorm(testStatistics, lower.tail = isFALSE(directionUpper))
+    tReference <- is.finite(degreesOfFreedom) & !isTRUE(normalApproximation)
+    pValues[tReference] <- stats::pt(testStatistics[tReference],
+        df = degreesOfFreedom[tReference], lower.tail = isFALSE(directionUpper)
+    )
 
     overall <- list()
     if (dataInput$.inputType == "overall") {
@@ -231,10 +234,11 @@ NULL
         estimate <- dataInput$getEstimate(stage)
         standardError <- dataInput$getStandardError(stage)
         degreesOfFreedom <- dataInput$getDegreesOfFreedom(stage = stage)
-        if (isTRUE(normalApproximation)) {
-            degreesOfFreedom <- Inf
+        if (isTRUE(normalApproximation) || !is.finite(degreesOfFreedom)) {
+            quantile <- target
+        } else {
+            quantile <- stats::qt(stats::pnorm(target, lower.tail = FALSE), df = degreesOfFreedom, lower.tail = FALSE)
         }
-        quantile <- stats::qt(stats::pnorm(target, lower.tail = FALSE), df = degreesOfFreedom, lower.tail = FALSE)
         directionSign <- ifelse(isFALSE(directionUpper), -1, 1)
         return(estimate - directionSign * standardError * quantile)
     }
@@ -628,11 +632,11 @@ NULL
         if (finalStage == 1 || (groupSequential && .isNoEarlyEfficacy(design) && !design$bindingFutility)) {
             medianUnbiased <- dataInput$getEstimate(finalStage)
             degreesOfFreedom <- dataInput$getDegreesOfFreedom(stage = finalStage)
-            # TODO improve here
-            if (isTRUE(normalApproximation)) {
-                degreesOfFreedom <- Inf
+            if (isTRUE(normalApproximation) || !is.finite(degreesOfFreedom)) {
+                criticalValue <- stats::qnorm(design$alpha / design$sided, lower.tail = FALSE)
+            } else {
+                criticalValue <- stats::qt(design$alpha / design$sided, df = degreesOfFreedom, lower.tail = FALSE)
             }
-            criticalValue <- stats::qt(design$alpha / design$sided, df = degreesOfFreedom, lower.tail = FALSE)
             finalConfidenceInterval <- medianUnbiased + c(-1, 1) * criticalValue * dataInput$getStandardError(finalStage)
         } else if (!.isTrialDesignFisher(design)) {
             parameterName <- ifelse(groupSequential, "overallPValues", "combInverseNormal")

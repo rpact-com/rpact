@@ -11,8 +11,8 @@ Use \code{\link{getDataset}} with \code{est}, \code{se}, and optional \code{df} 
 independent stage-wise estimates for an inverse normal or Fisher combination test.
 Use \code{cumEst}, \code{cumSe}, and optional \code{cumDf} to provide cumulative estimates
 at successive looks for a group sequential test. Fixed single-look designs accept either form.
-Positive fractional degrees of freedom are supported. The default of \code{Inf} uses a
-normal reference distribution at every look.
+Positive fractional degrees of freedom are supported. Missing or infinite degrees of freedom
+use a normal reference distribution at the corresponding look.
 
 The estimates are endpoint-independent. Test statistics and information are
 calculated directly from estimates, standard errors, and degrees of freedom.
@@ -31,7 +31,7 @@ is supplied.
 
 \item{\code{estimates}}{The supplied stage-wise or cumulative estimates.}
 
-\item{\code{degreesOfFreedom}}{The corresponding degrees of freedom. If omitted, these are set to \code{Inf}.}
+\item{\code{degreesOfFreedom}}{The corresponding degrees of freedom. Omitted values remain \code{NA} and are not displayed.}
 
 \item{\code{standardErrors}}{The supplied stage-wise or cumulative standard errors.}
 }}
@@ -40,13 +40,18 @@ is supplied.
 
 Reads the stage-wise or cumulative estimates and records the input form.
 Validates the standard errors and degrees of freedom and defaults omitted
-degrees of freedom to \code{Inf}.
+degrees of freedom to \code{NA}, marking them as not applicable for display.
 }
 
 \section{\code{.getDataFrameColumnCaption(parameterName, niceColumnNamesEnabled)}}{
 
 Uses \code{cumEst}, \code{cumSe}, and \code{cumDf} as machine-readable column names for
 cumulative input. Other captions use the inherited method.
+}
+
+\section{\code{.show(showType, digits, consoleOutputEnabled)}}{
+
+Displays dataset fields whose parameter types mark them as applicable.
 }
 
 \section{\code{.toString(startWithUpperCase)}}{
